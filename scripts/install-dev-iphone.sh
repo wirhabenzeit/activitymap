@@ -8,8 +8,10 @@
 #   scripts/install-dev-iphone.sh --build-only     # build and verify, no install
 #   scripts/install-dev-iphone.sh --release        # optimized Dev app for performance review
 #
-# The optional MapTiler key comes from MAPTILER_KEY, else from Config/Local.xcconfig
-# in this checkout or the main checkout (worktrees usually have none).
+# The optional MapTiler key comes from MAPTILER_KEY, else from IOS_MAPTILER_KEY in
+# .env.development.local (this checkout, then the main one), else from
+# Config/Local.xcconfig in this checkout or the main checkout. The web's
+# NEXT_PUBLIC_MAPTILER_KEY is restricted to browser origins and fails in the app.
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 device="" launch=1 install=1 configuration=Debug
@@ -62,8 +64,16 @@ EOF
 )"
 
 local_config() { [[ -f "$1/ios/ActivityMap/Config/Local.xcconfig" ]] && echo "$1/ios/ActivityMap/Config/Local.xcconfig"; }
+# KEY=value from a dotenv file, without surrounding quotes; empty when absent.
+env_value() {
+  [[ -f "$1/.env.development.local" ]] || return 0
+  sed -n "s/^[[:space:]]*$2[[:space:]]*=[[:space:]]*//p" "$1/.env.development.local" | tail -1 \
+    | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\\(.*\\)'$/\\1/"
+}
 main_checkout="$(git -C "$repo" worktree list --porcelain | sed -n '1s/^worktree //p')"
 token="${MAPTILER_KEY:-}"
+[[ -n "$token" ]] || token="$(env_value "$repo" IOS_MAPTILER_KEY)"
+[[ -n "$token" ]] || token="$(env_value "$main_checkout" IOS_MAPTILER_KEY)"
 settings=()
 if [[ -z "$token" && -z "$(local_config "$repo")" ]]; then
   # A worktree has no ignored Local.xcconfig: take only the token from the main one.
