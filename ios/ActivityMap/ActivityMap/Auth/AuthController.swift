@@ -30,7 +30,10 @@ struct StravaAppLauncher {
 
     #if canImport(UIKit)
     static let system = StravaAppLauncher(
-        isInstalled: { UIApplication.shared.canOpenURL(AuthController.stravaAppProbeURL) },
+        isInstalled: {
+            APIConfiguration.stravaAppSignInEnabled
+                && UIApplication.shared.canOpenURL(AuthController.stravaAppProbeURL)
+        },
         open: { await UIApplication.shared.open($0, options: [:]) })
     #else
     static let system = unavailable

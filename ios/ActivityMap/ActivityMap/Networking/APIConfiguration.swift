@@ -93,6 +93,11 @@ nonisolated enum APIConfiguration {
         )
     }
 
+    /// Whether sign-in may go through the installed Strava app. Off for builds
+    /// whose bundle ID the Strava return link doesn't open (the Dev app).
+    static let stravaAppSignInEnabled: Bool =
+        (Bundle.main.object(forInfoDictionaryKey: InfoKey.stravaAppSignIn) as? String) != "NO"
+
     /// Whether `url` is the return from the Strava app: the configured redirect
     /// URI's scheme, host and path, whatever its query.
     static func isStravaAppReturn(_ url: URL, redirectURI: URL = stravaAppRedirectURI) -> Bool {
@@ -206,6 +211,7 @@ nonisolated enum APIConfiguration {
         static let redirectURI = "ActivityMapAuthRedirectURI"
         static let callbackScheme = "ActivityMapAuthCallbackScheme"
         static let stravaAppRedirectURI = "ActivityMapStravaAppRedirectURI"
+        static let stravaAppSignIn = "ActivityMapStravaAppSignIn"
     }
 
     private static func parse(_ raw: String, key: String) throws -> URL {
