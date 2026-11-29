@@ -19,21 +19,21 @@ factual statements and with the sanctioned phrase "Compatible with Strava".
 
 ## Metadata
 
-| Field              | Value                                                                                         | Limit |
-| ------------------ | --------------------------------------------------------------------------------------------- | ----- |
-| App name           | `ActivityMap` (11)                                                                            | 30    |
-| Subtitle           | `Your activities on the map` (26)                                                             | 30    |
-| Promotional text   | see below (153)                                                                               | 170   |
-| Keywords           | see below (94)                                                                                | 100   |
-| Primary category   | Health & Fitness                                                                              |       |
-| Secondary category | none (Navigation would suggest turn-by-turn directions the app lacks)                         |       |
-| Price              | Free, no in-app purchases, no ads                                                             |       |
-| Copyright          | `© 2026 Dominik Schröder`                                                                     |       |
-| Support URL        | `https://activitymap.cc/support`                                                              |       |
-| Privacy Policy URL | `https://activitymap.cc/privacy`                                                              |       |
-| Marketing URL      | `https://activitymap.cc/about` (public page, no sign-in needed)                               |       |
-| Terms of Use       | `https://activitymap.cc/terms` (optional; add under App Information)                          |       |
-| What's New (1.0)   | `First release. Sign in with Strava to see your activities on a map, in a list and in stats.` |       |
+| Field              | Value                                                                 | Limit |
+| ------------------ | --------------------------------------------------------------------- | ----- |
+| App name           | `ActivityMap: My Routes` (22)                                         | 30    |
+| Subtitle           | `Your activities on the map` (26)                                     | 30    |
+| Promotional text   | see below (153)                                                       | 170   |
+| Keywords           | see below (98)                                                        | 100   |
+| Primary category   | Health & Fitness                                                      |       |
+| Secondary category | none (Navigation would suggest turn-by-turn directions the app lacks) |       |
+| Price              | Free, no in-app purchases, no ads                                     |       |
+| Copyright          | `2026 Dominik Schröder` (Apple's format: year and owner, no © sign)   |       |
+| Support URL        | `https://activitymap.cc/support`                                      |       |
+| Privacy Policy URL | `https://activitymap.cc/privacy`                                      |       |
+| Marketing URL      | `https://activitymap.cc/about` (public page, no sign-in needed)       |       |
+| Terms of Use       | `https://activitymap.cc/terms` (optional; add under App Information)  |       |
+| What's New         | not shown for a first version; use from 1.0.1 on                      |       |
 
 **Promotional text**
 
@@ -45,8 +45,12 @@ See every run, ride, hike and ski tour on one map, then filter, search and measu
 are not repeated)
 
 ```
-gpx,routes,heatmap,hiking,running,cycling,skiing,stats,tracks,elevation,summit,peaks,swisstopo
+gpx,routes,tracks,hiking,running,cycling,skiing,skitour,elevation,summit,peaks,huts,topo,stats,log
 ```
+
+No third-party brand names (guideline 2.3.7), so not "swisstopo" or "strava",
+and nothing the app does not do: "heatmap" was dropped because the iOS app has
+no heatmap view. Add it back if one ships.
 
 ## Description (2,262 of 4,000 characters)
 
@@ -144,18 +148,40 @@ with:
 ## Age rating
 
 Answer the questionnaire from what the app does. Expected result: **4+**.
+Checked against Apple's current questionnaire (including the Shared Location and
+Dating and Relationships descriptors added on 16 November 2026, which every app
+must answer by 12 January 2027).
 
-| Question                                                     | Answer                                                        |
-| ------------------------------------------------------------ | ------------------------------------------------------------- |
-| Violence, sexual content, profanity, horror, drugs, gambling | None                                                          |
-| Contests, in-app controls (parental controls, age assurance) | None                                                          |
-| Unrestricted web access                                      | No (links open Strava or the website in the system browser)   |
-| User-generated content shared with others                    | No: share links are private and the athlete's own tracks only |
-| Medical or health-treatment information                      | No: it shows recorded exercise data, not diagnoses or advice  |
+| Section                 | Item                                               | Answer | Why, and what a different answer would do                                                                             |
+| ----------------------- | -------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
+| In-app controls         | Parental controls                                  | No     |                                                                                                                       |
+|                         | Age assurance                                      | No     |                                                                                                                       |
+| Capabilities            | Unrestricted web access                            | No     | Links open Strava or the website in the system browser; there is no in-app browser. Yes would mean 16+.               |
+|                         | User-generated content                             | No     | Nobody sees other people's content in the app. Share links open on the web and contain only the athlete's own tracks. |
+|                         | Social media                                       | No     | No feed, follows or likes. Yes would mean 13+.                                                                        |
+|                         | Messaging and chat                                 | No     |                                                                                                                       |
+|                         | Shared location                                    | No     | Judgement call, see below.                                                                                            |
+|                         | Advertising                                        | No     |                                                                                                                       |
+| Mature themes           | Profanity, horror, alcohol/tobacco/drugs           | None   |                                                                                                                       |
+|                         | Dating and relationships                           | No     | Yes would mean 18+.                                                                                                   |
+| Medical or wellness     | Medical or treatment information                   | None   | No diagnoses or guidance on conditions. Infrequent would mean 13+.                                                    |
+|                         | Health or wellness topics                          | No     | Judgement call, see below. Yes would mean 9+.                                                                         |
+| Sexuality or nudity     | All                                                | None   |                                                                                                                       |
+| Violence                | All, including guns or other weapons               | None   |                                                                                                                       |
+| Chance-based activities | Gambling, simulated gambling, contests, loot boxes | None   |                                                                                                                       |
 
-Judgement call to re-read at submission: Apple's newer questionnaire has a
-"health or wellness topics" question. The app displays exercise metrics, such
-as distance and heart rate, but gives no health guidance.
+Judgement calls to re-read at submission:
+
+- **Health or wellness topics** covers "self-care or lifestyle recommendations"
+  (Apple's examples: calorie tracking, dieting advice, exercise
+  recommendations). The app shows recorded exercise metrics, such as distance
+  and heart rate, and recommends nothing, so the answer is No. A future
+  training-advice feature would change it to Yes (9+).
+- **Shared location** is "sharing of real-world location with another person
+  or group". The app shares no current location: Locate me stays on the
+  device, and share links show past routes with their start and end hidden by
+  default. So the answer is No. Answering Yes would keep 4+ globally but make
+  Brazil A16.
 
 ## Other App Store Connect answers
 
@@ -167,9 +193,21 @@ as distance and heart rate, but gives no health guidance.
 - **Export compliance:** only standard encryption (HTTPS, Keychain); already
   answered in the build through `ITSAppUsesNonExemptEncryption = NO`.
 - **App Privacy:** answer from [app-store-privacy.md](app-store-privacy.md).
-- **Availability:** all regions, unless a specific one raises a legal question.
-- **Release:** choose **phased release for 1.0**: it rolls out over seven days
-  and can be paused. Manual release is the alternative if a launch date matters.
+- **Regulated medical device** (App Information > App Compliance; required
+  because the category is Health & Fitness): **No**. The app has no health or
+  medical features.
+- **EU Digital Services Act trader status** (Business > Agreements, or asked on
+  the first submission): **the owner's decision**. A free app with no
+  purchases, ads or business behind it can usually be declared **non-trader**.
+  Trader status would publish an address, phone number and email on the EU
+  product page.
+- **Accessibility Nutrition Labels:** optional for now; leave empty until the
+  accessibility pass (#387, #590) has verified what the app supports.
+- **Availability:** all regions except China mainland, which needs a security
+  assessment, an AIGC declaration and an ICP filing first.
+- **Release:** phased release is offered only for updates, so 1.0 is either
+  released automatically after approval or manually. Use phased release from
+  1.0.1 on.
 
 ## Screenshots
 
@@ -221,7 +259,12 @@ that every screenshot the page names exists.
 
 ## Before submitting
 
-- [ ] Demo account signs in on a clean install of the exact build being submitted
+- [ ] Demo account signs in on a clean install of the exact build being submitted,
+      with its password, without an emailed code or other second step (sign
+      in from a new browser to check; Strava may otherwise send a one-time code
+      to an inbox the reviewer cannot reach)
+- [ ] Strava app is still approved for multiple athletes (the review notes say
+      so), and the demo account is not near Strava's rate limits
 - [ ] The build is one that has been through external TestFlight, and the
       `ios/v1.0.0` tag is cut from the same commit
 - [ ] Privacy, support, terms and marketing (`/about`) URLs load without sign-in
