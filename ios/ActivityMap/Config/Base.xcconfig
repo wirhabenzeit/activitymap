@@ -52,4 +52,9 @@ ACTIVITYMAP_AUTH_REDIRECT_URI[sdk=iphoneos*] = https:$(SLASH)$(SLASH)$(ACTIVITYM
 ACTIVITYMAP_STRAVA_APP_REDIRECT_URI = $(ACTIVITYMAP_AUTH_CALLBACK_SCHEME):$(SLASH)$(SLASH)auth/strava
 ACTIVITYMAP_STRAVA_APP_REDIRECT_URI[sdk=iphoneos*] = https:$(SLASH)$(SLASH)$(ACTIVITYMAP_ASSOCIATED_DOMAIN)/auth/strava
 
+// Whether sign-in may hand off to the installed Strava app. Its return link is
+// claimed in apple-app-site-association by the release app ID only, so a build
+// with another bundle ID (the Dev app) must use the web sign-in instead.
+ACTIVITYMAP_STRAVA_APP_SIGN_IN = YES
+
 #include? "Local.xcconfig"
