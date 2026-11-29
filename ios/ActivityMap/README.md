@@ -188,7 +188,7 @@ This builds the current checkout (Debug, production server) as **ActivityMap Dev
 
 Use `--release` when judging animation and navigation responsiveness on the phone. The default Debug build disables Swift optimization and can exaggerate chart preparation pauses. The optimized build keeps the same Dev identity, icon, sign-in scheme and production server.
 
-Worktrees have no ignored `Local.xcconfig`, so the script takes `MAPTILER_KEY` from the environment or from the main checkout's `Local.xcconfig`. It stops if the built app would have no token, because the map would be blank. Production's `MOBILE_AUTH_REDIRECT_ALLOWLIST` must include `activitymap-dev://auth/callback`.
+Worktrees have no ignored `Local.xcconfig`, so the script takes the MapTiler key from `MAPTILER_KEY` in the environment, else `IOS_MAPTILER_KEY` in `.env.development.local` (this checkout, then the main one), else the main checkout's `Local.xcconfig`. Use the iOS key there, not the web's `NEXT_PUBLIC_MAPTILER_KEY`: that one is restricted to browser origins, and MapTiler refuses it from the app with `403 Key usage restricted`, which leaves Outdoors and Satellite blank. It stops if the built app would have no token, because the map would be blank. Production's `MOBILE_AUTH_REDIRECT_ALLOWLIST` must include `activitymap-dev://auth/callback`.
 
 Running the plain `ActivityMap` scheme on a device from Xcode builds `page.dominik.activitymap`, which replaces the TestFlight app. Use the script instead.
 
