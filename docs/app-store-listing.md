@@ -21,7 +21,7 @@ factual statements and with the sanctioned phrase "Compatible with Strava".
 
 | Field              | Value                                                                 | Limit |
 | ------------------ | --------------------------------------------------------------------- | ----- |
-| App name           | `ActivityMap` (11)                                                    | 30    |
+| App name           | `ActivityMap: My Routes` (22)                                         | 30    |
 | Subtitle           | `Your activities on the map` (26)                                     | 30    |
 | Promotional text   | see below (153)                                                       | 170   |
 | Keywords           | see below (98)                                                        | 100   |
@@ -203,9 +203,11 @@ Judgement calls to re-read at submission:
   product page.
 - **Accessibility Nutrition Labels:** optional for now; leave empty until the
   accessibility pass (#387, #590) has verified what the app supports.
-- **Availability:** all regions, unless a specific one raises a legal question.
-- **Release:** choose **phased release for 1.0**: it rolls out over seven days
-  and can be paused. Manual release is the alternative if a launch date matters.
+- **Availability:** all regions except China mainland, which needs a security
+  assessment, an AIGC declaration and an ICP filing first.
+- **Release:** phased release is offered only for updates, so 1.0 is either
+  released automatically after approval or manually. Use phased release from
+  1.0.1 on.
 
 ## Screenshots
 
