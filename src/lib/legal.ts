@@ -18,11 +18,11 @@ export type LegalPage = keyof typeof LEGAL_PATHS;
 export const MARKETING_PATH = '/about';
 
 /**
- * Where the iOS app lives on the App Store, once the listing is live. While it
- * is `null` the marketing page says the app is coming soon instead of linking
- * to a page that does not exist yet.
+ * Where the iOS app lives on the App Store (live since 1.0, Nov 2026). Set it
+ * to `null` to make the marketing page say the app is coming soon instead.
  */
-export const APP_STORE_URL: string | null = null;
+export const APP_STORE_URL: string | null =
+  'https://apps.apple.com/app/activitymap-my-routes/id6819172681';
 
 /** The person who operates ActivityMap and is responsible for its data. */
 export const LEGAL_OPERATOR = 'Dominik Schröder';

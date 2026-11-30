@@ -232,8 +232,9 @@ Strava above).
 
 `https://activitymap.cc/about` (`src/app/about/page.tsx`) is the public page
 for the App Store Marketing URL, so anyone can see what ActivityMap looks like
-before connecting Strava. Set `APP_STORE_URL` in `src/lib/legal.ts` when the
-listing goes live: until then the page says the app is coming soon.
+before connecting Strava. Its "Download on the App Store" link is
+`APP_STORE_URL` in `src/lib/legal.ts`, the live listing
+(`https://apps.apple.com/app/activitymap-my-routes/id6819172681`).
 
 Its screenshots in `public/about/` come from the synthetic gallery library,
 never a personal account. To regenerate them in English (the harness defaults to
@@ -268,7 +269,6 @@ that every screenshot the page names exists.
 - [ ] The build is one that has been through external TestFlight, and the
       `ios/v1.0.0` tag is cut from the same commit
 - [ ] Privacy, support, terms and marketing (`/about`) URLs load without sign-in
-- [ ] `APP_STORE_URL` set once the listing is live
 - [ ] App Privacy answers match [app-store-privacy.md](app-store-privacy.md)
 - [ ] Screenshots uploaded for iPhone 6.9" and iPad 13"
 - [ ] Description checked against the app; no advertised feature is missing
