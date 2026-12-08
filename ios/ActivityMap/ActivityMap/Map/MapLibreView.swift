@@ -92,6 +92,7 @@ struct MapLibreView: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeUIView(context: Context) -> MLNMapView {
+        MapTileCache.configure()
         let view = ActivityMapLibreMapView(frame: .zero, styleURL: nil)
         view.automaticallyAdjustsContentInset = false
         view.isRotateEnabled = false
