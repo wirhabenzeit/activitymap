@@ -142,9 +142,10 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
             if self == .listNoRoute {
                 let activity = try #require(activities.first { $0.id == id })
                 try #require(activity.coordinates.isEmpty)
-            } else if library.source == "curated" {
-                let profile = try #require(scenario.elevation)
-                store.streamSummaries = try await profile.loader(for: String(id))
+            }
+            if library.source == "curated" {
+                if self == .listDetail { try #require(scenario.elevation != nil) }
+                store.streamSummaries = try await GalleryManifest.Elevation.loader(for: String(id), samples: scenario.elevation)
             }
             let root = shell(.list)
             return Staged(root: root, prepare: { store.inspect(id) })
@@ -406,24 +407,33 @@ struct GalleryManifest: Decodable {
         let distance: [Double]
         let altitude: [Double]
 
-        @MainActor func loader(for id: String) async throws -> StreamSummaryLoader {
+        @MainActor static func loader(for id: String, samples: Elevation?) async throws -> StreamSummaryLoader {
             let storage = try LocalStore(container: LocalStore.makeContainer(inMemory: true))
             let activity = try Fixtures.activity(["id": id])
             try await storage.apply([.upsertActivity(activity)], scope: Fixtures.scope)
             let metadata = ActivityMapAPI.StreamMetadata(generation: "list-fixture", revision: "1", state: .current,
-                fetchStatus: .succeeded, availableTypes: [.distance, .altitude], fetchedAt: .now, expiresAt: nil)
-            let summary = ActivityMapAPI.StreamSummary(version: 1, basis: .distance, time: nil,
-                distance: distance, latlng: nil, altitude: altitude, watts: nil, heartrate: nil)
+                fetchStatus: .succeeded, availableTypes: samples == nil ? [] : [.distance, .altitude], fetchedAt: .now, expiresAt: nil)
+            let summary = try samples.map {
+                try CompactStreamCodec.encode(.init(version: 1, basis: .distance, time: nil,
+                    distance: $0.distance, latlng: nil, altitude: $0.altitude, watts: nil, heartrate: nil))
+            }
             let fence = await storage.streamFence()
             try await storage.saveStreamSummary(.init(activityID: id, metadata: metadata,
-                summary: try CompactStreamCodec.encode(summary), lastError: nil, nextRetryAt: nil),
+                summary: summary, lastError: nil, nextRetryAt: nil),
                 scope: Fixtures.scope, fence: fence)
             let loader = StreamSummaryLoader(source: { _ in SummarySourceProbe([]) })
             await loader.configure(SyncFixtures.session(verified: false), storage: storage)
             await loader.load(activityID: id)
             let cached = try #require(loader.currentSummary(for: id))
-            let profile = try #require(ElevationProfile.decode(cached))
-            try #require(profile.points.map(\.distance) == distance && profile.points.map(\.altitude) == altitude)
+            if let samples {
+                let profile = try #require(ElevationProfile.decode(cached))
+                try #require(profile.points.map(\.distance) == samples.distance && profile.points.map(\.altitude) == samples.altitude)
+            } else if case .unavailable = loader.state(for: id) {
+                // A missing loader would incorrectly capture the initial placeholder.
+                return loader
+            } else {
+                Issue.record("Expected a confirmed unavailable elevation summary")
+            }
             return loader
         }
     }

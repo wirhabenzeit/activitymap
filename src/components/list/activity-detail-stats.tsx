@@ -8,6 +8,7 @@ import { useFormattingLocale } from '~/hooks/use-display-preferences';
 import type { Activity } from '~/lib/activity';
 import { activityDetailStats } from '~/lib/activity-detail-stats';
 import { message } from '~/lib/presentation/messages';
+import { cn } from '~/lib/utils';
 
 const icons = {
   'time-speed': Gauge,
@@ -34,13 +35,20 @@ export function ActivityDetailStats({
   return (
     <div className="space-y-5">
       <dl
-        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2 border-t pt-4"
+        className={cn(
+          'grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2 border-t pt-4',
+          headline.some((stat) => stat.id === 'averagePace') &&
+            '@min-[22rem]:grid-cols-[1fr_1fr_1.6fr] @min-[30rem]:grid-cols-3',
+        )}
         aria-label={message('activity.summary')}
       >
         {headline.map((stat) => (
           <div
             key={stat.id}
-            className="flex min-w-0 flex-col items-center gap-1 text-center"
+            className={cn(
+              'flex min-w-0 flex-col items-center gap-1 text-center',
+              stat.id === 'averagePace' && '@max-[22rem]:col-span-full',
+            )}
           >
             <dt className="text-xs text-muted-foreground">{stat.label}</dt>
             <dd className="order-first text-base font-semibold tabular-nums">

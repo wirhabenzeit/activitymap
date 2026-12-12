@@ -69,9 +69,9 @@ At 820 px web replaces the table with detail and retains filters. iPad keeps the
 
 ![Lunch Swim with unavailable elevation and retained activity metrics](list-no-route-comparison.jpg)
 
-Lunch Swim has no GPS geometry. The browser fixture returns a missing summary and checks that Show on map is disabled and no elevation slider remains. The native gallery verifies empty coordinates and presents the activity without a summary loader. These are distinct inputs to an unavailable view. A missing profile alone does not establish that the route is absent.
+Lunch Swim has no GPS geometry. The earlier native capture omitted the summary loader, which left an initial placeholder on screen. The corrected native fixture loads a current record with no samples through the real cache. The browser fixture returns a missing summary. Both now omit the empty chart after confirmation. Web keeps space for loading and retry, and checks that Show on map is disabled. An unavailable elevation profile alone does not establish that a GPS route is absent.
 
-All four layouts retain 1.2 km, 31 minutes moving and a pace of 2:42 per 100 m. The 402 px web view wraps the pace unit to a second line. Check narrow and enlarged text before adjusting the metric layout. Both platforms reserve chart space for a short message. Keep that space stable while stepping between activities until the effect of collapsing it on scroll position has been tested.
+All four layouts retain 1.2 km, 31 minutes moving and a pace of 2:42 per 100 m. On web the pace gets a wider column at intermediate card widths and a separate row below 22 rem. The browser test checks that the value and its unit fit on one line at 402 and 820 px.
 
 To repeat these comparisons with local simulator names and fresh run names, use the dedicated browser test and the curated native gallery.
 

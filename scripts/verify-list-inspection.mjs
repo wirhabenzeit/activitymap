@@ -283,11 +283,20 @@ try {
     await loaded();
     await row(noRouteID).click();
     await waitID(noRouteID);
+    await detail.getByText('Average pace', { exact: true }).first().waitFor();
     await detail
-      .getByText('Elevation by distance is unavailable for this activity.', {
-        exact: true,
-      })
-      .waitFor();
+      .getByRole('region', { name: 'Elevation profile' })
+      .waitFor({ state: 'hidden' });
+    const pace = detail.locator('dl').first().locator('dd').last();
+    assert.match(await pace.innerText(), /2:42/);
+    assert(
+      await pace.evaluate(
+        (element) =>
+          element.offsetHeight <=
+          parseFloat(getComputedStyle(element).lineHeight) + 1,
+      ),
+      'Swim pace fits one line',
+    );
     assert.equal(await profile.count(), 0);
     assert(
       await detail.getByRole('button', { name: /^Show on map:/ }).isDisabled(),
@@ -295,6 +304,23 @@ try {
     await page.screenshot({
       path: join(output, `web-list-no-route--${width}x${height}.png`),
       animations: 'disabled',
+    });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '150%';
+    });
+    assert(
+      await pace.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        return (
+          element.scrollWidth <= element.clientWidth + 1 &&
+          bounds.left >= 0 &&
+          bounds.right <= window.innerWidth
+        );
+      }),
+      'Enlarged swim pace stays inside the detail viewport',
+    );
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '';
     });
     await page.keyboard.press('Escape');
     await waitID(null);
@@ -304,6 +330,17 @@ try {
       exact: true,
     });
     await combine.click();
+    const pick = row(firstID).getByRole('button', {
+      name: 'Select Lunch Ride',
+      exact: true,
+    });
+    await pick.dblclick();
+    await pick.waitFor();
+    assert.equal(
+      await page.getByRole('dialog').count(),
+      0,
+      'Double-clicking selection must not open Edit',
+    );
     for (const scale of [100, 150]) {
       await page.evaluate(async (scale) => {
         document.documentElement.style.fontSize = scale + '%';

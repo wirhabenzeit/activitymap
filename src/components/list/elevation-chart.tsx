@@ -199,12 +199,15 @@ export function ElevationChart({
       isAwaiting={matchedPlaces.isAwaiting}
     />
   ) : null;
+  // A confirmed missing profile needs no chart space. Keep the query mounted
+  // so a later metadata update can restore the profile.
+  if (query.isSuccess && query.data.status === 'unavailable') return null;
   const height = 177;
   const canRetry = canManuallyRetryStreamSummary(query.data, retryClock);
 
   return (
     <section aria-label="Elevation profile">
-      {/* Every state takes the chart's height so the card never resizes. */}
+      {/* Reserve chart space during loading and recovery. */}
       <div style={{ height }}>
         {profile ? (
           // Keep showing the last profile while it revalidates in the background.
