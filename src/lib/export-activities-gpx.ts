@@ -2,15 +2,13 @@ import { strToU8, zipSync } from 'fflate';
 
 import type { Activity } from '~/lib/activity';
 import {
-  activityGPXCoordinates,
   activityGPXDocument,
   activityGPXFileNames,
   routeWithElevation,
 } from '~/lib/activity-gpx';
 import { STREAM_SUMMARY_PREFETCH_BATCH } from '~/lib/activity-stream-summary';
+import { loadGPXCoordinates } from '~/lib/gpx-export-session';
 import { decodeStreamSummary } from '~/lib/streams/compact-summary';
-import { authenticatedLibraryScope } from '~/lib/sync/library-owner';
-import { loadLiveActivityDetail } from '~/lib/sync/live-detail';
 import { loadStoredStreamSummaryBatch } from '~/lib/sync/stream-summary-sync';
 
 export type GPXArchive = {
@@ -83,15 +81,10 @@ export async function buildActivitiesGPXArchive(
 
   for (const [index, activity] of activities.entries()) {
     signal.throwIfAborted();
-    // Live preview libraries hold cards without the detailed polyline.
-    const detail = activity.map_polyline
-      ? null
-      : await loadLiveActivityDetail(
-          authenticatedLibraryScope(userId),
-          String(activity.id),
-        ).catch(() => null);
+    const coordinates = await loadGPXCoordinates(activity, userId);
+    signal.throwIfAborted();
     const points = routeWithElevation(
-      activityGPXCoordinates(detail ?? activity),
+      coordinates,
       summaries.get(String(activity.id)),
     );
     if (points.length === 0) {

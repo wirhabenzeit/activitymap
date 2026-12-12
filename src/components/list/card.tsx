@@ -31,13 +31,13 @@ import {
   mutationNotice,
 } from '~/lib/activity-mutation-notice';
 import { formatPreferredDate } from '~/lib/date-preferences';
+import { downloadBlob } from '~/lib/export-activities-gpx';
+import { loadGPXCoordinates, runGPXExport } from '~/lib/gpx-export-session';
 import { formatLocalTime } from '~/lib/local-date-time';
 import { semanticAction } from '~/lib/presentation/icons';
 import { message } from '~/lib/presentation/messages';
 import { sportTitle } from '~/lib/presentation/sport-title';
 import { hasStoredLibraryAccess } from '~/lib/stored-library-access';
-import { authenticatedLibraryScope } from '~/lib/sync/library-owner';
-import { loadLiveActivityDetail } from '~/lib/sync/live-detail';
 import { activityStreamMetadata } from '~/lib/sync/v1-mappers';
 import { cn } from '~/lib/utils';
 import { categorySettings } from '~/settings/category';
@@ -111,12 +111,13 @@ export function ActivityCardContent({
   const boundCommands = useActivityMutations(activity.id);
   const commands = suppliedCommands ?? boundCommands;
   const loading = commands.isPending;
-  const { isGuest, stravaConnected, storedLibraryAccess, userId } =
+  const { isGuest, stravaConnected, storedLibraryAccess, userId, authSession } =
     useShallowStore((state) => ({
       isGuest: state.isGuest,
       stravaConnected: state.user?.stravaConnected ?? false,
       storedLibraryAccess: hasStoredLibraryAccess(state.user),
       userId: state.user?.id,
+      authSession: state.authSession,
     }));
   const { canEdit, editReason } = useShallowStore(activityMutationAvailability);
   const { data: allPhotos = [] } = usePhotos();
@@ -159,55 +160,45 @@ export function ActivityCardContent({
 
   const handleDownloadGpx = async () => {
     if (!canExport) return;
-    const name: string = activity.name;
-    // Live preview libraries hold cards without the detailed polyline; fetch
-    // it so the export keeps full resolution.
-    const userId = store.getState().user?.id;
-    const detail =
-      activity.map_polyline || !userId
-        ? null
-        : await loadLiveActivityDetail(
-            authenticatedLibraryScope(userId),
-            String(activity.id),
-          ).catch(() => null);
-    const exported = detail ? activityGPXCoordinates(detail) : coordinates;
+    return runGPXExport(
+      store,
+      authSession,
+      () => loadGPXCoordinates(activity, userId),
+      (exported) => {
+        const name: string = activity.name;
 
-    // Create GeoJSON object
-    const geojson: Feature<LineString> = {
-      type: 'Feature',
-      properties: {
-        name,
-        time: activity.start_date.toISOString(),
+        // Create GeoJSON object
+        const geojson: Feature<LineString> = {
+          type: 'Feature',
+          properties: {
+            name,
+            time: activity.start_date.toISOString(),
+          },
+          geometry: {
+            type: 'LineString',
+            coordinates: exported,
+          },
+        };
+
+        // Convert to GPX with metadata
+        const options: {
+          metadata: { name: string; time: string; desc?: string };
+        } = {
+          metadata: {
+            name: String(activity.name),
+            time: activity.start_date.toISOString(),
+            desc: activity.description ?? undefined,
+          },
+        };
+
+        const gpx = GeoJsonToGpx(geojson, options);
+        const gpxString = new XMLSerializer().serializeToString(gpx);
+
+        // Create and trigger download
+        const blob = new Blob([gpxString], { type: 'application/gpx+xml' });
+        downloadBlob(blob, `${name}.gpx`);
       },
-      geometry: {
-        type: 'LineString',
-        coordinates: exported,
-      },
-    };
-
-    // Convert to GPX with metadata
-    const options: { metadata: { name: string; time: string; desc?: string } } =
-      {
-        metadata: {
-          name: String(activity.name),
-          time: activity.start_date.toISOString(),
-          desc: activity.description ?? undefined,
-        },
-      };
-
-    const gpx = GeoJsonToGpx(geojson, options);
-    const gpxString = new XMLSerializer().serializeToString(gpx);
-
-    // Create and trigger download
-    const blob = new Blob([gpxString], { type: 'application/gpx+xml' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${name}.gpx`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    );
   };
 
   const elevationProfile =
