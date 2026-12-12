@@ -62,7 +62,7 @@ export function DataTableViewOptions<TData extends RowData>({
           <Button
             variant="outline"
             size="sm"
-            className="h-8 w-8 px-0 @xl/list-pagination:w-auto @xl/list-pagination:px-3"
+            className="size-11 px-0 @xl/list-pagination:w-auto @xl/list-pagination:px-3"
             aria-label="View"
           >
             <MixerHorizontalIcon className="h-4 w-4 @xl/list-pagination:mr-2" />

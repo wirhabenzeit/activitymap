@@ -91,7 +91,7 @@ export function CombineSelectionButton() {
     <Button
       variant="ghost"
       size="icon"
-      className={`size-8 shrink-0 ${combine ? 'bg-header-background/10 text-header-background hover:bg-header-background/15' : ''}`}
+      className={`size-11 shrink-0 ${combine ? 'bg-header-background/10 text-header-background hover:bg-header-background/15' : ''}`}
       aria-label="Combine selections"
       aria-pressed={combine}
       title={
@@ -112,7 +112,7 @@ export function ClearSelectionButton() {
     <Button
       variant="ghost"
       size="icon"
-      className="size-10"
+      className="size-11 shrink-0"
       aria-label="Clear selection"
       title="Clear selection"
       onClick={() => store.getState().clearSelection()}
@@ -221,23 +221,17 @@ export function SelectionDownloadButton({
   );
 }
 
-export function SelectionActions({
-  controls,
-  showShare = true,
+export function SelectionActionGroup({
   activities,
 }: {
-  controls?: ReactNode;
-  showShare?: boolean;
   activities: readonly Activity[];
 }) {
   return (
-    <div className="flex shrink-0 items-center">
-      {controls}
-      {showShare && <SelectionMergeButton activities={activities} />}
-      {showShare && <SelectionDownloadButton activities={activities} />}
-      {showShare && <SelectionShareButton activities={activities} />}
-      <ClearSelectionButton />
-    </div>
+    <>
+      <SelectionMergeButton activities={activities} />
+      <SelectionDownloadButton activities={activities} />
+      <SelectionShareButton activities={activities} />
+    </>
   );
 }
 
@@ -245,32 +239,38 @@ export function SelectionBar({
   filterIDs,
   controls,
   backButton,
-  showShare = true,
+  showActions = true,
   activities,
 }: {
   filterIDs: number[];
   activities: readonly Activity[];
   controls?: ReactNode;
   backButton?: ReactNode;
-  showShare?: boolean;
+  showActions?: boolean;
 }) {
   const hasSelection = useShallowStore((state) => state.selected.length > 0);
   if (!hasSelection) return null;
   return (
     <div
       data-selection-bar
-      className="flex min-h-12 shrink-0 items-center justify-between gap-1 border-b bg-background px-2"
+      className="flex min-h-12 shrink-0 flex-wrap items-center justify-end border-b bg-background px-2"
     >
-      <div className="flex min-w-0 flex-1 items-center gap-1">
+      <div
+        className={
+          backButton
+            ? 'flex min-w-0 grow basis-44 items-center gap-1'
+            : 'flex min-w-0 grow basis-32 items-center gap-1'
+        }
+      >
         {backButton ?? <CombineSelectionButton />}
         <SelectionCount filterIDs={filterIDs} />
         {backButton && <CombineSelectionButton />}
       </div>
-      <SelectionActions
-        controls={controls}
-        showShare={showShare}
-        activities={activities}
-      />
+      {controls}
+      <div className="flex shrink-0 items-center">
+        {showActions && <SelectionActionGroup activities={activities} />}
+        <ClearSelectionButton />
+      </div>
     </div>
   );
 }

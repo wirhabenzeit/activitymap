@@ -1,9 +1,13 @@
 // Verifies real share dialogs, detail actions and List inspection against local
 // fixture activities. Map hit results are supplied without a live map query.
 import assert from 'node:assert/strict';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
+import {
+  cleanupBrowserFixture,
+  prepareBrowserFixture,
+} from './quality/browser-fixtures.mjs';
 import {
   launchBrowser,
   recordBrowserEvidence,
@@ -15,16 +19,12 @@ assert(
   ['localhost', '127.0.0.1'].includes(base.hostname),
   'Use a local dev server',
 );
-const route = resolve('src/app/sharing-selection-test');
+const root = resolve(import.meta.dirname, '..');
 const output = resolve(process.argv[3] || '/tmp/activitymap-sharing-selection');
-await mkdir(route); // Refuse to replace an existing developer route.
+await mkdir(output, { recursive: true });
+await prepareBrowserFixture(root, 'sharing');
 let browser, evidence, failure;
 try {
-  await writeFile(
-    `${route}/page.tsx`,
-    "export { default } from '../../../scripts/fixtures/sharing-selection';\n",
-    { flag: 'wx' },
-  );
   await waitForFixtureRoute(new URL('/sharing-selection-test', base));
   browser = await launchBrowser();
   const context = await browser.newContext({
@@ -144,6 +144,43 @@ try {
   await click('Restore selection');
   await click('Close map detail');
   await click('Enable Combine');
+  const bar = page.locator('[data-selection-bar]');
+  const actions = bar.getByRole('button', {
+    name: /^(Merge|Download|Share) [0-9]+ selected/,
+  });
+  assert.equal(await actions.count(), 1);
+  await click('Enable admin tools');
+  const checkActions = async () => {
+    await bar
+      .getByRole('button', { name: 'Merge 4 selected activities' })
+      .waitFor();
+    assert.deepEqual(
+      await actions.evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute('aria-label').split(' ')[0]),
+      ),
+      ['Merge', 'Download', 'Share'],
+    );
+    await actions.first().focus();
+    for (const button of [
+      actions.nth(1),
+      actions.nth(2),
+      bar.getByRole('button', { name: 'Clear selection' }),
+    ]) {
+      await page.keyboard.press('Tab');
+      assert(await button.evaluate((node) => document.activeElement === node));
+    }
+  };
+  await checkActions();
+  for (const width of [256, 320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert(
+      await bar.evaluate(
+        (node) =>
+          node.scrollWidth <= node.clientWidth && node.offsetHeight <= 96,
+      ),
+      'Map selection controls fit at ' + width,
+    );
+  }
   await groupShare().click();
   assert.equal((await scope()).length, 4);
   await page.locator('#change-selection').evaluate((button) => button.click());
@@ -165,6 +202,7 @@ try {
   await click('Restore selection');
 
   await click('Open map detail 2');
+  assert.equal(await actions.count(), 0);
   assert.equal(
     await groupShare().count(),
     0,
@@ -175,6 +213,7 @@ try {
   await close();
   await click('Close map detail');
   await click('Disable Combine');
+  assert.equal(await actions.count(), 0);
   assert.equal(
     await groupShare().count(),
     0,
@@ -191,6 +230,56 @@ try {
 
   await click('Switch surface');
   await page.locator('[data-list-inspection-ready="true"]').waitFor();
+  await checkActions();
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const footer = page.locator('[data-selection-footer]');
+    await footer.scrollIntoViewIfNeeded();
+    const geometry = await footer.evaluate((el) => ({
+      overflow: el.scrollWidth > el.clientWidth,
+      rows: new Set(
+        [...el.querySelectorAll('button')]
+          .filter((b) => b.getClientRects().length)
+          .map((b) => b.getBoundingClientRect().top),
+      ).size,
+      clipped: [...el.querySelectorAll('[aria-live] .truncate')].some(
+        (el) => el.scrollWidth > el.clientWidth,
+      ),
+      buttons: [...el.querySelectorAll('button')]
+        .filter((b) => b.getClientRects().length)
+        .map((b) => [b.offsetWidth, b.offsetHeight]),
+    }));
+    assert(
+      geometry.rows <= 2 && !geometry.clipped,
+      JSON.stringify({ width, geometry }),
+    );
+    assert(!geometry.overflow, 'Selection footer fits at ' + width);
+    assert(
+      geometry.buttons.every(([w, h]) => w >= 44 && h >= 44),
+      JSON.stringify(geometry),
+    );
+    await footer.screenshot({ path: output + '/footer-' + width + '.png' });
+    if (width === 320) {
+      const view = footer.getByRole('button', { name: 'View', exact: true });
+      await view.focus();
+      await page.keyboard.press('Enter');
+      const menu = page.getByRole('menu');
+      await menu.waitFor();
+      const box = await menu.boundingBox();
+      assert(box && box.x >= 0 && box.x + box.width <= width, 'View menu fits');
+      await page.screenshot({
+        path: output + '/view-320.png',
+        animations: 'disabled',
+      });
+      await page.keyboard.press('Escape');
+      await menu.waitFor({ state: 'hidden' });
+      await page.waitForFunction(
+        (button) => document.activeElement === button,
+        await view.elementHandle(),
+        { timeout: 2000 },
+      );
+    }
+  }
   await click('Go to next page');
   await page.locator('#table-main [data-activity-id="5"]').click();
   await activityActions().waitFor();
@@ -208,15 +297,18 @@ try {
     await groupShare().click();
     assert.equal((await scope()).length, 4);
     await close();
+    await page.waitForFunction(
+      () => !document.body.hasAttribute('data-scroll-locked'),
+    );
     await activityActions().scrollIntoViewIfNeeded();
     for (const label of [
       'Edit',
       'Share activity',
       'Download GPX',
-      'Open in Strava',
+      'View on Strava',
     ]) {
       const control =
-        label === 'Open in Strava'
+        label === 'View on Strava'
           ? activityActions().getByRole('link', { name: new RegExp(label) })
           : activityActions().getByRole('button', { name: new RegExp(label) });
       const box = await control.boundingBox();
@@ -229,7 +321,10 @@ try {
         `${label} does not fit at ${width}`,
       );
     }
-    await page.screenshot({ path: `${output}/actions-${width}.png` });
+    await activityActions().screenshot({
+      path: output + '/actions-' + width + '.png',
+      animations: 'disabled',
+    });
   }
   await openActivityShare();
   assert.equal((await scope()).length, 1);
@@ -241,6 +336,7 @@ try {
   assert.deepEqual(requests.at(-1).activityIds, ['5']);
   await close();
   await click('Disable Combine');
+  assert.equal(await actions.count(), 0);
   assert.equal(await groupShare().count(), 0);
   assert.equal(
     await activityActions()
@@ -250,6 +346,7 @@ try {
   );
   await click('Enable Combine');
   await click('Become guest');
+  assert.equal(await actions.count(), 0);
   assert.equal(await header.getByRole('button', { name: /Share/ }).count(), 0);
   assert.equal(await groupShare().count(), 0);
   assert.equal(
@@ -268,5 +365,5 @@ try {
 } finally {
   await evidence?.finish(failure);
   await browser?.close();
-  await rm(route, { recursive: true });
+  await cleanupBrowserFixture(root, 'sharing');
 }

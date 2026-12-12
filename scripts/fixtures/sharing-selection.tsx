@@ -7,6 +7,9 @@ import { SelectionBar } from '~/components/activity-selection-controls';
 import { AppHeader } from '~/components/layout/app-header';
 import { ActivityListView } from '~/components/list/activity-list';
 import { ActivityCardContent } from '~/components/list/card';
+import { PanelColumnMenu } from '~/components/map/panel-column-menu';
+import { MergeActivitiesProvider } from '~/components/merge/merge-activities-dialog';
+import { Button } from '~/components/ui/button';
 import { SidebarProvider } from '~/components/ui/sidebar';
 import { activityDTOSchema } from '~/contracts/v1/activity';
 import { dtoToActivity } from '~/lib/sync/v1-mappers';
@@ -37,7 +40,17 @@ function MapResults({ detailID }: { detailID: number }) {
       <SelectionBar
         filterIDs={activities.map((activity) => activity.id)}
         activities={activities}
-        showShare={!detail}
+        showActions={!detail}
+        controls={
+          !detail && (
+            <div className="flex shrink-0 items-center gap-0.5">
+              <PanelColumnMenu className="size-11" />
+              <Button size="icon" variant="ghost" className="size-11" disabled>
+                Fit
+              </Button>
+            </div>
+          )
+        }
       />
       {detail ? (
         <ActivityCardContent activity={detail} showMapButton={false} />
@@ -106,6 +119,19 @@ function SharingFixture() {
         <button onClick={() => store.setState({ isGuest: true })}>
           Become guest
         </button>
+        <button
+          onClick={() =>
+            store.setState((state) => {
+              if (state.user)
+                state.user.features = {
+                  activityGPXExport: true,
+                  activityMerge: true,
+                };
+            })
+          }
+        >
+          Enable admin tools
+        </button>
       </div>
       <main className="min-h-0 flex-1 overflow-auto">
         {surface === 'map' ? (
@@ -129,7 +155,9 @@ export default function SharingReview() {
     <Suspense>
       <QueryClientProvider client={client}>
         <SidebarProvider>
-          <SharingFixture />
+          <MergeActivitiesProvider>
+            <SharingFixture />
+          </MergeActivitiesProvider>
         </SidebarProvider>
       </QueryClientProvider>
     </Suspense>

@@ -28,6 +28,11 @@ function Connection() {
 export default function Review() { return <Suspense><Connection /></Suspense>; }
 `,
   },
+  sharing: {
+    route: 'sharing-selection-test',
+    source:
+      "export { default } from '../../../scripts/fixtures/sharing-selection';\n",
+  },
   list: {
     route: 'list-inspection-test',
     source: `

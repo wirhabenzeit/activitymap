@@ -829,7 +829,7 @@ export default function InteractiveMap({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 shrink-0"
+            className="size-11 shrink-0"
             aria-label={previousAction.label}
             disabled={detailIndex <= 0}
             onClick={() => openDetail(resultIds[detailIndex - 1]!)}
@@ -839,7 +839,7 @@ export default function InteractiveMap({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 shrink-0"
+            className="size-11 shrink-0"
             aria-label={nextAction.label}
             disabled={detailIndex < 0 || detailIndex >= resultIds.length - 1}
             onClick={() => openDetail(resultIds[detailIndex + 1]!)}
@@ -848,11 +848,11 @@ export default function InteractiveMap({
           </Button>
         </div>
       )}
-      {detailId === 0 && <PanelColumnMenu className="size-10" />}
+      {detailId === 0 && <PanelColumnMenu className="size-11" />}
       <Button
         size="icon"
         variant="ghost"
-        className={detailId > 0 ? 'size-8' : 'size-10'}
+        className="size-11"
         aria-label={fitLabel}
         title={fitLabel}
         disabled={!fitIds.some((id) => fittableIDs.has(id))}
@@ -1009,14 +1009,14 @@ export default function InteractiveMap({
             <SelectionBar
               filterIDs={filterIDs}
               activities={activities}
-              showShare={detailId === 0}
+              showActions={detailId === 0}
               backButton={
                 detailId > 0 ? (
                   <Button
                     ref={detailBackButtonRef}
                     variant="ghost"
                     size="icon"
-                    className="size-8 shrink-0"
+                    className="size-11 shrink-0"
                     aria-label="Back to selected activities"
                     title="Back to selected activities"
                     onClick={() => setDetailId(0)}
