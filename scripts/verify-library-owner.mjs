@@ -544,7 +544,8 @@ async function verify() {
     true,
   );
   lateB.body.nextCursor = 'b1';
-  fences.enqueue(lateA, lateB, changes('a-return0'));
+  const returnedA = changes('a-return0');
+  fences.enqueue(lateA, lateB, returnedA);
   const fencePage = await fences.open();
   await fencePage.evaluate(() =>
     window.libraryProof.seed('account-A', 'a0', '1', 'Account A'),
@@ -569,6 +570,7 @@ async function verify() {
     ),
   );
   await start(fencePage, 'account-A');
+  await consume(fences, returnedA);
   await ready(fencePage);
   await view(fencePage, ['Returned account A'], ['Returned account A photo']);
   // The mounted view can look right while a late write poisons the next offline open.
@@ -587,6 +589,7 @@ async function verify() {
     const { state } = await window.libraryProof.inspect('account-B');
     return state === null;
   });
+  await fencePage.evaluate(() => window.libraryProof.idle());
   const beforeLateResponses = await persistedAccounts();
   assert.equal(beforeLateResponses[0].cursor, 'a-return0');
   assert.deepEqual(beforeLateResponses[1].activities, []);
@@ -594,6 +597,7 @@ async function verify() {
   lateA.release.resolve();
   lateB.release.resolve();
   await Promise.all([lateA.settled.promise, lateB.settled.promise]);
+  await fencePage.evaluate(() => window.libraryProof.idle());
   await view(fencePage, ['Returned account A'], ['Returned account A photo']);
   assert.equal(await row(fencePage, '99').count(), 0);
   assert.equal(await row(fencePage, '88').count(), 0);
@@ -634,7 +638,7 @@ import { BrowsingProvider, useBrowsingLibrary } from '~/hooks/use-browsing-libra
 import { usePhotos } from '~/hooks/use-photos';
 import { observeMapResize } from '~/lib/map-resize';
 import { getLibraryOwner } from '~/lib/sync/library-owner';
-import { requestLibrarySync } from '~/lib/sync/library-sync';
+import { requestLibrarySync, waitForLibrarySyncIdle } from '~/lib/sync/library-sync';
 import { useBrowserSyncStatus } from '~/lib/sync/browser-status';
 import { clearDeletedAccountData } from '~/lib/account-deletion';
 import { seedLibrary, inspectLibrary, clearLibrary, abortLibraryCommit } from '~/lib/sync/library-owner-vectors.browser';
@@ -660,6 +664,7 @@ function Controls({ setMounted }: { setMounted: (value: boolean) => void }) {
       clearCache: clearLibrary,
       mount: setMounted,
       inspect: inspectLibrary,
+      idle: () => waitForLibrarySyncIdle(client),
       sync: () => requestLibrarySync(client, 'auth:' + useShallowStore.getState().user!.id),
       clear: () => clearDeletedAccountData(useShallowStore.getState().user!.id),
       abortCommit: async () => {
