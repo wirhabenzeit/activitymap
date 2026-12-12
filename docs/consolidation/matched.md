@@ -28,7 +28,22 @@ The top row comes from the original comparison with two selections. The next two
 
 ![Four selected activities after fitting the selection](matched-map-results.jpg)
 
-The four rows agree in order, from Lunch Ride through Afternoon Ride. The web panel stays below the map at both widths. iPad uses a trailing panel. The iPhone sheet occupies about half the screen. The lower blue and red traces visible elsewhere are hard to locate above that sheet. The native gallery reported all 1,207 selected points inside its fitted bounds. Other library routes are drawn too. **Recheck before filing a clipping defect** — isolate the selected geometry, fit after the sheet settles and compare projected points with the visible map after changing detents.
+The four rows agree in order, from Lunch Ride through Afternoon Ride. The web panel stays below the map at both widths. iPad uses a trailing panel. The iPhone sheet occupies about half the screen. Some traces continue behind it.
+
+**Framing recheck on 12 December 2026** — Fit selection kept all four selected routes visible. Removing the 16 unselected activities removed the traces near the sheet without changing the fitted zoom (8.859), selected geometry (1,207 points) or sheet position. The original comparison included unrelated routes. Keep the current camera behavior.
+
+![The full library and only the selected activities at the same fitted zoom](map-fit-selection.jpg)
+
+The [native gallery](../../ios/ActivityMap/ActivityMapTests/Gallery/ScreenshotGalleryTests.swift) now collapses and restores the portrait results sheet, waits for each frame to settle and checks the final camera against the fitted camera. It requires at least 16 points between the lowest selected point and the restored sheet. The measured gap was 98.8 points at 402 × 874 in both light and dark appearance and 42.4 points at 375 × 667 with accessibility extra-large text. Landscape and iPad use the side-panel containment check. These simulator checks cover the compact and medium positions. A fully expanded sheet can intentionally cover the map.
+
+To repeat the phone checks, substitute a local simulator name and a fresh run name.
+
+```sh
+bash scripts/ios-gallery.sh map-review --simulator 'ActivityMap Local' \
+  --scene map-results,map-detail --variant phone,phone-dark,small-large-text,phone-landscape
+```
+
+The right-hand image is a separate diagnostic run using a temporary copy of the curated library filtered to the four IDs in the map-results scenario. The command above uses the full curated library.
 
 ![Lunch Ride after Show on map, with Back, Fit and Clear](matched-map-detail.jpg)
 

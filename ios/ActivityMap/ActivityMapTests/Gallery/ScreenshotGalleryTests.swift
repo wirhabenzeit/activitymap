@@ -82,6 +82,7 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
     struct Staged {
         let root: AnyView
         var usesMap = false
+        var collapse: (@MainActor () -> Void)?
         var reveal: @MainActor () -> Void = {}
         var prepare: @MainActor () -> Void = {}
         var ready: @MainActor () -> Bool = { true }
@@ -111,7 +112,8 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
             return Staged(root: shell(.map), usesMap: true)
         case .mapResults:
             let ids = scenario.selectedIDs
-            return Staged(root: shell(.map), usesMap: true, reveal: { picker.detent = .medium }, prepare: {
+            return Staged(root: shell(.map), usesMap: true, collapse: { picker.detent = .compact },
+                          reveal: { picker.detent = .medium }, prepare: {
                 store.replaceSelection(with: ids)
                 picker.reviewSelection(store: store)
                 store.mapContext.request(.fitSelection)
@@ -272,14 +274,30 @@ private final class GalleryWindow {
         }
         let fitted = map.renderer.cameraState
         staged.reveal()
-        var lastFrame = "", stableSince = Date()
-        try await wait(seconds: 15, phase: "revealed panel stability") {
-            self.host.view.layoutIfNeeded()
-            let panel = self.host.presentedViewController?.view
-            let frame = panel.map { $0.convert($0.bounds, to: map) } ?? .zero
-            let signature = "\(frame)|\(map.bounds)|\(map.renderer.cameraState)"
-            if signature != lastFrame { lastFrame = signature; stableSince = Date() }
-            return Date().timeIntervalSince(stableSince) >= 0.35
+        func waitForPanel(_ phase: String, matching matches: (CGRect) -> Bool) async throws {
+            var lastFrame = "", stableSince = Date()
+            try await wait(seconds: 15, phase: phase) {
+                self.host.view.layoutIfNeeded()
+                let panel = self.host.presentedViewController?.view
+                let frame = panel.map { $0.convert($0.bounds, to: map) } ?? .zero
+                let signature = "\(frame)|\(map.bounds)|\(map.renderer.cameraState)"
+                if signature != lastFrame { lastFrame = signature; stableSince = Date() }
+                return matches(frame) && Date().timeIntervalSince(stableSince) >= 0.35
+            }
+        }
+        try await waitForPanel("revealed panel stability") { _ in true }
+        // In portrait, verify that the sheet actually moves and settles again.
+        // On wider maps the results panel stays beside the fitted geometry.
+        let layout = MapResultsLayout(size: map.bounds.size, topInset: map.safeAreaInsets.top,
+                                      bottomInset: map.safeAreaInsets.bottom, detent: .medium)
+        let cycledSheet = staged.collapse != nil && !layout.isSidePanel
+        if cycledSheet, let collapse = staged.collapse {
+            let sheet = try #require(host.presentedViewController?.view)
+            let opening = sheet.convert(sheet.bounds, to: map)
+            collapse()
+            try await waitForPanel("collapsed results") { $0.minY > opening.minY + 60 }
+            staged.reveal()
+            try await waitForPanel("restored results") { !$0.isEmpty && abs($0.minY - opening.minY) < 1 }
         }
         let camera = map.renderer.cameraState
         try #require(abs(camera.zoom - fitted.zoom) < 0.001 && camera.padding == fitted.padding
@@ -307,9 +325,15 @@ private final class GalleryWindow {
             }
         }
         framing = ["zoom": camera.zoom, "routePointCount": points.count,
+                   "cycledSheet": cycledSheet,
                    "paddedVisibleRect": NSCoder.string(for: visible),
                    "nativePanelFrame": panelFrame.map { NSCoder.string(for: $0) } ?? "none",
                    "cameraSettled": true, "routeContained": true]
+        if cycledSheet, let panelFrame, let lowest = points.map(\.y).max() {
+            let clearance = panelFrame.minY - lowest
+            try #require(clearance >= 16, "Selected route too close to the restored sheet")
+            framing["sheetClearance"] = clearance
+        }
     }
 
     private func routeViewport(_ map: MLNMapView) -> CGRect {
