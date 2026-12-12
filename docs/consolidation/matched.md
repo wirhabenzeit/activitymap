@@ -1,0 +1,58 @@
+# Matched web, iPhone and iPad review
+
+12 December 2026 · [b7bcfe25](https://github.com/wirhabenzeit/activitymap/tree/b7bcfe25) · [Controls review](controls.md)
+
+**Prioritize activity identification on web.** The same 20 activities produce matching selection counts, search results and headline training totals. The clearest difference is how easily a person can tell two activities apart before opening one.
+
+Each row pairs Chromium and iPhone at 402 × 874, then Chromium and iPad at 820 × 1180. Open a sheet to zoom. Images are scaled to equal height. Widths are logical viewport units.
+
+## List and search
+
+![Two selected activities in the four List views](matched-list.jpg)
+
+All four footers report two selected out of 20. The first and third web names both read “Lunc…” on the phone. The sport icons and distances distinguish them, but the names alone cannot. At 820 the expanded web sidebar and extra metrics still leave little room for names. iPhone puts the date below the name. iPad gives it a separate column.
+
+**Acceptance check** — With default columns, distinguish Lunch Ride from Lunch Run by text at both widths. Try moving the date under the name and making secondary metrics optional. Preserve sorting, selection and saved column choices. Check long names and enlarged text before changing defaults.
+
+![Search for ride with filters open at each size](matched-filters.jpg)
+
+“ride” yields five of 20 with one active filter everywhere. The iPhone sheet keeps the matching rows visible above it. The narrow web drawer covers most of the table. Both tablet views show filters beside the results. Retain the count and removable query while editing. Check that clearing the query returns all 20 without resetting an existing selection in a separate interaction test.
+
+## Map
+
+![Four selected activities after fitting the selection](matched-map-results.jpg)
+
+The four rows agree in order, from Lunch Ride through Afternoon Ride. The web panel stays below the map at both widths. iPad uses a trailing panel. The iPhone sheet occupies about half the screen. The lower blue and red traces visible elsewhere are hard to locate above that sheet. The native gallery reported all 1,207 selected points inside its fitted bounds. Other library routes are drawn too. **Recheck before filing a clipping defect** — isolate the selected geometry, fit after the sheet settles and compare projected points with the visible map after changing detents.
+
+![Lunch Ride after Show on map, with Back, Fit and Clear](matched-map-detail.jpg)
+
+Show on map highlights Lunch Ride. Back sits on the left, separate from Fit and Clear on the right. iOS shows “1 of 1” and web shows “1 selected”. A single item cannot distinguish position from group size. Repeat with the second of four activities and one hidden result.
+
+![Web Layers open on phone and tablet](matched-layers.jpg)
+
+Web only. Photos and Places precede the base maps and overlays. The Places control uses a pin. Native open menus and empty layer states still need direct review.
+
+## List detail
+
+![Lunch Ride summary and unavailable chart on all four surfaces](matched-list-detail.jpg)
+
+Lunch Ride agrees at 24.9 km, 1 h 6 min moving and 506 m gained. At 820 web replaces the table with detail while retaining filters. iPad keeps the selected row beside detail. Verify return to the same row and scroll position on both.
+
+The browser fixture has no authenticated stream endpoint and shows an authentication error. Native reports unavailable elevation. Exclude the chart and its spacing from acceptance until [A07](README.md#a07--establish-a-loaded-list-detail-baseline-before-visual-comparison) supplies the same loaded stream.
+
+## Stats
+
+![Dashboard for the week starting 7 December](matched-stats.jpg)
+
+All four show zero distance this week and this month. Phones stack the two tiles and tablets pair them. Both tablet views show 238 km year to date. The wider web filter panel leaves room for one annual tile per row while iPad pairs the annual tiles.
+
+![Training volume expanded by week with distance selected](matched-stats-expanded.jpg)
+
+The 12 weeks from 21 September through 12 December 2026 total **58 km** everywhere. The selected week of 7 December has zero activities. Preserve the native period arrows and the web text labels. Repeat with a populated week, switch metrics and open an activity to test return state. These captures establish the displayed distance and dates only.
+
+## Evidence and limits
+
+- Used the [curated library](../../ios/ActivityMap/ActivityMapTests/Gallery/gallery-activities.json) and [scenario IDs](../../shared/gallery-scenarios.json) in light appearance with default text and metric units. Library SHA-256 was `4e111e55d17cc53769e5a38fb08c3d50e9d9109be8c208a60c7c4f0e26d0b396`.
+- Ran [the native gallery](../../scripts/ios-gallery.sh) on iPhone 17 Pro and iPad Pro 11-inch (M5) simulators on iOS 27.2. Used the phone variant from the iPhone run and tablet variant from the iPad run. These are hosted SwiftUI views with an offline basemap.
+- Chromium used fresh touch contexts in Europe/Zurich, a local test account, no live sync and a plain map. A temporary development fixture wrote the normalized DTOs and completed bootstrap state to IndexedDB before initializing selection. It used the app shell and real controls. Removed the fixture after capture. The visual comparison does not exercise authentication, live tiles, sync or physical devices.
+- For repeatable browser captures, update the [gallery bridge](../../src/lib/gallery-fixture.ts) to use the current library owner, update [the runner](../../scripts/web-gallery.mjs) to target “Fit selection” and add Stats routes and loaded-state assertions. The stock gallery cannot yet reproduce these web sheets unaided.

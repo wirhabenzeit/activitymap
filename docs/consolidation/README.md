@@ -6,6 +6,8 @@ See [the runtime review and paired screenshots](runtime-review.md) for the later
 
 See the [controls review](controls.md) for A03 and A04, including the action tiles, narrow selection footer and remaining device checks.
 
+See the [matched web, iPhone and iPad comparison](matched.md) for seven scenes using the same 20 activities, including the remaining Map and detail checks.
+
 ## How to record work
 
 Keep dated findings, evidence and the proposed sequence here. Use stable IDs in issues and pull requests. A finding records what was observed, who is affected, what remains uncertain and a repeatable acceptance check. Append a new dated checkpoint when evidence changes.

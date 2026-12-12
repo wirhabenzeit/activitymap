@@ -2,6 +2,8 @@
 
 12 December 2026 · [#383](https://github.com/wirhabenzeit/activitymap/issues/383) · [#636](https://github.com/wirhabenzeit/activitymap/issues/636)
 
+See the [matched web, iPhone and iPad comparison](matched.md) for seven scenes using the same 20 activities, including the remaining Map and detail checks.
+
 ## Activity actions
 
 Share activity creates an expiring map link. Download GPX saves the route to a file. The [web action tiles](../../src/components/list/activity-detail-actions.tsx) now explain each outcome separately. Native Export GPX retains its [share-sheet hint](../../shared/presentation/catalog.v1.json). The browser fixture verifies exact accessible names, distinct glyphs, enabled actions and the disabled action for a route without geometry.
