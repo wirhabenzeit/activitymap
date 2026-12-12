@@ -33,10 +33,24 @@ The earlier phone List image caught the app before rendering. The corrected [cap
 | Activity actions and context menus | Web Map/List/Stats reuse [ActivityDetailActions](../../src/components/list/activity-detail-actions.tsx#L49) for Edit, Share, Download GPX and Strava, with Refresh and Show on map owned by the surrounding detail. Native [row context actions](../../ios/ActivityMap/ActivityMap/List/ActivityRowContextMenu.swift#L27) expose Edit, Export GPX and contextual Show on map through long press and accessibility actions. Native [detail actions](../../ios/ActivityMap/ActivityMap/List/ActivityDetailActions.swift#L27) additionally own Refresh, Share and Strava. | Preserve native context menus, accessibility actions and the system GPX share sheet. Do not require a web right-click duplicate or native bulk actions. Capture open menus and unavailable-route states before claiming visual parity. |
 | Stats                              | Web [StatsChoices](../../src/components/stats/tiles/choices.tsx#L6) supplies named pressed states, roving keyboard focus and coarse-pointer targets. Native [StatsRangePicker](../../ios/ActivityMap/ActivityMap/Stats/StatsComponents.swift#L165) adapts cramped or accessibility sizes to a native menu. The [capture](stats.png) verifies stacked phone tiles, paired tablet tiles, compact unit switches and corner expansion.                                                                                                                                     | Preserve responsive grid differences, native menus and native previous/next period steps. Verify identical metric meaning, accessible labels, focus return and retained choices with matched web captures.                             |
 
+## Selection and permission checks · 12 December 2026
+
+With Combine enabled and all four picks filtered out, the web Map header reports “0 of 4 selected”. Share still includes all four IDs in the draft and request. Clear removes the entire group. In List, clearing a group while independently inspecting a fifth activity keeps its individual Share action available. Double-clicking the selection button no longer opens Edit.
+
+![Denied editing on web and in the iPhone Map row menu and detail](edit-permission.jpg)
+
+The comparison uses different activities with the same explicit denial of Strava write permission. Web disables Edit and explains how to reconnect. The native row menu disables Edit. The native detail shows the reason with a lock and exposes no editor action. Both keep Refresh available with valid read access. Missing permission metadata alone does not block editing. An offline user can still draft changes when write permission has not been denied.
+
+The [simulator journey](../../ios/ActivityMap/ActivityMapUITests/ActivityContinuationUITests.swift) opens the real Map row menu, checks the disabled command, then opens detail and checks the explanation and Refresh. The [browser accessibility test](../../scripts/verify-accessibility.mjs) checks both permission states at 390 and 1024 px. These checks do not establish VoiceOver reading order on hardware.
+
+**Test limitation** — On iOS 27.2 the older [hosted context menu test](../../ios/ActivityMap/ActivityMapTests/RenderedActivityListTests.swift#L37) timed out looking up the Edit accessibility action for both surfaces and both Combine modes. An unchanged build of `984e5479` reproduced all four failures. Keep this distinct from [the simulator test](../../ios/ActivityMap/ActivityMapUITests/ActivityContinuationUITests.swift) that long-presses real rows. The latter checks menu commands and retention of selection and inspection after dismissal. It cannot establish that VoiceOver invokes every custom action.
+
+**GPX follow-up** — [Web](../../src/lib/activity-gpx.ts) bases export eligibility on the activity's route polylines. [Native](../../ios/ActivityMap/ActivityMap/List/ActivityGPXExportController.swift) can also use a current sampled track. Compare an activity with only cached GPS samples and one with both sources before changing export policy. The controls pass leaves file content unchanged.
+
 ## Remaining visual checks
 
 1. Compare Map Layers, Fit and detail Back on a matching phone and tablet library. Include a long title, hidden selections and empty layers.
-2. Capture the native row context menu beside the web detail actions. Verify VoiceOver names, denied editing and offline export. Preserve platform-specific placement.
+2. Verify VoiceOver names and order on hardware, including the read-only explanation and offline export. Preserve platform-specific placement.
 3. Compare Stats metric switches, expanded charts and nested activity return with the same date, units and activities. Repeat in dark appearance and enlarged text.
 
 Run `pnpm test:browser sharing accessibility list presentation` for the related web fixtures. Physical device acceptance remains with [#590](https://github.com/wirhabenzeit/activitymap/issues/590).

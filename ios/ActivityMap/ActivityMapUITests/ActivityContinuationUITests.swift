@@ -157,6 +157,60 @@ final class ActivityContinuationUITests: XCTestCase {
         try await titleEditingJourney(list: true)
     }
 
+    func testRowMenusPreserveSelectionAcrossCombineModes() async throws {
+        for list in [false, true] {
+            let app = launch(list: list, expanded: false)
+            defer { app.terminate() }
+            let initial = try await state(in: app) { $0.ready }
+            let id = try XCTUnwrap((list ? initial.listedIDs : initial.candidates).first)
+            // Combine puts a separate selection button inside the same List row.
+            let row = app.buttons.matching(identifier: list ? "activity-list-row-\(id)" : "map-result-open-\(id)")
+                .matching(NSPredicate(format: "label BEGINSWITH %@", "Details for ")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
+            let combine = app.buttons.matching(NSPredicate(format: "label == %@", "Combine selections")).firstMatch
+            XCTAssertTrue(combine.waitForExistence(timeout: 5))
+            for mode in ["Off", "On"] {
+                if combine.value as? String != mode { combine.tap() }
+                XCTAssertEqual(combine.value as? String, mode)
+                row.press(forDuration: 1)
+                let edit = app.buttons["Edit"].firstMatch
+                XCTAssertTrue(edit.waitForExistence(timeout: 5), app.debugDescription)
+                XCTAssertTrue(edit.isEnabled)
+                XCTAssertTrue(app.buttons["Export GPX"].firstMatch.isEnabled)
+                XCTAssertEqual(app.buttons["Show on map"].firstMatch.exists, list)
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
+                XCTAssertTrue(edit.waitForNonExistence(timeout: 5))
+                let after = try await state(in: app) { $0.ready }
+                XCTAssertEqual(after.selection, initial.selection)
+                XCTAssertEqual(after.detailID, initial.detailID)
+                XCTAssertEqual(after.inspectedID, initial.inspectedID)
+            }
+        }
+    }
+
+    func testDeniedEditKeepsRefreshAvailable() async throws {
+        let app = launch(expanded: false, filteredEdit: true, denyEdit: true)
+        defer { app.terminate() }
+        _ = try await state(in: app) { $0.ready && $0.listedIDs == [3, 2] && $0.selection == [3] }
+        let row = app.buttons["map-result-open-3"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.press(forDuration: 1)
+        let menuEdit = app.buttons["Edit"].firstMatch
+        XCTAssertTrue(menuEdit.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(menuEdit.isEnabled)
+        capture(app, name: "Map context menu with edit permission denied")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
+        XCTAssertTrue(menuEdit.waitForNonExistence(timeout: 5))
+        try await open(3, app: app)
+        _ = try await scrollToBottom(app, expectedID: 3, list: false)
+        let denial = app.descendants(matching: .any)["activity-edit-denied"].firstMatch
+        XCTAssertTrue(denial.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(denial.label.contains("Connect with Strava"), denial.label)
+        XCTAssertFalse(app.buttons["activity-edit-action"].exists)
+        capture(app, name: "Map detail with edit permission denied")
+        XCTAssertTrue(app.buttons["activity-refresh"].firstMatch.isEnabled)
+    }
+
     func testMapResultsRecoverAfterDetailRenameLeavesSearch() async throws {
         let app = launch(expanded: false, filteredEdit: true)
         defer { app.terminate() }
@@ -503,7 +557,7 @@ final class ActivityContinuationUITests: XCTestCase {
         }
     }
 
-    private func launch(list: Bool = false, expanded: Bool = true, profile: Bool = false, filteredEdit: Bool = false) -> XCUIApplication {
+    private func launch(list: Bool = false, expanded: Bool = true, profile: Bool = false, filteredEdit: Bool = false, denyEdit: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
@@ -513,6 +567,7 @@ final class ActivityContinuationUITests: XCTestCase {
             + (list ? ["--activity-continuation-list"] : [])
             + (profile ? ["--activity-continuation-profile"] : [])
             + (filteredEdit ? ["--activity-edit-filter-ui-testing"] : [])
+            + (denyEdit ? ["--deny-activity-edit"] : [])
         app.launch()
         return app
     }

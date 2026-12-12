@@ -220,6 +220,30 @@ try {
   await close();
   await click('Restore selection');
 
+  // Filtering must not narrow group actions or silently drop hidden picks.
+  await click('Hide selected activities');
+  await bar.getByText('0 of 4 selected', { exact: true }).waitFor();
+  await checkActions();
+  await groupShare().click();
+  assert.deepEqual(
+    (await scope()).map((text) => text.match(/Activity \d/)[0]),
+    ['Activity 1', 'Activity 2', 'Activity 3', 'Activity 4'],
+  );
+  await dialog
+    .getByRole('button', { name: 'Create link', exact: true })
+    .click();
+  await dialog.getByRole('heading', { name: 'Link created' }).waitFor();
+  assert.deepEqual(requests.at(-1).activityIds, ['1', '2', '3', '4']);
+  await close();
+  // The real Clear control clears hidden picks too, not just visible rows.
+  await bar.getByRole('button', { name: 'Clear selection' }).click();
+  await bar.waitFor({ state: 'hidden' });
+  assert.equal(await actions.count(), 0);
+  assert.equal(await groupShare().count(), 0);
+  await click('Restore selection');
+  await click('Show all activities');
+  await bar.getByText('4 selected', { exact: true }).waitFor();
+
   await click('Open map detail 2');
   assert.equal(await actions.count(), 0);
   assert.equal(
@@ -354,6 +378,16 @@ try {
   await dialog.getByRole('heading', { name: 'Link created' }).waitFor();
   assert.deepEqual(requests.at(-1).activityIds, ['5']);
   await close();
+  // List inspection is independent of the group. Map detail closes on Clear.
+  await page
+    .getByRole('button', { name: 'Clear selection', exact: true })
+    .click();
+  await groupShare().waitFor({ state: 'hidden' });
+  await openActivityShare();
+  assert.match((await scope())[0], /Activity 5/);
+  await close();
+  await click('Restore selection');
+  await groupShare().waitFor();
   await click('Disable Combine');
   assert.equal(await actions.count(), 0);
   assert.equal(await groupShare().count(), 0);
@@ -376,7 +410,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    'Passed: no global Share, contextual activity/group controls, frozen drafts and retries, API payloads, 320/390/1440px layouts, guest visibility.',
+    'Passed: no global Share, contextual activity/group controls, frozen drafts and retries, hidden-selection sharing and clearing, inspected-detail preservation, API payloads, 320/390/1440px layouts, guest visibility.',
   );
 } catch (error) {
   failure = error;

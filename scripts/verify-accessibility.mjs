@@ -301,6 +301,12 @@ try {
       await refresh(recorded).isEnabled(),
       'Read access keeps Refresh available when write permission is denied',
     );
+    await recorded
+      .getByRole('region', { name: 'Activity actions', exact: true })
+      .screenshot({
+        path: join(output, `denied-edit-${width}.png`),
+        animations: 'disabled',
+      });
     await page
       .getByRole('button', { name: 'Restore unknown permissions', exact: true })
       .evaluate((element) => element.click());

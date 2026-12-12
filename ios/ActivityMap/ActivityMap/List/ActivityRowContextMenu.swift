@@ -13,7 +13,7 @@ struct ActivityRowEditorPresenter: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.editActivityRow, { activity in
-                guard store.activityEditing != nil else { return }
+                guard store.activityEditing?.editPermissionDenied == false else { return }
                 editingActivity = activity
             })
             .sheet(item: $editingActivity) { activity in
@@ -56,7 +56,7 @@ struct ActivityRowContextMenu: ViewModifier {
     private var actions: some View {
         Group {
             Button { editActivity?(activity) } label: { BrowseActionLabel(.edit) }
-                .disabled(store.activityEditing == nil || editActivity == nil)
+                .disabled(store.activityEditing?.editPermissionDenied != false || editActivity == nil)
             Button { workflow.export(source: source, current: { source }) } label: {
                 Label { Text(workflow.isExporting ? AppMessages.actionPreparingGPX(locale: locale) : AppMessages.actionExportGPXNative(locale: locale)) }
                       icon: { BrowseActionIcon(.exportGPX) }

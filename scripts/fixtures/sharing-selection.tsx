@@ -33,7 +33,13 @@ const dtos = Array.from({ length: 205 }, (_, index) =>
   }),
 );
 
-function MapResults({ detailID }: { detailID: number }) {
+function MapResults({
+  detailID,
+  filterIDs,
+}: {
+  detailID: number;
+  filterIDs: number[];
+}) {
   const activities = useMemo(() => dtos.map(dtoToActivity), []);
   const panelRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
@@ -50,7 +56,7 @@ function MapResults({ detailID }: { detailID: number }) {
         onHeightChange={setHeight}
       />
       <SelectionBar
-        filterIDs={activities.map((activity) => activity.id)}
+        filterIDs={filterIDs}
         activities={activities}
         showActions={!detail}
         controls={
@@ -77,7 +83,10 @@ function SharingFixture() {
   const [ready, setReady] = useState(false);
   const [surface, setSurface] = useState<'map' | 'list'>('map');
   const [detailID, setDetailID] = useState(0);
+  const [filterIDs, setFilterIDs] = useState<number[] | null>(null);
   const activities = useMemo(() => dtos.map(dtoToActivity), []);
+  const visibleFilterIDs =
+    filterIDs ?? activities.map((activity) => activity.id);
   useEffect(() => {
     void (async () => {
       await upsertActivityDTOs('auth:sharing-review', dtos);
@@ -125,6 +134,14 @@ function SharingFixture() {
         <button onClick={() => store.getState().setSelected([1, 2, 3, 4])}>
           Restore selection
         </button>
+        <button
+          onClick={() =>
+            setFilterIDs(activities.slice(4).map((activity) => activity.id))
+          }
+        >
+          Hide selected activities
+        </button>
+        <button onClick={() => setFilterIDs(null)}>Show all activities</button>
         <button onClick={() => setSurface(surface === 'list' ? 'map' : 'list')}>
           Switch surface
         </button>
@@ -147,11 +164,11 @@ function SharingFixture() {
       </div>
       <main className="min-h-0 flex-1 overflow-auto">
         {surface === 'map' ? (
-          <MapResults detailID={detailID} />
+          <MapResults detailID={detailID} filterIDs={visibleFilterIDs} />
         ) : (
           <ActivityListView
             activities={activities}
-            filterIDs={activities.map((a) => a.id)}
+            filterIDs={visibleFilterIDs}
           />
         )}
       </main>
