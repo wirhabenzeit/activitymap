@@ -28,6 +28,21 @@ const registryFor = (client: QueryClient): Registry => {
   }
   return registry;
 };
+
+/** Wait for retired writers and current passes without requesting a new sync. */
+export async function waitForLibrarySyncIdle(client: QueryClient) {
+  const registry = registryFor(client);
+  for (;;) {
+    const cleanup = registry.cleanup;
+    await cleanup;
+    const running = [...registry.scopes.values()].flatMap((scope) =>
+      scope.running ? [scope.running] : [],
+    );
+    if (!running.length && cleanup === registry.cleanup) return;
+    await Promise.all(running);
+  }
+}
+
 const aborted = () =>
   new DOMException('The library session changed', 'AbortError');
 
