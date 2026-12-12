@@ -22,6 +22,29 @@
       "source": "Your sign-in was saved. 🌍 {count} <Berg> مرحبا"
     }
   ],
+  "activityActions": [
+    {
+      "id": "share-expiring-link",
+      "region": "recorded",
+      "action": "action.shareActivity",
+      "hint": "activity.action.shareHint",
+      "enabled": true
+    },
+    {
+      "id": "download-gpx",
+      "region": "recorded",
+      "action": "action.exportGPX",
+      "hint": "activity.gpx.downloadHint",
+      "enabled": true
+    },
+    {
+      "id": "download-gpx-no-route",
+      "region": "indoor",
+      "action": "action.exportGPX",
+      "hint": "activity.action.noRoute",
+      "enabled": false
+    }
+  ],
   "previews": [
     {
       "id": "english-compact",

@@ -102,7 +102,7 @@ export function ActivityDetailActions({
         <ActionContent
           action="exportGPX"
           hint={message(
-            canExport ? 'activity.gpx.shareHint' : 'activity.action.noRoute',
+            canExport ? 'activity.gpx.downloadHint' : 'activity.action.noRoute',
           )}
         />
       </Button>
