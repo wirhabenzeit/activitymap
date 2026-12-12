@@ -5,19 +5,19 @@ Use Node 22+ and the repository's pinned pnpm version. Install dependencies with
 deployment. The Convex backend has its own checks and tests
 (`backend/README.md`).
 
-| Command                                | Boundary                                                                                                                          |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`                           | TypeScript, ESLint, generated catalogs/DTOs, TypeScript unit suites, browsing/stats/settings UI unit suites, harness safety tests |
-| `pnpm typecheck` / `pnpm lint`         | Static checks only                                                                                                                |
-| `pnpm check:generated`                 | Map, stats and presentation catalogs, plus Swift DTO drift                                                                        |
-| `pnpm test:browser:install`            | Provision the lockfile-matched Playwright Chromium; append `--with-deps` on Linux                                                 |
-| `pnpm test:browser`                    | Start an owned Next server and run reconciliation, list, stats, account and presentation fixture scenarios in Chromium            |
-| `pnpm test:browser account`            | Run one named browser scenario (`reconciliation`, `list`, `stats`, `account`, `presentation`)                                     |
-| `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app; run all selected unit/app-hosted suites and four focused real UI smoke methods on iOS 27                  |
-| `pnpm test:ios`                        | Build and run the full native selection, including every method in the selected UI suites, on iOS 27                              |
-| `pnpm format:check`                    | Nonmutating Prettier check of changed tracked and untracked files                                                                 |
-| `pnpm format:check --base origin/main` | Check committed/local changes against their merge base; use the actual base branch for stacked PRs                                |
-| `pnpm format:check src/path.ts`        | Check explicit files                                                                                                              |
+| Command                                | Boundary                                                                                                                               |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`                           | TypeScript, ESLint, generated catalogs/DTOs, TypeScript unit suites, browsing/stats/settings UI unit suites, harness safety tests      |
+| `pnpm typecheck` / `pnpm lint`         | Static checks only                                                                                                                     |
+| `pnpm check:generated`                 | Map, stats and presentation catalogs, plus Swift DTO drift                                                                             |
+| `pnpm test:browser:install`            | Provision the lockfile-matched Playwright Chromium; append `--with-deps` on Linux                                                      |
+| `pnpm test:browser`                    | Start an owned Next server and run accessibility, reconciliation, list, sharing, stats, account and presentation scenarios in Chromium |
+| `pnpm test:browser account`            | Run one named browser scenario (`accessibility`, `reconciliation`, `list`, `sharing`, `stats`, `account`, `presentation`)              |
+| `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app; run all selected unit/app-hosted suites and four focused real UI smoke methods on iOS 27                       |
+| `pnpm test:ios`                        | Build and run the full native selection, including every method in the selected UI suites, on iOS 27                                   |
+| `pnpm format:check`                    | Nonmutating Prettier check of changed tracked and untracked files                                                                      |
+| `pnpm format:check --base origin/main` | Check committed/local changes against their merge base; use the actual base branch for stacked PRs                                     |
+| `pnpm format:check src/path.ts`        | Check explicit files                                                                                                                   |
 
 ## Browser runtime
 
@@ -42,8 +42,8 @@ failure, test failure, timeout and SIGINT/SIGTERM clean that copy. A preexisting
 developer fixture remains untouched and causes the scenario to fail safely. The checkout's environment and source
 files are never used as scratch storage.
 
-The CI smoke boundary runs the **five complete fixture scripts**, not all app
-features: list inspection at desktop/tablet/phone widths (keyboard, history,
+The CI browser job runs seven fixture scripts covering editor accessibility,
+selection controls and mocked share links, list inspection at desktop/tablet/phone widths (keyboard, history,
 selection and paging), stats focus/drilldown across widths with dark/reduced-motion
 cases, mocked account deletion failure/success with cache and sync fencing,
 presentation/authentication states, and shared dialog/control behavior including
@@ -152,7 +152,7 @@ Those additional journeys are not certified by a passing PR smoke run.
 | `test-without-building`                     | 12 minutes | 45 minutes   |
 | CI job, including setup and artifact upload | 50 minutes | 75 minutes   |
 
-The PR profile retains four UI journeys and all 36 selected app-hosted suites.
+The PR profile retains four UI journeys and all 35 selected app-hosted suites.
 It previously ran twelve; on November 16 those took about 11 of the 14 test
 minutes (35-99 seconds each) and runs reached their deadline on slow hosted
 runners. The eight journeys moved to the full profile are the two header-search

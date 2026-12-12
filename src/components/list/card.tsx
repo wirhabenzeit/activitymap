@@ -393,7 +393,14 @@ export function ActivityCard({
     <>
       <div
         className="flex w-full min-w-0 items-center space-x-2"
-        onDoubleClick={() => canEdit && setOpen(true)}
+        onDoubleClick={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest('button, a')
+          )
+            return;
+          if (canEdit) setOpen(true);
+        }}
       >
         <ActivitySelectionSymbol
           id={row.original.id}

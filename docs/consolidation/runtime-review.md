@@ -2,6 +2,8 @@
 
 Baseline [81093643](https://github.com/wirhabenzeit/activitymap/tree/81093643) · [Implementation tracker #636](https://github.com/wirhabenzeit/activitymap/issues/636) · [Findings and acceptance checks](README.md)
 
+See the [matched web, iPhone and iPad comparison](matched.md) for seven scenes using the same 20 activities, including the remaining Map and detail checks.
+
 ## What the screens show
 
 The pairs below use the actual Debug app on an iPhone 17 Pro and an iPad Pro 11-inch (M5), both in portrait on iOS 27.2. Each pair uses the same synthetic scenario. Images are scaled to equal height for comparison. Use the originals for measurements. These examples cover layout and state. The Chromium and native scenarios use different libraries, so totals and row ordering cannot establish parity.

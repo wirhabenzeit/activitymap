@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { CardContent } from '~/components/ui/card';
 
 /** One hierarchy on every viewport: chart, description, headline stats, topic groups. */
@@ -12,10 +13,10 @@ export function RouteDetailsContent({
   description?: string | null;
 }) {
   return (
-    <CardContent className="space-y-4 px-4 pb-4 pt-0">
-      {elevation && <div className="min-w-0">{elevation}</div>}
+    <CardContent className="space-y-4 px-4 pt-0 pb-4">
+      {elevation}
       {description?.trim() && (
-        <p className="whitespace-pre-wrap text-sm">{description}</p>
+        <p className="text-sm whitespace-pre-wrap">{description}</p>
       )}
       {children}
     </CardContent>

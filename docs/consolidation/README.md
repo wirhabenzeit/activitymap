@@ -4,6 +4,10 @@ First pass on 12 December 2026 at [81093643](https://github.com/wirhabenzeit/act
 
 See [the runtime review and paired screenshots](runtime-review.md) for the later simulator recovery, browser rerun and A08. Track implementation in [#636](https://github.com/wirhabenzeit/activitymap/issues/636).
 
+See the [controls review](controls.md) for A03 and A04, including the action tiles, narrow selection footer and remaining device checks.
+
+See the [matched web, iPhone and iPad comparison](matched.md) for seven scenes using the same 20 activities, including the remaining Map and detail checks.
+
 ## How to record work
 
 Keep dated findings, evidence and the proposed sequence here. Use stable IDs in issues and pull requests. A finding records what was observed, who is affected, what remains uncertain and a repeatable acceptance check. Append a new dated checkpoint when evidence changes.
@@ -61,6 +65,8 @@ Keep accepted user behavior in the existing [navigation](../navigation-contract.
 **Observed fixture gap.** In the 402 × 874 and 1440 × 1000 captures from `pnpm test:browser list`, Lunch Ride shows “No fixture response configured” and Try again above the metrics. The event log records a blocked compact stream summary request. The [fixture guard](../../scripts/quality/browser-support.mjs#L67) correctly returns a synthetic 503. This is evidence about the test data, not a production outage.
 
 **Acceptance** — supply a local compact stream fixture for this activity and assert loaded content before capturing the normal case. Retain a separate unavailable/retry case. Keep external calls blocked. Match the native sample before comparing density. Preserve the verified narrow Back and wide Close behaviors. Coordinate with [#227](https://github.com/wirhabenzeit/activitymap/issues/227).
+
+**12 December follow-up** — [Loaded elevation and no-route comparisons](matched.md#list-detail) now cover web, iPhone and iPad with a shared synthetic profile, a separate activity without GPS and a browser retry check.
 
 ## Remaining audit
 

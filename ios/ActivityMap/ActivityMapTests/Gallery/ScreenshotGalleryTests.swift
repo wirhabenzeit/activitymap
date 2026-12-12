@@ -22,7 +22,7 @@ struct ScreenshotGalleryTests {
                 let variant = spec.variant
                 // Like a person turning the phone: build in portrait, then rotate.
                 try await GalleryWindow.orient(landscape: false)
-                let staged = try scene.stage(library.activities, scenario: scenario)
+                let staged = try await scene.stage(library, scenario: scenario)
                 let window = try GalleryWindow(root: staged.root, variant: variant)
                 defer { window.close() }
                 if variant.landscape {
@@ -75,6 +75,7 @@ struct GalleryVariant {
 
 enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
     case map, mapResults = "map-results", mapDetail = "map-detail", list, listDetail = "list-detail"
+    case listNoRoute = "list-no-route"
     case filters, stats, statsExpanded = "stats-expanded", settings
 
     var testDescription: String { rawValue }
@@ -82,6 +83,7 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
     struct Staged {
         let root: AnyView
         var usesMap = false
+        var collapse: (@MainActor () -> Void)?
         var reveal: @MainActor () -> Void = {}
         var prepare: @MainActor () -> Void = {}
         var ready: @MainActor () -> Bool = { true }
@@ -89,7 +91,8 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
         var navigationError: @MainActor () -> String? = { nil }
     }
 
-    @MainActor func stage(_ activities: [Activity], scenario: GalleryManifest.Scenario) throws -> Staged {
+    @MainActor func stage(_ library: GalleryLibrary.Loaded, scenario: GalleryManifest.Scenario) async throws -> Staged {
+        let activities = library.activities
         let store = ActivityStore(activities: activities, listPresentation: ActivityListPresentation(defaults: nil))
         // Review the active selection control on both blue and neutral surfaces.
         store.setCombine(GalleryEnvironment.values["ACTIVITYMAP_GALLERY_COMBINE"] == "1")
@@ -111,7 +114,8 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
             return Staged(root: shell(.map), usesMap: true)
         case .mapResults:
             let ids = scenario.selectedIDs
-            return Staged(root: shell(.map), usesMap: true, reveal: { picker.detent = .medium }, prepare: {
+            return Staged(root: shell(.map), usesMap: true, collapse: { picker.detent = .compact },
+                          reveal: { picker.detent = .medium }, prepare: {
                 store.replaceSelection(with: ids)
                 picker.reviewSelection(store: store)
                 store.mapContext.request(.fitSelection)
@@ -133,8 +137,16 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
                 return Staged(root: AnyView(NavigationStack { ListScreen(store: store) }))
             }
             return Staged(root: shell(.list))
-        case .listDetail:
+        case .listDetail, .listNoRoute:
             let id = try #require(scenario.detailID)
+            if self == .listNoRoute {
+                let activity = try #require(activities.first { $0.id == id })
+                try #require(activity.coordinates.isEmpty)
+            }
+            if library.source == "curated" {
+                if self == .listDetail { try #require(scenario.elevation != nil) }
+                store.streamSummaries = try await GalleryManifest.Elevation.loader(for: String(id), samples: scenario.elevation)
+            }
             let root = shell(.list)
             return Staged(root: root, prepare: { store.inspect(id) })
         case .filters:
@@ -272,14 +284,30 @@ private final class GalleryWindow {
         }
         let fitted = map.renderer.cameraState
         staged.reveal()
-        var lastFrame = "", stableSince = Date()
-        try await wait(seconds: 15, phase: "revealed panel stability") {
-            self.host.view.layoutIfNeeded()
-            let panel = self.host.presentedViewController?.view
-            let frame = panel.map { $0.convert($0.bounds, to: map) } ?? .zero
-            let signature = "\(frame)|\(map.bounds)|\(map.renderer.cameraState)"
-            if signature != lastFrame { lastFrame = signature; stableSince = Date() }
-            return Date().timeIntervalSince(stableSince) >= 0.35
+        func waitForPanel(_ phase: String, matching matches: (CGRect) -> Bool) async throws {
+            var lastFrame = "", stableSince = Date()
+            try await wait(seconds: 15, phase: phase) {
+                self.host.view.layoutIfNeeded()
+                let panel = self.host.presentedViewController?.view
+                let frame = panel.map { $0.convert($0.bounds, to: map) } ?? .zero
+                let signature = "\(frame)|\(map.bounds)|\(map.renderer.cameraState)"
+                if signature != lastFrame { lastFrame = signature; stableSince = Date() }
+                return matches(frame) && Date().timeIntervalSince(stableSince) >= 0.35
+            }
+        }
+        try await waitForPanel("revealed panel stability") { _ in true }
+        // In portrait, verify that the sheet actually moves and settles again.
+        // On wider maps the results panel stays beside the fitted geometry.
+        let layout = MapResultsLayout(size: map.bounds.size, topInset: map.safeAreaInsets.top,
+                                      bottomInset: map.safeAreaInsets.bottom, detent: .medium)
+        let cycledSheet = staged.collapse != nil && !layout.isSidePanel
+        if cycledSheet, let collapse = staged.collapse {
+            let sheet = try #require(host.presentedViewController?.view)
+            let opening = sheet.convert(sheet.bounds, to: map)
+            collapse()
+            try await waitForPanel("collapsed results") { $0.minY > opening.minY + 60 }
+            staged.reveal()
+            try await waitForPanel("restored results") { !$0.isEmpty && abs($0.minY - opening.minY) < 1 }
         }
         let camera = map.renderer.cameraState
         try #require(abs(camera.zoom - fitted.zoom) < 0.001 && camera.padding == fitted.padding
@@ -307,9 +335,15 @@ private final class GalleryWindow {
             }
         }
         framing = ["zoom": camera.zoom, "routePointCount": points.count,
+                   "cycledSheet": cycledSheet,
                    "paddedVisibleRect": NSCoder.string(for: visible),
                    "nativePanelFrame": panelFrame.map { NSCoder.string(for: $0) } ?? "none",
                    "cameraSettled": true, "routeContained": true]
+        if cycledSheet, let panelFrame, let lowest = points.map(\.y).max() {
+            let clearance = panelFrame.minY - lowest
+            try #require(clearance >= 16, "Selected route too close to the restored sheet")
+            framing["sheetClearance"] = clearance
+        }
     }
 
     private func routeViewport(_ map: MLNMapView) -> CGRect {
@@ -369,7 +403,43 @@ private final class GalleryWindow {
 }
 
 struct GalleryManifest: Decodable {
+    struct Elevation: Decodable {
+        let distance: [Double]
+        let altitude: [Double]
+
+        @MainActor static func loader(for id: String, samples: Elevation?) async throws -> StreamSummaryLoader {
+            let storage = try LocalStore(container: LocalStore.makeContainer(inMemory: true))
+            let activity = try Fixtures.activity(["id": id])
+            try await storage.apply([.upsertActivity(activity)], scope: Fixtures.scope)
+            let metadata = ActivityMapAPI.StreamMetadata(generation: "list-fixture", revision: "1", state: .current,
+                fetchStatus: .succeeded, availableTypes: samples == nil ? [] : [.distance, .altitude], fetchedAt: .now, expiresAt: nil)
+            let summary = try samples.map {
+                try CompactStreamCodec.encode(.init(version: 1, basis: .distance, time: nil,
+                    distance: $0.distance, latlng: nil, altitude: $0.altitude, watts: nil, heartrate: nil))
+            }
+            let fence = await storage.streamFence()
+            try await storage.saveStreamSummary(.init(activityID: id, metadata: metadata,
+                summary: summary, lastError: nil, nextRetryAt: nil),
+                scope: Fixtures.scope, fence: fence)
+            let loader = StreamSummaryLoader(source: { _ in SummarySourceProbe([]) })
+            await loader.configure(SyncFixtures.session(verified: false), storage: storage)
+            await loader.load(activityID: id)
+            let cached = try #require(loader.currentSummary(for: id))
+            if let samples {
+                let profile = try #require(ElevationProfile.decode(cached))
+                try #require(profile.points.map(\.distance) == samples.distance && profile.points.map(\.altitude) == samples.altitude)
+            } else if case .unavailable = loader.state(for: id) {
+                // A missing loader would incorrectly capture the initial placeholder.
+                return loader
+            } else {
+                Issue.record("Expected a confirmed unavailable elevation summary")
+            }
+            return loader
+        }
+    }
+
     struct Scenario: Decodable {
+        let elevation: Elevation?
         let id: String
         let title: String
         let selectedIDs: [Int]

@@ -28,19 +28,26 @@ struct ActivityDetailActions: View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(spacing: 0) {
                 if let editing {
-                    Button {
-                        // A save can filter this detail out and pop its page.
-                        // Keep the editor on the browsing screen in that case.
-                        if let editActivity { editActivity(activity) }
-                        else { isEditing = true }
-                    } label: {
-                        row(title: Text(AppMessages.activityEditTitle(locale: locale)), subtitle: Text(AppMessages.activityEditSubtitle(locale: locale)), icon: ActionPresentation.glyph(.edit),
-                            trailing: "chevron.right", busy: false)
-                    }
-                    .accessibilityLabel(Text(AppMessages.activityEditTitle(locale: locale)))
-                    .accessibilityIdentifier("activity-edit-action")
-                    .sheet(isPresented: $isEditing) {
-                        ActivityEditForm(activity: activity, service: editing)
+                    if editing.editPermissionDenied, let reason = editing.unavailableReason(locale: locale) {
+                        row(title: Text(AppMessages.activityEditTitle(locale: locale)), subtitle: Text(verbatim: reason),
+                            icon: ActionPresentation.glyph(.edit), trailing: "lock", busy: false)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("activity-edit-denied")
+                    } else {
+                        Button {
+                            // A save can filter this detail out and pop its page.
+                            // Keep the editor on the browsing screen in that case.
+                            if let editActivity { editActivity(activity) }
+                            else { isEditing = true }
+                        } label: {
+                            row(title: Text(AppMessages.activityEditTitle(locale: locale)), subtitle: Text(AppMessages.activityEditSubtitle(locale: locale)),
+                                icon: ActionPresentation.glyph(.edit), trailing: "chevron.right", busy: false)
+                        }
+                        .accessibilityLabel(Text(AppMessages.activityEditTitle(locale: locale)))
+                        .accessibilityIdentifier("activity-edit-action")
+                        .sheet(isPresented: $isEditing) {
+                            ActivityEditForm(activity: activity, service: editing)
+                        }
                     }
                     Divider().padding(.leading, 44)
                     ActivityRefreshAction(activityID: activity.id, service: editing)

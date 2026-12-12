@@ -1,7 +1,7 @@
 // Run against this checkout's local Next dev server. Uses the real list, detail,
 // sidebar and URL hook with fixture DTOs; creates/removes only its own test route.
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import { tsImport } from 'tsx/esm/api';
@@ -108,7 +108,19 @@ try {
       { steps: 8 },
     );
   };
-  const firstID = '20279947341';
+  const { scenarios } = JSON.parse(
+    await readFile(
+      new URL('../shared/gallery-scenarios.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const { detailID, elevation } = scenarios.find(
+    (scene) => scene.id === 'list-detail',
+  );
+  const firstID = String(detailID);
+  const noRouteID = String(
+    scenarios.find((scene) => scene.id === 'list-no-route').detailID,
+  );
   const { encodeStreamSummary } = await tsImport(
     '../src/lib/streams/compact-summary.ts',
     import.meta.url,
@@ -132,8 +144,7 @@ try {
     summary: encodeStreamSummary({
       version: 1,
       basis: 'distance',
-      distance: [0, 2000, 4500, 7600, 9900, 12400, 14900, 18800, 22100, 24900],
-      altitude: [426, 415, 470, 459, 543, 684, 805, 689, 546, 426],
+      ...elevation,
     }),
     last_error: null,
     next_retry_at: null,
@@ -152,9 +163,20 @@ try {
       return route.fulfill({ json: response });
     },
   );
+  await page.route(
+    new URL(
+      '/api/v1/activities/' + noRouteID + '/streams/summary/compact',
+      base,
+    ).href,
+    (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ status: 404, json: {} })
+        : route.fallback(),
+  );
   for (const [width, height, mode] of [
     [1440, 1000, 'panel'],
     [1024, 768, 'panel'],
+    [820, 1180, 'push'],
     [760, 768, 'push'],
     [402, 874, 'push'],
   ]) {
@@ -250,6 +272,119 @@ try {
     );
     console.log(
       `PASS ${width}x${height}: ${mode}, URL history, keyboard open/close, focus return`,
+    );
+  }
+
+  for (const [width, height] of [
+    [402, 874],
+    [820, 1180],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await loaded();
+    await row(noRouteID).click();
+    await waitID(noRouteID);
+    await detail.getByText('Average pace', { exact: true }).first().waitFor();
+    await detail
+      .getByRole('region', { name: 'Elevation profile' })
+      .waitFor({ state: 'hidden' });
+    const pace = detail.locator('dl').first().locator('dd').last();
+    assert.match(await pace.innerText(), /2:42/);
+    assert(
+      await pace.evaluate(
+        (element) =>
+          element.offsetHeight <=
+          parseFloat(getComputedStyle(element).lineHeight) + 1,
+      ),
+      'Swim pace fits one line',
+    );
+    assert.equal(await profile.count(), 0);
+    assert(
+      await detail.getByRole('button', { name: /^Show on map:/ }).isDisabled(),
+    );
+    await page.screenshot({
+      path: join(output, `web-list-no-route--${width}x${height}.png`),
+      animations: 'disabled',
+    });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '150%';
+    });
+    assert(
+      await pace.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        return (
+          element.scrollWidth <= element.clientWidth + 1 &&
+          bounds.left >= 0 &&
+          bounds.right <= window.innerWidth
+        );
+      }),
+      'Enlarged swim pace stays inside the detail viewport',
+    );
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '';
+    });
+    await page.keyboard.press('Escape');
+    await waitID(null);
+    await detail.waitFor({ state: 'hidden' });
+    const combine = page.getByRole('button', {
+      name: 'Combine selections',
+      exact: true,
+    });
+    await combine.click();
+    const pick = row(firstID).getByRole('button', {
+      name: 'Select Lunch Ride',
+      exact: true,
+    });
+    await pick.dblclick();
+    await pick.waitFor();
+    assert.equal(
+      await page.getByRole('dialog').count(),
+      0,
+      'Double-clicking selection must not open Edit',
+    );
+    for (const scale of [100, 150]) {
+      await page.evaluate(async (scale) => {
+        document.documentElement.style.fontSize = scale + '%';
+        await document.fonts.ready;
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        );
+      }, scale);
+      const label = `${width}px at ${scale}% text`;
+      assert(
+        await page.locator('#table-main').evaluate((table) => {
+          const scroller = table.parentElement;
+          return (
+            scroller.scrollWidth <= scroller.clientWidth + 1 &&
+            document.documentElement.scrollWidth <= window.innerWidth
+          );
+        }),
+        `Fit width has no horizontal overflow at ${label}`,
+      );
+      for (const [activityID, name] of [
+        [firstID, 'Lunch Ride'],
+        ['20265394210', 'Lunch Run'],
+      ]) {
+        const activity = row(activityID);
+        assert(
+          await activity
+            .getByText(name, { exact: true })
+            .evaluate(
+              (element) =>
+                element.clientWidth > 0 &&
+                element.scrollWidth <= element.clientWidth + 1,
+            ),
+          `${name} is fully readable at ${label}`,
+        );
+        for (const action of [`Select ${name}`, `Show on map: ${name}`]) {
+          await activity
+            .getByRole('button', { name: action, exact: true })
+            .click({ trial: true });
+        }
+      }
+    }
+    await combine.click();
+    console.log(
+      `PASS ${width}x${height}: Fit width names and row actions at default and enlarged text`,
     );
   }
 
@@ -838,7 +973,7 @@ try {
     join(output, 'verification.json'),
     JSON.stringify(
       {
-        screenshots: [1440, 1024, 760, 402],
+        screenshots: [1440, 1024, 820, 760, 402],
         browser: browser.version(),
         browserErrors: errors,
         verifiedAt: new Date().toISOString(),

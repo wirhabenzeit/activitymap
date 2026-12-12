@@ -14,13 +14,16 @@ final class ActivityEditingService {
     }
     func clearRefreshModels() { refreshModels.removeAll() }
 
+    // Offline users can still draft. Only an explicit write denial blocks entry.
+    var editPermissionDenied: Bool { coordinator?.session?.user.stravaPermissions?.edit == false }
+
     var unavailableReason: String? { unavailableReason(locale: .current) }
     func unavailableReason(locale: Locale) -> String? {
         guard let coordinator, let session = coordinator.session else { return String(localized: AppMessages.errorEditSignInToEditThisActivity(locale: locale)) }
         guard coordinator.status != .expired else { return String(localized: AppMessages.errorEditSignInAgainToEditThisActivity(locale: locale)) }
         guard session.user.authentication.sessionExpiresAt > Date() else { return String(localized: AppMessages.errorEditSignInAgainToEditThisActivity(locale: locale)) }
         guard session.user.stravaConnected else { return String(localized: AppMessages.errorEditConnectStravaAgainToEditThisActivity(locale: locale)) }
-        guard session.user.stravaPermissions?.edit != false else {
+        guard !editPermissionDenied else {
             return String(localized: AppMessages.errorEditConnectWithStravaAgainInSettingsAndAllow(locale: locale))
         }
         guard session.verified, coordinator.status != .offline else { return String(localized: AppMessages.errorEditReconnectAndSyncBeforeSavingToStravaYour(locale: locale)) }

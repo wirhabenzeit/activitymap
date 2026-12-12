@@ -1,4 +1,4 @@
-import { Image as ImageIcon, Landmark, Layers } from 'lucide-react';
+import { Image as ImageIcon, Layers, MapPin } from 'lucide-react';
 import { type ReactNode, useMemo } from 'react';
 
 import { RegionIcon } from '~/components/map/country-flag';
@@ -184,8 +184,7 @@ export function LayerSwitcher({
           className="gap-2"
           aria-describedby={noPlaces ? 'layer-places-hint' : undefined}
         >
-          {/* TODO(ios): iOS uses mountain.2 here, which collides with the elevation metric glyph. */}
-          <Landmark className="h-4 w-4" aria-hidden="true" />
+          <MapPin className="h-4 w-4" aria-hidden="true" />
           Places
         </PreferenceMenuCheckboxItem>
         {noPlaces && (

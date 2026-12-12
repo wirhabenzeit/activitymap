@@ -2246,6 +2246,11 @@ export const presentation = {
       "arguments": {},
       "context": "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure."
     },
+    "activity.gpx.downloadHint": {
+      "source": "Download the saved route as a GPX file",
+      "arguments": {},
+      "context": "Web activity detail action. Downloading GPX is distinct from creating an expiring share link; native retains activity.gpx.shareHint for its system share sheet."
+    },
     "activity.gpx.unavailableHint": {
       "source": "This activity has no GPS route to export",
       "arguments": {},
@@ -3644,6 +3649,7 @@ export type MessageArguments = {
   "activity.gpx.withElevation": Record<never, never>;
   "activity.gpx.routeOnly": Record<never, never>;
   "activity.gpx.shareHint": Record<never, never>;
+  "activity.gpx.downloadHint": Record<never, never>;
   "activity.gpx.unavailableHint": Record<never, never>;
   "activity.gpx.exportFailed": Record<never, never>;
   "activity.gpx.createFailed": Record<never, never>;

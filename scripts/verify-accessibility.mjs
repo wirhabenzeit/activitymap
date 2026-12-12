@@ -24,6 +24,9 @@ const output = resolve(
 const catalog = JSON.parse(
   await readFile(join(root, 'shared/presentation/catalog.v1.json'), 'utf8'),
 );
+const presentationFixtures = JSON.parse(
+  await readFile(join(root, 'shared/presentation/fixtures.v1.json'), 'utf8'),
+);
 const copy = (id) => catalog.messages[id].source;
 let dto;
 await prepareBrowserFixture(root, 'accessibility');
@@ -131,6 +134,37 @@ try {
       'action.exportGPX',
     ])
       await target(activityAction(recorded, action));
+    for (const fixture of presentationFixtures.activityActions) {
+      const region = fixture.region === 'recorded' ? recorded : indoor;
+      const action = activityAction(region, fixture.action);
+      const accessibleName = `${copy(fixture.action)} ${copy(fixture.hint)}`;
+      assert.equal(
+        await region
+          .getByRole('button', { name: accessibleName, exact: true })
+          .count(),
+        1,
+        `${fixture.id} has a distinct accessible name at ${width}x${height}`,
+      );
+      assert.equal(
+        await action.getByText(copy(fixture.hint), { exact: true }).count(),
+        1,
+        `${fixture.id} keeps its outcome visible at ${width}x${height}`,
+      );
+      assert.equal(
+        await action.isEnabled(),
+        fixture.enabled,
+        `${fixture.id} exposes the expected availability`,
+      );
+    }
+    assert.notEqual(
+      await activityAction(recorded, 'action.shareActivity')
+        .locator('svg')
+        .getAttribute('class'),
+      await activityAction(recorded, 'action.exportGPX')
+        .locator('svg')
+        .getAttribute('class'),
+      'Share and Download retain visually distinct glyphs',
+    );
     await target(
       recorded.getByRole('link', {
         name: new RegExp(`^${copy('action.openInStrava')}`),
@@ -267,6 +301,12 @@ try {
       await refresh(recorded).isEnabled(),
       'Read access keeps Refresh available when write permission is denied',
     );
+    await recorded
+      .getByRole('region', { name: 'Activity actions', exact: true })
+      .screenshot({
+        path: join(output, `denied-edit-${width}.png`),
+        animations: 'disabled',
+      });
     await page
       .getByRole('button', { name: 'Restore unknown permissions', exact: true })
       .evaluate((element) => element.click());
@@ -678,7 +718,7 @@ try {
         writes,
         checks: [
           'keyboard focus containment/restoration',
-          'visible activity actions, disabled state and denied-edit/read-refresh permission parity',
+          'visible activity actions, exact Share/Download accessible names, disabled no-route state and denied-edit/read-refresh permission parity',
           '44px map/activity-action/dismiss targets',
           'landscape/tablet/Split View/200% text/RTL preview',
           'Combine and sport filter non-color/mixed state',

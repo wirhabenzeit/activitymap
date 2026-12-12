@@ -1,12 +1,16 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
 import { SelectionBar } from '~/components/activity-selection-controls';
 import { AppHeader } from '~/components/layout/app-header';
 import { ActivityListView } from '~/components/list/activity-list';
 import { ActivityCardContent } from '~/components/list/card';
+import { PanelColumnMenu } from '~/components/map/panel-column-menu';
+import { PanelResizeHandle } from '~/components/map/panel-resize-handle';
+import { MergeActivitiesProvider } from '~/components/merge/merge-activities-dialog';
+import { Button } from '~/components/ui/button';
 import { SidebarProvider } from '~/components/ui/sidebar';
 import { activityDTOSchema } from '~/contracts/v1/activity';
 import { dtoToActivity } from '~/lib/sync/v1-mappers';
@@ -29,22 +33,49 @@ const dtos = Array.from({ length: 205 }, (_, index) =>
   }),
 );
 
-function MapResults({ detailID }: { detailID: number }) {
+function MapResults({
+  detailID,
+  filterIDs,
+}: {
+  detailID: number;
+  filterIDs: number[];
+}) {
   const activities = useMemo(() => dtos.map(dtoToActivity), []);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
   const detail = activities.find((activity) => activity.id === detailID);
   return (
-    <>
+    <div
+      ref={panelRef}
+      className="flex flex-col overflow-hidden"
+      style={{ height: height ?? undefined }}
+    >
+      <PanelResizeHandle
+        panelRef={panelRef}
+        height={height}
+        onHeightChange={setHeight}
+      />
       <SelectionBar
-        filterIDs={activities.map((activity) => activity.id)}
+        filterIDs={filterIDs}
         activities={activities}
-        showShare={!detail}
+        showActions={!detail}
+        controls={
+          !detail && (
+            <div className="flex shrink-0 items-center gap-0.5">
+              <PanelColumnMenu className="size-11" />
+              <Button size="icon" variant="ghost" className="size-11" disabled>
+                Fit
+              </Button>
+            </div>
+          )
+        }
       />
       {detail ? (
         <ActivityCardContent activity={detail} showMapButton={false} />
       ) : (
         <p>Four map results</p>
       )}
-    </>
+    </div>
   );
 }
 
@@ -52,7 +83,10 @@ function SharingFixture() {
   const [ready, setReady] = useState(false);
   const [surface, setSurface] = useState<'map' | 'list'>('map');
   const [detailID, setDetailID] = useState(0);
+  const [filterIDs, setFilterIDs] = useState<number[] | null>(null);
   const activities = useMemo(() => dtos.map(dtoToActivity), []);
+  const visibleFilterIDs =
+    filterIDs ?? activities.map((activity) => activity.id);
   useEffect(() => {
     void (async () => {
       await upsertActivityDTOs('auth:sharing-review', dtos);
@@ -100,20 +134,41 @@ function SharingFixture() {
         <button onClick={() => store.getState().setSelected([1, 2, 3, 4])}>
           Restore selection
         </button>
+        <button
+          onClick={() =>
+            setFilterIDs(activities.slice(4).map((activity) => activity.id))
+          }
+        >
+          Hide selected activities
+        </button>
+        <button onClick={() => setFilterIDs(null)}>Show all activities</button>
         <button onClick={() => setSurface(surface === 'list' ? 'map' : 'list')}>
           Switch surface
         </button>
         <button onClick={() => store.setState({ isGuest: true })}>
           Become guest
         </button>
+        <button
+          onClick={() =>
+            store.setState((state) => {
+              if (state.user)
+                state.user.features = {
+                  activityGPXExport: true,
+                  activityMerge: true,
+                };
+            })
+          }
+        >
+          Enable admin tools
+        </button>
       </div>
       <main className="min-h-0 flex-1 overflow-auto">
         {surface === 'map' ? (
-          <MapResults detailID={detailID} />
+          <MapResults detailID={detailID} filterIDs={visibleFilterIDs} />
         ) : (
           <ActivityListView
             activities={activities}
-            filterIDs={activities.map((a) => a.id)}
+            filterIDs={visibleFilterIDs}
           />
         )}
       </main>
@@ -129,7 +184,9 @@ export default function SharingReview() {
     <Suspense>
       <QueryClientProvider client={client}>
         <SidebarProvider>
-          <SharingFixture />
+          <MergeActivitiesProvider>
+            <SharingFixture />
+          </MergeActivitiesProvider>
         </SidebarProvider>
       </QueryClientProvider>
     </Suspense>

@@ -2233,6 +2233,11 @@
       "arguments": {},
       "context": "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure."
     },
+    "activity.gpx.downloadHint": {
+      "source": "Download the saved route as a GPX file",
+      "arguments": {},
+      "context": "Web activity detail action. Downloading GPX is distinct from creating an expiring share link; native retains activity.gpx.shareHint for its system share sheet."
+    },
     "activity.gpx.unavailableHint": {
       "source": "This activity has no GPS route to export",
       "arguments": {},

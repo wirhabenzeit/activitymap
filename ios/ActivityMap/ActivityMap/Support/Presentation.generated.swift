@@ -1064,6 +1064,9 @@ nonisolated enum AppMessages {
     static func activityGpxShareHint(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("activity.gpx.shareHint", defaultValue: "Share the saved route as a GPX file", table: "Presentation", locale: locale, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
     }
+    static func activityGpxDownloadHint(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("activity.gpx.downloadHint", defaultValue: "Download the saved route as a GPX file", table: "Presentation", locale: locale, comment: "Web activity detail action. Downloading GPX is distinct from creating an expiring share link; native retains activity.gpx.shareHint for its system share sheet.")
+    }
     static func activityGpxUnavailableHint(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("activity.gpx.unavailableHint", defaultValue: "This activity has no GPS route to export", table: "Presentation", locale: locale, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
     }

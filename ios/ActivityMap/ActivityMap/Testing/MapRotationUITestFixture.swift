@@ -105,8 +105,10 @@ struct MapRotationUITestFixture: View {
                             editSource: { _ in source }, invalidate: { _ in })
                         editController = controller
                         let storage = try LocalStore(container: LocalStore.makeContainer(inMemory: true))
+                        let readOnly = ProcessInfo.processInfo.arguments.contains("--deny-activity-edit")
                         controller.setSession(.init(user: .init(id: "filtered-edit", name: "Filtered edit fixture",
-                            email: nil, image: nil, athleteID: "42", stravaConnected: true, stravaPermissions: nil,
+                            email: nil, image: nil, athleteID: "42", stravaConnected: true,
+                            stravaPermissions: readOnly ? .init(activities: .all, edit: false) : nil,
                             authentication: .init(method: .bearer, sessionExpiresAt: .now.addingTimeInterval(86400))),
                             token: "offline-ui-fixture", deployment: URL(string: "https://example.invalid")!, verified: true),
                             storage: storage)
