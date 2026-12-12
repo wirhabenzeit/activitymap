@@ -20,6 +20,7 @@ import {
   buildActivitiesGPXArchive,
   downloadBlob,
 } from '~/lib/export-activities-gpx';
+import { runGPXExport } from '~/lib/gpx-export-session';
 import { message } from '~/lib/presentation/messages';
 import { hasStoredLibraryAccess } from '~/lib/stored-library-access';
 import { store, useShallowStore } from '~/store';
@@ -128,17 +129,19 @@ export function SelectionDownloadButton({
   activities: readonly Activity[];
 }) {
   const { toast } = useToast();
-  const { isGuest, userId, enabled, stored, selected, combine } =
+  const { isGuest, userId, authSession, enabled, stored, selected, combine } =
     useShallowStore((state) => ({
       isGuest: state.isGuest,
       userId: state.user?.id,
+      authSession: state.authSession,
       enabled: state.user?.features?.activityGPXExport === true,
       stored: hasStoredLibraryAccess(state.user),
       selected: state.selected,
       combine: state.combineSelections,
     }));
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
+  const [busySession, setBusySession] = useState<number | null>(null);
+  const busyRef = useRef<number | null>(null);
+  const busy = busySession === authSession;
   if (
     isGuest ||
     !enabled ||
@@ -154,43 +157,48 @@ export function SelectionDownloadButton({
   const label = `Download ${scope.length} selected ${scope.length === 1 ? 'activity' : 'activities'} as GPX (zip)`;
 
   const download = async () => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
+    if (busyRef.current === authSession) return;
+    busyRef.current = authSession;
+    setBusySession(authSession);
     try {
-      const archive = await buildActivitiesGPXArchive(
-        scope,
-        userId,
-        new AbortController().signal,
+      await runGPXExport(
+        store,
+        authSession,
+        (signal) => buildActivitiesGPXArchive(scope, userId, signal),
+        (archive) => {
+          if (archive.exported === 0) {
+            toast({
+              variant: 'destructive',
+              title: 'Nothing to download',
+              description: 'None of the selected activities has a route.',
+            });
+            return;
+          }
+          downloadBlob(archive.blob, archive.fileName);
+          const missing = archive.exported - archive.withElevation;
+          const notes = [
+            missing > 0 &&
+              `${missing} without elevation (streams not imported yet)`,
+            archive.skipped > 0 && `${archive.skipped} without a route skipped`,
+          ].filter(Boolean);
+          toast({
+            title: `Downloaded ${archive.exported} GPX ${archive.exported === 1 ? 'file' : 'files'}`,
+            description: notes.length ? notes.join('; ') : undefined,
+          });
+        },
+        () => {
+          toast({
+            variant: 'destructive',
+            title: 'Download failed',
+            description: 'The GPX files could not be created. Try again.',
+          });
+        },
       );
-      if (archive.exported === 0) {
-        toast({
-          variant: 'destructive',
-          title: 'Nothing to download',
-          description: 'None of the selected activities has a route.',
-        });
-        return;
-      }
-      downloadBlob(archive.blob, archive.fileName);
-      const missing = archive.exported - archive.withElevation;
-      const notes = [
-        missing > 0 &&
-          `${missing} without elevation (streams not imported yet)`,
-        archive.skipped > 0 && `${archive.skipped} without a route skipped`,
-      ].filter(Boolean);
-      toast({
-        title: `Downloaded ${archive.exported} GPX ${archive.exported === 1 ? 'file' : 'files'}`,
-        description: notes.length ? notes.join('; ') : undefined,
-      });
-    } catch {
-      toast({
-        variant: 'destructive',
-        title: 'Download failed',
-        description: 'The GPX files could not be created. Try again.',
-      });
     } finally {
-      busyRef.current = false;
-      setBusy(false);
+      if (busyRef.current === authSession) {
+        busyRef.current = null;
+        setBusySession(null);
+      }
     }
   };
 
