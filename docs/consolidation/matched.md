@@ -14,6 +14,12 @@ All four footers report two selected out of 20. The first and third web names bo
 
 **Acceptance check** — With default columns, distinguish Lunch Ride from Lunch Run by text at both widths. Try moving the date under the name and making secondary metrics optional. Preserve sorting, selection and saved column choices. Check long names and enlarged text before changing defaults.
 
+**Follow-up on 12 December 2026** — Fit width now reserves space for the sport icon, name and map action before fitting optional metrics. The date keeps its own column when it fits. This preserves sorting and saved column choices. Longer names can still truncate.
+
+![First rows before and after at 402 and 820 pixels, including enlarged text](list-readability.jpg)
+
+The top row comes from the original comparison with two selections. The next two use the same activities with no selection in the List browser fixture. At 402 px the default view shows distance and elapsed time. At 150% it keeps distance. At 820 px the enlarged view keeps both. Run `pnpm test:browser list` to verify full Lunch Ride and Lunch Run names, reachable selection and map controls, and horizontal fit at both sizes.
+
 ![Search for ride with filters open at each size](matched-filters.jpg)
 
 “ride” yields five of 20 with one active filter everywhere. The iPhone sheet keeps the matching rows visible above it. The narrow web drawer covers most of the table. Both tablet views show filters beside the results. Retain the count and removable query while editing. Check that clearing the query returns all 20 without resetting an existing selection in a separate interaction test.

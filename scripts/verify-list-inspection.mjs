@@ -253,6 +253,64 @@ try {
     );
   }
 
+  for (const [width, height] of [
+    [402, 874],
+    [820, 1180],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await loaded();
+    const combine = page.getByRole('button', {
+      name: 'Combine selections',
+      exact: true,
+    });
+    await combine.click();
+    for (const scale of [100, 150]) {
+      await page.evaluate(async (scale) => {
+        document.documentElement.style.fontSize = scale + '%';
+        await document.fonts.ready;
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        );
+      }, scale);
+      const label = `${width}px at ${scale}% text`;
+      assert(
+        await page.locator('#table-main').evaluate((table) => {
+          const scroller = table.parentElement;
+          return (
+            scroller.scrollWidth <= scroller.clientWidth + 1 &&
+            document.documentElement.scrollWidth <= window.innerWidth
+          );
+        }),
+        `Fit width has no horizontal overflow at ${label}`,
+      );
+      for (const [activityID, name] of [
+        [firstID, 'Lunch Ride'],
+        ['20265394210', 'Lunch Run'],
+      ]) {
+        const activity = row(activityID);
+        assert(
+          await activity
+            .getByText(name, { exact: true })
+            .evaluate(
+              (element) =>
+                element.clientWidth > 0 &&
+                element.scrollWidth <= element.clientWidth + 1,
+            ),
+          `${name} is fully readable at ${label}`,
+        );
+        for (const action of [`Select ${name}`, `Show on map: ${name}`]) {
+          await activity
+            .getByRole('button', { name: action, exact: true })
+            .click({ trial: true });
+        }
+      }
+    }
+    await combine.click();
+    console.log(
+      `PASS ${width}x${height}: Fit width names and row actions at default and enlarged text`,
+    );
+  }
+
   await page.setViewportSize({ width: 1440, height: 1000 });
   await loaded('?dense=1');
   const widthLabels = ['Fit width', 'Pinned columns', 'Free scrolling'];

@@ -293,18 +293,28 @@ export const DataTable = React.memo(function DataTable<
     Record<string, number>
   >({});
   React.useLayoutEffect(() => {
-    const cells = sizerRef.current?.children;
-    if (!fitWidth || !cells) return;
-    const measured: Record<string, number> = {};
-    visibleColumns.forEach((column, index) => {
-      const cell = cells[index];
-      if (cell)
-        measured[column.id] = Math.ceil(cell.getBoundingClientRect().width);
-    });
-    setNaturalWidths((current) =>
-      JSON.stringify(current) === JSON.stringify(measured) ? current : measured,
-    );
-    // Summary values (data) and density change what the sizer renders.
+    // Summary values and density can change what the sizer renders.
+    const sizer = sizerRef.current;
+    if (!fitWidth || !sizer) return;
+    const measure = () => {
+      const cells = sizer.children;
+      const measured: Record<string, number> = {};
+      visibleColumns.forEach((column, index) => {
+        const cell = cells[index];
+        if (cell)
+          measured[column.id] = Math.ceil(cell.getBoundingClientRect().width);
+      });
+      setNaturalWidths((current) =>
+        JSON.stringify(current) === JSON.stringify(measured)
+          ? current
+          : measured,
+      );
+    };
+    measure();
+    // Text scaling can change the header widths without a data change.
+    const observer = new ResizeObserver(measure);
+    observer.observe(sizer);
+    return () => observer.disconnect();
   }, [fitWidth, visibleColumns, data, summaryRow, density, units, dateFormat]);
   const fallbackWidth = (width?: string) =>
     Number(/(\d+)px/.exec(width ?? '')?.[1] ?? 80);
@@ -762,7 +772,17 @@ export const DataTable = React.memo(function DataTable<
                   return (
                     <TableHead
                       key={column.id}
-                      className="flex items-center py-0"
+                      // The short Name header omits the row actions. Reserve
+                      // space for them and scale with text on narrow screens.
+                      className={cn(
+                        'flex items-center py-0',
+                        browsingKey === 'list' &&
+                          column.id === 'name' &&
+                          'min-w-[min(12.5rem,240px)]',
+                        browsingKey === 'list' &&
+                          column.id === 'date' &&
+                          'min-w-[7em]',
+                      )}
                     >
                       {header &&
                         flexRender(
