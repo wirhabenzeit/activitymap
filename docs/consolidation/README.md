@@ -4,6 +4,8 @@ First pass on 12 December 2026 at [81093643](https://github.com/wirhabenzeit/act
 
 See [the runtime review and paired screenshots](runtime-review.md) for the later simulator recovery, browser rerun and A08. Track implementation in [#636](https://github.com/wirhabenzeit/activitymap/issues/636).
 
+See the [controls review](controls.md) for A03 and A04, including the action tiles, narrow selection footer and remaining device checks.
+
 ## How to record work
 
 Keep dated findings, evidence and the proposed sequence here. Use stable IDs in issues and pull requests. A finding records what was observed, who is affected, what remains uncertain and a repeatable acceptance check. Append a new dated checkpoint when evidence changes.
