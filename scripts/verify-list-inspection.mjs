@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
+import { tsImport } from 'tsx/esm/api';
+
 import {
   cleanupBrowserFixture,
   prepareBrowserFixture,
@@ -107,6 +109,49 @@ try {
     );
   };
   const firstID = '20279947341';
+  const { encodeStreamSummary } = await tsImport(
+    '../src/lib/streams/compact-summary.ts',
+    import.meta.url,
+  );
+  const { makeEnvelope } = await tsImport(
+    '../src/contracts/v1/envelope.ts',
+    import.meta.url,
+  );
+  const profile = detail.getByRole('slider', { name: /^Elevation profile,/ });
+  const response = makeEnvelope({
+    activity_id: firstID,
+    metadata: {
+      generation: 'list-fixture',
+      revision: '1',
+      state: 'current',
+      fetch_status: 'succeeded',
+      available_types: ['distance', 'altitude'],
+      fetched_at: '2026-09-22T12:00:00.000Z',
+      expires_at: null,
+    },
+    summary: encodeStreamSummary({
+      version: 1,
+      basis: 'distance',
+      distance: [0, 2000, 4500, 7600, 9900, 12400, 14900, 18800, 22100, 24900],
+      altitude: [426, 415, 470, 459, 543, 684, 805, 689, 546, 426],
+    }),
+    last_error: null,
+    next_retry_at: null,
+  });
+  // Exercise manual recovery once. Keep every other endpoint behind the fixture guard.
+  let failNextProfile = true;
+  await page.route(
+    new URL('/api/v1/activities/' + firstID + '/streams/summary/compact', base)
+      .href,
+    async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      if (failNextProfile) {
+        failNextProfile = false;
+        return route.fulfill({ status: 500, json: {} });
+      }
+      return route.fulfill({ json: response });
+    },
+  );
   for (const [width, height, mode] of [
     [1440, 1000, 'panel'],
     [1024, 768, 'panel'],
@@ -172,6 +217,19 @@ try {
           (await page.locator('#table-main thead svg.lucide-calendar').count()),
       );
     }
+    if (width === 1440) {
+      const elevation = detail.getByRole('region', {
+        name: 'Elevation profile',
+      });
+      await elevation
+        .getByText('Could not load elevation data.', { exact: true })
+        .waitFor();
+      await elevation
+        .getByRole('button', { name: 'Try again', exact: true })
+        .click();
+    }
+    await profile.waitFor();
+    assert.equal(await profile.getAttribute('aria-valuemax'), '9');
     await page.evaluate(async () => {
       await document.fonts.ready;
     });

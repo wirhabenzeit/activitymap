@@ -97,7 +97,7 @@ try {
     );
   };
   const previews = [];
-  for (const [width, height, scale, direction] of [
+  for (const [width, height, scale, direction, motion = 'reduce'] of [
     [390, 844, 1, 'ltr'],
     [844, 390, 1, 'ltr'],
     [1024, 768, 1, 'ltr'],
@@ -105,7 +105,9 @@ try {
     [1440, 1000, 1, 'ltr'],
     [390, 844, 2, 'ltr'],
     [844, 390, 1.7, 'rtl'],
+    [1440, 1000, 1, 'ltr', 'no-preference'],
   ]) {
+    await page.emulateMedia({ reducedMotion: motion });
     await page.setViewportSize({ width, height });
     await page.evaluate(
       ({ scale, direction }) => {
@@ -178,6 +180,8 @@ try {
     );
     assert(await activityAction(indoor, 'action.edit').isDisabled());
     assert(await activityAction(indoor, 'action.exportGPX').isDisabled());
+    const editButton = activityAction(recorded, 'action.edit');
+    const editButtonHandle = await editButton.elementHandle();
     const dialog = await openEdit();
     const bounds = await dialog.boundingBox();
     assert(
@@ -217,18 +221,30 @@ try {
       }),
     );
     await page.screenshot({
-      path: join(output, `edit-${width}x${height}-${scale}-${direction}.png`),
+      path: join(
+        output,
+        `edit-${width}x${height}-${scale}-${direction}${motion === 'reduce' ? '' : '-motion'}.png`,
+      ),
     });
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
-    assert(
-      await recorded.evaluate((element) =>
-        element.contains(document.activeElement),
-      ),
-      'Dismissal returns focus to the source activity action',
+    await page.waitForFunction(
+      (button) => document.activeElement === button,
+      editButtonHandle,
+      { timeout: 2000 },
     );
-    previews.push({ width, height, scale, direction, bounds, membership });
+    await editButtonHandle.dispose();
+    previews.push({
+      width,
+      height,
+      scale,
+      direction,
+      motion,
+      bounds,
+      membership,
+    });
   }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '16px';

@@ -15,19 +15,37 @@ final class FilterPanelUITests: XCTestCase {
         app.openHeaderSearch()
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Search closes the filter sheet")
         app.typeText("Morning")
+        let searchField = app.textFields["header-search-field"]
         let narrowed = app.staticTexts["list-search-count"]
         XCTAssertTrue(narrowed.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertEqual(narrowed.label, "1 of 3 match “Morning”")
+        func assertSearch(_ query: String, count expectedCount: String, visibleRows: [Int], hiddenRows: [Int], countMessage: String? = nil) {
+            let queryDelivered = expectation(for: NSPredicate(format: "value == %@", query), evaluatedWith: searchField)
+            queryDelivered.expectationDescription = "Search field value is \(query)"
+            wait(for: [queryDelivered], timeout: 5)
+            let countUpdated = expectation(for: NSPredicate(format: "label == %@", expectedCount), evaluatedWith: narrowed)
+            countUpdated.expectationDescription = "Search count is \(expectedCount)"
+            wait(for: [countUpdated], timeout: 5)
+            for id in visibleRows {
+                XCTAssertTrue(app.buttons["activity-list-row-\(id)"].waitForExistence(timeout: 5), app.debugDescription)
+            }
+            for id in hiddenRows {
+                XCTAssertTrue(app.buttons["activity-list-row-\(id)"].waitForNonExistence(timeout: 5), app.debugDescription)
+            }
+            let state = "query: \(searchField.value ?? "nil"); count: \(narrowed.label)"
+            XCTAssertEqual(searchField.value as? String, query, state)
+            XCTAssertEqual(narrowed.label, expectedCount, countMessage ?? state)
+        }
+        assertSearch("Morning", count: "1 of 3 match “Morning”", visibleRows: [1], hiddenRows: [2, 3])
         XCTAssertTrue(app.staticTexts["Morning ridge"].firstMatch.exists)
-        XCTAssertFalse(app.staticTexts["Evening outing"].exists, "The rows narrow while typing")
         let typing = XCTAttachment(screenshot: app.screenshot())
         typing.name = "List narrowed by header search"; typing.lifetime = .keepAlways; add(typing)
 
         // A visited place matches too: every fixture activity passed Pilátus.
         app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7) + "pilatus")
-        XCTAssertEqual(narrowed.label, "3 of 3 match “pilatus”", "Places and accents match")
+        assertSearch("pilatus", count: "3 of 3 match “pilatus”", visibleRows: [1, 2, 3], hiddenRows: [], countMessage: "Places and accents match")
 
         app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7) + "Morning")
+        assertSearch("Morning", count: "1 of 3 match “Morning”", visibleRows: [1], hiddenRows: [2, 3])
         app.buttons["list-search-apply-filter"].tap()
         XCTAssertTrue(app.textFields["header-search-field"].waitForNonExistence(timeout: 5), "Filter closes search")
         XCTAssertFalse(app.staticTexts["Evening outing"].exists, "The narrowing is now a filter")

@@ -571,12 +571,33 @@ async function verify() {
   await start(fencePage, 'account-A');
   await ready(fencePage);
   await view(fencePage, ['Returned account A'], ['Returned account A photo']);
+  // The mounted view can look right while a late write poisons the next offline open.
+  const persistedAccounts = () =>
+    fencePage.evaluate(async () =>
+      Promise.all(
+        ['account-A', 'account-B'].map(async (id) => {
+          const { activities, photos, state } =
+            await window.libraryProof.inspect(id);
+          return { activities, photos, cursor: state?.changesCursor };
+        }),
+      ),
+    );
+  // Retirement clears the departing account asynchronously.
+  await fencePage.waitForFunction(async () => {
+    const { state } = await window.libraryProof.inspect('account-B');
+    return state === null;
+  });
+  const beforeLateResponses = await persistedAccounts();
+  assert.equal(beforeLateResponses[0].cursor, 'a-return0');
+  assert.deepEqual(beforeLateResponses[1].activities, []);
+  assert.deepEqual(beforeLateResponses[1].photos, []);
   lateA.release.resolve();
   lateB.release.resolve();
   await Promise.all([lateA.settled.promise, lateB.settled.promise]);
   await view(fencePage, ['Returned account A'], ['Returned account A photo']);
   assert.equal(await row(fencePage, '99').count(), 0);
   assert.equal(await row(fencePage, '88').count(), 0);
+  assert.deepEqual(await persistedAccounts(), beforeLateResponses);
 
   const lateDeletion = changes(
     'a-return0',
