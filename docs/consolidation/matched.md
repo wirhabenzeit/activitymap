@@ -55,11 +55,31 @@ Web only. Photos and Places precede the base maps and overlays. The Places contr
 
 ## List detail
 
-![Lunch Ride summary and unavailable chart on all four surfaces](matched-list-detail.jpg)
+### Loaded elevation · A07 follow-up
 
-Lunch Ride agrees at 24.9 km, 1 h 6 min moving and 506 m gained. At 820 web replaces the table with detail while retaining filters. iPad keeps the selected row beside detail. Verify return to the same row and scroll position on both.
+![Lunch Ride with the same ten elevation samples on all four surfaces](list-detail-comparison.jpg)
 
-The browser fixture has no authenticated stream endpoint and shows an authentication error. Native reports unavailable elevation. Exclude the chart and its spacing from acceptance until [A07](README.md#a07--establish-a-loaded-list-detail-baseline-before-visual-comparison) supplies the same loaded stream.
+The [original capture](matched-list-detail.jpg) showed an authentication error in the temporary web fixture. The updated comparison uses the [List browser test](../../scripts/verify-list-inspection.mjs) and [native gallery](../../ios/ActivityMap/ActivityMapTests/Gallery/ScreenshotGalleryTests.swift). Both encode the same ten [synthetic distance and altitude samples](../../shared/gallery-scenarios.json). The web test requires the loaded slider before capture and separately exercises Try again after a simulated server error. Native decodes the in-memory summary and checks every sample before presenting the activity.
+
+All four charts show the same early dip, the peak at 14.9 km and the descent to 426 m at 24.9 km. The sampled peak of 805 m is separate from the activity's recorded maximum of 819 m. The samples test rendering and do not establish the accuracy of recorded totals. Lunch Ride shows 24.9 km, 1 h 6 min moving and 506 m gained everywhere.
+
+At 820 px web replaces the table with detail and retains filters. iPad keeps the inspected row beside the detail panel. The wider web chart makes the slope appear shallower. Preserve the native layout and use the axis values for comparisons. Web also shows Places pending. Place matching remains outside this test.
+
+### No route
+
+![Lunch Swim with unavailable elevation and retained activity metrics](list-no-route-comparison.jpg)
+
+Lunch Swim has no GPS geometry. The browser fixture returns a missing summary and checks that Show on map is disabled and no elevation slider remains. The native gallery verifies empty coordinates and presents the activity without a summary loader. These are distinct inputs to an unavailable view. A missing profile alone does not establish that the route is absent.
+
+All four layouts retain 1.2 km, 31 minutes moving and a pace of 2:42 per 100 m. The 402 px web view wraps the pace unit to a second line. Check narrow and enlarged text before adjusting the metric layout. Both platforms reserve chart space for a short message. Keep that space stable while stepping between activities until the effect of collapsing it on scroll position has been tested.
+
+To repeat these comparisons with local simulator names and fresh run names, use the dedicated browser test and the curated native gallery.
+
+```sh
+pnpm test:browser list
+bash scripts/ios-gallery.sh details-phone --simulator 'ActivityMap Local' --scene list-detail,list-no-route --variant phone,small-large-text
+bash scripts/ios-gallery.sh details-tablet --simulator 'iPad Pro 11-inch (M5)' --scene list-detail,list-no-route --variant tablet
+```
 
 ## Stats
 
@@ -75,5 +95,5 @@ The 12 weeks from 21 September through 12 December 2026 total **58 km** everywhe
 
 - Used the [curated library](../../ios/ActivityMap/ActivityMapTests/Gallery/gallery-activities.json) and [scenario IDs](../../shared/gallery-scenarios.json) in light appearance with default text and metric units. Library SHA-256 was `4e111e55d17cc53769e5a38fb08c3d50e9d9109be8c208a60c7c4f0e26d0b396`.
 - Ran [the native gallery](../../scripts/ios-gallery.sh) on iPhone 17 Pro and iPad Pro 11-inch (M5) simulators on iOS 27.2. Used the phone variant from the iPhone run and tablet variant from the iPad run. These are hosted SwiftUI views with an offline basemap.
-- Chromium used fresh touch contexts in Europe/Zurich, a local test account, no live sync and a plain map. A temporary development fixture wrote the normalized DTOs and completed bootstrap state to IndexedDB before initializing selection. It used the app shell and real controls. Removed the fixture after capture. The visual comparison does not exercise authentication, live tiles, sync or physical devices.
+- The original Chromium comparison used fresh touch contexts in Europe/Zurich, a local test account, no live sync and a plain map. A temporary development fixture wrote the normalized DTOs and completed bootstrap state to IndexedDB before initializing selection. It used the app shell and real controls. Removed the fixture after capture. The visual comparison does not exercise authentication, live tiles, sync or physical devices.
 - For repeatable browser captures, update the [gallery bridge](../../src/lib/gallery-fixture.ts) to use the current library owner, update [the runner](../../scripts/web-gallery.mjs) to target “Fit selection” and add Stats routes and loaded-state assertions. The stock gallery cannot yet reproduce these web sheets unaided.

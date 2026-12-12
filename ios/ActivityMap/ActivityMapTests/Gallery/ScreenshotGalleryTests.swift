@@ -22,7 +22,7 @@ struct ScreenshotGalleryTests {
                 let variant = spec.variant
                 // Like a person turning the phone: build in portrait, then rotate.
                 try await GalleryWindow.orient(landscape: false)
-                let staged = try scene.stage(library.activities, scenario: scenario)
+                let staged = try await scene.stage(library, scenario: scenario)
                 let window = try GalleryWindow(root: staged.root, variant: variant)
                 defer { window.close() }
                 if variant.landscape {
@@ -75,6 +75,7 @@ struct GalleryVariant {
 
 enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
     case map, mapResults = "map-results", mapDetail = "map-detail", list, listDetail = "list-detail"
+    case listNoRoute = "list-no-route"
     case filters, stats, statsExpanded = "stats-expanded", settings
 
     var testDescription: String { rawValue }
@@ -90,7 +91,8 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
         var navigationError: @MainActor () -> String? = { nil }
     }
 
-    @MainActor func stage(_ activities: [Activity], scenario: GalleryManifest.Scenario) throws -> Staged {
+    @MainActor func stage(_ library: GalleryLibrary.Loaded, scenario: GalleryManifest.Scenario) async throws -> Staged {
+        let activities = library.activities
         let store = ActivityStore(activities: activities, listPresentation: ActivityListPresentation(defaults: nil))
         // Review the active selection control on both blue and neutral surfaces.
         store.setCombine(GalleryEnvironment.values["ACTIVITYMAP_GALLERY_COMBINE"] == "1")
@@ -135,8 +137,15 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
                 return Staged(root: AnyView(NavigationStack { ListScreen(store: store) }))
             }
             return Staged(root: shell(.list))
-        case .listDetail:
+        case .listDetail, .listNoRoute:
             let id = try #require(scenario.detailID)
+            if self == .listNoRoute {
+                let activity = try #require(activities.first { $0.id == id })
+                try #require(activity.coordinates.isEmpty)
+            } else if library.source == "curated" {
+                let profile = try #require(scenario.elevation)
+                store.streamSummaries = try await profile.loader(for: String(id))
+            }
             let root = shell(.list)
             return Staged(root: root, prepare: { store.inspect(id) })
         case .filters:
@@ -393,7 +402,34 @@ private final class GalleryWindow {
 }
 
 struct GalleryManifest: Decodable {
+    struct Elevation: Decodable {
+        let distance: [Double]
+        let altitude: [Double]
+
+        @MainActor func loader(for id: String) async throws -> StreamSummaryLoader {
+            let storage = try LocalStore(container: LocalStore.makeContainer(inMemory: true))
+            let activity = try Fixtures.activity(["id": id])
+            try await storage.apply([.upsertActivity(activity)], scope: Fixtures.scope)
+            let metadata = ActivityMapAPI.StreamMetadata(generation: "list-fixture", revision: "1", state: .current,
+                fetchStatus: .succeeded, availableTypes: [.distance, .altitude], fetchedAt: .now, expiresAt: nil)
+            let summary = ActivityMapAPI.StreamSummary(version: 1, basis: .distance, time: nil,
+                distance: distance, latlng: nil, altitude: altitude, watts: nil, heartrate: nil)
+            let fence = await storage.streamFence()
+            try await storage.saveStreamSummary(.init(activityID: id, metadata: metadata,
+                summary: try CompactStreamCodec.encode(summary), lastError: nil, nextRetryAt: nil),
+                scope: Fixtures.scope, fence: fence)
+            let loader = StreamSummaryLoader(source: { _ in SummarySourceProbe([]) })
+            await loader.configure(SyncFixtures.session(verified: false), storage: storage)
+            await loader.load(activityID: id)
+            let cached = try #require(loader.currentSummary(for: id))
+            let profile = try #require(ElevationProfile.decode(cached))
+            try #require(profile.points.map(\.distance) == distance && profile.points.map(\.altitude) == altitude)
+            return loader
+        }
+    }
+
     struct Scenario: Decodable {
+        let elevation: Elevation?
         let id: String
         let title: String
         let selectedIDs: [Int]

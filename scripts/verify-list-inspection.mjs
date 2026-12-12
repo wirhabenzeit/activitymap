@@ -1,7 +1,7 @@
 // Run against this checkout's local Next dev server. Uses the real list, detail,
 // sidebar and URL hook with fixture DTOs; creates/removes only its own test route.
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import { tsImport } from 'tsx/esm/api';
@@ -108,7 +108,19 @@ try {
       { steps: 8 },
     );
   };
-  const firstID = '20279947341';
+  const { scenarios } = JSON.parse(
+    await readFile(
+      new URL('../shared/gallery-scenarios.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const { detailID, elevation } = scenarios.find(
+    (scene) => scene.id === 'list-detail',
+  );
+  const firstID = String(detailID);
+  const noRouteID = String(
+    scenarios.find((scene) => scene.id === 'list-no-route').detailID,
+  );
   const { encodeStreamSummary } = await tsImport(
     '../src/lib/streams/compact-summary.ts',
     import.meta.url,
@@ -132,8 +144,7 @@ try {
     summary: encodeStreamSummary({
       version: 1,
       basis: 'distance',
-      distance: [0, 2000, 4500, 7600, 9900, 12400, 14900, 18800, 22100, 24900],
-      altitude: [426, 415, 470, 459, 543, 684, 805, 689, 546, 426],
+      ...elevation,
     }),
     last_error: null,
     next_retry_at: null,
@@ -152,9 +163,20 @@ try {
       return route.fulfill({ json: response });
     },
   );
+  await page.route(
+    new URL(
+      '/api/v1/activities/' + noRouteID + '/streams/summary/compact',
+      base,
+    ).href,
+    (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ status: 404, json: {} })
+        : route.fallback(),
+  );
   for (const [width, height, mode] of [
     [1440, 1000, 'panel'],
     [1024, 768, 'panel'],
+    [820, 1180, 'push'],
     [760, 768, 'push'],
     [402, 874, 'push'],
   ]) {
@@ -259,6 +281,24 @@ try {
   ]) {
     await page.setViewportSize({ width, height });
     await loaded();
+    await row(noRouteID).click();
+    await waitID(noRouteID);
+    await detail
+      .getByText('Elevation by distance is unavailable for this activity.', {
+        exact: true,
+      })
+      .waitFor();
+    assert.equal(await profile.count(), 0);
+    assert(
+      await detail.getByRole('button', { name: /^Show on map:/ }).isDisabled(),
+    );
+    await page.screenshot({
+      path: join(output, `web-list-no-route--${width}x${height}.png`),
+      animations: 'disabled',
+    });
+    await page.keyboard.press('Escape');
+    await waitID(null);
+    await detail.waitFor({ state: 'hidden' });
     const combine = page.getByRole('button', {
       name: 'Combine selections',
       exact: true,
@@ -896,7 +936,7 @@ try {
     join(output, 'verification.json'),
     JSON.stringify(
       {
-        screenshots: [1440, 1024, 760, 402],
+        screenshots: [1440, 1024, 820, 760, 402],
         browser: browser.version(),
         browserErrors: errors,
         verifiedAt: new Date().toISOString(),

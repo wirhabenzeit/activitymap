@@ -11,37 +11,39 @@
       "id": "map-results",
       "title": "Map \u00b7 four selected routes",
       "webPath": "/map",
-      "selectedIDs": [
-        20279947341,
-        20270725942,
-        20244330171,
-        20265394210
-      ]
+      "selectedIDs": [20279947341, 20270725942, 20244330171, 20265394210]
     },
     {
       "id": "map-detail",
       "title": "Map \u00b7 activity detail",
       "webPath": "/map",
-      "selectedIDs": [
-        20279947341
-      ],
+      "selectedIDs": [20279947341],
       "detailID": 20279947341
     },
     {
       "id": "list",
       "title": "List \u00b7 two selected activities",
       "webPath": "/list",
-      "selectedIDs": [
-        20279947341,
-        20270725942
-      ]
+      "selectedIDs": [20279947341, 20270725942]
     },
     {
       "id": "list-detail",
       "title": "List \u00b7 activity detail",
       "webPath": "/list",
       "selectedIDs": [],
-      "detailID": 20279947341
+      "detailID": 20279947341,
+      "elevation": {
+        "distance": [
+          0, 2000, 4500, 7600, 9900, 12400, 14900, 18800, 22100, 24900
+        ],
+        "altitude": [426, 415, 470, 459, 543, 684, 805, 689, 546, 426]
+      }
+    },
+    {
+      "id": "list-no-route",
+      "title": "List · activity without a route",
+      "selectedIDs": [],
+      "detailID": 19161544374
     },
     {
       "id": "filters",

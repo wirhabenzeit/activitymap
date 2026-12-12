@@ -66,6 +66,8 @@ Keep accepted user behavior in the existing [navigation](../navigation-contract.
 
 **Acceptance** — supply a local compact stream fixture for this activity and assert loaded content before capturing the normal case. Retain a separate unavailable/retry case. Keep external calls blocked. Match the native sample before comparing density. Preserve the verified narrow Back and wide Close behaviors. Coordinate with [#227](https://github.com/wirhabenzeit/activitymap/issues/227).
 
+**12 December follow-up** — [Loaded elevation and no-route comparisons](matched.md#list-detail) now cover web, iPhone and iPad with a shared synthetic profile, a separate activity without GPS and a browser retry check.
+
 ## Remaining audit
 
 1. Use one synthetic library and record role, viewport, theme, units and build. Compare desktop and narrow web, iPhone and iPad. Capture Map → select → filter → List → detail → Back, then Stats → day → detail. Compare retained selection, visible counts, focus, labels, density and disabled states.
