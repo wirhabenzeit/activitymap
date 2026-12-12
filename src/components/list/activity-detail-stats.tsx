@@ -36,9 +36,10 @@ export function ActivityDetailStats({
     <div className="space-y-5">
       <dl
         className={cn(
-          'grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2 border-t pt-4',
-          headline.some((stat) => stat.id === 'averagePace') &&
-            '@min-[22rem]:grid-cols-[1fr_1fr_1.6fr] @min-[30rem]:grid-cols-3',
+          'gap-2 border-t pt-4',
+          headline.some((stat) => stat.id === 'averagePace')
+            ? 'flex flex-wrap'
+            : 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))]',
         )}
         aria-label={message('activity.summary')}
       >
@@ -47,7 +48,9 @@ export function ActivityDetailStats({
             key={stat.id}
             className={cn(
               'flex min-w-0 flex-col items-center gap-1 text-center',
-              stat.id === 'averagePace' && '@max-[22rem]:col-span-full',
+              stat.id === 'averagePace'
+                ? 'max-w-full grow basis-[max-content]'
+                : 'grow basis-[6rem]',
             )}
           >
             <dt className="text-xs text-muted-foreground">{stat.label}</dt>
