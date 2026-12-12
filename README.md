@@ -121,6 +121,7 @@ ActivityMap works with your own Strava account and is not made, endorsed or spon
 
 ## Behavior references
 
+- [Consolidation audit and implementation plan](docs/consolidation/README.md)
 - [Accepted navigation contract](docs/navigation-contract.md): containers, history, dismissal, control meanings, baseline-to-target audit and delivery status for #358/#359
 - [Navigation implementation verification](docs/navigation-contract-2026-10-11/README.md): browser/simulator results, selected captures and pending device acceptance
 - [Navigation behavior baseline](docs/navigation-audit-2026-10-11.md): behavior and evidence captured before implementing the contract
