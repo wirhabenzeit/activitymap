@@ -1,13 +1,14 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
 import { SelectionBar } from '~/components/activity-selection-controls';
 import { AppHeader } from '~/components/layout/app-header';
 import { ActivityListView } from '~/components/list/activity-list';
 import { ActivityCardContent } from '~/components/list/card';
 import { PanelColumnMenu } from '~/components/map/panel-column-menu';
+import { PanelResizeHandle } from '~/components/map/panel-resize-handle';
 import { MergeActivitiesProvider } from '~/components/merge/merge-activities-dialog';
 import { Button } from '~/components/ui/button';
 import { SidebarProvider } from '~/components/ui/sidebar';
@@ -34,9 +35,20 @@ const dtos = Array.from({ length: 205 }, (_, index) =>
 
 function MapResults({ detailID }: { detailID: number }) {
   const activities = useMemo(() => dtos.map(dtoToActivity), []);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
   const detail = activities.find((activity) => activity.id === detailID);
   return (
-    <>
+    <div
+      ref={panelRef}
+      className="flex flex-col overflow-hidden"
+      style={{ height: height ?? undefined }}
+    >
+      <PanelResizeHandle
+        panelRef={panelRef}
+        height={height}
+        onHeightChange={setHeight}
+      />
       <SelectionBar
         filterIDs={activities.map((activity) => activity.id)}
         activities={activities}
@@ -57,7 +69,7 @@ function MapResults({ detailID }: { detailID: number }) {
       ) : (
         <p>Four map results</p>
       )}
-    </>
+    </div>
   );
 }
 

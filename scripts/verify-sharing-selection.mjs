@@ -171,6 +171,25 @@ try {
     }
   };
   await checkActions();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const handle = page.getByTitle('Drag to resize');
+  await handle.press('Home');
+  await page.locator('[title="Drag to resize"][aria-valuenow="0"]').waitFor();
+  const singleRow = await bar.evaluate((node) => node.offsetHeight);
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.waitForFunction(
+    (initial) => {
+      const header = document.querySelector('[data-selection-bar]');
+      return (
+        header.offsetHeight > initial &&
+        header.getBoundingClientRect().bottom <=
+          header.parentElement.getBoundingClientRect().bottom
+      );
+    },
+    singleRow,
+    { timeout: 5000 },
+  );
+  await handle.press('End');
   for (const width of [256, 320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     assert(

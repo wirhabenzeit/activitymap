@@ -91,13 +91,21 @@ export function PanelResizeHandle({
     if (!panel) return;
     const sync = () => {
       const now = currentBounds();
-      if (now) setPercent(panelPercent(now.height, now.bounds));
+      if (!now) return;
+      // A wrapped toolbar may grow without resizing its fixed-height parent.
+      if (height !== null && height < now.bounds.min) {
+        onHeightChange(now.bounds.min);
+      }
+      if (drag.current) drag.current.bounds = now.bounds;
+      setPercent(panelPercent(now.height, now.bounds));
     };
     sync();
     const observer = new ResizeObserver(sync);
     observer.observe(panel);
+    const header = panel.querySelector('[data-selection-bar]');
+    if (header) observer.observe(header);
     return () => observer.disconnect();
-  }, [panelRef, currentBounds, height]);
+  }, [panelRef, currentBounds, height, onHeightChange]);
 
   const apply = (value: number) => {
     const panel = panelRef.current;
