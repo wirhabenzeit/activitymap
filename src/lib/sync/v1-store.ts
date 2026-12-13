@@ -374,6 +374,56 @@ const openDatabase = async (): Promise<IDBDatabase | null> => {
   return dbPromise;
 };
 
+/**
+ * List scopes represented by either a checkpoint or orphaned rows. Retention
+ * must not miss a scope whose checkpoint was removed before its data rows.
+ */
+export async function listV1LibraryScopes(): Promise<string[]> {
+  const db = await openDatabase();
+  if (!db) return [];
+
+  const tx = db.transaction(
+    [ACTIVITIES_STORE, PHOTOS_STORE, SYNC_STATE_STORE, STREAM_SUMMARIES_STORE],
+    'readonly',
+  );
+  const completed = txToPromise(tx);
+  const checkpointKeys = requestToPromise(
+    tx.objectStore(SYNC_STATE_STORE).getAllKeys(),
+  );
+  const scopes = new Set<string>();
+  const collectScopes = (storeName: string) =>
+    new Promise<void>((resolve, reject) => {
+      const request = tx
+        .objectStore(storeName)
+        .index('by_scope')
+        .openKeyCursor(null, 'nextunique');
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) {
+          resolve();
+          return;
+        }
+        if (typeof cursor.key === 'string') scopes.add(cursor.key);
+        cursor.continue();
+      };
+      request.onerror = () =>
+        reject(request.error ?? new Error('IndexedDB cursor failed'));
+    });
+
+  for (const storeName of [
+    ACTIVITIES_STORE,
+    PHOTOS_STORE,
+    STREAM_SUMMARIES_STORE,
+  ]) {
+    await collectScopes(storeName);
+  }
+  for (const key of await checkpointKeys) {
+    if (typeof key === 'string') scopes.add(key);
+  }
+  await completed;
+  return [...scopes];
+}
+
 const buildPk = (scope: string, id: string): string => `${scope}:${id}`;
 
 /** One ordered feed/bootstrap mutation. IDs and data are the wire DTOs. */

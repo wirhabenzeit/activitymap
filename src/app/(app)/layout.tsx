@@ -69,7 +69,7 @@ export default async function AppShellLayout({
       <ServiceWorkerProvider />
       <QueryProvider>
         {/* Reads the React Query client, so it must sit inside QueryProvider. */}
-        <OfflineSyncProvider />
+        <OfflineSyncProvider initialAuth={initialAuth} />
         <AuthProvider initialAuth={initialAuth}>
           <BrowsingProvider>
             <MergeActivitiesProvider>
