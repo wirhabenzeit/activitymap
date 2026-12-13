@@ -1,10 +1,8 @@
 'use client';
 
-import GeoJsonToGpx from '@dwayneparton/geojson-to-gpx';
 import { type Row } from '@tanstack/react-table';
-import type { Feature, LineString } from 'geojson';
 import { Image as PhotosIcon } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { ActivitySelectionSymbol } from '~/components/activity-selection-controls';
 import { DismissButton } from '~/components/dismiss-button';
@@ -24,15 +22,12 @@ import type {
 import { useToast } from '~/hooks/use-toast';
 import { type Activity } from '~/lib/activity';
 import { isSilentActivityCommandError } from '~/lib/activity-command-session';
-import { activityGPXCoordinates } from '~/lib/activity-gpx';
 import { activityMutationAvailability } from '~/lib/activity-mutation-availability';
 import {
   mutationFailureNotice,
   mutationNotice,
 } from '~/lib/activity-mutation-notice';
 import { formatPreferredDate } from '~/lib/date-preferences';
-import { downloadBlob } from '~/lib/export-activities-gpx';
-import { loadGPXCoordinates, runGPXExport } from '~/lib/gpx-export-session';
 import { formatLocalTime } from '~/lib/local-date-time';
 import { semanticAction } from '~/lib/presentation/icons';
 import { message } from '~/lib/presentation/messages';
@@ -46,6 +41,7 @@ import { store, useShallowStore } from '~/store';
 
 import { ActivityDetailActions } from './activity-detail-actions';
 import { ActivityDetailStats } from './activity-detail-stats';
+import { useActivityGPXDownload } from './activity-gpx-download';
 import { ActivityMapAction } from './activity-map-action';
 import { EditActivity } from './edit';
 import { ElevationChart } from './elevation-chart';
@@ -111,13 +107,12 @@ export function ActivityCardContent({
   const boundCommands = useActivityMutations(activity.id);
   const commands = suppliedCommands ?? boundCommands;
   const loading = commands.isPending;
-  const { isGuest, stravaConnected, storedLibraryAccess, userId, authSession } =
+  const { isGuest, stravaConnected, storedLibraryAccess, userId } =
     useShallowStore((state) => ({
       isGuest: state.isGuest,
       stravaConnected: state.user?.stravaConnected ?? false,
       storedLibraryAccess: hasStoredLibraryAccess(state.user),
       userId: state.user?.id,
-      authSession: state.authSession,
     }));
   const { canEdit, editReason } = useShallowStore(activityMutationAvailability);
   const { data: allPhotos = [] } = usePhotos();
@@ -134,11 +129,8 @@ export function ActivityCardContent({
   const photos = allPhotos.filter((p) => p.activity_id === activityId);
 
   const date = activity.start_date_local;
-  const coordinates = useMemo(
-    () => activityGPXCoordinates(activity),
-    [activity],
-  );
-  const canExport = coordinates.length > 0;
+  const { canExport, download: handleDownloadGpx } =
+    useActivityGPXDownload(activity);
   const handleRefresh = async () => {
     if (loading || !commands.isCurrent()) return;
     try {
@@ -156,49 +148,6 @@ export function ActivityCardContent({
       if (isSilentActivityCommandError(error)) return;
       if (commands.isCurrent()) toast(mutationFailureNotice(error, 'refresh'));
     }
-  };
-
-  const handleDownloadGpx = async () => {
-    if (!canExport) return;
-    return runGPXExport(
-      store,
-      authSession,
-      () => loadGPXCoordinates(activity, userId),
-      (exported) => {
-        const name: string = activity.name;
-
-        // Create GeoJSON object
-        const geojson: Feature<LineString> = {
-          type: 'Feature',
-          properties: {
-            name,
-            time: activity.start_date.toISOString(),
-          },
-          geometry: {
-            type: 'LineString',
-            coordinates: exported,
-          },
-        };
-
-        // Convert to GPX with metadata
-        const options: {
-          metadata: { name: string; time: string; desc?: string };
-        } = {
-          metadata: {
-            name: String(activity.name),
-            time: activity.start_date.toISOString(),
-            desc: activity.description ?? undefined,
-          },
-        };
-
-        const gpx = GeoJsonToGpx(geojson, options);
-        const gpxString = new XMLSerializer().serializeToString(gpx);
-
-        // Create and trigger download
-        const blob = new Blob([gpxString], { type: 'application/gpx+xml' });
-        downloadBlob(blob, `${name}.gpx`);
-      },
-    );
   };
 
   const elevationProfile =

@@ -26,6 +26,10 @@ import ReactMapGL, {
 } from 'react-map-gl/maplibre';
 
 import { SelectionBar } from '~/components/activity-selection-controls';
+import {
+  ActivityRowMenu,
+  type ActivityRowMenuRequest,
+} from '~/components/list/activity-row-menu';
 import { ActivityCard, ActivityCardContent } from '~/components/list/card';
 import { columns } from '~/components/list/columns';
 import { DataTable } from '~/components/list/data-table';
@@ -328,6 +332,7 @@ export default function InteractiveMap({
   );
   // Follow active changes only while inspecting details. Results can toggle
   // the highlighted route independently, just like the native results list.
+  const [rowMenu, setRowMenu] = useState<ActivityRowMenuRequest | null>(null);
   const [detailId, setDetailId] = useState(highlighted);
   const [previousHighlight, setPreviousHighlight] = useState(highlighted);
   if (previousHighlight !== highlighted) {
@@ -1058,6 +1063,9 @@ export default function InteractiveMap({
               activeId={detailId}
               highlightedId={highlighted}
               onRowClick={(row) => openDetail(row.original.id)}
+              onRowContextMenu={(row, at) =>
+                setRowMenu({ ...at, activity: row.original })
+              }
               onDetailBack={() => setDetailId(0)}
               detailBackButtonRef={detailBackButtonRef}
               renderDetails={(row) => (
@@ -1072,6 +1080,7 @@ export default function InteractiveMap({
               columnVisibility={mapColumnVisibility}
             />
           )}
+          <ActivityRowMenu request={rowMenu} onClose={() => setRowMenu(null)} />
         </div>
       )}
     </div>
