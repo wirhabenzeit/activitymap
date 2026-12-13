@@ -78,7 +78,32 @@ export type V1SyncState = {
    * writer of the sync state drops it, which makes the next live load
    * read the library again. */
   live?: { sequence: number; version: string };
+  /** Changes on every committed checkpoint. Writers compare it inside the
+   * commit transaction so a tab never builds on a checkpoint another tab
+   * replaced or cleared in the meantime (#647). */
+  revision?: string;
 };
+
+/**
+ * What a writer last saw of a scope's checkpoint: `null` when no checkpoint
+ * exists, otherwise its revision. Checkpoints written before revisions existed
+ * share one token, which still differs from a missing (cleared) checkpoint.
+ */
+export type V1CheckpointToken = string | null;
+export const checkpointToken = (
+  state: Pick<V1SyncState, 'revision'> | null | undefined,
+): V1CheckpointToken => (state ? (state.revision ?? 'unversioned') : null);
+
+/** Another writer committed or cleared this scope's checkpoint since it was read. */
+export class SyncCheckpointMovedError extends Error {
+  constructor() {
+    super('The library checkpoint changed while this sync was running.');
+    this.name = 'SyncCheckpointMovedError';
+  }
+}
+
+const newRevision = () =>
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
@@ -368,8 +393,10 @@ export const applyV1SyncPage = async (
     replace?: boolean;
     signal?: AbortSignal;
     expectedOwner?: ExpectedLibraryOwner;
+    /** Commit only if the stored checkpoint still matches this token. */
+    expectedCheckpoint?: V1CheckpointToken;
   } = {},
-): Promise<void> => {
+): Promise<V1CheckpointToken> => {
   options.signal?.throwIfAborted();
   if (state.scope !== scope) throw new Error('Sync checkpoint scope mismatch');
   const expected = resolveExpectedOwner(scope, options.expectedOwner);
@@ -404,6 +431,7 @@ export const applyV1SyncPage = async (
   if (options.replace && (!state.bootstrapComplete || !state.lastSyncAt)) {
     throw new Error('Cannot replace with an incomplete snapshot');
   }
+  const committed: V1SyncState = { ...state, revision: newRevision() };
   const db = await openDatabase();
   if (!db) throw new Error('IndexedDB is unavailable');
   options.signal?.throwIfAborted();
@@ -456,7 +484,14 @@ export const applyV1SyncPage = async (
     const summaryKeys = options.replace
       ? summaries.index('by_scope').getAllKeys(scope)
       : null;
+    const checkpointRequest =
+      options.expectedCheckpoint !== undefined
+        ? (tx.objectStore(SYNC_STATE_STORE).get(scope) as IDBRequest<
+            V1SyncState | undefined
+          >)
+        : null;
     const reads = [
+      checkpointRequest,
       photoRequest,
       activityKeys,
       summaryKeys,
@@ -467,6 +502,12 @@ export const applyV1SyncPage = async (
       if (--pending > 0) return;
       try {
         options.signal?.throwIfAborted();
+        if (
+          checkpointRequest &&
+          checkpointToken(checkpointRequest.result) !==
+            options.expectedCheckpoint
+        )
+          throw new SyncCheckpointMovedError();
         const photoRows = new Map(
           (photoRequest?.result ?? []).map((row) => [row.id, row]),
         );
@@ -539,7 +580,7 @@ export const applyV1SyncPage = async (
               photos.delete(row.pk);
           }
         }
-        tx.objectStore(SYNC_STATE_STORE).put(state);
+        tx.objectStore(SYNC_STATE_STORE).put(committed);
       } catch (error) {
         failure = error;
         abort();
@@ -554,6 +595,7 @@ export const applyV1SyncPage = async (
     options.signal?.removeEventListener('abort', abort);
   }
   publishLibraryCommit(scope, 'write');
+  return checkpointToken(committed);
 };
 
 export const getCachedActivityDTOs = async (

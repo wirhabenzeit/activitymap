@@ -43,6 +43,15 @@ export async function waitForLibrarySyncIdle(client: QueryClient) {
   }
 }
 
+/**
+ * Wait until writers that were unregistered or replaced have settled. A tab
+ * giving up the cross-tab writer lease (`library-lease.ts`) waits for this so
+ * the next leader starts after this tab's final commit.
+ */
+export function waitForRetiredLibrarySync(client: QueryClient): Promise<void> {
+  return registryFor(client).cleanup;
+}
+
 const aborted = () =>
   new DOMException('The library session changed', 'AbortError');
 
