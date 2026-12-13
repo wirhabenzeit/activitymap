@@ -180,6 +180,8 @@ async function scenario(name, { isolateDevReloads = false } = {}) {
     plan: [],
     pages: [],
     reloads: [],
+    devSockets: 0,
+    droppedDevMessages: [],
     pending: new Set(),
     browserFailure: deferred(),
   };
@@ -188,8 +190,43 @@ async function scenario(name, { isolateDevReloads = false } = {}) {
     // Closing one of several pages can make the dev server rebuild, and its
     // HMR socket then reloads the other pages mid-scenario (seen on CI). A
     // reload releases a tab's writer lease, which a multi-tab proof must not
-    // mistake for app behavior. The mocked socket stays open and silent.
-    await context.routeWebSocket(/\/_next\/webpack-hmr/, () => undefined);
+    // mistake for app behavior. Pass the socket through, but after each
+    // socket's first sync drop every rebuild, update and reload message.
+    // Next 16 serves it at /_next/hmr; older webpack dev at /_next/webpack-hmr.
+    const rebuildActions = new Set([
+      'building',
+      'built',
+      'sync',
+      'reloadPage',
+      'serverComponentChanges',
+      'clientChanges',
+      'serverOnlyChanges',
+      'middlewareChanges',
+      'addedPage',
+      'removedPage',
+    ]);
+    await context.routeWebSocket(/\/_next\/(webpack-)?hmr\b/, (socket) => {
+      record.devSockets++;
+      let synced = false;
+      const server = socket.connectToServer();
+      server.onMessage((message) => {
+        let action;
+        try {
+          // Next 16 names the message `type`; older releases `action`.
+          const parsed = JSON.parse(String(message));
+          action = parsed.type ?? parsed.action;
+        } catch {
+          /* Not a JSON message (binary payloads); forward it. */
+        }
+        if (action === 'sync' && !synced) {
+          synced = true;
+        } else if (rebuildActions.has(action)) {
+          record.droppedDevMessages.push(action);
+          return;
+        }
+        socket.send(message);
+      });
+    });
   }
   await context.tracing.start({
     screenshots: true,
@@ -335,12 +372,17 @@ async function scenario(name, { isolateDevReloads = false } = {}) {
   };
   record.finish = () => {
     assert.deepEqual(record.errors, [], `${name}: browser exceptions`);
-    if (isolateDevReloads)
+    if (isolateDevReloads) {
+      assert(
+        record.devSockets >= record.pages.length,
+        `${name}: every page's dev-server reload socket must be filtered`,
+      );
       assert.deepEqual(
         record.reloads,
         [],
         `${name}: a page reloaded; leases and requests would be misattributed`,
       );
+    }
     assert.deepEqual(
       record.failedRequests.filter((request) => !request.expectedCancellation),
       [],
@@ -1114,6 +1156,7 @@ async function crossTabWriterLease() {
   workCounts.crossTab = {
     pages: tabs.pages.length,
     requestsByPage: tabs.pages.map((_, index) => sentBy(index)),
+    droppedDevMessages: tabs.droppedDevMessages,
   };
   tabs.finish();
   await tabs.close();
