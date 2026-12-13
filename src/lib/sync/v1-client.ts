@@ -14,6 +14,7 @@
 import { responseEnvelope } from '~/contracts/v1/envelope';
 import { errorEnvelopeSchema } from '~/contracts/v1/error';
 import {
+  EXPECTED_OWNER_HEADER,
   type SyncBootstrapPageDTO,
   type SyncChangesPageDTO,
   type SyncResource,
@@ -21,7 +22,10 @@ import {
   syncChangesPageDTOSchema,
 } from '~/contracts/v1/sync';
 
+import { SyncOwnerMismatchError } from './owner';
 import { retryDeadline } from './retry-deadline';
+
+export { SyncOwnerMismatchError };
 
 /** Injectable so tests never touch the real network or `globalThis.fetch`. */
 export type FetchLike = (
@@ -92,12 +96,16 @@ async function requestJson(
   fetchImpl: FetchLike,
   url: string,
   signal: AbortSignal | undefined,
+  expectedUserId?: string,
 ): Promise<{ status: number; body: unknown }> {
   const response = await fetchImpl(url, {
     method: 'GET',
     credentials: 'include',
     signal,
-    headers: { Accept: 'application/json' },
+    headers: {
+      Accept: 'application/json',
+      ...(expectedUserId ? { [EXPECTED_OWNER_HEADER]: expectedUserId } : {}),
+    },
   });
   signal?.throwIfAborted();
   const body: unknown = await response.json().catch(() => null);
@@ -126,7 +134,18 @@ function throwForErrorBody(status: number, body: unknown): never {
   }
 
   const { error } = parsed.data;
+  if (status === 409 && error.code === 'session_owner_mismatch') {
+    throw new SyncOwnerMismatchError(error.message);
+  }
   if (status === 409 && error.code === 'sync_rebootstrap_required') {
+    if (
+      typeof error.details === 'object' &&
+      error.details !== null &&
+      'reason' in error.details &&
+      error.details.reason === 'owner_mismatch'
+    ) {
+      throw new SyncOwnerMismatchError(error.message);
+    }
     throw new SyncRebootstrapRequiredError({
       requestId: error.requestId,
       details: error.details,
@@ -156,7 +175,11 @@ export type FetchBootstrapPageParams = {
  */
 export async function fetchSyncBootstrapPage(
   params: FetchBootstrapPageParams = {},
-  options: { signal?: AbortSignal; fetchImpl?: FetchLike } = {},
+  options: {
+    signal?: AbortSignal;
+    fetchImpl?: FetchLike;
+    expectedUserId?: string;
+  } = {},
 ): Promise<SyncBootstrapPageDTO> {
   const fetchImpl = options.fetchImpl ?? defaultFetch;
   const url = new URL(
@@ -173,6 +196,7 @@ export async function fetchSyncBootstrapPage(
     fetchImpl,
     url.pathname + url.search,
     options.signal,
+    options.expectedUserId,
   );
   if (status < 200 || status >= 300) throwForErrorBody(status, body);
 
@@ -192,7 +216,11 @@ export type FetchChangesPageParams = {
  */
 export async function fetchSyncChangesPage(
   params: FetchChangesPageParams,
-  options: { signal?: AbortSignal; fetchImpl?: FetchLike } = {},
+  options: {
+    signal?: AbortSignal;
+    fetchImpl?: FetchLike;
+    expectedUserId?: string;
+  } = {},
 ): Promise<SyncChangesPageDTO> {
   const fetchImpl = options.fetchImpl ?? defaultFetch;
   const url = new URL(
@@ -207,6 +235,7 @@ export async function fetchSyncChangesPage(
     fetchImpl,
     url.pathname + url.search,
     options.signal,
+    options.expectedUserId,
   );
   if (status < 200 || status >= 300) throwForErrorBody(status, body);
 
@@ -225,7 +254,12 @@ export async function fetchSyncChangesPage(
 export async function drainSyncBootstrap(
   resource: SyncResource,
   onPage: (page: SyncBootstrapPageDTO) => void | Promise<void>,
-  options: { limit?: number; signal?: AbortSignal; fetchImpl?: FetchLike } = {},
+  options: {
+    limit?: number;
+    signal?: AbortSignal;
+    fetchImpl?: FetchLike;
+    expectedUserId?: string;
+  } = {},
 ): Promise<{ snapshotCursor: string | null }> {
   let cursor: string | undefined;
   let snapshotCursor: string | null = null;
@@ -269,7 +303,12 @@ export async function drainSyncBootstrap(
 export async function drainSyncChanges(
   cursor: string,
   onPage: (page: SyncChangesPageDTO) => void | Promise<void>,
-  options: { limit?: number; signal?: AbortSignal; fetchImpl?: FetchLike } = {},
+  options: {
+    limit?: number;
+    signal?: AbortSignal;
+    fetchImpl?: FetchLike;
+    expectedUserId?: string;
+  } = {},
 ): Promise<{ nextCursor: string; pagesApplied: number }> {
   let current = cursor;
   let pagesApplied = 0;

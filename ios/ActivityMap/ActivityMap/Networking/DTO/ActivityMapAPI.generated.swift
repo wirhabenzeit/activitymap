@@ -273,6 +273,7 @@ nonisolated extension ActivityMapAPI {
     }
 
     struct ActivityStreamSummary: Codable, Hashable, Sendable {
+        let owner: SyncOwner?
         let activityID: String
         let metadata: StreamMetadata
         let summary: StreamSummary?
@@ -280,6 +281,7 @@ nonisolated extension ActivityMapAPI {
         let nextRetryAt: Date?
 
         enum CodingKeys: String, CodingKey {
+            case owner
             case activityID = "activity_id"
             case metadata
             case summary
@@ -289,6 +291,7 @@ nonisolated extension ActivityMapAPI {
     }
 
     struct ActivityStreamSummaries: Codable, Hashable, Sendable {
+        let owner: SyncOwner?
         let summaries: [ActivityStreamSummary]
     }
 
@@ -325,6 +328,7 @@ nonisolated extension ActivityMapAPI {
     }
 
     struct ActivityCompactStreamSummary: Codable, Hashable, Sendable {
+        let owner: SyncOwner?
         let activityID: String
         let metadata: StreamMetadata
         let summary: CompactStreamSummary?
@@ -332,6 +336,7 @@ nonisolated extension ActivityMapAPI {
         let nextRetryAt: Date?
 
         enum CodingKeys: String, CodingKey {
+            case owner
             case activityID = "activity_id"
             case metadata
             case summary
@@ -341,7 +346,18 @@ nonisolated extension ActivityMapAPI {
     }
 
     struct ActivityCompactStreamSummaries: Codable, Hashable, Sendable {
+        let owner: SyncOwner?
         let summaries: [ActivityCompactStreamSummary]
+    }
+
+    struct SyncOwner: Codable, Hashable, Sendable {
+        let userID: String
+        let athleteID: String
+
+        enum CodingKeys: String, CodingKey {
+            case userID = "userId"
+            case athleteID = "athleteId"
+        }
     }
 
     struct Authentication: Codable, Hashable, Sendable {
@@ -595,6 +611,7 @@ nonisolated extension ActivityMapAPI {
 
     /// The `activities` variant of `SyncBootstrapPage`.
     struct SyncBootstrapPageActivities: Codable, Hashable, Sendable {
+        let owner: SyncOwner?
         let items: [Activity]
         let nextCursor: String?
         let snapshotCursor: String?
@@ -604,6 +621,7 @@ nonisolated extension ActivityMapAPI {
 
     /// The `photos` variant of `SyncBootstrapPage`.
     struct SyncBootstrapPagePhotos: Codable, Hashable, Sendable {
+        let owner: SyncOwner?
         let items: [Photo]
         let nextCursor: String?
         let snapshotCursor: String?
@@ -644,6 +662,7 @@ nonisolated extension ActivityMapAPI {
     }
 
     struct SyncChangesPage: Codable, Hashable, Sendable {
+        let owner: SyncOwner?
         let items: [SyncChangeItem]
         let nextCursor: String
         let retention: SyncRetentionMeta

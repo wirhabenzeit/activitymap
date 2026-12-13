@@ -4,6 +4,13 @@ import { activityDTOSchema } from './activity';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from './pagination';
 import { photoDTOSchema } from './photo';
 import { idString, isoDateTime } from './primitives';
+import {
+  EXPECTED_OWNER_HEADER,
+  type SyncOwner,
+  syncOwnerSchema,
+} from './sync-owner';
+
+export { EXPECTED_OWNER_HEADER, type SyncOwner, syncOwnerSchema };
 
 /**
  * The v1 paginated, cursor-based synchronization protocol (issue #123):
@@ -71,6 +78,7 @@ export type SyncBootstrapQuery = z.infer<typeof syncBootstrapQuerySchema>;
 export const syncBootstrapPageDTOSchema = z.discriminatedUnion('resource', [
   z.object({
     resource: z.literal('activities'),
+    owner: syncOwnerSchema.optional(),
     items: z.array(activityDTOSchema),
     nextCursor: z.string().nullable(),
     snapshotCursor: z.string().nullable(),
@@ -79,6 +87,7 @@ export const syncBootstrapPageDTOSchema = z.discriminatedUnion('resource', [
   }),
   z.object({
     resource: z.literal('photos'),
+    owner: syncOwnerSchema.optional(),
     items: z.array(photoDTOSchema),
     nextCursor: z.string().nullable(),
     snapshotCursor: z.string().nullable(),
@@ -157,6 +166,7 @@ export type SyncChangeItemDTO = z.infer<typeof syncChangeItemDTOSchema>;
  * feed is a live, append-only stream, not a fixed snapshot to exhaust.
  */
 export const syncChangesPageDTOSchema = z.object({
+  owner: syncOwnerSchema.optional(),
   items: z.array(syncChangeItemDTOSchema),
   nextCursor: z.string(),
   retention: syncRetentionMetaSchema,

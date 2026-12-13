@@ -3,9 +3,13 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import type { PhotoDTO } from '~/contracts/v1/photo';
-import { authClient } from '~/lib/auth-client';
 
-import { type LiveClient, LiveLibrary, createLiveClient } from './convex-live';
+import {
+  LIVE_PAGE_SIZE,
+  type LiveClient,
+  LiveLibrary,
+  createLiveClient,
+} from './convex-live';
 import { LibrarySyncNotReadyError, registerLibrarySync } from './library-sync';
 import { setLiveDetailLoader } from './live-detail';
 import {
@@ -13,6 +17,12 @@ import {
   coordinatedLiveStore,
   observedLiveStore,
 } from './live-store';
+import {
+  type ExpectedLibraryOwner,
+  SyncOwnerMismatchError,
+  decodeJwtSubject,
+  resolveExpectedOwner,
+} from './owner';
 import {
   type V1SyncState,
   applyV1SyncPage,
@@ -26,7 +36,10 @@ import type { V1ActivityStreamChange } from './v1-sync';
 export const LIVE_FIRST_PAGE_TIMEOUT_MS = 20_000;
 
 /** The browser library store for one scope, as the live session uses it. */
-function indexedDbLiveStore(scope: string): SignalledLiveStore {
+function indexedDbLiveStore(
+  scope: string,
+  expectedOwner?: ExpectedLibraryOwner,
+): SignalledLiveStore {
   return {
     cursor: async (signal) => {
       signal.throwIfAborted();
@@ -48,6 +61,11 @@ function indexedDbLiveStore(scope: string): SignalledLiveStore {
         updatedAt: now,
         placeMatchingVersion: matchingVersion,
         placesSyncReady: true,
+        ...(expectedOwner?.athleteId
+          ? { ownerAthleteId: expectedOwner.athleteId }
+          : previous?.ownerAthleteId
+            ? { ownerAthleteId: previous.ownerAthleteId }
+            : {}),
         ...(cursor && { live: cursor }),
       };
       // Sequence numbers in these mutations are diagnostic only.
@@ -70,13 +88,44 @@ function indexedDbLiveStore(scope: string): SignalledLiveStore {
           })),
         ],
         state,
-        { signal },
+        { signal, expectedOwner },
       );
     },
     heldIds: async (signal) => {
       signal.throwIfAborted();
       return (await getCachedActivityDTOs(scope)).map((item) => item.id);
     },
+  };
+}
+
+/**
+ * Wrap a JWT token fetcher so any token whose `sub` claim does not match the
+ * tab's expected owner is rejected before it can ever authenticate a Convex
+ * client (including on periodic 15-minute token refreshes).
+ */
+export function createVerifiedTokenFetcher(options: {
+  expectedOwner?: ExpectedLibraryOwner;
+  readToken: () => Promise<string | null>;
+  isActive: () => boolean;
+  onMismatch: (error: SyncOwnerMismatchError) => void;
+}): () => Promise<string | null> {
+  return async () => {
+    if (!options.isActive()) return null;
+    const token = await options.readToken();
+    if (!options.isActive()) return null;
+    if (!token) return null;
+    if (options.expectedOwner) {
+      const subject = decodeJwtSubject(token);
+      if (subject !== options.expectedOwner.userId) {
+        options.onMismatch(
+          new SyncOwnerMismatchError(
+            'Live session token belongs to a different account.',
+          ),
+        );
+        return null;
+      }
+    }
+    return token;
   };
 }
 
@@ -97,6 +146,7 @@ const fenced = (error: Error) =>
 export function startLiveSession(options: {
   url: string;
   scope: string;
+  expectedOwner?: ExpectedLibraryOwner;
   queryClient: QueryClient;
   /** Re-read the committed library snapshot. */
   refresh: () => Promise<void>;
@@ -115,15 +165,20 @@ export function startLiveSession(options: {
   onActivityChanges?: (
     changes: V1ActivityStreamChange[],
   ) => void | Promise<void>;
+  /** A token or live payload belonged to a different account. Never falls back to REST. */
+  onOwnerMismatch?: (error: SyncOwnerMismatchError) => void;
   fallBack: (error: Error) => void;
+  fetchToken?: () => Promise<string | null>;
   client?: LiveClient;
   timeoutMs?: number;
 }): () => void {
   const { scope } = options;
+  const expectedOwner = resolveExpectedOwner(scope, options.expectedOwner);
   const session = new AbortController();
   let stopped = false;
   let completed = false;
   let live: LiveLibrary | null = null;
+  let releaseDetailLoader: (() => void) | null = null;
   // Registered first: store operations below run through this writer.
   const unregister = registerLibrarySync(options.queryClient, scope, () =>
     options.refresh(),
@@ -133,39 +188,56 @@ export function startLiveSession(options: {
     stopped = true;
     window.clearTimeout(timeout);
     session.abort();
-    setLiveDetailLoader(scope, null);
+    releaseDetailLoader?.();
+    releaseDetailLoader = null;
     unregister();
     live?.dispose();
   };
   const fail = (error: Error) => {
     if (stopped) return;
     stop();
-    if (!fenced(error)) options.fallBack(error);
+    if (fenced(error)) return;
+    if (error instanceof SyncOwnerMismatchError) {
+      options.onOwnerMismatch?.(error);
+      return;
+    }
+    options.fallBack(error);
   };
   const timeout = window.setTimeout(
     () => fail(new Error('The live library was not ready in time')),
     options.timeoutMs ?? LIVE_FIRST_PAGE_TIMEOUT_MS,
   );
   options.onSyncing();
+  const readToken =
+    options.fetchToken ??
+    (async () => {
+      const { authClient } = await import('~/lib/auth-client');
+      return (await authClient.token()).data?.token ?? null;
+    });
+  const fetchVerifiedToken = createVerifiedTokenFetcher({
+    expectedOwner,
+    readToken,
+    isActive: () => !stopped && options.isCurrent(),
+    onMismatch: fail,
+  });
   const client =
     options.client ??
-    createLiveClient(
-      options.url,
-      async () => (await authClient.token()).data?.token ?? null,
-      (authenticated) => {
-        if (!authenticated)
-          fail(new Error('Convex did not accept the session token'));
-      },
-    );
+    createLiveClient(options.url, fetchVerifiedToken, (authenticated) => {
+      if (!authenticated)
+        fail(new Error('Convex did not accept the session token'));
+    });
   live = new LiveLibrary(
     client,
     coordinatedLiveStore(
       options.queryClient,
       scope,
-      observedLiveStore(indexedDbLiveStore(scope), async (changes) => {
-        if (!stopped && options.isCurrent())
-          await options.onActivityChanges?.(changes);
-      }),
+      observedLiveStore(
+        indexedDbLiveStore(scope, expectedOwner),
+        async (changes) => {
+          if (!stopped && options.isCurrent())
+            await options.onActivityChanges?.(changes);
+        },
+      ),
     ),
     {
       onReady: () => window.clearTimeout(timeout),
@@ -194,8 +266,12 @@ export function startLiveSession(options: {
       },
       onError: fail,
     },
+    LIVE_PAGE_SIZE,
+    expectedOwner,
   );
   const current = live;
-  setLiveDetailLoader(scope, (id) => current.activity(id));
+  releaseDetailLoader = setLiveDetailLoader(scope, (id) =>
+    current.activity(id),
+  );
   return stop;
 }

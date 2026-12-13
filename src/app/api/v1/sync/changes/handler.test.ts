@@ -778,3 +778,52 @@ void test('compaction between retention preflight and changes read returns reboo
   assert.equal(body.error.code, 'sync_rebootstrap_required');
   assert.equal(body.error.retryable, false);
 });
+
+void test('GET /api/v1/sync/changes exposes owner identity, tags foreign-athlete cursor 409s, and enforces X-ActivityMap-Expected-User (#646)', async () => {
+  const GET = createSyncChangesHandler({
+    now: () => now,
+    resolveActor: async () => ACTOR,
+    activitiesRepo: fakeActivitiesRepo([]),
+    photosRepo: fakePhotosRepo([]),
+    changesRepo: fakeChangesRepo({ changes: [] }),
+  });
+
+  const mismatchHeader = await GET(
+    new Request(
+      `https://example.test/api/v1/sync/changes?cursor=${encode(0)}`,
+      {
+        headers: { 'x-activitymap-expected-user': 'other-user' },
+      },
+    ),
+  );
+  assert.equal(mismatchHeader.status, 409);
+  const headerBody = errorEnvelopeSchema.parse(await mismatchHeader.json());
+  assert.equal(headerBody.error.code, 'session_owner_mismatch');
+
+  const foreignCursor = await GET(
+    new Request(
+      `https://example.test/api/v1/sync/changes?cursor=${encodeURIComponent(encode(0, 999))}`,
+    ),
+  );
+  assert.equal(foreignCursor.status, 409);
+  const foreignBody = errorEnvelopeSchema.parse(await foreignCursor.json());
+  assert.equal(foreignBody.error.code, 'sync_rebootstrap_required');
+  assert.deepEqual(foreignBody.error.details, { reason: 'owner_mismatch' });
+
+  const ok = await GET(
+    new Request(
+      `https://example.test/api/v1/sync/changes?cursor=${encode(0)}`,
+      {
+        headers: { 'x-activitymap-expected-user': ACTOR.userId },
+      },
+    ),
+  );
+  assert.equal(ok.status, 200);
+  const okBody = (await ok.json()) as {
+    data: { owner?: { userId: string; athleteId: string } };
+  };
+  assert.deepEqual(okBody.data.owner, {
+    userId: ACTOR.userId,
+    athleteId: String(ACTOR.athleteId),
+  });
+});

@@ -49,6 +49,7 @@ import {
   requestBrowserSync,
   useBrowserSyncStatus,
 } from '~/lib/sync/browser-status';
+import { notifySessionChanged } from '~/lib/sync/session-verify';
 import { useShallowStore } from '~/store';
 
 import { DisplaySettings } from './display-settings';
@@ -202,6 +203,7 @@ export function SettingsDialog({
     try {
       const result = await signOut();
       if (result.error) throw new Error('Sign-out failed');
+      notifySessionChanged();
       if (departingUserId) await clearLocalAccountData(departingUserId);
       window.location.assign(
         safeReturnPath(`${window.location.pathname}${window.location.search}`),

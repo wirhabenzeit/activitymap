@@ -9,12 +9,14 @@ import {
 } from '~/contracts/v1/activity-streams';
 import { responseEnvelope } from '~/contracts/v1/envelope';
 import { errorEnvelopeSchema } from '~/contracts/v1/error';
+import { EXPECTED_OWNER_HEADER } from '~/contracts/v1/sync-owner';
 import {
   type CompactStreamSummary,
   decodeStreamSummary,
   hasCompactElevationProfile,
 } from '~/lib/streams/compact-summary';
 import { sameStreamMetadata as sameMetadata } from '~/lib/streams/summary-cache-record';
+import { SyncOwnerMismatchError, assertSyncOwner } from '~/lib/sync/owner';
 import {
   clearCachedStreamSummaries,
   deleteCachedStreamSummary,
@@ -321,6 +323,7 @@ async function readJsonBody(response: Response): Promise<unknown> {
 export async function fetchActivityStreamSummary(options: {
   activityId: string;
   userId: string;
+  athleteId?: string | null;
   signal: AbortSignal;
   observedMetadata?: StreamMetadata;
   previous?: StreamSummaryResult;
@@ -338,7 +341,10 @@ export async function fetchActivityStreamSummary(options: {
     `/api/v1/activities/${options.activityId}/streams/summary/compact`,
     {
       credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        [EXPECTED_OWNER_HEADER]: options.userId,
+      },
       signal: options.signal,
     },
   );
@@ -350,6 +356,13 @@ export async function fetchActivityStreamSummary(options: {
 
   if (!response.ok) {
     const parsed = errorEnvelopeSchema.safeParse(body);
+    if (
+      response.status === 409 &&
+      parsed.success &&
+      parsed.data.error.code === 'session_owner_mismatch'
+    ) {
+      throw new SyncOwnerMismatchError(parsed.data.error.message);
+    }
     const retryableStatus = response.status === 429 || response.status === 503;
     if (retryableStatus && (!parsed.success || parsed.data.error.retryable)) {
       const retryAfterMs =
@@ -391,6 +404,12 @@ export async function fetchActivityStreamSummary(options: {
   ).safeParse(body);
   if (!parsed.success) throw new Error('Could not read elevation data.');
   const entry = parsed.data.data;
+  if (entry.owner) {
+    assertSyncOwner(
+      { userId: options.userId, athleteId: options.athleteId },
+      entry.owner,
+    );
+  }
   if (response.status === 202 || entry.metadata.state !== 'current') {
     const scheduledRetry = entry.next_retry_at
       ? Date.parse(entry.next_retry_at) - now
@@ -437,6 +456,7 @@ export class StreamSummaryBatchError extends Error {
 export async function fetchStoredStreamSummaryBatch(options: {
   activityIds: string[];
   userId: string;
+  athleteId?: string | null;
   signal: AbortSignal;
   observedMetadata?: ReadonlyMap<string, StreamMetadata | undefined>;
   fetchImpl?: FetchLike;
@@ -462,11 +482,25 @@ export async function fetchStoredStreamSummaryBatch(options: {
     `/api/v1/stream-summaries/compact?ids=${ids.join(',')}`,
     {
       credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        [EXPECTED_OWNER_HEADER]: options.userId,
+      },
       signal: options.signal,
     },
   );
   if (!response.ok) {
+    if (response.status === 409) {
+      const parsedError = errorEnvelopeSchema.safeParse(
+        await readJsonBody(response),
+      );
+      if (
+        parsedError.success &&
+        parsedError.data.error.code === 'session_owner_mismatch'
+      ) {
+        throw new SyncOwnerMismatchError(parsedError.data.error.message);
+      }
+    }
     const delay = parseRetryAfterMs(
       response.headers.get('Retry-After'),
       options.now?.() ?? Date.now(),
@@ -481,6 +515,16 @@ export async function fetchStoredStreamSummaryBatch(options: {
   ).safeParse(await response.json());
   if (!parsed.success)
     throw new Error('Could not read stored stream summaries.');
+  const expectedOwner = {
+    userId: options.userId,
+    athleteId: options.athleteId,
+  };
+  if (parsed.data.data.owner) {
+    assertSyncOwner(expectedOwner, parsed.data.data.owner);
+  }
+  for (const entry of parsed.data.data.summaries) {
+    if (entry.owner) assertSyncOwner(expectedOwner, entry.owner);
+  }
   const entries = new Map(
     parsed.data.data.summaries.map((entry) => [entry.activity_id, entry]),
   );

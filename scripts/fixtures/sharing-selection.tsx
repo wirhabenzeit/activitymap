@@ -130,7 +130,7 @@ function SharingFixture() {
           name: 'Sharing review',
           email: null,
           image: null,
-          athleteId: 42,
+          athleteId: Number(dtos[0]!.athlete),
           stravaConnected: true,
           stravaPermissions: null,
         },

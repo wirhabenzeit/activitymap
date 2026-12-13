@@ -7,6 +7,7 @@ import {
   updateActivityRequestSchema,
 } from '~/contracts/v1/activity-mutations';
 import { makeEnvelope, responseEnvelope } from '~/contracts/v1/envelope';
+import { rejectUnexpectedOwner } from '~/server/api/expected-owner';
 import {
   apiFailure as failure,
   mutationOriginAllowed,
@@ -63,6 +64,13 @@ export function createFetchActivitySummariesHandler(
           'not_authenticated',
           'Authentication is required.',
         );
+      const mismatch = rejectUnexpectedOwner(
+        request,
+        actor,
+        requestId,
+        privateHeaders,
+      );
+      if (mismatch) return mismatch;
       if (!mutationOriginAllowed(request, 'if-present'))
         return failure(
           requestId,
@@ -107,6 +115,13 @@ export function createUpdateActivityHandler(deps: MutationHandlerDependencies) {
           'not_authenticated',
           'Authentication is required.',
         );
+      const mismatch = rejectUnexpectedOwner(
+        request,
+        actor,
+        requestId,
+        privateHeaders,
+      );
+      if (mismatch) return mismatch;
       if (id === null)
         return failure(
           requestId,
@@ -167,6 +182,13 @@ export function createRefreshActivityHandler(
           'not_authenticated',
           'Authentication is required.',
         );
+      const mismatch = rejectUnexpectedOwner(
+        request,
+        actor,
+        requestId,
+        privateHeaders,
+      );
+      if (mismatch) return mismatch;
       if (id === null)
         return failure(
           requestId,

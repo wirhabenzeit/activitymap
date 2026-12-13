@@ -8,6 +8,10 @@ import {
   syncBootstrapPageDTOSchema,
   syncBootstrapQuerySchema,
 } from '~/contracts/v1/sync';
+import {
+  rejectUnexpectedOwner,
+  syncOwnerFor,
+} from '~/server/api/expected-owner';
 import type { Actor } from '~/server/auth/actor';
 import { requestIdFor } from '~/server/http/request-id';
 import type { ActivitiesRepository } from '~/server/repositories/activities';
@@ -102,6 +106,8 @@ export function createSyncBootstrapHandler({
           { status: 401 },
         );
       }
+      const mismatch = rejectUnexpectedOwner(request, actor, requestId);
+      if (mismatch) return mismatch;
 
       const url = new URL(request.url);
       const parsedQuery = syncBootstrapQuerySchema.safeParse({
@@ -270,7 +276,7 @@ export function createSyncBootstrapHandler({
       }
 
       const body = responseEnvelope(syncBootstrapPageDTOSchema).parse(
-        makeEnvelope(payload, nowValue),
+        makeEnvelope({ ...payload, owner: syncOwnerFor(actor) }, nowValue),
       );
       return Response.json(body);
     } catch (error) {

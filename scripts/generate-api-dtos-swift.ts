@@ -113,6 +113,7 @@ import {
   syncChangeItemDTOSchema,
   syncChangesPageDTOSchema,
   syncFreshnessMetaSchema,
+  syncOwnerSchema,
   syncResourceSchema,
   syncRetentionMetaSchema,
 } from '../src/contracts/v1/sync';
@@ -166,6 +167,7 @@ const registeredSchemas: [string, z.ZodType][] = [
   ['GeometryState', geometryStateSchema],
   ['PhotosState', photosStateSchema],
   ['SyncResource', syncResourceSchema],
+  ['SyncOwner', syncOwnerSchema],
   ['Authentication', authenticationDTOSchema],
   ['CurrentUser', currentUserDTOSchema],
   ['Activity', activityDTOSchema],

@@ -25,6 +25,13 @@ import {
   type CachedStreamSummary,
   canReuseCachedStreamSummary,
 } from '~/lib/streams/summary-cache-record';
+import {
+  type ExpectedLibraryOwner,
+  SyncOwnerMismatchError,
+  assertActivityOwner,
+  assertPhotoOwner,
+  resolveExpectedOwner,
+} from '~/lib/sync/owner';
 
 const DB_NAME = 'activitymap-sync-v1';
 const DB_VERSION = 2;
@@ -64,6 +71,8 @@ export type V1SyncState = {
   updatedAt: string;
   placeMatchingVersion?: string;
   placesSyncReady?: boolean;
+  /** Strava athlete ID recorded for this authenticated scope. */
+  ownerAthleteId?: string;
   /** Live preview owners: the Convex change-feed position the stored
    * activities are current to (src/lib/sync/convex-live.ts). Any other
    * writer of the sync state drops it, which makes the next live load
@@ -355,17 +364,42 @@ export const applyV1SyncPage = async (
   scope: string,
   mutations: V1SyncMutation[],
   state: V1SyncState,
-  options: { replace?: boolean; signal?: AbortSignal } = {},
+  options: {
+    replace?: boolean;
+    signal?: AbortSignal;
+    expectedOwner?: ExpectedLibraryOwner;
+  } = {},
 ): Promise<void> => {
   options.signal?.throwIfAborted();
   if (state.scope !== scope) throw new Error('Sync checkpoint scope mismatch');
+  const expected = resolveExpectedOwner(scope, options.expectedOwner);
+  const athleteId = expected?.athleteId ?? state.ownerAthleteId;
+  if (
+    expected?.athleteId &&
+    state.ownerAthleteId &&
+    expected.athleteId !== state.ownerAthleteId
+  ) {
+    throw new SyncOwnerMismatchError();
+  }
+  const ownerCheck = expected
+    ? { userId: expected.userId, athleteId }
+    : undefined;
   for (const item of mutations) {
-    const matches = item.activity?.placeMatches;
-    if (
-      matches &&
-      (matches.activityId !== item.id || scope !== `auth:${matches.userId}`)
-    )
-      throw new Error('Matching result scope mismatch');
+    if (item.activity) {
+      if (ownerCheck) {
+        assertActivityOwner(ownerCheck, item.activity);
+      } else {
+        const matches = item.activity.placeMatches;
+        if (
+          matches &&
+          (matches.activityId !== item.id || scope !== `auth:${matches.userId}`)
+        )
+          throw new Error('Matching result scope mismatch');
+      }
+    }
+    if (item.photo && ownerCheck) {
+      assertPhotoOwner(ownerCheck, item.photo);
+    }
   }
   if (options.replace && (!state.bootstrapComplete || !state.lastSyncAt)) {
     throw new Error('Cannot replace with an incomplete snapshot');
@@ -580,8 +614,18 @@ export async function commitActivityResponse(
   activity: ActivityDTO,
   replacementPhotos: PhotoDTO[] | undefined,
   signal: AbortSignal,
+  expectedOwner?: ExpectedLibraryOwner,
 ): Promise<void> {
   signal.throwIfAborted();
+  const expected = resolveExpectedOwner(scope, expectedOwner);
+  if (expected) {
+    assertActivityOwner(expected, activity);
+    if (replacementPhotos) {
+      for (const photo of replacementPhotos) {
+        assertPhotoOwner(expected, photo);
+      }
+    }
+  }
   const db = await openDatabase();
   if (!db) throw new Error('IndexedDB is unavailable');
   signal.throwIfAborted();
@@ -621,6 +665,13 @@ export async function commitActivityResponse(
         (!activity.last_updated || old.last_updated > activity.last_updated))
     )
       return;
+    if (
+      old.athlete !== activity.athlete ||
+      replacementPhotos?.some((photo) => photo.athlete_id !== old.athlete)
+    ) {
+      abort();
+      return;
+    }
     activities.put({
       pk,
       scope,
@@ -691,8 +742,15 @@ export const getCachedPhotoDTOs = async (
 export const upsertPhotoDTOs = async (
   scope: string,
   items: PhotoDTO[],
+  expectedOwner?: ExpectedLibraryOwner,
 ): Promise<void> => {
   if (items.length === 0) return;
+  const expected = resolveExpectedOwner(scope, expectedOwner);
+  if (expected) {
+    for (const item of items) {
+      assertPhotoOwner(expected, item);
+    }
+  }
   const db = await openDatabase();
   if (!db) return;
 

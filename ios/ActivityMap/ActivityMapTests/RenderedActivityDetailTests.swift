@@ -597,7 +597,7 @@ extension RenderedRoutePickingTests {
         try await storage.apply([.upsertActivity(try Fixtures.activity(["id": "1"]))], scope: Fixtures.scope)
         let fence = await storage.streamFence()
         let fixture = try ElevationFixtures.dto()
-        let dto = ActivityMapAPI.ActivityCompactStreamSummary(activityID: "1", metadata: fixture.metadata,
+        let dto = ActivityMapAPI.ActivityCompactStreamSummary(owner: nil, activityID: "1", metadata: fixture.metadata,
             summary: try CompactStreamCodec.encode(ElevationFixtures.summary(distance: [0, 10000, 23000, 42700])),
             lastError: nil, nextRetryAt: nil)
         _ = try await storage.saveStreamSummary(dto, scope: Fixtures.scope, fence: fence, now: .now)

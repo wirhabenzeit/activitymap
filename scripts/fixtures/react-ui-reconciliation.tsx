@@ -137,7 +137,7 @@ function Content() {
           name: 'Reconciliation fixture',
           email: null,
           image: null,
-          athleteId: 42,
+          athleteId: Number(activityDTOs[0]!.athlete),
           stravaConnected: true,
           stravaPermissions: null,
         },

@@ -79,7 +79,7 @@ struct PlacesUITestFixture: View {
                 let summary = ActivityMapAPI.StreamSummary(version: 1, basis: .distance, time: nil,
                     distance: [100, 350, 600, 850, 1100], latlng: [[47, 8], [47.001, 8.001], [47.002, 8.002], [47.003, 8.003], [47.004, 8.004]],
                     altitude: [400, 500, 600, 500, 400], watts: nil, heartrate: nil)
-                let compact = ActivityMapAPI.ActivityCompactStreamSummary(activityID: "1", metadata: metadata,
+                let compact = ActivityMapAPI.ActivityCompactStreamSummary(owner: nil, activityID: "1", metadata: metadata,
                     summary: try CompactStreamCodec.encode(summary), lastError: nil, nextRetryAt: nil)
                 let fence = await storage.streamFence()
                 _ = try await storage.saveStreamSummary(compact, scope: session.scope, fence: fence)
@@ -94,7 +94,7 @@ struct PlacesUITestFixture: View {
                     places: [hut, peak, pass])
                 var synced = [try Self.synced(dto, places: result)]
                 if chooserTest {
-                    let secondSummary = ActivityMapAPI.ActivityCompactStreamSummary(activityID: "2", metadata: metadata,
+                    let secondSummary = ActivityMapAPI.ActivityCompactStreamSummary(owner: nil, activityID: "2", metadata: metadata,
                         summary: try CompactStreamCodec.encode(summary), lastError: nil, nextRetryAt: nil)
                     _ = try await storage.saveStreamSummary(secondSummary, scope: session.scope, fence: fence)
                     let secondHut = ActivityMapAPI.MatchedPlace(id: "second-hut", name: "Second route hut", kinds: [.hut],

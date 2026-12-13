@@ -21,26 +21,45 @@ const route = join(root, 'src/app/library-owner-test');
 const fixtures = JSON.parse(
   await readFile(join(root, 'shared/sync-integrity-fixtures.v1.json'), 'utf8'),
 );
-const activity = (id, name) => ({ ...fixtures.activity, id, name });
-const photo = (id, activityId, caption) => ({
+const activity = (id, name, athlete = '42', extra = {}) => ({
+  ...fixtures.activity,
+  id,
+  athlete,
+  name,
+  ...extra,
+});
+const photo = (id, activityId, caption, athleteId = '42') => ({
   ...fixtures.photo,
   unique_id: id,
   activity_id: activityId,
+  athlete_id: athleteId,
   caption,
 });
-const upsertActivity = (id, name, sequence = '1') => ({
+const upsertActivity = (
+  id,
+  name,
+  sequence = '1',
+  athlete = '42',
+  extra = {},
+) => ({
   sequence,
   entityType: 'activity',
   operation: 'upsert',
   id,
-  activity: activity(id, name),
+  activity: activity(id, name, athlete, extra),
 });
-const upsertPhoto = (id, activityId, caption, sequence = '2') => ({
+const upsertPhoto = (
+  id,
+  activityId,
+  caption,
+  sequence = '2',
+  athleteId = '42',
+) => ({
   sequence,
   entityType: 'photo',
   operation: 'upsert',
   id,
-  photo: photo(id, activityId, caption),
+  photo: photo(id, activityId, caption, athleteId),
 });
 const remove = (entityType, id, sequence) => ({
   sequence,
@@ -55,13 +74,13 @@ const metadata = {
   },
   freshness: { lastSummaryReconciledAt: null },
 };
-const changes = (cursor, items = [], gate = false) => ({
+const changes = (cursor, items = [], gate = false, extra = {}) => ({
   kind: 'changes',
   cursor,
-  body: { ...metadata, items, nextCursor: cursor },
+  body: { ...metadata, items, nextCursor: cursor, ...extra },
   gate,
 });
-const bootstrap = (resource, items, cursor, gate = false) => ({
+const bootstrap = (resource, items, cursor, gate = false, extra = {}) => ({
   kind: 'bootstrap',
   resource,
   cursor: null,
@@ -71,7 +90,63 @@ const bootstrap = (resource, items, cursor, gate = false) => ({
     items,
     nextCursor: null,
     snapshotCursor: cursor,
+    ...extra,
   },
+  gate,
+});
+const syncError = (
+  kind,
+  cursor,
+  status,
+  code,
+  message,
+  details,
+  gate = false,
+) => ({
+  kind,
+  cursor,
+  status,
+  errorBody: {
+    error: {
+      code,
+      message,
+      retryable: status === 503,
+      requestId: `req-${code}`,
+      ...(details !== undefined ? { details } : {}),
+    },
+  },
+  gate,
+});
+const meResponse = (user, status = 200, gate = false) => ({
+  kind: 'me',
+  status,
+  body:
+    status === 200
+      ? {
+          id: user.id,
+          name: user.id,
+          email: null,
+          image: null,
+          athleteId: String(user.athleteId),
+          stravaConnected: true,
+          stravaPermissions: { activities: 'all', edit: true },
+          authentication: {
+            method: 'cookie',
+            sessionExpiresAt: '2027-01-01T00:00:00.000Z',
+          },
+        }
+      : null,
+  errorBody:
+    status >= 400
+      ? {
+          error: {
+            code: status === 401 ? 'not_authenticated' : 'internal_error',
+            message: 'Session check response',
+            retryable: status >= 500,
+            requestId: `req-me-${status}`,
+          },
+        }
+      : undefined,
   gate,
 });
 const results = [];
@@ -166,22 +241,54 @@ async function scenario(name) {
     });
     try {
       assert(step, `Unexpected API request: ${url.pathname}`);
-      assert.equal(url.pathname, `/api/v1/sync/${step.kind}`);
-      assert.equal(url.searchParams.get('cursor'), step.cursor);
-      if (step.resource)
-        assert.equal(url.searchParams.get('resource'), step.resource);
+      const expectedPath =
+        step.kind === 'me'
+          ? '/api/v1/me'
+          : step.kind === 'summaries'
+            ? '/api/v1/stream-summaries/compact'
+            : `/api/v1/sync/${step.kind}`;
+      assert.equal(url.pathname, expectedPath);
+      if (step.kind === 'bootstrap' || step.kind === 'changes') {
+        assert.equal(url.searchParams.get('cursor'), step.cursor);
+        if (step.resource)
+          assert.equal(url.searchParams.get('resource'), step.resource);
+      }
       record.pending.add(step);
       step.reached.resolve();
       await step.release.promise;
-      await request
-        .fulfill({
-          json: {
-            schemaVersion: '1',
-            serverTime: '2026-10-19T00:00:00.000Z',
-            data: step.body,
-          },
-        })
-        .catch(() => undefined); // Deliberately released after scope cancellation in fence cases.
+      if (step.status && step.status >= 400) {
+        await request
+          .fulfill({
+            status: step.status,
+            json: step.errorBody,
+          })
+          .catch(() => undefined);
+      } else {
+        const expectedUser = req.headers()['x-activitymap-expected-user'];
+        const data =
+          (step.kind === 'bootstrap' || step.kind === 'changes') &&
+          !step.omitOwner &&
+          step.body.owner === undefined &&
+          expectedUser
+            ? {
+                ...step.body,
+                owner: {
+                  userId: expectedUser,
+                  athleteId: step.athleteId ?? '42',
+                },
+              }
+            : step.body;
+        await request
+          .fulfill({
+            status: step.status ?? 200,
+            json: {
+              schemaVersion: '1',
+              serverTime: '2026-10-19T00:00:00.000Z',
+              data,
+            },
+          })
+          .catch(() => undefined); // Deliberately released after scope cancellation in fence cases.
+      }
     } catch (error) {
       record.unexpected.push({ url: url.href, error: error.message });
       step?.reached.resolve();
@@ -217,7 +324,7 @@ async function scenario(name) {
       record.console.filter(
         (message) =>
           message.level === 'error' &&
-          !/Failed to load resource: net::ERR_(ABORTED|INTERNET_DISCONNECTED)/.test(
+          !/Failed to load resource: (net::ERR_(ABORTED|INTERNET_DISCONNECTED)|the server responded with a status of (401|409|500|503))/.test(
             message.text,
           ),
       ),
@@ -245,8 +352,14 @@ async function scenario(name) {
   return record;
 }
 
-const start = (page, user) =>
-  page.evaluate((id) => window.libraryProof.start(id), user);
+const start = (page, user, athleteId = 42) =>
+  page.evaluate(
+    ({ id, athleteId }) => window.libraryProof.start(id, athleteId),
+    {
+      id: user,
+      athleteId,
+    },
+  );
 const state = (page, value) =>
   page.locator(`[data-library-state="${value}"]`).waitFor();
 const row = (page, id) =>
@@ -626,6 +739,213 @@ async function verify() {
   assert.deepEqual(deleted.photos, []);
   assert.equal(deleted.state, null);
   fences.finish();
+  await fences.close();
+
+  // #646: Verify owner enforcement across mismatches, indeterminate offline controls,
+  // same-owner recovery, confirmed session replacement, summaries, and reopening.
+  const isolation = await scenario(
+    'session owner isolation, recovery, replacement and reopening (#646)',
+  );
+  const isolationPage = await isolation.open();
+  await isolationPage.evaluate(() =>
+    window.libraryProof.seed(
+      'account-A',
+      'a0',
+      '1',
+      'Account A Ride',
+      '42',
+      true,
+    ),
+  );
+
+  // 1. Mismatch while /api/v1/me is 500 (indeterminate): reject B's response and
+  // preserve A's rendered library, persisted rows, summaries, and checkpoint.
+  isolation.enqueue(
+    syncError(
+      'changes',
+      'a0',
+      409,
+      'session_owner_mismatch',
+      'The active session belongs to a different account.',
+    ),
+    meResponse(null, 500),
+  );
+  await start(isolationPage, 'account-A', 42);
+  await isolationPage.locator('[data-sync-phase="error"]').waitFor();
+  await view(isolationPage, ['Account A Ride'], ['Account A Ride photo']);
+  const preservedAfter409 = await isolationPage.evaluate(() =>
+    window.libraryProof.inspect('account-A'),
+  );
+  assert.deepEqual(preservedAfter409.activities, [
+    { id: '1', name: 'Account A Ride' },
+  ]);
+  assert.deepEqual(preservedAfter409.summaries, [
+    { activityId: '1', revision: '1' },
+  ]);
+  assert.equal(preservedAfter409.state.changesCursor, 'a0');
+
+  // 2. Foreign 200 payload for account-B (even with B's activity) while /api/v1/me is 503:
+  // rejected before persisting/publishing; reopen offline still shows strictly account-A.
+  const foreignDelta = changes(
+    'a0',
+    [upsertActivity('200', 'Account B Intruder', '2', '99')],
+    false,
+    { owner: { userId: 'account-B', athleteId: '99' } },
+  );
+  foreignDelta.body.nextCursor = 'b99';
+  isolation.enqueue(foreignDelta, meResponse(null, 503));
+  await isolationPage.evaluate(() =>
+    window.libraryProof.sync().catch(() => undefined),
+  );
+  await isolationPage.evaluate(() => window.libraryProof.idle());
+  await view(isolationPage, ['Account A Ride'], ['Account A Ride photo']);
+  assert.equal(await row(isolationPage, '200').count(), 0);
+  const preservedAfterForeign = await isolationPage.evaluate(() =>
+    window.libraryProof.inspect('account-A'),
+  );
+  assert.deepEqual(preservedAfterForeign.activities, [
+    { id: '1', name: 'Account A Ride' },
+  ]);
+  assert.deepEqual(preservedAfterForeign.summaries, [
+    { activityId: '1', revision: '1' },
+  ]);
+  assert.equal(preservedAfterForeign.state.changesCursor, 'a0');
+
+  // Reopen offline control: account-A's library, summary, and checkpoint survive intact.
+  await isolationPage.close();
+  let reopened = await isolation.open();
+  await isolation.context.setOffline(true);
+  await start(reopened, 'account-A', 42);
+  await state(reopened, 'complete');
+  await view(reopened, ['Account A Ride'], ['Account A Ride photo']);
+  await reopened.locator('[data-sync-phase="offline"]').waitFor();
+  const offlineInspected = await reopened.evaluate(() =>
+    window.libraryProof.inspect('account-A'),
+  );
+  assert.deepEqual(offlineInspected.summaries, [
+    { activityId: '1', revision: '1' },
+  ]);
+  assert.equal(offlineInspected.state.changesCursor, 'a0');
+
+  // 3. Same-owner recovery: server returns 409 owner_mismatch, /api/v1/me confirms account-A,
+  // and automatic recovery applies account-A's update while keeping summaries intact.
+  const recoveredUpdate = changes(
+    'a0',
+    [
+      upsertActivity('1', 'Account A Recovered', '2', '42', {
+        streams: {
+          generation: 'gen-1',
+          revision: '1',
+          state: 'current',
+          fetch_status: 'succeeded',
+          available_types: ['distance', 'altitude'],
+          fetched_at: '2026-10-18T00:00:00.000Z',
+          expires_at: null,
+        },
+      }),
+    ],
+    false,
+    { owner: { userId: 'account-A', athleteId: '42' } },
+  );
+  recoveredUpdate.body.nextCursor = 'a1';
+  const recoveredQuiet = changes('a1', [], false, {
+    owner: { userId: 'account-A', athleteId: '42' },
+  });
+  isolation.enqueue(
+    syncError(
+      'changes',
+      'a0',
+      409,
+      'sync_rebootstrap_required',
+      'The requested cursor belongs to a different athlete.',
+      { reason: 'owner_mismatch' },
+    ),
+    meResponse({ id: 'account-A', athleteId: 42 }),
+    recoveredUpdate,
+    recoveredQuiet,
+  );
+  await isolation.context.setOffline(false);
+  await ready(reopened);
+  await view(reopened, ['Account A Recovered'], ['Account A Ride photo']);
+  const afterRecovery = await reopened.evaluate(() =>
+    window.libraryProof.inspect('account-A'),
+  );
+  assert.equal(afterRecovery.state.changesCursor, 'a1');
+  assert.deepEqual(afterRecovery.summaries, [
+    { activityId: '1', revision: '1' },
+  ]);
+
+  // 4. Confirmed session replacement (account-A -> account-B): account-A is retired
+  // and cleared, account-B bootstraps into auth:account-B, and reopening remains isolated.
+  const bActivities = bootstrap(
+    'activities',
+    [activity('200', 'Account B Ride', '99')],
+    'b0',
+    false,
+    { owner: { userId: 'account-B', athleteId: '99' } },
+  );
+  const bPhotos = bootstrap(
+    'photos',
+    [photo('photo:200', '200', 'Account B Photo', '99')],
+    null,
+    false,
+    { owner: { userId: 'account-B', athleteId: '99' } },
+  );
+  const bQuiet = changes('b0', [], false, {
+    owner: { userId: 'account-B', athleteId: '99' },
+  });
+  isolation.enqueue(
+    syncError(
+      'changes',
+      'a1',
+      409,
+      'session_owner_mismatch',
+      'The active session belongs to a different account.',
+    ),
+    meResponse({ id: 'account-B', athleteId: 99 }),
+    bActivities,
+    bPhotos,
+    bQuiet,
+  );
+  await reopened.evaluate(() =>
+    window.libraryProof.sync().catch(() => undefined),
+  );
+  await reopened.locator('[data-library-user="account-B"]').waitFor();
+  await ready(reopened);
+  await state(reopened, 'complete');
+  await view(reopened, ['Account B Ride'], ['Account B Photo']);
+  await reopened.waitForFunction(async () => {
+    const { state } = await window.libraryProof.inspect('account-A');
+    return state === null;
+  });
+  await reopened.evaluate(() => window.libraryProof.idle());
+
+  // Reopen offline as account-B and assert complete isolation across rows, summaries, and checkpoints.
+  await reopened.close();
+  reopened = await isolation.open();
+  await isolation.context.setOffline(true);
+  await start(reopened, 'account-B', 99);
+  await state(reopened, 'complete');
+  await view(reopened, ['Account B Ride'], ['Account B Photo']);
+  const [finalA, finalB] = await reopened.evaluate(() =>
+    Promise.all([
+      window.libraryProof.inspect('account-A'),
+      window.libraryProof.inspect('account-B'),
+    ]),
+  );
+  assert.deepEqual(finalA.activities, []);
+  assert.deepEqual(finalA.photos, []);
+  assert.deepEqual(finalA.summaries, []);
+  assert.equal(finalA.state, null);
+  assert.deepEqual(finalB.activities, [{ id: '200', name: 'Account B Ride' }]);
+  assert.deepEqual(finalB.photos, [
+    { id: 'photo:200', activityId: '200', caption: 'Account B Photo' },
+  ]);
+  assert.deepEqual(finalB.summaries, []);
+  assert.equal(finalB.state.changesCursor, 'b0');
+  assert.equal(finalB.state.ownerAthleteId, '99');
+  isolation.finish();
+  await isolation.close();
 }
 
 const fixtureSource = `
@@ -653,7 +973,7 @@ function Controls({ setMounted }: { setMounted: (value: boolean) => void }) {
   const client = useQueryClient();
   useEffect(() => {
     (window as any).libraryProof = {
-      start: (id: string) => useShallowStore.getState().initializeAuth({ currentUser: { id, name: id, email: null, image: null, athlete_id: 42, stravaConnected: true } }),
+      start: (id: string, athleteId = 42) => useShallowStore.getState().initializeAuth({ currentUser: { id, name: id, email: null, image: null, athleteId, stravaConnected: true, stravaPermissions: null } }),
       seed: seedLibrary,
       renderCount: () => (window as any).libraryRenders ?? 0,
       observers: () => client.getQueryCache().getAll().reduce((count, query) => count + query.getObserversCount(), 0),

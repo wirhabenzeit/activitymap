@@ -36,7 +36,7 @@ struct ActivityActionTests {
         let malformed = ActivityMapAPI.CompactStreamSummary(codec: compact.codec, algorithmVersion: 1,
             basis: compact.basis, count: compact.count, time: compact.time, distance: compact.distance,
             altitude: "?", watts: nil, heartrate: nil, latlng: compact.latlng)
-        let malformedDTO = ActivityMapAPI.ActivityCompactStreamSummary(activityID: cached.activityID,
+        let malformedDTO = ActivityMapAPI.ActivityCompactStreamSummary(owner: nil, activityID: cached.activityID,
             metadata: cached.metadata, summary: malformed, lastError: nil, nextRetryAt: nil)
         let badSamples = CachedStreamSummary(dto: malformedDTO, codec: cached.codec, algorithmVersion: 1, isCurrent: true, storedAt: .now)
         for source in [wrongID, stale, unknownCodec, unknownVersion, staleState, noGPS, noAltitude, badSamples] {
@@ -174,7 +174,7 @@ nonisolated enum GPXFixtures {
                        id: String = StreamFixtures.activityID, state: String = "current") throws -> CachedStreamSummary {
         let metadata = try ActivityMapAPI.makeDecoder().decode(ActivityMapAPI.StreamMetadata.self,
             from: Data(StreamFixtures.metadataJSON(state: state).utf8))
-        let dto = ActivityMapAPI.ActivityCompactStreamSummary(activityID: id, metadata: metadata,
+        let dto = ActivityMapAPI.ActivityCompactStreamSummary(owner: nil, activityID: id, metadata: metadata,
             summary: try CompactStreamCodec.encode(summary), lastError: nil, nextRetryAt: nil)
         return CachedStreamSummary(dto: dto, codec: "polyline-v1", algorithmVersion: 1, isCurrent: true,
                                    storedAt: Date().addingTimeInterval(-40 * 86400))

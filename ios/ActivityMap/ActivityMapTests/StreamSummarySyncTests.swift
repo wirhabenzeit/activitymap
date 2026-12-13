@@ -26,7 +26,7 @@ private actor StoredSummaryProbe: StoredSummarySource {
         return response(activityIDs)
     }
     private func response(_ ids: [String]) -> Response {
-        .init(payload: .init(summaries: entries.filter { ids.contains($0.activityID) }),
+        .init(payload: .init(owner: nil, summaries: entries.filter { ids.contains($0.activityID) }),
               statusCode: 200, retryAfter: nil, requestID: "batch", body: Data())
     }
     func waitForRequest() async {

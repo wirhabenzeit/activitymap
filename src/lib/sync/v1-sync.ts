@@ -2,6 +2,14 @@
 
 /** Ordered, page-atomic v1 synchronization for one account/deployment scope. */
 import type { StreamMetadata } from '~/contracts/v1/activity-streams';
+import type { SyncOwner } from '~/contracts/v1/sync-owner';
+import {
+  type ExpectedLibraryOwner,
+  assertActivityOwner,
+  assertPhotoOwner,
+  assertSyncOwner,
+  resolveExpectedOwner,
+} from '~/lib/sync/owner';
 import {
   type FetchLike,
   SyncRebootstrapRequiredError,
@@ -27,6 +35,8 @@ export type V1SyncResult = {
 
 export type V1SyncOptions = {
   scope: string;
+  /** Expected authenticated account owner. Derived from `auth:<userId>` when omitted. */
+  expectedOwner?: ExpectedLibraryOwner;
   signal?: AbortSignal;
   /** Test overrides; production uses the real network and IndexedDB adapter. */
   store?: V1SyncStoreDeps;
@@ -83,16 +93,36 @@ function count(result: V1SyncResult, items: V1SyncMutation[]) {
 
 type Commit = (items: V1SyncMutation[], state: V1SyncState) => Promise<void>;
 
+function verifyPage(
+  owner: ExpectedLibraryOwner | undefined,
+  pageOwner: SyncOwner | undefined,
+  items: V1SyncMutation[],
+): ExpectedLibraryOwner | undefined {
+  if (!owner) return undefined;
+  const verified = assertSyncOwner(owner, pageOwner);
+  const effective: ExpectedLibraryOwner =
+    !owner.athleteId && verified?.athleteId
+      ? { userId: owner.userId, athleteId: verified.athleteId }
+      : owner;
+  for (const item of items) {
+    if (item.activity) assertActivityOwner(effective, item.activity);
+    if (item.photo) assertPhotoOwner(effective, item.photo);
+  }
+  return effective;
+}
+
 async function catchUp(
   initial: V1SyncState,
   result: V1SyncResult,
   commit: Commit,
   options: V1SyncOptions,
+  ownerRef: { current: ExpectedLibraryOwner | undefined },
 ): Promise<V1SyncState> {
   let state = initial;
   await drainSyncChanges(
     initial.changesCursor!,
     async (page) => {
+      ownerRef.current = verifyPage(ownerRef.current, page.owner, page.items);
       // A cache created before place bundles existed needs one full snapshot.
       // Stage it before replacing the completed offline library.
       if (page.freshness.placeMatchingVersion && !state.placesSyncReady)
@@ -107,12 +137,15 @@ async function catchUp(
         updatedAt: nowIso(),
         placeMatchingVersion:
           page.freshness.placeMatchingVersion ?? state.placeMatchingVersion,
+        ...(ownerRef.current?.athleteId
+          ? { ownerAthleteId: ownerRef.current.athleteId }
+          : {}),
       };
       await commit(page.items, state);
       count(result, page.items);
       result.cursor = page.nextCursor;
     },
-    options,
+    { ...options, expectedUserId: ownerRef.current?.userId },
   );
   return state;
 }
@@ -120,6 +153,7 @@ async function catchUp(
 async function bootstrap(
   options: V1SyncOptions,
   store: V1SyncStoreDeps,
+  ownerRef: { current: ExpectedLibraryOwner | undefined },
 ): Promise<V1SyncResult> {
   const { scope, signal, onScopeReset, onActivityChanges } = options;
   signal?.throwIfAborted();
@@ -130,6 +164,7 @@ async function bootstrap(
     previous?.bootstrapComplete === true && previous.lastSyncAt !== null;
   const staged: V1SyncMutation[] = [];
   const result = emptyResult('bootstrap');
+  let resetDone = false;
   let state: V1SyncState = {
     scope,
     bootstrapCursor: null,
@@ -138,30 +173,34 @@ async function bootstrap(
     lastSyncAt: null,
     updatedAt: nowIso(),
     placesSyncReady: undefined,
+    ...(ownerRef.current?.athleteId
+      ? { ownerAthleteId: ownerRef.current.athleteId }
+      : {}),
   };
   const commit: Commit = async (items, checkpoint) => {
     signal?.throwIfAborted();
     if (replacing) {
       staged.push(...items);
     } else {
-      await store.applyV1SyncPage(scope, items, checkpoint, { signal });
+      if (!resetDone) {
+        // Defer clearing until the first server page passes owner verification,
+        // preserving the last valid local data if the session has changed.
+        resetDone = true;
+        await onScopeReset?.();
+        signal?.throwIfAborted();
+        await store.clearV1Scope(scope);
+      }
+      await store.applyV1SyncPage(scope, items, checkpoint, {
+        signal,
+        expectedOwner: ownerRef.current,
+      });
       await onActivityChanges?.(observations(items));
     }
   };
-  if (!replacing) {
-    await onScopeReset?.();
-    signal?.throwIfAborted();
-    await store.clearV1Scope(scope);
-  }
   for (const resource of ['activities', 'photos'] as const) {
     await drainSyncBootstrap(
       resource,
       async (page) => {
-        if (page.snapshotCursor) state.bootstrapCursor = page.snapshotCursor;
-        if (page.resource === 'activities')
-          state.placesSyncReady =
-            (state.placesSyncReady ?? true) &&
-            Boolean(page.freshness.placeMatchingVersion);
         const items: V1SyncMutation[] =
           page.resource === 'activities'
             ? page.items.map((activity) => ({
@@ -178,27 +217,37 @@ async function bootstrap(
                 id: photo.unique_id,
                 photo,
               }));
+        ownerRef.current = verifyPage(ownerRef.current, page.owner, items);
+        if (page.snapshotCursor) state.bootstrapCursor = page.snapshotCursor;
+        if (page.resource === 'activities')
+          state.placesSyncReady =
+            (state.placesSyncReady ?? true) &&
+            Boolean(page.freshness.placeMatchingVersion);
         state = {
           ...state,
           updatedAt: nowIso(),
           placeMatchingVersion:
             page.freshness.placeMatchingVersion ?? state.placeMatchingVersion,
+          ...(ownerRef.current?.athleteId
+            ? { ownerAthleteId: ownerRef.current.athleteId }
+            : {}),
         };
         await commit(items, state);
         count(result, items);
       },
-      options,
+      { ...options, expectedUserId: ownerRef.current?.userId },
     );
   }
   if (!state.bootstrapCursor)
     throw new Error('Missing bootstrap snapshot cursor');
   state.changesCursor = state.bootstrapCursor;
-  state = await catchUp(state, result, commit, options);
+  state = await catchUp(state, result, commit, options, ownerRef);
   if (replacing) {
     signal?.throwIfAborted();
     await store.applyV1SyncPage(scope, staged, state, {
       replace: true,
       signal,
+      expectedOwner: ownerRef.current,
     });
     await onScopeReset?.();
     await onActivityChanges?.(observations(staged));
@@ -208,32 +257,44 @@ async function bootstrap(
 
 /**
  * A rejected cursor triggers exactly one replacement attempt. Failed staging,
- * cancellation, or IDB save leaves the completed library/checkpoint intact.
- * Initial partial bootstraps restart from a clean scope on the next attempt.
+ * cancellation, owner mismatch, or IDB save leaves the completed
+ * library/checkpoint intact. Initial partial bootstraps restart from a clean
+ * scope only after the first page's owner is verified.
  */
 export async function runV1Sync(options: V1SyncOptions): Promise<V1SyncResult> {
   const { scope, signal, onActivityChanges } = options;
   const store = options.store ?? v1Store;
   signal?.throwIfAborted();
   const state = await store.getV1SyncState(scope);
+  const resolved = resolveExpectedOwner(scope, options.expectedOwner);
+  const ownerRef: { current: ExpectedLibraryOwner | undefined } = {
+    current:
+      resolved && !resolved.athleteId && state?.ownerAthleteId
+        ? { userId: resolved.userId, athleteId: state.ownerAthleteId }
+        : resolved,
+  };
   try {
     if (!state?.bootstrapComplete || !state.changesCursor)
-      return await bootstrap(options, store);
+      return await bootstrap(options, store, ownerRef);
     const result = emptyResult('changes', state.changesCursor);
     await catchUp(
       state,
       result,
       async (items, checkpoint) => {
         signal?.throwIfAborted();
-        await store.applyV1SyncPage(scope, items, checkpoint, { signal });
+        await store.applyV1SyncPage(scope, items, checkpoint, {
+          signal,
+          expectedOwner: ownerRef.current,
+        });
         await onActivityChanges?.(observations(items));
       },
       options,
+      ownerRef,
     );
     return result;
   } catch (error) {
     if (error instanceof SyncRebootstrapRequiredError)
-      return bootstrap(options, store);
+      return bootstrap(options, store, ownerRef);
     throw error;
   }
 }

@@ -10,6 +10,10 @@ import {
   syncChangesPageDTOSchema,
   syncChangesQuerySchema,
 } from '~/contracts/v1/sync';
+import {
+  rejectUnexpectedOwner,
+  syncOwnerFor,
+} from '~/server/api/expected-owner';
 import type { Actor } from '~/server/auth/actor';
 import { requestIdFor } from '~/server/http/request-id';
 import type { SyncChange } from '~/server/records';
@@ -99,6 +103,8 @@ export function createSyncChangesHandler({
           { status: 401 },
         );
       }
+      const mismatch = rejectUnexpectedOwner(request, actor, requestId);
+      if (mismatch) return mismatch;
 
       const url = new URL(request.url);
       const parsedQuery = syncChangesQuerySchema.safeParse({
@@ -139,6 +145,7 @@ export function createSyncChangesHandler({
         return rebootstrapRequired(
           requestId,
           'The requested cursor belongs to a different athlete.',
+          { reason: 'owner_mismatch' },
         );
       }
 
@@ -254,6 +261,7 @@ export function createSyncChangesHandler({
       const body = responseEnvelope(syncChangesPageDTOSchema).parse(
         makeEnvelope(
           {
+            owner: syncOwnerFor(actor),
             items,
             nextCursor,
             retention: {
@@ -279,11 +287,16 @@ export function createSyncChangesHandler({
       );
     }
 
-    function rebootstrapRequired(id: string, message: string): Response {
+    function rebootstrapRequired(
+      id: string,
+      message: string,
+      details?: unknown,
+    ): Response {
       return Response.json(
         errorEnvelope('sync_rebootstrap_required', message, {
           requestId: id,
           retryable: false,
+          ...(details !== undefined ? { details } : {}),
         }),
         { status: 409 },
       );

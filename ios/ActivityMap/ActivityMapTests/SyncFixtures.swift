@@ -63,15 +63,15 @@ enum SyncFixtures {
     static let rebootstrap = APIClient.RequestError.server(code: "sync_rebootstrap_required", message: "Expired", status: 409, requestID: "request", retryable: false)
 
     static func activities(_ items: [ActivityMapAPI.Activity] = [], next: String? = nil, snapshot: String? = "snapshot", freshness: ActivityMapAPI.SyncFreshnessMeta = SyncFixtures.freshness) -> ActivityMapAPI.SyncBootstrapPage {
-        .activities(.init(items: items, nextCursor: next, snapshotCursor: snapshot, retention: retention, freshness: freshness))
+        .activities(.init(owner: nil, items: items, nextCursor: next, snapshotCursor: snapshot, retention: retention, freshness: freshness))
     }
 
     static func photos(_ items: [ActivityMapAPI.Photo] = [], next: String? = nil, freshness: ActivityMapAPI.SyncFreshnessMeta = SyncFixtures.freshness) -> ActivityMapAPI.SyncBootstrapPage {
-        .photos(.init(items: items, nextCursor: next, snapshotCursor: nil, retention: retention, freshness: freshness))
+        .photos(.init(owner: nil, items: items, nextCursor: next, snapshotCursor: nil, retention: retention, freshness: freshness))
     }
 
     static func changes(_ items: [ActivityMapAPI.SyncChangeItem] = [], next: String, freshness: ActivityMapAPI.SyncFreshnessMeta = SyncFixtures.freshness) -> ActivityMapAPI.SyncChangesPage {
-        .init(items: items, nextCursor: next, retention: retention, freshness: freshness)
+        .init(owner: nil, items: items, nextCursor: next, retention: retention, freshness: freshness)
     }
 
     static func upsert(_ dto: ActivityMapAPI.Activity) -> ActivityMapAPI.SyncChangeItem {
