@@ -271,8 +271,8 @@ try {
   assert.equal(evidence.passed, true, 'Browser assertions did not pass');
   assert.equal(
     evidence.results.length,
-    6,
-    'All six composed scenarios must execute',
+    7,
+    'All seven composed scenarios must execute',
   );
   assert(
     evidence.results.every(

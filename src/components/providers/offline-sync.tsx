@@ -20,6 +20,11 @@ import {
   streamSummaryQueryKey,
 } from '~/lib/activity-stream-summary';
 import { isGalleryFixtureActive } from '~/lib/gallery-fixture';
+import { hasStoredLibraryAccess } from '~/lib/stored-library-access';
+import {
+  retainConfirmedAccount,
+  retainVerifiedAccountSession,
+} from '~/lib/sync/account-retention';
 import {
   clearBrowserSyncStatus,
   updateBrowserSyncStatus,
@@ -53,6 +58,7 @@ import {
 import {
   SESSION_CHANGED_STORAGE_KEY,
   type VerifiedSessionResult,
+  notifySessionChanged,
   verifyActiveSession,
 } from '~/lib/sync/session-verify';
 import {
@@ -67,14 +73,27 @@ import {
 } from '~/lib/sync/v1-store';
 import { type V1ActivityStreamChange, runV1Sync } from '~/lib/sync/v1-sync';
 import { useShallowStore } from '~/store';
+import type { InitialAuth } from '~/store/auth';
 
 const LIBRARY_SYNC_INTERVAL_MS = 2 * 60_000;
 const SAME_OWNER_RECOVERY_COOLDOWN_MS = 5_000;
 const LIVE_RESTART_DELAY_MS = 1_000;
 
 /** Owns authenticated network writes. Views observe committed library snapshots. */
-export function OfflineSyncProvider() {
+export function OfflineSyncProvider({
+  initialAuth,
+}: {
+  /** An SSR payload triggers one authoritative fresh-load session check. */
+  initialAuth?: InitialAuth;
+}) {
   const previousUserIdRef = useRef<string | undefined>(undefined);
+  const sessionLifecycleStartedRef = useRef(false);
+  const freshSessionRef = useRef<{
+    userId: string | null;
+    authSession: number;
+    settled: boolean;
+  } | null>(null);
+  const retentionRef = useRef<Promise<void>>(Promise.resolve());
   const summaryRetryAtRef = useRef(new Map<string, number>());
   const summariesRef = useRef(new Map<string, Promise<void>>());
   const sessionVerifyRef = useRef(
@@ -89,6 +108,7 @@ export function OfflineSyncProvider() {
     convexLiveUrl,
     isInitialized,
     isGuest,
+    storedLibraryAccess,
     initializeAuth,
   } = useShallowStore((state) => ({
     userId: state.user?.id,
@@ -97,6 +117,7 @@ export function OfflineSyncProvider() {
     convexLiveUrl: state.user?.convexLive?.url,
     isInitialized: state.isInitialized,
     isGuest: state.isGuest,
+    storedLibraryAccess: hasStoredLibraryAccess(state.user),
     initializeAuth: state.initializeAuth,
   }));
 
@@ -126,6 +147,18 @@ export function OfflineSyncProvider() {
       });
     },
     [queryClient],
+  );
+
+  const queueRetention = useCallback(
+    <T,>(operation: () => Promise<T>): Promise<T> => {
+      const task = retentionRef.current.then(operation);
+      retentionRef.current = task.then(
+        () => undefined,
+        () => undefined,
+      );
+      return task;
+    },
+    [],
   );
 
   const isSessionCurrent = useCallback(
@@ -469,17 +502,158 @@ export function OfflineSyncProvider() {
     };
   }, [clearAccount, initializeAuth, reconcileSessionOwner]);
 
+  // SSR is authoritative only when it came from the network: an offline shell
+  // can contain an older initialAuth payload. Confirm every fresh non-guest
+  // session before sweeping storage, and retry while the result is inconclusive.
   useEffect(() => {
-    const activeUserId = isInitialized && !isGuest ? userId : undefined;
+    if (!initialAuth || !isInitialized || isGuest || isGalleryFixtureActive())
+      return;
+    const state = useShallowStore.getState();
+    const expected = (freshSessionRef.current ??= {
+      userId: state.user?.id ?? null,
+      authSession: state.authSession,
+      settled: false,
+    });
+    if (expected.settled) return;
+
+    let disposed = false;
+    let running = false;
+    const isExpectedSession = () => {
+      const current = useShallowStore.getState();
+      return (
+        !current.isGuest &&
+        (current.user?.id ?? null) === expected.userId &&
+        current.authSession === expected.authSession
+      );
+    };
+    const retry = () => void confirm();
+    const retryVisible = () => {
+      if (document.visibilityState === 'visible') retry();
+    };
+    const interval = window.setInterval(retryVisible, LIBRARY_SYNC_INTERVAL_MS);
+    const stop = () => {
+      window.clearInterval(interval);
+      window.removeEventListener('online', retry);
+      window.removeEventListener('activitymap:retry-browser-sync', retry);
+      document.removeEventListener('visibilitychange', retryVisible);
+    };
+    async function confirm() {
+      if (disposed || expected.settled || running || !navigator.onLine) return;
+      running = true;
+      try {
+        const key = `${expected.userId ?? ''}\u0000${expected.authSession}`;
+        let pending = sessionVerifyRef.current.get(key);
+        if (!pending) {
+          pending = verifyActiveSession(expected.userId ?? '').finally(() => {
+            if (sessionVerifyRef.current.get(key) === pending) {
+              sessionVerifyRef.current.delete(key);
+            }
+          });
+          sessionVerifyRef.current.set(key, pending);
+        }
+        // Effect replay in Strict Mode joins this request instead of aborting
+        // it and issuing a second one. A disposed effect only ignores the result.
+        const verified = await pending;
+        if (disposed) return;
+        if (!isExpectedSession()) {
+          expected.settled = true;
+          stop();
+          return;
+        }
+        if (verified.status === 'indeterminate') {
+          if (expected.userId && hasStoredLibraryAccess(state.user)) {
+            updateBrowserSyncStatus(expected.userId, {
+              phase: navigator.onLine ? 'error' : 'offline',
+              error:
+                'Could not verify your signed-in account. Your cached data remains available; retry when connected.',
+              retryAt: verified.retryAt,
+            });
+          }
+          return;
+        }
+
+        const confirmedUser =
+          verified.status === 'signed_out' ? null : verified.user;
+        if (
+          verified.status !== 'same_owner' ||
+          state.user?.stravaConnected !== confirmedUser?.stravaConnected
+        ) {
+          notifySessionChanged();
+        }
+
+        // Fence the old in-memory session before any asynchronous disk work.
+        if (verified.status === 'signed_out') {
+          initializeAuth({ currentUser: null });
+        } else if (verified.status === 'replaced') {
+          initializeAuth({ currentUser: verified.user });
+        } else {
+          const current = useShallowStore.getState().user;
+          initializeAuth({
+            currentUser: current
+              ? { ...current, ...verified.user }
+              : verified.user,
+          });
+        }
+        await queueRetention(() =>
+          retainVerifiedAccountSession(verified, {
+            clearAccount,
+            departingUserId: expected.userId ?? undefined,
+          }),
+        );
+        expected.settled = true;
+        stop();
+      } catch (error) {
+        if (!disposed) {
+          console.warn(
+            'Account cache cleanup failed; it will be retried when the session is checked again.',
+            error,
+          );
+        }
+      } finally {
+        running = false;
+      }
+    }
+
+    window.addEventListener('online', retry);
+    window.addEventListener('activitymap:retry-browser-sync', retry);
+    document.addEventListener('visibilitychange', retryVisible);
+    retry();
+    return () => {
+      disposed = true;
+      stop();
+    };
+  }, [
+    clearAccount,
+    initialAuth,
+    initializeAuth,
+    isGuest,
+    isInitialized,
+    queueRetention,
+  ]);
+
+  useEffect(() => {
+    const activeUserId =
+      isInitialized && !isGuest && storedLibraryAccess ? userId : undefined;
     const activeAthleteId =
       activeUserId && athleteId !== null && athleteId !== undefined
         ? String(athleteId)
         : null;
     const activeAuthSession = authSession;
+    const lifecycleStarted = sessionLifecycleStartedRef.current;
+    if (isInitialized) sessionLifecycleStartedRef.current = true;
     const previous = previousUserIdRef.current;
     previousUserIdRef.current = activeUserId;
-    if (previous && previous !== activeUserId)
-      void clearAccount(previous).catch(() => undefined);
+    if (isInitialized && lifecycleStarted && previous !== activeUserId) {
+      // Later in-tab changes come from an explicit action or #646's verified
+      // reconciliation. The initial effect deliberately waits for the fresh
+      // network check above so an offline reopen never triggers this sweep.
+      void queueRetention(() =>
+        retainConfirmedAccount(
+          activeUserId ? { id: activeUserId, stravaConnected: true } : null,
+          { clearAccount, departingUserId: previous },
+        ),
+      ).catch(() => undefined);
+    }
     if (!activeUserId) return;
 
     const scope = authenticatedLibraryScope(activeUserId);
@@ -881,9 +1055,11 @@ export function OfflineSyncProvider() {
     isInitialized,
     isSessionCurrent,
     queryClient,
+    queueRetention,
     reconcileSummaries,
     runSync,
     startSummarySync,
+    storedLibraryAccess,
     userId,
   ]);
 
