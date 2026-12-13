@@ -5,25 +5,25 @@ Use Node 22+ and the repository's pinned pnpm version. Install dependencies with
 deployment. The Convex backend has its own checks and tests
 (`backend/README.md`).
 
-| Command                                | Boundary                                                                                                                                             |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`                           | TypeScript, ESLint, generated catalogs/DTOs, TypeScript unit suites, browsing/stats/settings UI unit suites, harness safety tests                    |
-| `pnpm typecheck` / `pnpm lint`         | Static checks only                                                                                                                                   |
-| `pnpm check:generated`                 | Map, stats and presentation catalogs, plus Swift DTO drift                                                                                           |
-| `pnpm test:browser:install`            | Provision the lockfile-matched Playwright Chromium; append `--with-deps` on Linux                                                                    |
-| `pnpm test:browser`                    | Start an owned Next server and run `accessibility`, `reconciliation`, `list`, `sharing`, `stats`, `account` and `presentation` scenarios in Chromium |
-| `pnpm test:sync-integrity`             | Execute the shared REST sync vectors through the production web client and real Chromium IndexedDB; no Next server, credentials or external network  |
-| `pnpm test:browser account`            | Run one named browser scenario (`accessibility`, `reconciliation`, `list`, `sharing`, `stats`, `account`, `presentation`)                            |
-| `pnpm test:merge-ui`                   | Standalone Chromium check for simulated merge cleanup (mocked permissions and upload; no live Strava writes or server authorization proof)           |
-| `pnpm test:activity-places-ui`         | Standalone Chromium check for selected-route place markers and elevation annotations with synthetic bundles                                          |
-| `pnpm test:place-search-ui`            | Standalone Chromium check for local place autocomplete, filters and details                                                                          |
-| `pnpm test:place-debug-ui`             | Standalone Chromium check for account-scoped place matching experiments                                                                              |
-| `pnpm test:library-owner`              | Isolated browser check (separate `library-owner-browser` CI job) for committed library updates, offline recovery and account cleanup                 |
-| `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app; run all 39 selected unit/app-hosted suites and 4 focused real UI smoke methods (43 selectors) on iOS 27                      |
-| `pnpm test:ios`                        | Build and run the full native selection: all 39 unit/app-hosted suites and all 8 selected UI suites (47 selectors) on iOS 27                         |
-| `pnpm format:check`                    | Nonmutating Prettier check of changed tracked and untracked files                                                                                    |
-| `pnpm format:check --base origin/main` | Check committed/local changes against their merge base; use the actual base branch for stacked PRs                                                   |
-| `pnpm format:check src/path.ts`        | Check explicit files                                                                                                                                 |
+| Command                                | Boundary                                                                                                                                                        |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`                           | TypeScript, ESLint, generated catalogs/DTOs, TypeScript unit suites, browsing/stats/settings UI unit suites, harness safety tests                               |
+| `pnpm typecheck` / `pnpm lint`         | Static checks only                                                                                                                                              |
+| `pnpm check:generated`                 | Map, stats and presentation catalogs, plus Swift DTO drift                                                                                                      |
+| `pnpm test:browser:install`            | Provision the lockfile-matched Playwright Chromium; append `--with-deps` on Linux                                                                               |
+| `pnpm test:browser`                    | Start an owned Next server and run `accessibility`, `reconciliation`, `list`, `mapPace`, `sharing`, `stats`, `account` and `presentation` scenarios in Chromium |
+| `pnpm test:sync-integrity`             | Execute the shared REST sync vectors through the production web client and real Chromium IndexedDB; no Next server, credentials or external network             |
+| `pnpm test:browser account`            | Run one named browser scenario (`accessibility`, `reconciliation`, `list`, `mapPace`, `sharing`, `stats`, `account`, `presentation`)                            |
+| `pnpm test:merge-ui`                   | Standalone Chromium check for simulated merge cleanup (mocked permissions and upload; no live Strava writes or server authorization proof)                      |
+| `pnpm test:activity-places-ui`         | Standalone Chromium check for selected-route place markers and elevation annotations with synthetic bundles                                                     |
+| `pnpm test:place-search-ui`            | Standalone Chromium check for local place autocomplete, filters and details                                                                                     |
+| `pnpm test:place-debug-ui`             | Standalone Chromium check for account-scoped place matching experiments                                                                                         |
+| `pnpm test:library-owner`              | Isolated browser check (separate `library-owner-browser` CI job) for committed library updates, offline recovery and account cleanup                            |
+| `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app; run all 39 selected unit/app-hosted suites and 4 focused real UI smoke methods (43 selectors) on iOS 27                                 |
+| `pnpm test:ios`                        | Build and run the full native selection: all 39 unit/app-hosted suites and all 8 selected UI suites (47 selectors) on iOS 27                                    |
+| `pnpm format:check`                    | Nonmutating Prettier check of changed tracked and untracked files                                                                                               |
+| `pnpm format:check --base origin/main` | Check committed/local changes against their merge base; use the actual base branch for stacked PRs                                                              |
+| `pnpm format:check src/path.ts`        | Check explicit files                                                                                                                                            |
 
 ## Browser runtime
 
@@ -48,8 +48,8 @@ failure, test failure, timeout and SIGINT/SIGTERM clean that copy. A preexisting
 developer fixture remains untouched and causes the scenario to fail safely. The checkout's environment and source
 files are never used as scratch storage.
 
-The CI `browser-runtime` job runs `pnpm test:browser` (seven composed fixture
-scenarios: `accessibility`, `reconciliation`, `list`, `sharing`, `stats`,
+The CI `browser-runtime` job runs `pnpm test:browser` (eight composed fixture
+scenarios: `accessibility`, `reconciliation`, `list`, `mapPace`, `sharing`, `stats`,
 `account` and `presentation`) followed by five isolated standalone Chromium
 proofs: `pnpm test:sync-integrity`, `pnpm test:merge-ui`,
 `pnpm test:activity-places-ui`, `pnpm test:place-search-ui` and
@@ -57,10 +57,10 @@ proofs: `pnpm test:sync-integrity`, `pnpm test:merge-ui`,
 `library-owner-browser` CI job runs `pnpm test:library-owner` for committed
 IndexedDB library updates, offline recovery and account cleanup.
 
-The seven composed harness scenarios cover editor accessibility,
+The eight composed harness scenarios cover editor accessibility,
 shared dialog/control reconciliation (nested popup interaction, keyboard menus
 and React Activity hide/reveal), list inspection at desktop/tablet/phone widths
-(keyboard, history, selection and paging), selection controls and mocked share
+(keyboard, history, selection and paging), production Map pace/speed stepping in both directions with filtered selections, selection controls and mocked share
 links, stats focus/drilldown across widths with dark/reduced-motion cases,
 mocked account deletion failure/success with cache and sync fencing, and
 presentation/authentication states.
