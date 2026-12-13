@@ -23,6 +23,7 @@ export const browserSuites = {
   accessibility: 'verify-accessibility.mjs',
   reconciliation: 'verify-react-ui-reconciliation.mjs',
   list: 'verify-list-inspection.mjs',
+  mapPace: 'verify-map-pace-order.mjs',
   sharing: 'verify-sharing-selection.mjs',
   stats: 'verify-stats-focus.mjs',
   account: 'verify-account-deletion.mjs',
@@ -161,7 +162,7 @@ export async function runBrowserHarness({
 }) {
   assert(
     suites.length > 0 && suites.every((suite) => browserSuites[suite]),
-    'Choose accessibility, reconciliation, list, sharing, stats, account, and/or presentation',
+    'Choose accessibility, reconciliation, list, mapPace, sharing, stats, account, and/or presentation',
   );
   await mkdir(output, { recursive: true });
   await mkdir(join(root, '.quality'), { recursive: true });

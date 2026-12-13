@@ -67,6 +67,7 @@ import {
   routeFitPadding,
   routeFramingPolicy,
 } from '~/lib/route-framing';
+import { speedDisplayForSports } from '~/lib/speed-display';
 import { hasStoredLibraryAccess } from '~/lib/stored-library-access';
 import { activityStreamMetadata } from '~/lib/sync/v1-mappers';
 import { cn, groupBy } from '~/lib/utils';
@@ -743,14 +744,14 @@ export default function InteractiveMap({
         .filter((x) => x != undefined),
     [visibleSelected, activityDict, photoDict],
   );
-  const resultIds = useMemo(
-    () =>
-      sortActivities(
-        rows.filter((row) => filterIDSet.has(row.id)),
-        compactList.sorting,
-      ).map((row) => row.id),
-    [rows, filterIDSet, compactList.sorting],
-  );
+  const resultIds = useMemo(() => {
+    const filteredRows = rows.filter((row) => filterIDSet.has(row.id));
+    return sortActivities(
+      filteredRows,
+      compactList.sorting,
+      speedDisplayForSports(filteredRows.map((row) => row.sport_type)),
+    ).map((row) => row.id);
+  }, [rows, filterIDSet, compactList.sorting]);
   const detailIndex = resultIds.indexOf(detailId);
   const openDetail = (id: number) => {
     setHighlighted(id);
