@@ -521,7 +521,7 @@ export const applyV1SyncPage = async (
   };
   options.signal?.addEventListener('abort', abort, { once: true });
   let failure: unknown;
-  const stale: V1SyncMutation[] = [];
+  const stale = new Set<V1SyncMutation>();
   try {
     // Only parent deletes need existing photos, and only activity upserts need
     // the stored card and summary metadata. Empty polls must not materialize
@@ -637,7 +637,7 @@ export const applyV1SyncPage = async (
                 throw new Error('Invalid activity mutation');
               const card = cards.get(item.id);
               if (card && isOlderActivity(item.activity, card)) {
-                stale.push(item);
+                stale.add(item);
                 continue;
               }
               const summary = summaryRows.get(item.id);
@@ -676,19 +676,23 @@ export const applyV1SyncPage = async (
         // A replacement was staged apart from the library it replaces: keep a
         // card saved there if the whole snapshot and catch-up are behind it.
         if (options.replace) {
+          const retained = new Set<string>();
           for (const row of scopeRequest!.result) {
             const card = cards.get(row.id);
             if (!card || !isOlderActivity(card, row.data)) continue;
             activities.put(row);
-            stale.push(
-              ...mutations.filter(
-                (item) =>
-                  item.entityType === 'activity' &&
-                  item.operation === 'upsert' &&
-                  item.id === row.id &&
-                  !stale.includes(item),
-              ),
-            );
+            retained.add(row.id);
+          }
+          // Walk the snapshot and catch-up once, even if every card is stale.
+          if (retained.size) {
+            for (const item of mutations) {
+              if (
+                item.entityType === 'activity' &&
+                item.operation === 'upsert' &&
+                retained.has(item.id)
+              )
+                stale.add(item);
+            }
           }
         }
         if (resetting) {

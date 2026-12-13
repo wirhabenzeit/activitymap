@@ -452,7 +452,47 @@ export async function extraStorageChecks() {
     0,
     'activity deletion removes bundle',
   );
+  // Each stale mutation must be reported once, including a repeated ID
+  // already rejected during catch-up before comparison with the saved edit.
+  const bulkScope = vectorScope('many-stale');
+  const saved = Array.from(
+    { length: 256 },
+    (_, index) =>
+      ({
+        ...fixtures.activity,
+        id: String(index + 1),
+        last_updated: '2026-10-18T03:00:00.000Z',
+      }) as ActivityDTO,
+  );
+  await store.applyV1SyncPage(
+    bulkScope,
+    mutations(saved),
+    checkpoint(bulkScope),
+  );
+  const incoming = mutations(
+    saved.map((card) => ({
+      ...card,
+      last_updated: '2026-10-18T02:00:00.000Z',
+    })),
+  );
+  incoming.push(
+    ...mutations([{ ...saved[0]!, last_updated: '2026-10-18T01:00:00.000Z' }]),
+  );
+  const skipped: V1SyncMutation[] = [];
+  await store.applyV1SyncPage(bulkScope, incoming, checkpoint(bulkScope), {
+    replace: true,
+    onStale: (item) => skipped.push(item),
+  });
+  check(skipped.length, incoming.length, 'one callback per stale mutation');
+  const reported = new Set(skipped);
+  check(
+    incoming.every((item) => reported.has(item)),
+    true,
+    'all stale mutations reported',
+  );
+  await store.clearV1Scope(bulkScope);
   return [
+    'many-stale-replacement',
     'cancellation-aborts-transaction',
     'account-and-deployment-isolation',
     'summary-rollback-and-metadata-invalidation',
