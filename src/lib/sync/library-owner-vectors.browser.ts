@@ -14,6 +14,7 @@ import {
   getV1SyncState,
   putCachedStreamSummaries,
   subscribeV1LibraryCommits,
+  upsertActivityDTOs,
 } from './v1-store';
 
 export const libraryActivity = (
@@ -128,6 +129,18 @@ export async function seedLibrary(
 }
 
 export const clearLibrary = (userId: string) => clearV1Scope(`auth:${userId}`);
+
+/** Orphaned rows without a checkpoint must still be discovered by retention. */
+export async function seedOrphanedLibraryActivity(
+  userId: string,
+  activityId: string,
+  name: string,
+  athleteId = '42',
+) {
+  await upsertActivityDTOs(`auth:${userId}`, [
+    libraryActivity(activityId, name, athleteId),
+  ]);
+}
 
 export async function inspectLibrary(userId: string) {
   const scope = `auth:${userId}`;

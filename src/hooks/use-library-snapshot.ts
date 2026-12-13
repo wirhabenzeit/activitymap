@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 
+import { hasStoredLibraryAccess } from '~/lib/stored-library-access';
 import { useBrowserSyncStatus } from '~/lib/sync/browser-status';
 import {
   authenticatedLibraryScope,
@@ -19,7 +20,9 @@ const noSnapshot = () => null;
 export function useLibrarySnapshot() {
   const client = useQueryClient();
   const userId = useShallowStore((state) =>
-    state.isInitialized && !state.isGuest ? state.user?.id : undefined,
+    state.isInitialized && !state.isGuest && hasStoredLibraryAccess(state.user)
+      ? state.user?.id
+      : undefined,
   );
   const scope = userId ? authenticatedLibraryScope(userId) : null;
   const owner = useMemo(

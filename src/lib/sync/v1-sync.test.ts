@@ -15,7 +15,11 @@ import { encodeSyncCursor } from '~/server/sync/cursor.ts';
 
 import { SyncOwnerMismatchError } from './owner.ts';
 import type { FetchLike } from './v1-client.ts';
-import type { V1SyncState } from './v1-store.ts';
+import {
+  SyncCheckpointMovedError,
+  type V1SyncState,
+  checkpointToken,
+} from './v1-store.ts';
 import { type V1SyncStoreDeps, runV1Sync } from './v1-sync.ts';
 
 /**
@@ -260,10 +264,17 @@ function createFakeStore() {
     },
   };
 
+  let revisions = 0;
   const deps = {
     ...legacy,
     applyV1SyncPage: async (scope, items, state, options) => {
-      if (options?.replace) await legacy.clearV1Scope(scope);
+      // Mirrors the IndexedDB compare-and-swap of the stored checkpoint.
+      if (
+        options?.expectedCheckpoint !== undefined &&
+        checkpointToken(states.get(scope)) !== options.expectedCheckpoint
+      )
+        throw new SyncCheckpointMovedError();
+      if (options?.replace || options?.reset) await legacy.clearV1Scope(scope);
       for (const item of items) {
         if (item.entityType === 'activity') {
           if (item.operation === 'upsert')
@@ -276,7 +287,9 @@ function createFakeStore() {
           await legacy.upsertPhotoDTOs(scope, [item.photo!]);
         else await legacy.deletePhotoDTOsByIds(scope, [item.id]);
       }
-      await legacy.setV1SyncState(state);
+      const committed = { ...state, revision: `r${++revisions}` };
+      await legacy.setV1SyncState(committed);
+      return checkpointToken(committed);
     },
   } satisfies V1SyncStoreDeps & typeof legacy;
   return { deps, activities, photos, states };
@@ -341,11 +354,12 @@ void test('runV1Sync clears partial rows before retrying an interrupted bootstra
   const interruptedStore: V1SyncStoreDeps = {
     ...deps,
     applyV1SyncPage: async (scope, items, state, options) => {
-      await deps.applyV1SyncPage(scope, items, state, options);
+      const token = await deps.applyV1SyncPage(scope, items, state, options);
       if (interruptOnce) {
         interruptOnce = false;
         throw new Error('simulated browser interruption');
       }
+      return token;
     },
   };
 
@@ -1009,4 +1023,193 @@ void test('REST bootstrap rejects foreign empty libraries, mid-bootstrap photo s
   assert.deepEqual([...(activities.get(scopeA)?.keys() ?? [])], ['101']);
   assert.equal(photos.get(scopeA)?.size ?? 0, 0);
   assert.equal(states.get(scopeA)?.changesCursor, 'c-a');
+});
+
+/** One page per bootstrap request, so a second writer can interleave. */
+function pagedFetch(
+  server: FakeServer,
+  hook?: (url: URL) => Promise<void> | void,
+): FetchLike {
+  const serverFetch = buildFetchImpl(server);
+  return async (input, init) => {
+    const url = new URL(input, 'https://example.test');
+    if (url.pathname === '/api/v1/sync/bootstrap')
+      url.searchParams.set('limit', '1');
+    await hook?.(url);
+    return serverFetch(url.pathname + url.search, init);
+  };
+}
+
+const settle = async (until: () => boolean) => {
+  while (!until()) await new Promise((resolve) => setTimeout(resolve, 1));
+};
+
+void test('a second tab clearing an in-progress bootstrap cannot leave a complete library missing rows (#647)', async () => {
+  const server = new FakeServer();
+  for (let id = 1; id <= 4; id++) server.upsertActivity(buildActivity({ id }));
+  const { deps, activities, states } = createFakeStore(); // One shared IndexedDB.
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let paused = false;
+  const first = runV1Sync({
+    scope: SCOPE,
+    store: deps,
+    fetchImpl: pagedFetch(server, async (url) => {
+      if (
+        !paused &&
+        url.searchParams.get('resource') === 'activities' &&
+        url.searchParams.get('cursor') &&
+        (activities.get(SCOPE)?.size ?? 0) >= 2
+      ) {
+        paused = true;
+        await gate;
+      }
+    }),
+  });
+  await settle(() => paused);
+
+  // The second tab finds an incomplete bootstrap, starts over, then closes.
+  const closed = new AbortController();
+  await assert.rejects(
+    runV1Sync({
+      scope: SCOPE,
+      store: deps,
+      signal: closed.signal,
+      fetchImpl: pagedFetch(server, (url) => {
+        if (url.searchParams.get('cursor')) closed.abort();
+      }),
+    }),
+  );
+  assert.deepEqual([...activities.get(SCOPE)!.keys()], ['1']);
+
+  release();
+  const result = await first;
+  assert.equal(result.mode, 'bootstrap');
+  assert.deepEqual(
+    [...activities.get(SCOPE)!.keys()].sort(),
+    ['1', '2', '3', '4'],
+    'The first tab restarts from the cleared scope instead of completing it',
+  );
+  assert.equal(states.get(SCOPE)?.bootstrapComplete, true);
+  assert.equal(states.get(SCOPE)?.changesCursor, result.cursor);
+});
+
+void test('a staged replacement yields to a library another tab committed meanwhile (#647)', async () => {
+  const server = new FakeServer();
+  server.upsertActivity(buildActivity({ id: 1 }));
+  const { deps, activities, states } = createFakeStore();
+  await runV1Sync({ scope: SCOPE, store: deps, fetchImpl: pagedFetch(server) });
+  // A live session dropped the REST cursor: the next REST pass replaces.
+  states.set(SCOPE, { ...states.get(SCOPE)!, changesCursor: null });
+  server.upsertActivity(buildActivity({ id: 2 }));
+
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let paused = false;
+  const first = runV1Sync({
+    scope: SCOPE,
+    store: deps,
+    fetchImpl: pagedFetch(server, async (url) => {
+      if (!paused && url.searchParams.get('resource') === 'photos') {
+        paused = true;
+        await gate;
+      }
+    }),
+  });
+  await settle(() => paused);
+  const second = await runV1Sync({
+    scope: SCOPE,
+    store: deps,
+    fetchImpl: pagedFetch(server),
+  });
+  assert.equal(second.mode, 'bootstrap');
+  const committed = states.get(SCOPE)!;
+
+  release();
+  const result = await first;
+  assert.equal(
+    result.mode,
+    'changes',
+    'The stale replacement is discarded; the retry resumes the newer checkpoint',
+  );
+  assert.deepEqual([...activities.get(SCOPE)!.keys()].sort(), ['1', '2']);
+  assert.equal(states.get(SCOPE)?.changesCursor, committed.changesCursor);
+});
+
+void test('a page fetched before another tab cleared the scope is not written back (#647)', async () => {
+  const server = new FakeServer();
+  server.upsertActivity(buildActivity({ id: 1 }));
+  const { deps, activities, states } = createFakeStore();
+  await runV1Sync({ scope: SCOPE, store: deps, fetchImpl: pagedFetch(server) });
+  server.upsertActivity(buildActivity({ id: 2 }));
+
+  let signedOut = false;
+  const serverFetch = pagedFetch(server);
+  const fetchImpl: FetchLike = async (input, init) => {
+    if (signedOut)
+      return Response.json(
+        {
+          error: {
+            code: 'not_authenticated',
+            message: 'Sign in',
+            retryable: false,
+            requestId: 'req-401',
+          },
+        },
+        { status: 401 },
+      );
+    const response = await serverFetch(input, init);
+    // Another tab signs out and clears the library while this page is in flight.
+    await deps.clearV1Scope(SCOPE);
+    signedOut = true;
+    return response;
+  };
+  await assert.rejects(runV1Sync({ scope: SCOPE, store: deps, fetchImpl }));
+  assert.equal(activities.get(SCOPE)?.size ?? 0, 0);
+  assert.equal(states.get(SCOPE), undefined);
+});
+
+void test('a delayed first bootstrap page cannot erase a library another tab completed meanwhile (#647)', async () => {
+  const server = new FakeServer();
+  for (let id = 1; id <= 4; id++) server.upsertActivity(buildActivity({ id }));
+  const { deps, activities, states } = createFakeStore();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let paused = false;
+  let offline = false;
+  const serverFetch = pagedFetch(server);
+  const delayed = runV1Sync({
+    scope: SCOPE,
+    store: deps,
+    fetchImpl: async (input, init) => {
+      if (offline) throw new TypeError('Failed to fetch');
+      if (!paused) {
+        // The first page response is held while the other tab syncs.
+        paused = true;
+        const response = await serverFetch(input, init);
+        await gate;
+        offline = true;
+        return response;
+      }
+      return serverFetch(input, init);
+    },
+  });
+  await settle(() => paused);
+  const other = await runV1Sync({
+    scope: SCOPE,
+    store: deps,
+    fetchImpl: pagedFetch(server),
+  });
+  assert.equal(other.mode, 'bootstrap');
+  assert.equal(activities.get(SCOPE)?.size, 4);
+
+  release();
+  await assert.rejects(delayed, TypeError);
+  assert.deepEqual(
+    [...activities.get(SCOPE)!.keys()].sort(),
+    ['1', '2', '3', '4'],
+    'The stale first page must not clear the completed library',
+  );
+  assert.equal(states.get(SCOPE)?.bootstrapComplete, true);
+  assert.equal(states.get(SCOPE)?.changesCursor, other.cursor);
 });

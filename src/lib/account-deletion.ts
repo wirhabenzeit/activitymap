@@ -16,12 +16,8 @@ export function registerAccountDeletionCleanup(
   };
 }
 
-/** Clear this device after successful sign-out or account deletion. */
-export async function clearLocalAccountData(userId: string) {
-  if (cleanup) await cleanup(userId);
-  else await clearV1Scope(`auth:${userId}`);
-  await deleteLegacyOfflineDatabase();
-  // Navigations in the offline shell can contain the last signed-in profile.
+/** Clear navigation/static responses that can contain an authenticated profile. */
+export async function clearAccountShellCache() {
   const worker = navigator.serviceWorker?.controller;
   if (worker) {
     await new Promise<void>((resolve, reject) => {
@@ -45,6 +41,15 @@ export async function clearLocalAccountData(userId: string) {
         .map((name) => caches.delete(name)),
     );
   }
+}
+
+/** Clear this device after successful sign-out or account deletion. */
+export async function clearLocalAccountData(userId: string) {
+  if (cleanup) await cleanup(userId);
+  else await clearV1Scope(`auth:${userId}`);
+  await deleteLegacyOfflineDatabase();
+  // Navigations in the offline shell can contain the last signed-in profile.
+  await clearAccountShellCache();
 }
 
 // Existing deletion callers use exactly the same scoped cleanup boundary.

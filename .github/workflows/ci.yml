@@ -102,6 +102,8 @@ jobs:
         run: pnpm test:browser:install --with-deps
       - name: Run fixture-only composed browser regressions
         run: pnpm test:browser
+      - name: Run shared REST sync integrity vectors
+        run: pnpm test:sync-integrity
       - name: Verify simulated merge cleanup without live Strava writes
         run: pnpm test:merge-ui
       - name: Verify selected-route place markers and elevation annotations

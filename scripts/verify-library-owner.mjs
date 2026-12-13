@@ -163,7 +163,7 @@ function deferred() {
   return { promise, resolve };
 }
 
-async function scenario(name) {
+async function scenario(name, { isolateDevReloads = false } = {}) {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
     serviceWorkers: 'block',
@@ -178,10 +178,56 @@ async function scenario(name) {
     failedRequests: [],
     unexpected: [],
     plan: [],
+    pages: [],
+    reloads: [],
+    devSockets: 0,
+    droppedDevMessages: [],
     pending: new Set(),
     browserFailure: deferred(),
   };
   contexts.push(record);
+  if (isolateDevReloads) {
+    // Closing one of several pages can make the dev server rebuild, and its
+    // HMR socket then reloads the other pages mid-scenario (seen on CI). A
+    // reload releases a tab's writer lease, which a multi-tab proof must not
+    // mistake for app behavior. Pass the socket through, but after each
+    // socket's first sync drop every rebuild, update and reload message.
+    // Next 16 serves it at /_next/hmr; older webpack dev at /_next/webpack-hmr.
+    const rebuildActions = new Set([
+      'building',
+      'built',
+      'sync',
+      'reloadPage',
+      'serverComponentChanges',
+      'clientChanges',
+      'serverOnlyChanges',
+      'middlewareChanges',
+      'addedPage',
+      'removedPage',
+    ]);
+    await context.routeWebSocket(/\/_next\/(webpack-)?hmr\b/, (socket) => {
+      record.devSockets++;
+      let synced = false;
+      const server = socket.connectToServer();
+      server.onMessage((message) => {
+        let action;
+        try {
+          // Next 16 names the message `type`; older releases `action`.
+          const parsed = JSON.parse(String(message));
+          action = parsed.type ?? parsed.action;
+        } catch {
+          /* Not a JSON message (binary payloads); forward it. */
+        }
+        if (action === 'sync' && !synced) {
+          synced = true;
+        } else if (rebuildActions.has(action)) {
+          record.droppedDevMessages.push(action);
+          return;
+        }
+        socket.send(message);
+      });
+    });
+  }
   await context.tracing.start({
     screenshots: true,
     snapshots: true,
@@ -234,7 +280,14 @@ async function scenario(name) {
     }
     if (!url.pathname.startsWith('/api/')) return request.continue();
     const step = record.plan.shift();
+    let page = -1;
+    try {
+      page = record.pages.indexOf(req.frame().page());
+    } catch {
+      /* Requests without a frame are attributed to no page. */
+    }
     record.requests.push({
+      page,
       path: url.pathname,
       cursor: url.searchParams.get('cursor'),
       resource: url.searchParams.get('resource'),
@@ -300,11 +353,15 @@ async function scenario(name) {
   });
   record.open = async () => {
     const page = await context.newPage();
+    record.pages.push(page);
     page.setDefaultTimeout(15000);
     await page.goto(new URL('/library-owner-test', base).href, {
       timeout: 120000,
     });
     await page.waitForFunction(() => Boolean(window.libraryProof));
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) record.reloads.push(frame.url());
+    });
     return page;
   };
   record.close = async () => {
@@ -315,6 +372,17 @@ async function scenario(name) {
   };
   record.finish = () => {
     assert.deepEqual(record.errors, [], `${name}: browser exceptions`);
+    if (isolateDevReloads) {
+      assert(
+        record.devSockets >= record.pages.length,
+        `${name}: every page's dev-server reload socket must be filtered`,
+      );
+      assert.deepEqual(
+        record.reloads,
+        [],
+        `${name}: a page reloaded; leases and requests would be misattributed`,
+      );
+    }
     assert.deepEqual(
       record.failedRequests.filter((request) => !request.expectedCancellation),
       [],
@@ -352,12 +420,14 @@ async function scenario(name) {
   return record;
 }
 
-const start = (page, user, athleteId = 42) =>
+const start = (page, user, athleteId = 42, stravaConnected = true) =>
   page.evaluate(
-    ({ id, athleteId }) => window.libraryProof.start(id, athleteId),
+    ({ id, athleteId, stravaConnected }) =>
+      window.libraryProof.start(id, athleteId, stravaConnected),
     {
       id: user,
       athleteId,
+      stravaConnected,
     },
   );
 const state = (page, value) =>
@@ -944,8 +1014,374 @@ async function verify() {
   assert.deepEqual(finalB.summaries, []);
   assert.equal(finalB.state.changesCursor, 'b0');
   assert.equal(finalB.state.ownerAthleteId, '99');
+
+  // #488: a confirmed owner sweep finds complete scopes and orphaned rows with
+  // no checkpoint, while the active account's records and checkpoint survive.
+  await reopened.evaluate(async () => {
+    await window.libraryProof.seed(
+      'account-A',
+      'retired-a',
+      '500',
+      'Retired Account A',
+      '42',
+      true,
+    );
+    await window.libraryProof.seedOrphan(
+      'orphan-without-checkpoint',
+      '501',
+      'Orphaned Row',
+      '42',
+    );
+  });
+  const retention = await reopened.evaluate(() =>
+    window.libraryProof.retain('account-B'),
+  );
+  assert.deepEqual(retention.clearedUserIds, [
+    'account-A',
+    'orphan-without-checkpoint',
+  ]);
+  const [retiredA, orphaned, retainedB] = await reopened.evaluate(() =>
+    Promise.all([
+      window.libraryProof.inspect('account-A'),
+      window.libraryProof.inspect('orphan-without-checkpoint'),
+      window.libraryProof.inspect('account-B'),
+    ]),
+  );
+  assert.deepEqual(retiredA.activities, []);
+  assert.deepEqual(retiredA.photos, []);
+  assert.deepEqual(retiredA.summaries, []);
+  assert.equal(retiredA.state, null);
+  assert.deepEqual(orphaned.activities, []);
+  assert.equal(orphaned.state, null);
+  assert.deepEqual(retainedB.activities, [
+    { id: '200', name: 'Account B Ride' },
+  ]);
+  assert.equal(retainedB.state.changesCursor, 'b0');
+
+  // A confirmed disconnection hides and clears the current scope through the
+  // real provider, without needing a fresh previous-user ref or any network.
+  await isolation.context.setOffline(true);
+  await start(reopened, 'account-B', 99, false);
+  await reopened.waitForFunction(async () => {
+    const { state } = await window.libraryProof.inspect('account-B');
+    return state === null;
+  });
+  await view(reopened, [], []);
+  const disconnectedB = await reopened.evaluate(() =>
+    window.libraryProof.inspect('account-B'),
+  );
+  assert.deepEqual(disconnectedB.activities, []);
+  assert.deepEqual(disconnectedB.photos, []);
+  assert.equal(disconnectedB.state, null);
+  workCounts.retention = {
+    sweptScopes: retention.clearedUserIds,
+    retainedScope: retention.retainedUserId,
+    disconnectedScopeCleared: disconnectedB.state === null,
+  };
   isolation.finish();
   await isolation.close();
+
+  await freshLoadRetention();
+  await crossTabWriterLease();
+}
+
+async function freshLoadRetention() {
+  // #488: a fresh signed-out SSR session is confirmed by /api/v1/me. The real
+  // provider then retires all orphaned IndexedDB scopes and old shell URLs.
+  const fresh = await scenario('fresh-load cache retention (#488)');
+  const page = await fresh.open();
+  await page.evaluate(async () => {
+    window.libraryProof.mount(false);
+    window.libraryProof.reset();
+    await window.libraryProof.seed(
+      'expired-account',
+      'expired0',
+      '600',
+      'Expired Account Ride',
+      '42',
+      true,
+    );
+    await window.libraryProof.seed(
+      'other-account',
+      'other0',
+      '601',
+      'Other Account Ride',
+      '99',
+      true,
+    );
+    await window.libraryProof.seedOrphan(
+      'row-without-checkpoint',
+      '602',
+      'Checkpoint-less Row',
+      '42',
+    );
+    const shell = await caches.open('activitymap-shell-v3');
+    await shell.put(
+      '/list?activity=600',
+      new Response('expired authenticated shell', {
+        headers: { 'Content-Type': 'text/html' },
+      }),
+    );
+    const unrelated = await caches.open('unrelated');
+    await unrelated.put('/keep', new Response('keep'));
+    window.libraryProof.fresh(null);
+  });
+  const [signedOut] = fresh.enqueue(meResponse(null, 401));
+  await page.evaluate(() => window.libraryProof.mount(true));
+  await consume(fresh, signedOut);
+  await signedOut.settled.promise;
+  await page.waitForFunction(async () => {
+    const scopes = await Promise.all([
+      window.libraryProof.inspect('expired-account'),
+      window.libraryProof.inspect('other-account'),
+      window.libraryProof.inspect('row-without-checkpoint'),
+    ]);
+    return scopes.every(
+      ({ activities, photos, summaries, state }) =>
+        activities.length === 0 &&
+        photos.length === 0 &&
+        summaries.length === 0 &&
+        state === null,
+    );
+  });
+  await page.waitForFunction(async () => {
+    const names = await caches.keys();
+    return (
+      names.includes('unrelated') &&
+      !names.some((name) => name.startsWith('activitymap-'))
+    );
+  });
+  const expired = await page.evaluate(() =>
+    window.libraryProof.inspect('expired-account'),
+  );
+  assert.deepEqual(expired.activities, []);
+  assert.deepEqual(expired.summaries, []);
+  assert.equal(expired.state, null);
+  workCounts.freshRetention = {
+    confirmedStatus: 401,
+    clearedScopes: [
+      'expired-account',
+      'other-account',
+      'row-without-checkpoint',
+    ],
+    authenticatedShellCleared: true,
+    unrelatedCachePreserved: true,
+  };
+  await page.close();
+
+  // Cold offline reopening is allowed: neither the first initialized render nor
+  // a later 503 may sweep the connected library, other scopes, or shell HTML.
+  const offline = await fresh.open();
+  await offline.evaluate(async () => {
+    window.libraryProof.mount(false);
+    window.libraryProof.start('offline-account', 42);
+    await window.libraryProof.seed(
+      'offline-account',
+      'offline0',
+      '700',
+      'Offline Account',
+      '42',
+      false,
+    );
+    await window.libraryProof.seedOrphan(
+      'indeterminate-orphan',
+      '701',
+      'Indeterminate Orphan',
+      '42',
+    );
+    const shell = await caches.open('activitymap-shell-v3');
+    await shell.put(
+      '/list',
+      new Response('authorized offline shell', {
+        headers: { 'Content-Type': 'text/html' },
+      }),
+    );
+    window.libraryProof.fresh('offline-account', 42);
+  });
+  await fresh.context.setOffline(true);
+  await offline.evaluate(() => window.libraryProof.mount(true));
+  await offline.locator('[data-sync-phase="offline"]').waitFor();
+  await view(offline, ['Offline Account'], ['Offline Account photo']);
+  const beforeIndeterminate = await offline.evaluate(async () => ({
+    orphan: await window.libraryProof.inspect('indeterminate-orphan'),
+    caches: await caches.keys(),
+  }));
+  assert.deepEqual(beforeIndeterminate.orphan.activities, [
+    { id: '701', name: 'Indeterminate Orphan' },
+  ]);
+  assert(beforeIndeterminate.caches.includes('activitymap-shell-v3'));
+
+  const indeterminate = meResponse(null, 503);
+  const quiet = changes('offline0', [], true, {
+    owner: { userId: 'offline-account', athleteId: '42' },
+  });
+  fresh.enqueue(indeterminate, quiet);
+  await fresh.context.setOffline(false);
+  await consume(fresh, indeterminate);
+  await consume(fresh, quiet);
+  await offline.locator('[data-sync-phase="error"]').waitFor();
+  quiet.release.resolve();
+  await ready(offline);
+  const afterIndeterminate = await offline.evaluate(async () => ({
+    account: await window.libraryProof.inspect('offline-account'),
+    orphan: await window.libraryProof.inspect('indeterminate-orphan'),
+    caches: await caches.keys(),
+  }));
+  assert.deepEqual(afterIndeterminate.account.activities, [
+    { id: '700', name: 'Offline Account' },
+  ]);
+  assert.equal(afterIndeterminate.account.state.changesCursor, 'offline0');
+  assert.deepEqual(afterIndeterminate.orphan.activities, [
+    { id: '701', name: 'Indeterminate Orphan' },
+  ]);
+  assert(afterIndeterminate.caches.includes('activitymap-shell-v3'));
+  workCounts.freshRetention.offlineAndIndeterminatePreserved = true;
+  fresh.finish();
+  await fresh.close();
+}
+
+async function crossTabWriterLease() {
+  // #647: pages of one browser context share IndexedDB. One tab leads the
+  // library's network sync; the others read, refresh on commits and forward
+  // sync requests. Closing either tab mid-sync keeps every record.
+  const tabs = await scenario(
+    'cross-tab writer lease, handoff and reopening (#647)',
+    { isolateDevReloads: true },
+  );
+  const sentBy = (index) =>
+    tabs.requests.filter((request) => request.page === index).length;
+  const names = (count) =>
+    Array.from({ length: count }, (_, index) => `Tab activity ${index + 1}`);
+  const [, pausedPage] = tabs.enqueue(
+    bootstrap('activities', [activity('1', 'Tab activity 1')], 'tabs0', false, {
+      nextCursor: 'tabs-page2',
+    }),
+    {
+      // Only the first bootstrap page carries the snapshot cursor.
+      ...bootstrap('activities', [activity('2', 'Tab activity 2')], null, true),
+      cursor: 'tabs-page2',
+    },
+  );
+  const leader = await tabs.open(); // page 0
+  await start(leader, 'tabs');
+  await consume(tabs, pausedPage); // The leader is between bootstrap pages.
+  const follower = await tabs.open(); // page 1
+  await start(follower, 'tabs');
+  await state(follower, 'partial');
+  await view(follower, names(1), []);
+  assert.equal(sentBy(1), 0, 'A follower sends no sync requests');
+
+  // Close the leader mid-bootstrap. The follower takes the lease and starts
+  // over from the partial scope instead of completing someone else's pages.
+  tabs.enqueue(
+    bootstrap('activities', [activity('1', 'Tab activity 1')], 'tabs1', false, {
+      nextCursor: 'tabs-page2',
+    }),
+    {
+      ...bootstrap('activities', [activity('2', 'Tab activity 2')], null),
+      cursor: 'tabs-page2',
+    },
+    bootstrap('photos', [photo('photo:2', '2', 'Tab photo')], null),
+    changes('tabs1'),
+  );
+  await leader.close();
+  pausedPage.release.resolve(); // The closed tab never receives it.
+  await ready(follower);
+  await state(follower, 'complete');
+  await view(follower, names(2), ['Tab photo']);
+  assert.equal(sentBy(1), 4, 'The new leader ran the whole bootstrap');
+
+  // A follower's sync request runs in the leader; commits reach both tabs.
+  const reader = await tabs.open(); // page 2
+  await start(reader, 'tabs');
+  await state(reader, 'complete');
+  await view(reader, names(2), ['Tab photo']);
+  await reader.locator('[data-sync-phase="ready"]').waitFor();
+  const third = changes('tabs1', [upsertActivity('3', 'Tab activity 3', '9')]);
+  third.body.nextCursor = 'tabs2';
+  tabs.enqueue(third, changes('tabs2'));
+  await reader.evaluate(() => window.libraryProof.sync());
+  await view(reader, names(3), ['Tab photo']);
+  await view(follower, names(3), ['Tab photo']);
+  assert.equal(sentBy(2), 0, 'Sync requests are forwarded to the leader');
+
+  // A hidden leader no longer polls on its own. A follower that becomes
+  // visible still reaches it, so the visible tab stays current.
+  await follower.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const hiddenLeaderPoll = changes('tabs2');
+  tabs.enqueue(hiddenLeaderPoll);
+  await reader.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange')),
+  );
+  await consume(tabs, hiddenLeaderPoll);
+  await hiddenLeaderPoll.settled.promise;
+  assert.equal(
+    tabs.requests.at(-1).page,
+    1,
+    "The hidden leader runs the visible follower's poll",
+  );
+  assert.equal(sentBy(2), 0);
+
+  // Close the requesting follower while the leader's incremental pass is in
+  // flight: the leader still commits the page and its checkpoint.
+  const closing = await tabs.open(); // page 3
+  await start(closing, 'tabs');
+  await state(closing, 'complete');
+  const fourth = changes(
+    'tabs2',
+    [upsertActivity('4', 'Tab activity 4', '10')],
+    true,
+  );
+  fourth.body.nextCursor = 'tabs3';
+  tabs.enqueue(fourth, changes('tabs3'));
+  void closing
+    .evaluate(() => window.libraryProof.sync())
+    .catch(() => undefined);
+  await consume(tabs, fourth);
+  await closing.close();
+  fourth.release.resolve();
+  await view(follower, names(4), ['Tab photo']);
+  await view(reader, names(4), ['Tab photo']);
+  await follower.evaluate(() => window.libraryProof.idle());
+
+  // Reopen offline from IndexedDB alone: every record and the checkpoint.
+  await reader.close();
+  await follower.close();
+  const beforeTabsReopen = tabs.requests.length;
+  const reopenedTab = await tabs.open();
+  await tabs.context.setOffline(true);
+  await start(reopenedTab, 'tabs');
+  await state(reopenedTab, 'complete');
+  await view(reopenedTab, names(4), ['Tab photo']);
+  const persistedTabs = await reopenedTab.evaluate(() =>
+    window.libraryProof.inspect('tabs'),
+  );
+  assert.deepEqual(persistedTabs.activities.map(({ id }) => id).sort(), [
+    '1',
+    '2',
+    '3',
+    '4',
+  ]);
+  assert.deepEqual(persistedTabs.photos, [
+    { id: 'photo:2', activityId: '2', caption: 'Tab photo' },
+  ]);
+  assert.equal(persistedTabs.state.bootstrapComplete, true);
+  assert.equal(persistedTabs.state.changesCursor, 'tabs3');
+  assert.equal(typeof persistedTabs.state.revision, 'string');
+  assert.equal(tabs.requests.length, beforeTabsReopen);
+  workCounts.crossTab = {
+    pages: tabs.pages.length,
+    requestsByPage: tabs.pages.map((_, index) => sentBy(index)),
+    droppedDevMessages: tabs.droppedDevMessages,
+  };
+  tabs.finish();
+  await tabs.close();
 }
 
 const fixtureSource = `
@@ -961,20 +1397,26 @@ import { getLibraryOwner } from '~/lib/sync/library-owner';
 import { requestLibrarySync, waitForLibrarySyncIdle } from '~/lib/sync/library-sync';
 import { useBrowserSyncStatus } from '~/lib/sync/browser-status';
 import { clearDeletedAccountData } from '~/lib/account-deletion';
-import { seedLibrary, inspectLibrary, clearLibrary, abortLibraryCommit } from '~/lib/sync/library-owner-vectors.browser';
+import { retainConfirmedAccount } from '~/lib/sync/account-retention';
+import { seedLibrary, seedOrphanedLibraryActivity, inspectLibrary, clearLibrary, abortLibraryCommit } from '~/lib/sync/library-owner-vectors.browser';
 import { useShallowStore } from '~/store';
+import type { InitialAuth } from '~/store/auth';
 function OwnerState({ scope }: { scope: string }) {
   const client = useQueryClient();
   const owner = getLibraryOwner(client, scope);
   const snapshot = useSyncExternalStore(owner.subscribe, owner.getSnapshot, owner.getServerSnapshot);
   return <output data-library-state={snapshot.completeness}>{snapshot.completeness}</output>;
 }
-function Controls({ setMounted }: { setMounted: (value: boolean) => void }) {
+function Controls({ setMounted, setFreshAuth }: { setMounted: (value: boolean) => void; setFreshAuth: (value: InitialAuth | undefined) => void }) {
   const client = useQueryClient();
   useEffect(() => {
     (window as any).libraryProof = {
-      start: (id: string, athleteId = 42) => useShallowStore.getState().initializeAuth({ currentUser: { id, name: id, email: null, image: null, athleteId, stravaConnected: true, stravaPermissions: null } }),
+      start: (id: string, athleteId = 42, stravaConnected = true) => useShallowStore.getState().initializeAuth({ currentUser: { id, name: id, email: null, image: null, athleteId, stravaConnected, stravaPermissions: null } }),
+      reset: () => useShallowStore.getState().initializeAuth({ currentUser: null }),
+      fresh: (id: string | null, athleteId = 42, stravaConnected = true) => setFreshAuth({ currentUser: id ? { id, name: id, email: null, image: null, athleteId, stravaConnected, stravaPermissions: null } : null }),
       seed: seedLibrary,
+      seedOrphan: seedOrphanedLibraryActivity,
+      retain: (id: string | null) => retainConfirmedAccount(id ? { id, stravaConnected: true } : null, { clearAccount: clearLibrary, clearAuthenticatedShell: async () => undefined }),
       renderCount: () => (window as any).libraryRenders ?? 0,
       observers: () => client.getQueryCache().getAll().reduce((count, query) => count + query.getObserversCount(), 0),
       selection: () => useShallowStore.getState().selected,
@@ -996,17 +1438,17 @@ function Controls({ setMounted }: { setMounted: (value: boolean) => void }) {
       },
     };
     return () => { delete (window as any).libraryProof; };
-  }, [client, setMounted]);
+  }, [client, setMounted, setFreshAuth]);
   return <div data-resize-probe style={{ width: 100, height: 1 }} ref={element => { if (!element) return; return observeMapResize({ getContainer: () => element, resize: () => { element.dataset.observedWidth = String(element.getBoundingClientRect().width); } }); }} />;
 }
-function Library() {
+function Library({ initialAuth }: { initialAuth?: InitialAuth }) {
   if (typeof window !== 'undefined') (window as any).libraryRenders = ((window as any).libraryRenders ?? 0) + 1;
   const userId = useShallowStore(state => state.user?.id);
   const { query: activities, filterIDs } = useBrowsingLibrary();
   const photos = usePhotos();
   const phase = useBrowserSyncStatus(state => userId ? state.byUser[userId]?.phase : 'idle');
   return <div className="flex h-dvh flex-col" data-library-user={userId ?? 'none'}>
-    <OfflineSyncProvider />
+    <OfflineSyncProvider initialAuth={initialAuth} />
     <div><output data-sync-phase={phase}>{phase}</output><output data-has-next={String(activities.hasNextPage)}>{String(activities.hasNextPage)}</output>{userId && <OwnerState scope={'auth:' + userId} />}</div>
     <ul aria-label="Library photos">{(photos.data ?? []).map(photo => <li key={photo.unique_id} data-library-photo={photo.unique_id}>{photo.caption}</li>)}</ul>
     <div className="min-h-0 flex-1"><ActivityListView activities={activities.data} photos={photos.data} filterIDs={filterIDs} hasNextPage={activities.hasNextPage} isFetching={activities.isFetching} /></div>
@@ -1015,7 +1457,8 @@ function Library() {
 export default function Review() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   const [mounted, setMounted] = useState(true);
-  return <Suspense><QueryClientProvider client={client}><Controls setMounted={setMounted} /><div data-library-mounted={String(mounted)}>{mounted && <BrowsingProvider><Library /></BrowsingProvider>}</div></QueryClientProvider></Suspense>;
+  const [freshAuth, setFreshAuth] = useState<InitialAuth | undefined>(undefined);
+  return <Suspense><QueryClientProvider client={client}><Controls setMounted={setMounted} setFreshAuth={setFreshAuth} /><div data-library-mounted={String(mounted)}>{mounted && <BrowsingProvider><Library initialAuth={freshAuth} /></BrowsingProvider>}</div></QueryClientProvider></Suspense>;
 }
 `;
 
