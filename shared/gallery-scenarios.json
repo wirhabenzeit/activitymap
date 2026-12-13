@@ -42,6 +42,7 @@
     {
       "id": "list-no-route",
       "title": "List · activity without a route",
+      "webPath": "/list",
       "selectedIDs": [],
       "detailID": 19161544374
     },
@@ -55,11 +56,13 @@
     {
       "id": "stats",
       "title": "Stats \u00b7 dashboard",
+      "webPath": "/stats/tiles",
       "selectedIDs": []
     },
     {
       "id": "stats-expanded",
       "title": "Stats \u00b7 expanded Training volume",
+      "webPath": "/stats/tiles",
       "selectedIDs": []
     },
     {

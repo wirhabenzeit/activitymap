@@ -3,6 +3,10 @@
 import type { StyleSpecification } from 'maplibre-gl';
 import { useEffect, useState } from 'react';
 
+import {
+  GALLERY_OFFLINE_MAP_STYLE,
+  isGalleryFixtureActive,
+} from '~/lib/gallery-fixture';
 import { loadBaseMapStyle } from '~/lib/map-style';
 import { type BaseMapId, renderableBaseMap } from '~/settings/map';
 
@@ -30,9 +34,13 @@ const load = (id: BaseMapId): Promise<LoadedStyle> => {
 export function useBaseMapStyle(
   requested: BaseMapId,
 ): StyleSpecification | string | undefined {
+  const galleryOffline =
+    isGalleryFixtureActive() &&
+    Boolean(window.__ACTIVITYMAP_GALLERY__?.offlineMap);
   const id = renderableBaseMap(requested);
   const [loaded, setLoaded] = useState<LoadedStyle>();
   useEffect(() => {
+    if (galleryOffline) return;
     let current = true;
     load(id).then(
       (next) => {
@@ -45,6 +53,6 @@ export function useBaseMapStyle(
     return () => {
       current = false;
     };
-  }, [id]);
-  return loaded?.style;
+  }, [galleryOffline, id]);
+  return galleryOffline ? GALLERY_OFFLINE_MAP_STYLE : loaded?.style;
 }

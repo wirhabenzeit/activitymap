@@ -1,10 +1,19 @@
-// Fixture-only regression: no account, network, or Strava writes.
+// Fixture-only regression: exercises simulated merge cleanup (disappearing
+// source rows, toolbar removal, explicit dismissal and client admin gating)
+// with mocked permissions and mocked upload responses. No account, network,
+// server authorization proof, or live Strava writes.
 import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { join, resolve } from 'node:path';
 
 import { launchBrowser } from './quality/browser-support.mjs';
 
-const require = createRequire(process.cwd() + '/package.json');
+const root = resolve(import.meta.dirname, '..');
+const output = resolve(
+  process.argv[2] || join(root, 'output/quality/browser/merge-ui'),
+);
+const require = createRequire(join(root, 'package.json'));
 const { build } = require(
   require.resolve('esbuild', { paths: [require.resolve('tsx')] }),
 );
@@ -67,10 +76,22 @@ createRoot(document.getElementById('root')).render(<MergeActivitiesProvider><Too
     },
   ],
 });
+await mkdir(output, { recursive: true });
 const browser = await launchBrowser();
+const startedAt = new Date().toISOString();
+const blockedRequests = [];
+const errors = [];
+let page;
+let passed = false;
+let failure;
 try {
-  const page = await browser.newPage();
-  const errors = [];
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  await context.route('**/*', async (route) => {
+    const request = route.request();
+    blockedRequests.push({ url: request.url(), method: request.method() });
+    await route.abort('blockedbyclient');
+  });
+  page = await context.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setContent('<html><body><div id="root"></div></body></html>');
   await page.addScriptTag({ content: result.outputFiles[0].text });
@@ -114,9 +135,40 @@ try {
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   assert.equal(await page.getByRole('dialog').count(), 0);
   assert.deepEqual(errors, []);
+  assert.deepEqual(blockedRequests, []);
+  passed = true;
   console.log(
-    'PASS: cleanup survives both deletions and removal of its toolbar; closes explicitly without errors.',
+    'PASS: simulated merge cleanup survives both deletions and removal of its toolbar; closes explicitly without errors or network writes.',
   );
+} catch (error) {
+  failure = error;
+  if (page) {
+    await page
+      .screenshot({ path: join(output, 'failure.png'), timeout: 5000 })
+      .catch(() => undefined);
+    await writeFile(
+      join(output, 'failure.html'),
+      await page.content().catch(() => ''),
+    ).catch(() => undefined);
+  }
+  throw error;
 } finally {
+  await writeFile(
+    join(output, 'summary.json'),
+    JSON.stringify(
+      {
+        startedAt,
+        finishedAt: new Date().toISOString(),
+        passed,
+        boundary:
+          'Simulated UI cleanup with mocked edit/merge permissions and mocked upload response; does not prove server authorization or perform live Strava writes.',
+        errors,
+        blockedRequests,
+        ...(failure ? { error: failure.stack ?? String(failure) } : {}),
+      },
+      null,
+      2,
+    ),
+  );
   await browser.close();
 }

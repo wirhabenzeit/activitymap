@@ -15,7 +15,7 @@ import {
   BrowsingProvider,
   useBrowsingLibrary,
 } from '~/hooks/use-browsing-library';
-import { prepareGallery } from '~/lib/gallery-fixture';
+import { prepareGalleryReady } from '~/lib/gallery-fixture';
 import { activityFields } from '~/settings/activity';
 import { store } from '~/store';
 
@@ -113,22 +113,24 @@ export default function SelectionPreview() {
   const [client] = useState(() => new QueryClient());
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    let active = true;
     window.__ACTIVITYMAP_GALLERY__ = {
       activities: fixture.activities,
       selectedIDs: initialIDs,
     };
-    prepareGallery(client);
-    store.setState({
-      baseMap: 'mapboxStreet',
-      overlayMaps: [],
-      threeDim: false,
-      showPhotos: false,
+    void prepareGalleryReady(client).then(() => {
+      if (!active) return;
+      store.setState({
+        baseMap: 'mapboxStreet',
+        overlayMaps: [],
+        threeDim: false,
+        showPhotos: false,
+      });
+      reset();
+      setReady(true);
     });
-    reset();
-    // Publish readiness after fixture installation, not during render.
-    const timer = window.setTimeout(() => setReady(true), 0);
     return () => {
-      window.clearTimeout(timer);
+      active = false;
       store.getState().setCombineSelections(false);
       store.getState().setOnlySelected(false);
       delete window.__ACTIVITYMAP_GALLERY__;

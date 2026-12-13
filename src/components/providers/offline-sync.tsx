@@ -19,6 +19,7 @@ import {
   removeStreamSummaryScope,
   streamSummaryQueryKey,
 } from '~/lib/activity-stream-summary';
+import { isGalleryFixtureActive } from '~/lib/gallery-fixture';
 import {
   clearBrowserSyncStatus,
   updateBrowserSyncStatus,
@@ -503,6 +504,13 @@ export function OfflineSyncProvider() {
           updateBrowserSyncStatus(activeUserId, { lastSuccess });
       })
       .catch(() => undefined);
+
+    if (isGalleryFixtureActive()) {
+      return () => {
+        mounted = false;
+        releaseOwner();
+      };
+    }
 
     // One tab per library runs the network sync (#647). This tab leads while
     // it holds the scope's writer lease; it follows while another tab does.
