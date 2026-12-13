@@ -357,3 +357,28 @@ void test('sampled GPX availability updates while open when a paired summary is 
 
   stop();
 });
+
+void test('malformed live detail geometry preserves a valid cached route', async (t) => {
+  const scope = authenticatedLibraryScope(alice.id);
+  t.after(() => setLiveDetailLoader(scope, null));
+  setLiveDetailLoader(
+    scope,
+    async () =>
+      ({
+        map_polyline: null,
+        map_summary_polyline: '???',
+      }) as ActivityDTO,
+  );
+  const summaryStore = {
+    getCachedStreamSummaries: async () =>
+      new Map<string, CachedStreamSummary>(),
+  };
+
+  const single = await loadSingleActivityGPX(route, alice.id, { summaryStore });
+  assert.equal(single.source, 'summary');
+  assert.equal(single.hasElevation, false);
+  assert.equal(single.points.length, 2);
+
+  const coords = await loadGPXCoordinates(route, alice.id);
+  assert.equal(coords.length, 2);
+});

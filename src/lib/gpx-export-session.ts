@@ -80,7 +80,8 @@ export async function loadGPXCoordinates(
           authenticatedLibraryScope(userId),
           String(activity.id),
         ).catch(() => null);
-  return activityGPXCoordinates(detail ?? activity);
+  const fromDetail = detail ? activityGPXCoordinates(detail) : [];
+  return fromDetail.length > 0 ? fromDetail : activityGPXCoordinates(activity);
 }
 
 /**
@@ -118,7 +119,7 @@ export async function loadSingleActivityGPX(
     String(activity.id),
   ).catch(() => null);
   options?.signal?.throwIfAborted();
-  return resolveSingleActivityGPX(
+  const resolved = resolveSingleActivityGPX(
     detail
       ? {
           id: activity.id,
@@ -130,6 +131,7 @@ export async function loadSingleActivityGPX(
       : activity,
     cachedSummary,
   );
+  return resolved.source === 'none' ? fromCache : resolved;
 }
 
 /**
