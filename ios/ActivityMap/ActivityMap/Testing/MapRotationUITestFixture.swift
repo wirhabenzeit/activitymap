@@ -156,13 +156,13 @@ private actor FilteredActivityEditUITestSource: SyncPageSource, ActivityEditSour
         let retention = ActivityMapAPI.SyncRetentionMeta(retentionDays: 30, cursorValidUntil: .now.addingTimeInterval(86400))
         let freshness = ActivityMapAPI.SyncFreshnessMeta(lastSummaryReconciledAt: .now, placeMatchingVersion: nil)
         if resource == .activities {
-            return .activities(.init(items: activities, nextCursor: nil, snapshotCursor: "filtered-edit", retention: retention, freshness: freshness))
+            return .activities(.init(owner: nil, items: activities, nextCursor: nil, snapshotCursor: "filtered-edit", retention: retention, freshness: freshness))
         }
-        return .photos(.init(items: [], nextCursor: nil, snapshotCursor: nil, retention: retention, freshness: freshness))
+        return .photos(.init(owner: nil, items: [], nextCursor: nil, snapshotCursor: nil, retention: retention, freshness: freshness))
     }
 
     func changes(cursor: String) throws -> ActivityMapAPI.SyncChangesPage {
-        .init(items: [], nextCursor: cursor,
+        .init(owner: nil, items: [], nextCursor: cursor,
             retention: .init(retentionDays: 30, cursorValidUntil: .now.addingTimeInterval(86400)),
             freshness: .init(lastSummaryReconciledAt: .now, placeMatchingVersion: nil))
     }
@@ -222,7 +222,7 @@ private actor FilteredActivityEditUITestSource: SyncPageSource, ActivityEditSour
         let encoded = try CompactStreamCodec.encode(summary)
         let fence = await storage.streamFence()
         for activity in activities {
-            try await storage.saveStreamSummary(.init(activityID: String(activity.id), metadata: metadata,
+            try await storage.saveStreamSummary(.init(owner: nil, activityID: String(activity.id), metadata: metadata,
                 summary: encoded, lastError: nil, nextRetryAt: nil), scope: session.scope, fence: fence)
         }
         let loader = StreamSummaryLoader(source: { _ in OfflineSummarySource() })

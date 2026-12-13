@@ -18,7 +18,7 @@ actor GatedReplacementSource: SyncPageSource {
     }
     func bootstrap(resource: ActivityMapAPI.SyncResource, cursor: String?) async throws -> ActivityMapAPI.SyncBootstrapPage {
         if resource == .activities {
-            return .activities(.init(items: [replacement], nextCursor: nil, snapshotCursor: "replacement", retention: .init(retentionDays: 30, cursorValidUntil: Date().addingTimeInterval(86400)), freshness: .init(lastSummaryReconciledAt: nil, placeMatchingVersion: nil)))
+            return .activities(.init(owner: nil, items: [replacement], nextCursor: nil, snapshotCursor: "replacement", retention: .init(retentionDays: 30, cursorValidUntil: Date().addingTimeInterval(86400)), freshness: .init(lastSummaryReconciledAt: nil, placeMatchingVersion: nil)))
         }
         return try await withCheckedThrowingContinuation {
             response = $0

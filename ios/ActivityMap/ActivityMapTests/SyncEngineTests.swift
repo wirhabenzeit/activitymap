@@ -122,7 +122,7 @@ struct SyncEngineTests {
         }
         let invalidPhotos = ScriptedSyncSource([
             .bootstrap(.activities, nil, .success(SyncFixtures.activities())),
-            .bootstrap(.photos, nil, .success(.photos(.init(items: [], nextCursor: nil, snapshotCursor: "wrong", retention: SyncFixtures.retention, freshness: SyncFixtures.freshness)))),
+            .bootstrap(.photos, nil, .success(.photos(.init(owner: nil, items: [], nextCursor: nil, snapshotCursor: "wrong", retention: SyncFixtures.retention, freshness: SyncFixtures.freshness)))),
         ])
         await #expect(throws: SyncEngine.ProtocolError.self) {
             try await SyncEngine(source: invalidPhotos, store: store, scope: Fixtures.scope).run()

@@ -418,7 +418,7 @@ struct GalleryManifest: Decodable {
                     distance: $0.distance, latlng: nil, altitude: $0.altitude, watts: nil, heartrate: nil))
             }
             let fence = await storage.streamFence()
-            try await storage.saveStreamSummary(.init(activityID: id, metadata: metadata,
+            try await storage.saveStreamSummary(.init(owner: nil, activityID: id, metadata: metadata,
                 summary: summary, lastError: nil, nextRetryAt: nil),
                 scope: Fixtures.scope, fence: fence)
             let loader = StreamSummaryLoader(source: { _ in SummarySourceProbe([]) })

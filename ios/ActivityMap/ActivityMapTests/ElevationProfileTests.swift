@@ -12,7 +12,7 @@ nonisolated enum ElevationFixtures {
     static func dto(id: String = "1") throws -> ActivityMapAPI.ActivityCompactStreamSummary {
         let metadata = try ActivityMapAPI.makeDecoder().decode(ActivityMapAPI.StreamMetadata.self,
             from: Data(StreamFixtures.metadataJSON().utf8))
-        return .init(activityID: id, metadata: metadata, summary: try CompactStreamCodec.encode(summary()),
+        return .init(owner: nil, activityID: id, metadata: metadata, summary: try CompactStreamCodec.encode(summary()),
                      lastError: nil, nextRetryAt: nil)
     }
     static func cached() throws -> CachedStreamSummary {

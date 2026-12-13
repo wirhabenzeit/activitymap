@@ -124,7 +124,7 @@ private final class ActivityActionsUITestState {
                 let summary = ActivityMapAPI.StreamSummary(version: 1, basis: .distance, time: [0, 1, 2, 3],
                     distance: [100, 200, 600, 1100], latlng: [[47, 8], [47.001, 8.001], [47.002, 8.003], [47.004, 8.005]],
                     altitude: [400, 410, 405, 450], watts: nil, heartrate: nil)
-                let compact = ActivityMapAPI.ActivityCompactStreamSummary(activityID: "1", metadata: metadata,
+                let compact = ActivityMapAPI.ActivityCompactStreamSummary(owner: nil, activityID: "1", metadata: metadata,
                     summary: try CompactStreamCodec.encode(summary), lastError: nil, nextRetryAt: nil)
                 let fence = await storage.streamFence()
                 _ = try await storage.saveStreamSummary(compact, scope: session.scope, fence: fence)
