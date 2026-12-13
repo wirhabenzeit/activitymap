@@ -60,6 +60,8 @@ Keep accepted user behavior in the existing [navigation](../navigation-contract.
 
 **Acceptance** — correct the suite list, verify the merge script on the CI runner and add it to the appropriate job or document the reason for standalone execution. Keep manual accessibility review under [#387](https://github.com/wirhabenzeit/activitymap/issues/387) and release device evidence under [#590](https://github.com/wirhabenzeit/activitymap/issues/590).
 
+**13 December follow-up** — [Quality checks](../quality-checks.md) and [CI](../../.github/workflows/ci.yml) now align with `scripts/quality/`, enforce `pnpm test:merge-ui` in the isolated `browser-runtime` job without live Strava writes, and verify suite, PR-selector and doc alignment in `scripts/quality/harness.test.mjs`. [Matched captures](matched.md#repeatable-clean-rerun--13-december-2026-638) now rerun cleanly on web and iOS through the canonical `LibraryOwner` bridge.
+
 ### A07 · Establish a loaded List detail baseline before visual comparison
 
 **Observed fixture gap.** In the 402 × 874 and 1440 × 1000 captures from `pnpm test:browser list`, Lunch Ride shows “No fixture response configured” and Try again above the metrics. The event log records a blocked compact stream summary request. The [fixture guard](../../scripts/quality/browser-support.mjs#L67) correctly returns a synthetic 503. This is evidence about the test data, not a production outage.

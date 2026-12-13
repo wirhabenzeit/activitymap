@@ -19,6 +19,7 @@ import {
   removeStreamSummaryScope,
   streamSummaryQueryKey,
 } from '~/lib/activity-stream-summary';
+import { isGalleryFixtureActive } from '~/lib/gallery-fixture';
 import {
   clearBrowserSyncStatus,
   updateBrowserSyncStatus,
@@ -321,6 +322,13 @@ export function OfflineSyncProvider() {
           updateBrowserSyncStatus(activeUserId, { lastSuccess });
       })
       .catch(() => undefined);
+
+    if (isGalleryFixtureActive()) {
+      return () => {
+        mounted = false;
+        releaseOwner();
+      };
+    }
 
     // The REST sync: bootstrap, then poll the change feed.
     const startRest = () => {

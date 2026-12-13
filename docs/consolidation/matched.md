@@ -96,4 +96,47 @@ The 12 weeks from 21 September through 12 December 2026 total **58 km** everywhe
 - Used the [curated library](../../ios/ActivityMap/ActivityMapTests/Gallery/gallery-activities.json) and [scenario IDs](../../shared/gallery-scenarios.json) in light appearance with default text and metric units. Library SHA-256 was `4e111e55d17cc53769e5a38fb08c3d50e9d9109be8c208a60c7c4f0e26d0b396`.
 - Ran [the native gallery](../../scripts/ios-gallery.sh) on iPhone 17 Pro and iPad Pro 11-inch (M5) simulators on iOS 27.2. Used the phone variant from the iPhone run and tablet variant from the iPad run. These are hosted SwiftUI views with an offline basemap.
 - The original Chromium comparison used fresh touch contexts in Europe/Zurich, a local test account, no live sync and a plain map. A temporary development fixture wrote the normalized DTOs and completed bootstrap state to IndexedDB before initializing selection. It used the app shell and real controls. Removed the fixture after capture. The visual comparison does not exercise authentication, live tiles, sync or physical devices.
-- For repeatable browser captures, update the [gallery bridge](../../src/lib/gallery-fixture.ts) to use the current library owner, update [the runner](../../scripts/web-gallery.mjs) to target “Fit selection” and add Stats routes and loaded-state assertions. The stock gallery cannot yet reproduce these web sheets unaided.
+- For repeatable browser captures, the [gallery bridge](../../src/lib/gallery-fixture.ts) now seeds the canonical `LibraryOwner` scope in IndexedDB with completed bootstrap state and shared compact elevation summaries, skips live sync in [OfflineSyncProvider](../../src/components/providers/offline-sync.tsx), and renders the same offline plain basemap as native when `ACTIVITYMAP_GALLERY_LIVE_MAPS` is unset. [The web runner](../../scripts/web-gallery.mjs) launches an isolated owned Next dev server by default (`--isolated`, no `.env*` files, `/api/` and write requests blocked), targets “Fit selection”, covers `/stats/tiles` and `list-no-route`, and asserts loaded data before every screenshot. Failure and retry fixtures remain separate in [the List browser regression](../../scripts/verify-list-inspection.mjs) (`pnpm test:browser list`).
+
+## Repeatable clean rerun · 13 December 2026 ([#638](https://github.com/wirhabenzeit/activitymap/issues/638))
+
+The seven matched scenes (`list`, `filters`, `map-results`, `map-detail`, `list-detail`, `stats`, `stats-expanded`, plus `list-no-route`) now run cleanly on web, iPhone and iPad from the stock repository without temporary source edits, production data or external writes.
+
+### Commands
+
+Use local simulator names and fresh run names:
+
+```sh
+SCENES="list,filters,map-results,map-detail,list-detail,list-no-route,stats,stats-expanded"
+
+# Web (phone 402x874 and tablet 820x1180) against an isolated owned Next dev server
+bash scripts/ios-gallery.sh matched-web --web-only --scene "$SCENES" --variant phone,tablet
+
+# iOS phone (402x874) and tablet (820x1180) on local iOS 27 simulators
+bash scripts/ios-gallery.sh matched-ios-phone --simulator 'ActivityMap Local' --scene "$SCENES" --variant phone
+bash scripts/ios-gallery.sh matched-ios-tablet --simulator 'iPad Pro 11-inch (M5)' --scene "$SCENES" --variant tablet
+
+# Assemble and verify the combined web + iOS gallery index
+mkdir -p /tmp/activitymap-gallery/matched-combined
+cp /tmp/activitymap-gallery/matched-web/web-* /tmp/activitymap-gallery/matched-combined/
+cp /tmp/activitymap-gallery/matched-ios-phone/*--phone.* /tmp/activitymap-gallery/matched-combined/
+cp /tmp/activitymap-gallery/matched-ios-tablet/*--tablet.* /tmp/activitymap-gallery/matched-combined/
+cp /tmp/activitymap-gallery/matched-web/run.json /tmp/activitymap-gallery/matched-combined/run.json
+node scripts/verify-gallery.mjs /tmp/activitymap-gallery/matched-combined ios,web
+node scripts/build-gallery-index.mjs /tmp/activitymap-gallery/matched-combined
+```
+
+### Verified environment and metadata
+
+| Field          | Value                                                                                                                                                                                                             |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date           | 13 December 2026                                                                                                                                                                                                  |
+| Revision       | Verified on the clean PR head commit (see issue #638 for the recorded commit SHA and `dirty: false` run metadata)                                                                                                 |
+| Synthetic data | `ios/ActivityMap/ActivityMapTests/Gallery/gallery-activities.json` (`4e111e55d17cc53769e5a38fb08c3d50e9d9109be8c208a60c7c4f0e26d0b396`, 20 activities) and `shared/gallery-scenarios.json` (10 elevation samples) |
+| Timezone       | `Europe/Zurich`                                                                                                                                                                                                   |
+| Locale & units | `de-CH` / `de_CH`, metric units (`km`, `m`)                                                                                                                                                                       |
+| Appearance     | Light appearance, default text size                                                                                                                                                                               |
+| Viewports      | Phone `402 × 874` (`2x`), tablet `820 × 1180` (`2x`)                                                                                                                                                              |
+| iOS simulators | iPhone 17 Pro (`ActivityMap Local`, iOS 27.2) and iPad Pro 11-inch (M5) (iOS 27.2), Xcode 27.2 (`27B52`), offline map                                                                                             |
+| Web runtime    | Playwright-pinned headless Chromium (`156.0.8078.4`), isolated owned Next dev server, offline map, `/api/` and writes blocked                                                                                     |
+| Verification   | `verify-gallery.mjs` passed all 32 captures (8 scenes × 2 viewports × 2 platforms); zero page errors or blocked API/write calls                                                                                   |

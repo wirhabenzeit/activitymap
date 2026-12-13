@@ -102,6 +102,8 @@ jobs:
         run: pnpm test:browser:install --with-deps
       - name: Run fixture-only composed browser regressions
         run: pnpm test:browser
+      - name: Verify simulated merge cleanup without live Strava writes
+        run: pnpm test:merge-ui
       - name: Verify selected-route place markers and elevation annotations
         run: pnpm test:activity-places-ui
       - name: Verify local place autocomplete, filters and details

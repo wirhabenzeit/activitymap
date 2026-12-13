@@ -5,19 +5,24 @@ Use Node 22+ and the repository's pinned pnpm version. Install dependencies with
 deployment. The Convex backend has its own checks and tests
 (`backend/README.md`).
 
-| Command                                | Boundary                                                                                                                               |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`                           | TypeScript, ESLint, generated catalogs/DTOs, TypeScript unit suites, browsing/stats/settings UI unit suites, harness safety tests      |
-| `pnpm typecheck` / `pnpm lint`         | Static checks only                                                                                                                     |
-| `pnpm check:generated`                 | Map, stats and presentation catalogs, plus Swift DTO drift                                                                             |
-| `pnpm test:browser:install`            | Provision the lockfile-matched Playwright Chromium; append `--with-deps` on Linux                                                      |
-| `pnpm test:browser`                    | Start an owned Next server and run accessibility, reconciliation, list, sharing, stats, account and presentation scenarios in Chromium |
-| `pnpm test:browser account`            | Run one named browser scenario (`accessibility`, `reconciliation`, `list`, `sharing`, `stats`, `account`, `presentation`)              |
-| `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app; run all selected unit/app-hosted suites and four focused real UI smoke methods on iOS 27                       |
-| `pnpm test:ios`                        | Build and run the full native selection, including every method in the selected UI suites, on iOS 27                                   |
-| `pnpm format:check`                    | Nonmutating Prettier check of changed tracked and untracked files                                                                      |
-| `pnpm format:check --base origin/main` | Check committed/local changes against their merge base; use the actual base branch for stacked PRs                                     |
-| `pnpm format:check src/path.ts`        | Check explicit files                                                                                                                   |
+| Command                                | Boundary                                                                                                                                             |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`                           | TypeScript, ESLint, generated catalogs/DTOs, TypeScript unit suites, browsing/stats/settings UI unit suites, harness safety tests                    |
+| `pnpm typecheck` / `pnpm lint`         | Static checks only                                                                                                                                   |
+| `pnpm check:generated`                 | Map, stats and presentation catalogs, plus Swift DTO drift                                                                                           |
+| `pnpm test:browser:install`            | Provision the lockfile-matched Playwright Chromium; append `--with-deps` on Linux                                                                    |
+| `pnpm test:browser`                    | Start an owned Next server and run `accessibility`, `reconciliation`, `list`, `sharing`, `stats`, `account` and `presentation` scenarios in Chromium |
+| `pnpm test:browser account`            | Run one named browser scenario (`accessibility`, `reconciliation`, `list`, `sharing`, `stats`, `account`, `presentation`)                            |
+| `pnpm test:merge-ui`                   | Standalone Chromium check for simulated merge cleanup (mocked permissions and upload; no live Strava writes or server authorization proof)           |
+| `pnpm test:activity-places-ui`         | Standalone Chromium check for selected-route place markers and elevation annotations with synthetic bundles                                          |
+| `pnpm test:place-search-ui`            | Standalone Chromium check for local place autocomplete, filters and details                                                                          |
+| `pnpm test:place-debug-ui`             | Standalone Chromium check for account-scoped place matching experiments                                                                              |
+| `pnpm test:library-owner`              | Isolated browser check (separate `library-owner-browser` CI job) for committed library updates, offline recovery and account cleanup                 |
+| `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app; run all 35 selected unit/app-hosted suites and 4 focused real UI smoke methods (39 selectors) on iOS 27                      |
+| `pnpm test:ios`                        | Build and run the full native selection: all 35 unit/app-hosted suites and all 8 selected UI suites (43 selectors) on iOS 27                         |
+| `pnpm format:check`                    | Nonmutating Prettier check of changed tracked and untracked files                                                                                    |
+| `pnpm format:check --base origin/main` | Check committed/local changes against their merge base; use the actual base branch for stacked PRs                                                   |
+| `pnpm format:check src/path.ts`        | Check explicit files                                                                                                                                 |
 
 ## Browser runtime
 
@@ -42,12 +47,21 @@ failure, test failure, timeout and SIGINT/SIGTERM clean that copy. A preexisting
 developer fixture remains untouched and causes the scenario to fail safely. The checkout's environment and source
 files are never used as scratch storage.
 
-The CI browser job runs seven fixture scripts covering editor accessibility,
-selection controls and mocked share links, list inspection at desktop/tablet/phone widths (keyboard, history,
-selection and paging), stats focus/drilldown across widths with dark/reduced-motion
-cases, mocked account deletion failure/success with cache and sync fencing,
-presentation/authentication states, and shared dialog/control behavior including
-nested popup interaction, keyboard menus and React Activity hide/reveal.
+The CI `browser-runtime` job runs `pnpm test:browser` (seven composed fixture
+scenarios: `accessibility`, `reconciliation`, `list`, `sharing`, `stats`,
+`account` and `presentation`) followed by four isolated standalone Chromium
+proofs: `pnpm test:merge-ui`, `pnpm test:activity-places-ui`,
+`pnpm test:place-search-ui` and `pnpm test:place-debug-ui`. The separate
+`library-owner-browser` CI job runs `pnpm test:library-owner` for committed
+IndexedDB library updates, offline recovery and account cleanup.
+
+The seven composed harness scenarios cover editor accessibility,
+shared dialog/control reconciliation (nested popup interaction, keyboard menus
+and React Activity hide/reveal), list inspection at desktop/tablet/phone widths
+(keyboard, history, selection and paging), selection controls and mocked share
+links, stats focus/drilldown across widths with dark/reduced-motion cases,
+mocked account deletion failure/success with cache and sync fencing, and
+presentation/authentication states.
 This reuses their assertions and result lists. Each script's assertions are
 limited to four minutes, server identity readiness to two minutes, and each
 fixture's cold compilation to three minutes before the assertion processes
@@ -58,6 +72,14 @@ Linux run compiled the list in 67 seconds; a later cold run exceeded the old
 two-minute in-scenario allowance before executing assertions. A local
 system Chromium can be selected explicitly with `CHROME_PATH`; CI installs the
 pinned browser and does not rely on a machine-specific executable path.
+
+`pnpm test:merge-ui` bundles `MergeActivitiesProvider` and
+`SelectionMergeButton` with mocked permissions and mocked upload responses,
+blocking all browser network requests. It verifies simulated post-merge cleanup
+(disappearing original rows, toolbar unmount, explicit dismissal and client
+admin gating) with zero live Strava writes. It does not prove real Strava
+upload permissions, OAuth scopes or server-side merge authorization; those
+boundaries are tested separately in unit and backend suites.
 
 Evidence is in `output/quality/browser/<timestamp>/`: top-level summary and
 server log, then each scenario's result JSON, screenshots, console/request events,
@@ -113,20 +135,23 @@ IOS_TEST_PROFILE=pr pnpm test:ios
 IOS_TEST_PROFILE=full pnpm test:ios
 ```
 
-The shared unit/app-hosted selection covers:
+The shared unit/app-hosted selection covers all 35 `ActivityMapTests` suites:
 
-- `AdaptiveInspectionTests`, `BrowsingReconciliationTests`: native push/panel
-  retention, cached-empty recovery, route eligibility and browsing actions.
+- `AdaptiveInspectionTests`, `BrowsingPreferencesTests`,
+  `BrowsingReconciliationTests`: native push/panel retention, browsing
+  preferences, cached-empty recovery, route eligibility and browsing actions.
 - `StatsPresentationPolicyTests`, `StatsScopeTests`, `StatsDashboardTests`,
   `StatsFixtureTests`, `StatsCalendarLayoutTests`,
   `StatsCalendarScrollRenderingTests`: comparison/formatting parity, scope,
   chart/calendar layout and retained scroll/rendering behavior.
 - `DetailBackGestureTests`: horizontal scroll ownership and Back arbitration.
 - `APIErrorFactsTests`, `AuthRecoveryTests`, `ActivityEditingTests`,
-  `ActivitySharingTests`: structured errors, recovery and activity mutations.
-- `SyncControllerTests`, `IngestionStatusTests`, `StravaImportTests`,
-  `StreamsAPITests`, `StreamSummaryLoaderTests`, `StreamSummarySyncTests`,
-  `SpeedDisplayTests`: sync/import/stream lifecycle and display policies.
+  `ActivityRefreshTests`, `ActivitySharingTests`: structured errors, recovery
+  and activity mutations.
+- `SyncControllerTests`, `NativeSyncTests`, `IngestionStatusTests`,
+  `StreamsAPITests`, `ActivityPlacesTests`, `PlaceLibraryTests`,
+  `StreamSummaryLoaderTests`, `StreamSummarySyncTests`, `SpeedDisplayTests`:
+  sync/places/stream lifecycle and display policies.
   Catch-up batching uses 206 activities to cover three batches, a partial final
   batch, ordering, repeat-start idempotence and offline reads. The redundant
   5,000-activity run repeated these same assertions without a performance bound.
@@ -134,17 +159,22 @@ The shared unit/app-hosted selection covers:
   semantic catalog, preference and connection policies.
 - `ActivityFilterTests`, `ActivityStoreSelectionTests`, `SelectionFixtureTests`:
   filtering, selection/reconciliation and shared fixture contracts.
-- `MapPhotoTests`, `MapResultsTests`, `ActivityContinuationTests`,
-  `PhotoGalleryTests`: photo availability, result navigation, continuation,
-  gallery state and image request/cache behavior.
+- `MapPhotoTests`, `MapPlaceTests`, `MapResultsTests`,
+  `ActivityContinuationTests`, `PhotoGalleryTests`: photo and place
+  availability, result navigation, continuation, gallery state and image
+  request/cache behavior.
 
-The full UI selection additionally exercises every method in
-`ActivityActionUITests`, `StatsUITests`, `MapPhotoUITests`, `MapRotationUITests`,
-`ActivityContinuationUITests` and `ListSelectionUITests`. It includes the
-seven-state activity action matrix, cached-elevation GPX export, compact/focused
-Stats and calendar panning/anchor retention, map/photo interactions, sheet
-rotation, all fifteen continuation journeys and List selection/Back behavior.
-Those additional journeys are not certified by a passing PR smoke run.
+The full UI selection additionally exercises every method across all 8
+`ActivityMapUITests` suites: `ActivityPlacesUITests`, `FilterPanelUITests`,
+`ActivityActionUITests`, `StatsUITests`, `MapPhotoUITests`,
+`MapRotationUITests`, `ActivityContinuationUITests` and
+`ListSelectionUITests`. It includes header-search and combined filter journeys,
+places overview clustering, the seven-state activity action matrix,
+cached-elevation GPX export, compact/focused Stats and calendar panning/anchor
+retention, map/photo interactions, sheet rotation, all fifteen continuation
+journeys and List selection/Back behavior. Those additional journeys are not
+certified by a passing PR smoke run (which runs 4 PR UI methods across 39 total
+selectors, versus 43 total selectors in the full profile).
 
 | Limit                                       | PR profile | Full profile |
 | ------------------------------------------- | ---------- | ------------ |
@@ -212,8 +242,8 @@ pass. Its reveal helper compared content against the scroll view’s full frame
 and repeatedly scrolled an expansion control farther behind the navigation bar.
 The helper now excludes the obstructing navigation bar from its viewport;
 standard and large-text Sport mix run independently with the same assertions.
-The standard journey is retained in PR smoke coverage. Full coverage remains
-available through the manual workflow after merge.
+Both Sport mix journeys now run in the full profile alongside the rest of
+`StatsUITests`, available nightly and through the manual workflow after merge.
 
 The wrapper creates an iPhone 17 Pro on the newest available iOS 26+ runtime,
 boots it, and deletes only that owned device on completion/failure. Counts above

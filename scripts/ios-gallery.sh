@@ -71,7 +71,11 @@ if [[ -z "$web_only" ]]; then
   printf '%s\n' "$expected" > "$stamp"
 fi
 if [[ -n "$web" ]]; then
-  (cd "$repo" && node scripts/web-gallery.mjs "$output" "${ACTIVITYMAP_GALLERY_WEB_URL:-http://localhost:3000}")
+  if [[ -n "${ACTIVITYMAP_GALLERY_WEB_URL:-}" ]]; then
+    (cd "$repo" && node scripts/web-gallery.mjs "$output" "$ACTIVITYMAP_GALLERY_WEB_URL")
+  else
+    (cd "$repo" && node scripts/web-gallery.mjs "$output" --isolated)
+  fi
 fi
 platforms=ios
 [[ -z "$web_only" ]] || platforms=web

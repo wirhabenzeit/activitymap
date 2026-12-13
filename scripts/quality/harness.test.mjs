@@ -11,9 +11,8 @@ import {
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
-
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import {
   browserFixtures,
@@ -1134,5 +1133,207 @@ test('simulator selection does not lower the runtime floor or guess compatibilit
         [phone],
       ),
     /No available iOS 26\+ runtime supports/,
+  );
+});
+
+const repoRoot = join(import.meta.dirname, '../..');
+
+test('browser harness, fixtures, CI workflow and quality docs stay aligned', async () => {
+  assert.deepEqual(
+    Object.keys(browserSuites).sort(),
+    Object.keys(browserFixtures).sort(),
+    'browserSuites and browserFixtures must register the exact same scenario names',
+  );
+  for (const script of Object.values(browserSuites)) {
+    await access(join(repoRoot, 'scripts', script));
+  }
+
+  const pkg = JSON.parse(
+    await readFile(join(repoRoot, 'package.json'), 'utf8'),
+  );
+  const ci = await readFile(join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+  const docs = await readFile(join(repoRoot, 'docs/quality-checks.md'), 'utf8');
+
+  const jobSection = (name) => {
+    const match = ci.match(
+      new RegExp(
+        `^  ${name}:\\n([\\s\\S]*?)(?=^  [a-z][a-z0-9-]*:|$(?!\\n))`,
+        'm',
+      ),
+    );
+    assert(match, `Missing CI job: ${name}`);
+    return match[1];
+  };
+  const browserRuntimeJob = jobSection('browser-runtime');
+  const libraryOwnerJob = jobSection('library-owner-browser');
+
+  const ciBrowserCommands = [
+    ...browserRuntimeJob.matchAll(/run:\s*(pnpm\s+test:[a-z0-9:-]+)/g),
+    ...libraryOwnerJob.matchAll(/run:\s*(pnpm\s+test:[a-z0-9:-]+)/g),
+  ].map((match) => match[1]);
+  assert(
+    ciBrowserCommands.includes('pnpm test:browser'),
+    'browser-runtime CI job must run pnpm test:browser',
+  );
+  assert(
+    ciBrowserCommands.includes('pnpm test:merge-ui'),
+    'browser-runtime CI job must exercise pnpm test:merge-ui',
+  );
+  for (const command of ciBrowserCommands) {
+    const scriptName = command.replace(/^pnpm\s+/, '');
+    assert(
+      pkg.scripts[scriptName],
+      `CI command ${command} is missing from package.json`,
+    );
+    assert(
+      docs.includes(`\`${command}\``),
+      `docs/quality-checks.md must document CI command ${command}`,
+    );
+  }
+
+  const quickRef = docs.split('## Browser runtime')[0];
+  const browserSection = docs
+    .split('## Browser runtime')[1]
+    .split('## Native runtime')[0];
+  for (const suite of Object.keys(browserSuites)) {
+    assert(
+      quickRef.includes(`\`${suite}\``),
+      `Quick reference in docs/quality-checks.md is missing browser suite: ${suite}`,
+    );
+    assert(
+      browserSection.includes(`\`${suite}\``),
+      `Browser runtime section in docs/quality-checks.md is missing browser suite: ${suite}`,
+    );
+  }
+});
+
+test('native suite lists, PR selectors, Swift sources and quality docs stay aligned', async () => {
+  const unitSuites = nativeSuites.filter((suite) =>
+    suite.startsWith('ActivityMapTests/'),
+  );
+  const uiSuites = nativeSuites.filter((suite) =>
+    suite.startsWith('ActivityMapUITests/'),
+  );
+  assert.equal(
+    unitSuites.length + uiSuites.length,
+    nativeSuites.length,
+    'All nativeSuites must target ActivityMapTests or ActivityMapUITests',
+  );
+  assert.equal(
+    new Set(nativeSuites).size,
+    nativeSuites.length,
+    'nativeSuites must not contain duplicates',
+  );
+  assert.equal(
+    new Set(nativePRUISelectors).size,
+    nativePRUISelectors.length,
+    'nativePRUISelectors must not contain duplicates',
+  );
+
+  const readSwiftSources = async (target) => {
+    const dir = join(repoRoot, 'ios/ActivityMap', target);
+    const files = (await readdir(dir)).filter((file) =>
+      file.endsWith('.swift'),
+    );
+    return Promise.all(
+      files.map(async (file) => readFile(join(dir, file), 'utf8')),
+    );
+  };
+  const swiftByTarget = {
+    ActivityMapTests: await readSwiftSources('ActivityMapTests'),
+    ActivityMapUITests: await readSwiftSources('ActivityMapUITests'),
+  };
+
+  for (const selector of nativeSuites) {
+    const [target, suiteName] = selector.split('/');
+    const declaration = new RegExp(`\\b(?:struct|class)\\s+${suiteName}\\b`);
+    assert(
+      swiftByTarget[target].some((source) => declaration.test(source)),
+      `Native suite ${selector} was not found in ios/ActivityMap/${target}`,
+    );
+  }
+  for (const selector of nativePRUISelectors) {
+    const [target, suiteName, methodName, ...extra] = selector.split('/');
+    assert.equal(extra.length, 0, `Invalid PR UI selector: ${selector}`);
+    assert(
+      nativeSuites.includes(`${target}/${suiteName}`),
+      `PR UI selector ${selector} must belong to a suite in nativeSuites`,
+    );
+    const suiteDecl = new RegExp(`\\b(?:struct|class)\\s+${suiteName}\\b`);
+    const methodDecl = new RegExp(`\\bfunc\\s+${methodName}\\s*\\(`);
+    assert(
+      swiftByTarget[target].some(
+        (source) => suiteDecl.test(source) && methodDecl.test(source),
+      ),
+      `PR UI selector ${selector} was not found in ios/ActivityMap/${target}`,
+    );
+  }
+
+  const docs = await readFile(join(repoRoot, 'docs/quality-checks.md'), 'utf8');
+  const pr = nativeTestProfile('pr');
+  const full = nativeTestProfile('full');
+
+  // Verify quick reference and native runtime counts match the harness profiles.
+  assert(
+    docs.includes(
+      `all ${unitSuites.length} selected unit/app-hosted suites and ${nativePRUISelectors.length} focused real UI smoke methods (${pr.suites.length} selectors)`,
+    ),
+    'Quick reference PR native selector counts drifted from native-harness.mjs',
+  );
+  assert(
+    docs.includes(
+      `all ${unitSuites.length} unit/app-hosted suites and all ${uiSuites.length} selected UI suites (${full.suites.length} selectors)`,
+    ),
+    'Quick reference full native selector counts drifted from native-harness.mjs',
+  );
+  assert(
+    docs.includes(`all ${unitSuites.length} selected app-hosted suites`),
+    'Native runtime section unit suite count drifted from native-harness.mjs',
+  );
+
+  // Every PR UI method must be documented verbatim.
+  for (const selector of nativePRUISelectors) {
+    const shortSelector = selector.replace(/^ActivityMapUITests\//, '');
+    assert(
+      docs.includes(`\`${shortSelector}\``),
+      `docs/quality-checks.md is missing PR UI selector: ${shortSelector}`,
+    );
+  }
+
+  // The documented unit and UI suite lists must match nativeSuites without stale entries.
+  const unitSection = docs
+    .split(
+      `The shared unit/app-hosted selection covers all ${unitSuites.length} \`ActivityMapTests\` suites:`,
+    )[1]
+    ?.split('The full UI selection additionally exercises')[0];
+  assert(
+    unitSection,
+    'Missing unit suite list section in docs/quality-checks.md',
+  );
+  const documentedUnits = [
+    ...unitSection.matchAll(/`([A-Za-z0-9]+Tests)`/g),
+  ].map((match) => match[1]);
+  assert.deepEqual(
+    documentedUnits.sort(),
+    unitSuites.map((suite) => suite.split('/')[1]).sort(),
+    'Documented unit suites in docs/quality-checks.md drifted from nativeSuites',
+  );
+
+  const uiSection = docs
+    .split(
+      `The full UI selection additionally exercises every method across all ${uiSuites.length}\n\`ActivityMapUITests\` suites:`,
+    )[1]
+    ?.split('\n\n')[0];
+  assert(
+    uiSection,
+    'Missing full UI suite list section in docs/quality-checks.md',
+  );
+  const documentedUIs = [...uiSection.matchAll(/`([A-Za-z0-9]+UITests)`/g)].map(
+    (match) => match[1],
+  );
+  assert.deepEqual(
+    documentedUIs.sort(),
+    uiSuites.map((suite) => suite.split('/')[1]).sort(),
+    'Documented UI suites in docs/quality-checks.md drifted from nativeSuites',
   );
 });
