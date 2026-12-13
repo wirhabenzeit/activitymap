@@ -24,8 +24,11 @@ import {
   resolveExpectedOwner,
 } from './owner';
 import {
+  SyncCheckpointMovedError,
+  type V1CheckpointToken,
   type V1SyncState,
   applyV1SyncPage,
+  checkpointToken,
   getCachedActivityDTOs,
   getV1SyncState,
 } from './v1-store';
@@ -40,14 +43,21 @@ function indexedDbLiveStore(
   scope: string,
   expectedOwner?: ExpectedLibraryOwner,
 ): SignalledLiveStore {
+  // The checkpoint this session resumed from or last committed. A write by
+  // another tab in between (a REST bootstrap, a sign-out clear) moves it and
+  // fails the next commit instead of mixing two libraries (#647).
+  let expected: V1CheckpointToken | undefined;
   return {
     cursor: async (signal) => {
       signal.throwIfAborted();
       const state = await getV1SyncState(scope);
+      expected = checkpointToken(state);
       return state?.bootstrapComplete ? (state.live ?? null) : null;
     },
     apply: async ({ upserts, deletes, cursor, matchingVersion }, signal) => {
       const previous = await getV1SyncState(scope);
+      if (expected !== undefined && checkpointToken(previous) !== expected)
+        throw new SyncCheckpointMovedError();
       const now = new Date().toISOString();
       const state: V1SyncState = {
         scope,
@@ -70,7 +80,7 @@ function indexedDbLiveStore(
       };
       // Sequence numbers in these mutations are diagnostic only.
       const sequence = String(cursor?.sequence ?? 0);
-      await applyV1SyncPage(
+      expected = await applyV1SyncPage(
         scope,
         [
           ...upserts.map((activity) => ({
@@ -88,7 +98,7 @@ function indexedDbLiveStore(
           })),
         ],
         state,
-        { signal, expectedOwner },
+        { signal, expectedOwner, expectedCheckpoint: expected },
       );
     },
     heldIds: async (signal) => {
@@ -167,6 +177,9 @@ export function startLiveSession(options: {
   ) => void | Promise<void>;
   /** A token or live payload belonged to a different account. Never falls back to REST. */
   onOwnerMismatch?: (error: SyncOwnerMismatchError) => void;
+  /** Another writer replaced or cleared the stored library during the
+   * session. Restart from the stored state; falls back to REST if omitted. */
+  onCheckpointMoved?: (error: SyncCheckpointMovedError) => void;
   fallBack: (error: Error) => void;
   fetchToken?: () => Promise<string | null>;
   client?: LiveClient;
@@ -199,6 +212,13 @@ export function startLiveSession(options: {
     if (fenced(error)) return;
     if (error instanceof SyncOwnerMismatchError) {
       options.onOwnerMismatch?.(error);
+      return;
+    }
+    if (
+      error instanceof SyncCheckpointMovedError &&
+      options.onCheckpointMoved
+    ) {
+      options.onCheckpointMoved(error);
       return;
     }
     options.fallBack(error);

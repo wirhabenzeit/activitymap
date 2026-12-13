@@ -72,4 +72,4 @@ An authenticated web library scope (`auth:<userId>`) is owned by `(userId, athle
 
 - Account isolation is enforced at request admission, response validation, live token handoff, and IndexedDB commit time.
 - Passive cleanup of disconnected, expired, or orphaned scopes on fresh loads remains tracked separately in [#488](https://github.com/wirhabenzeit/activitymap/issues/488).
-- Cross-tab same-owner writer serialization (`navigator.locks` or equivalent) remains tracked separately in [#647](https://github.com/wirhabenzeit/activitymap/issues/647) and may add a companion ADR when implemented.
+- Cross-tab same-owner writer serialization is decided in [ADR 0002](0002-cross-tab-library-writer.md) ([#647](https://github.com/wirhabenzeit/activitymap/issues/647)).
