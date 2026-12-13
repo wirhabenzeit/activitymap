@@ -18,6 +18,8 @@ const config = {
   //   ignoreBuildErrors: true,
   // },
   experimental: {
+    // Keep `next dev` from adding upgrade instructions for agents to AGENTS.md.
+    agentUpgrade: false,
     ...(devURL ? { serverActions: { allowedOrigins: [devURL.host] } } : {}),
     // reactCompiler: true, // Temporarily disabled to test if this causes safe area issues
   },
