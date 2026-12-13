@@ -6,33 +6,33 @@ This is a source review. No app, simulator or test was run for it. Each finding 
 
 ## Summary and proposed order
 
-| ID  | Finding                                                                    | Impact      | Kind           | Proposed owner                  |
-| --- | -------------------------------------------------------------------------- | ----------- | -------------- | ------------------------------- |
-| C01 | Web sync can write another account's library into the open tab's scope     | High        | Path confirmed | New issue, coordinate with #227 |
-| C02 | Web never purges disconnected, expired or orphaned library scopes          | Medium–high | Confirmed      | Same issue as C01               |
-| C03 | Map Prev/Next steps in a different order from the visible rows             | Medium      | Confirmed      | New small issue                 |
-| C04 | Two web tabs are two unsynchronized writers on one IndexedDB scope         | Medium      | Confirmed      | With C01                        |
-| C05 | A live (Convex) failure on web discards the REST cursor and summaries      | Medium      | Confirmed      | New issue                       |
-| C06 | Web applies stale sync upserts over newer rows; iOS skips them             | Medium–low  | Confirmed      | With C07                        |
-| C07 | Shared sync vectors run on neither platform in CI                          | Medium–low  | Confirmed      | #638                            |
-| C08 | Uncatalogued UI text, with no guard against new literals                   | Medium      | Confirmed      | #383 (remaining inventory)      |
-| C09 | Label text decides behavior and accessibility identifiers                  | Medium      | Confirmed      | #383                            |
-| C10 | Web counts hidden selections twice, from different inputs                  | Low–medium  | Confirmed      | #383                            |
-| C11 | "Has route" uses four predicates and two thresholds                        | Low–medium  | Confirmed      | #642                            |
-| C12 | Disabled legacy guest sharing still reads cached data and keeps dead fetch | Low–medium  | Confirmed      | New issue, after #641           |
-| C13 | `AppShell.swift` mixes session/sync lifecycle with view composition        | Medium      | Churn evidence | New issue                       |
-| C14 | iOS summary 401 clears the scope outside the sync controller               | Low         | Path confirmed | With C01 tests under #227       |
-| C15 | iOS map tile cache is not tied to an account                               | Low         | Confirmed      | Decision for #636               |
-| C16 | Small cleanups                                                             | Low         | Confirmed      | Opportunistic                   |
+| ID  | Finding                                                                    | Impact      | Kind           | Tracking                                                       |
+| --- | -------------------------------------------------------------------------- | ----------- | -------------- | -------------------------------------------------------------- |
+| C01 | Web sync can write another account's library into the open tab's scope     | High        | Path confirmed | [#646](https://github.com/wirhabenzeit/activitymap/issues/646) |
+| C02 | Web never purges disconnected, expired or orphaned library scopes          | Medium–high | Confirmed      | [#488](https://github.com/wirhabenzeit/activitymap/issues/488) |
+| C03 | Map Prev/Next steps in a different order from the visible rows             | Medium      | Confirmed      | [#648](https://github.com/wirhabenzeit/activitymap/issues/648) |
+| C04 | Two web tabs are two unsynchronized writers on one IndexedDB scope         | Medium      | Confirmed      | [#647](https://github.com/wirhabenzeit/activitymap/issues/647) |
+| C05 | REST replacement after live sync can discard cached summaries              | Medium      | Confirmed      | [#651](https://github.com/wirhabenzeit/activitymap/issues/651) |
+| C06 | Web applies stale sync upserts over newer rows; iOS skips them             | Medium–low  | Confirmed      | [#650](https://github.com/wirhabenzeit/activitymap/issues/650) |
+| C07 | Shared sync vectors run on neither platform in CI                          | Medium–low  | Confirmed      | [#649](https://github.com/wirhabenzeit/activitymap/issues/649) |
+| C08 | Uncatalogued UI text, with no guard against new literals                   | Medium      | Confirmed      | [#383](https://github.com/wirhabenzeit/activitymap/issues/383) |
+| C09 | Label text decides behavior and accessibility identifiers                  | Medium      | Confirmed      | [#383](https://github.com/wirhabenzeit/activitymap/issues/383) |
+| C10 | Web counts hidden selections twice, from different inputs                  | Low–medium  | Confirmed      | [#383](https://github.com/wirhabenzeit/activitymap/issues/383) |
+| C11 | "Has route" uses four predicates and two thresholds                        | Low–medium  | Confirmed      | [#642](https://github.com/wirhabenzeit/activitymap/issues/642) |
+| C12 | Disabled legacy guest sharing still reads cached data and keeps dead fetch | Low–medium  | Confirmed      | [#652](https://github.com/wirhabenzeit/activitymap/issues/652) |
+| C13 | `AppShell.swift` mixes session/sync lifecycle with view composition        | Medium      | Churn evidence | [#653](https://github.com/wirhabenzeit/activitymap/issues/653) |
+| C14 | iOS summary 401 clears the scope outside the sync controller               | Low         | Path confirmed | [#227](https://github.com/wirhabenzeit/activitymap/issues/227) |
+| C15 | iOS map tile cache is not tied to an account                               | Low         | Confirmed      | [#636](https://github.com/wirhabenzeit/activitymap/issues/636) |
+| C16 | Small cleanups                                                             | Low         | Confirmed      | Opportunistic                                                  |
 
 Recommended sequence:
 
-1. **C01, C02, C04** together. They share one fix shape: pages carry their owner, and the client rejects or purges anything that isn't the active scope. This is the only finding that can show one person's data to another, so it comes first.
+1. **C01** first. Verify account isolation under #646. Track retention separately under #488 and same-owner writer coordination under #647. Owner checks alone cannot serialize writers.
 2. **C03** is a small, independent bug fix. It can land at any time.
 3. **C07 then C06.** Get the existing vectors into CI first, then add the stale-upsert vector both platforms must pass.
 4. **C05**, after C07, so the change is measured against vectors in CI.
 5. **C08–C11** in the presentation and controls work already owned by #383 and #642.
-6. **C12 and C13** after #641 merges, because both touch files it changes.
+6. **C12** after checking #641 for changes to legacy link handling. **C13** can proceed independently on iOS.
 
 ## Data ownership and sessions
 
@@ -75,19 +75,19 @@ Inferred failure: tab 1 is part-way through a first download. Tab 2 starts its o
 
 **Proposed change** — run the writer under `navigator.locks.request('library:' + scope)`. Tabs that don't hold the lock read and listen for invalidations.
 
-**Regression check** — a two-context case in `scripts/verify-library-owner.mjs` that starts one bootstrap, starts another during it, closes the second and asserts the first ends with every page.
+**Regression check** — in `scripts/verify-library-owner.mjs`, open two same-origin pages in one Playwright browser context so both share IndexedDB. Pause the first bootstrap between pages, start the second tab, then close it and let the first finish. Reopen the library and verify every expected record and the matching checkpoint. Separate browser contexts would isolate the databases.
 
-### C05 · A live (Convex) failure on web discards the REST cursor and summaries
+### C05 · REST replacement after live sync can discard cached summaries
 
-**Confirmed.** Any live failure, including the 20-second first-page timeout, falls back to REST for the rest of the page's life ([offline-sync.tsx](../../src/components/providers/offline-sync.tsx#L461)). The live store always writes `changesCursor: null` ([live-session.ts](../../src/lib/sync/live-session.ts#L46)), so REST then runs a full replacing bootstrap ([v1-sync.ts](../../src/lib/sync/v1-sync.ts#L220)). That deletes every cached stream summary in the scope ([v1-store.ts](../../src/lib/sync/v1-store.ts#L448)). iOS deliberately keeps the cache through temporary failures ([SyncController.swift](../../ios/ActivityMap/ActivityMap/Sync/SyncController.swift#L459)), and its replacement keeps reusable summaries ([LocalStore+Summaries.swift](../../ios/ActivityMap/ActivityMap/Persistence/LocalStore+Summaries.swift#L145)).
+**Confirmed in source.** A live failure can start REST sync ([offline-sync.tsx](../../src/components/providers/offline-sync.tsx#L461)). Before any live write, even a first-page timeout can leave an existing REST checkpoint intact. If bootstrap is complete and the cursor remains valid, [runV1Sync](../../src/lib/sync/v1-sync.ts#L220) resumes incremental changes.
 
-**Impact** — a brief Convex outage costs every open web client a full re-download and the loss of its summaries, which then load again one by one.
+A committed [live page](../../src/lib/sync/live-session.ts#L46) stores a null REST cursor. A subsequent REST pass must bootstrap. For an already completed library with a prior sync time, [bootstrap](../../src/lib/sync/v1-sync.ts#L126) stages the replacement before committing it. Failure during staging preserves the old data. A successful [replacement](../../src/lib/sync/v1-store.ts#L448) clears cached summaries, even for unchanged activities. Native [replacement](../../ios/ActivityMap/ActivityMap/Persistence/LocalStore+Summaries.swift#L145) keeps reusable summaries.
 
 **Existing tests** — [convex-live.test.ts](../../src/lib/sync/convex-live.test.ts) checks that the fallback is signalled, not what it costs.
 
 **Proposed change** — retry live with backoff and fall back only on capability errors, as iOS does. Independently, keep summaries whose activity revision is unchanged when a replacement runs.
 
-**Regression check** — after a live session followed by a fallback, assert the REST pass keeps summaries for unchanged activities.
+**Regression check** — verify incremental REST recovery before the first live write, bootstrap after a live commit, and persisted state after failed and successful replacement. Check that unchanged summaries survive and changed or deleted activities retain no stale summaries.
 
 ### C06 · Web applies stale sync upserts over newer rows; iOS skips them
 
@@ -101,7 +101,7 @@ Inferred failure: tab 1 is part-way through a first download. Tab 2 starts its o
 
 **Confirmed.** `shared/sync-integrity-fixtures.v1.json` is consumed by `pnpm test:sync-integrity` ([package.json](../../package.json#L46)) and iOS `SharedSyncIntegrityTests`. The web runner isn't in [CI](../../.github/workflows/ci.yml) or the browser harness. `SharedSyncIntegrityTests`, `SyncEngineTests`, `LocalStoreTests` and `SyncAPITests` are missing from `nativeSuites` in [native-harness.mjs](../../scripts/quality/native-harness.mjs). [quality-checks.md](../quality-checks.md) records sync-integrity as outside the selected boundary. The vectors cover only the REST protocol: none cover account switches, transport switches or stale upserts.
 
-**Regression check** — both runners pass in CI, and a deliberately broken vector fails the job. Track with [#638](https://github.com/wirhabenzeit/activitymap/issues/638), which owns CI coverage.
+**Regression check** — both runners pass in CI, and a deliberately broken vector fails the job. Track with [#649](https://github.com/wirhabenzeit/activitymap/issues/649), which owns CI coverage.
 
 ### C14 · iOS summary 401 clears the scope outside the sync controller
 
@@ -121,13 +121,13 @@ Inferred failure: tab 1 is part-way through a first download. Tab 2 starts its o
 
 **Confirmed.** Map detail stepping sorts `resultIds` with `sortActivities(rows, compactList.sorting)` and no speed-display argument ([interactive-map.tsx](../../src/components/map/interactive-map.tsx#L757)). The table it controls sorts with `sortActivities(data, sorting, speedDisplay)` ([data-table.tsx](../../src/components/list/data-table.tsx#L191)). For runs and swims, the pace display turns speed sort keys into pace seconds, which reverses the order ([activity-presentation.ts](../../src/lib/activity-presentation.ts#L52)). Average speed can be chosen as a Map panel column.
 
-**Failing example** — select three runs, sort the Map panel by average speed, open the top row and press Next. Detail opens the row above, not the one below, and the Prev/Next disabled states are swapped.
+**Expected failure from source** — sort three runs with distinct paces by average speed. The first visible row can have Next disabled and Previous enabled. The last row can show the opposite error. From the middle row, the controls can open the wrong neighbors.
 
 **Existing tests** — [verify-list-inspection.mjs](../../scripts/verify-list-inspection.mjs) covers List stepping, which uses the table's own order. Nothing covers Map stepping.
 
 **Proposed change** — derive the stepping order from the table's sorted rows rather than sorting a second time. #641 leaves `resultIds` in `interactive-map.tsx`, so this doesn't conflict with it. iOS has no such gap: both surfaces step through `ActivityDetailSequence` over the IDs they render.
 
-**Regression check** — the example above, in `verify-sharing-selection.mjs`, which renders the real Map table once #641 lands.
+**Regression check** — exercise both sort directions for runs and swims. Assert the disabled control at both ends and the adjacent activity IDs from the middle row. Exercise the production Map stepping controls in `interactive-map.tsx`. The #641 sharing fixture renders the table alone and cannot verify the parent navigation logic.
 
 ### C10 · Web counts hidden selections twice, from different inputs
 
@@ -218,7 +218,7 @@ Low impact. Do these when the surrounding code is touched anyway.
 - **iOS group share.** The Map's group-share predicate (`RoutePicker.activitiesToShare`) narrows to a stale `detailID` that the header never shows. List uses `SelectionShareButton`.
 - **Row-menu Share.** #641 adds Share to web row menus. Native row menus have no Share. One sentence in `controls.md` should say whether that's intentional.
 - **Legacy changes branch.** `/api/v1/sync/changes` has a legacy-repository branch ([handler.ts](../../src/app/api/v1/sync/changes/handler.ts#L166)) that only tests reach, because production always injects the Convex adapter. Confirm no deployment still lacks `changesPage` before removing it.
-- **Test-only exports.** `setV1SyncState`, `deleteActivityDTOsByIds` and `deletePhotoDTOsByActivityIds` are production exports that only `v1-sync.test.ts` uses, and they bypass the writer.
+- **Writer bypasses at the reviewed revision.** `setV1SyncState`, `deleteActivityDTOsByIds` and `deletePhotoDTOsByActivityIds` are production exports that only `v1-sync.test.ts` uses, and they bypass the writer. Recheck #644 before removing them because its gallery uses `setV1SyncState`.
 - **Stale doc.** [offline-implementation-plan.md](../offline-implementation-plan.md) describes a removed web design (`src/lib/offline/db.ts`). Mark it superseded.
 
 ## Keep as is
