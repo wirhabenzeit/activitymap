@@ -1023,6 +1023,29 @@ async function crossTabWriterLease() {
   await view(follower, names(3), ['Tab photo']);
   assert.equal(sentBy(2), 0, 'Sync requests are forwarded to the leader');
 
+  // A hidden leader no longer polls on its own. A follower that becomes
+  // visible still reaches it, so the visible tab stays current.
+  await follower.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const hiddenLeaderPoll = changes('tabs2');
+  tabs.enqueue(hiddenLeaderPoll);
+  await reader.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange')),
+  );
+  await consume(tabs, hiddenLeaderPoll);
+  await hiddenLeaderPoll.settled.promise;
+  assert.equal(
+    tabs.requests.at(-1).page,
+    1,
+    "The hidden leader runs the visible follower's poll",
+  );
+  assert.equal(sentBy(2), 0);
+
   // Close the requesting follower while the leader's incremental pass is in
   // flight: the leader still commits the page and its checkpoint.
   const closing = await tabs.open(); // page 3

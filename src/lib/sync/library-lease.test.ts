@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 
 import test from 'node:test';
 
-import { holdLibraryLease } from './library-lease.ts';
+import {
+  createPeriodicGate,
+  holdLibraryLease,
+  requestLeaderSync,
+  serveLibraryFollowers,
+} from './library-lease.ts';
 
 /** An exclusive, FIFO Web Locks stand-in shared by "tabs" in one test. */
 function fakeLocks() {
@@ -195,4 +200,45 @@ void test('without Web Locks every tab leads immediately', () => {
   assert.deepEqual(log, ['lead']);
   stop();
   assert.deepEqual(log, ['lead', 'cleanup']);
+});
+
+void test('polling ticks from the leader and visible followers share one gate', () => {
+  let time = 0;
+  const gate = createPeriodicGate(60_000, () => time);
+  assert.equal(gate.claim(), true);
+  time = 30_000;
+  assert.equal(
+    gate.claim(),
+    false,
+    'A second tab inside the window is skipped',
+  );
+  time = 60_000;
+  assert.equal(gate.claim(), true);
+});
+
+void test('a visible follower reaches a hidden leader; its polls are marked periodic (#647)', async () => {
+  // Node's BroadcastChannel connects the "tabs" in this process.
+  const globals = globalThis as { window?: typeof globalThis };
+  const previous = globals.window;
+  globals.window = globalThis;
+  const requests: boolean[] = [];
+  const stop = serveLibraryFollowers('auth:alice', {
+    sync: async ({ periodic }) => {
+      requests.push(periodic);
+      if (periodic) throw new Error('Leader failure is reported');
+    },
+    status: () => undefined,
+    subscribeStatus: () => () => undefined,
+  });
+  try {
+    await requestLeaderSync('auth:alice', { timeoutMs: 2_000 });
+    await assert.rejects(
+      requestLeaderSync('auth:alice', { periodic: true, timeoutMs: 2_000 }),
+      /could not download/,
+    );
+    assert.deepEqual(requests, [false, true]);
+  } finally {
+    stop();
+    globals.window = previous;
+  }
 });

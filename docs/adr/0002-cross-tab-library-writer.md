@@ -32,6 +32,7 @@ Other overlaps had the same cause:
 
 - A tab first asks with `ifAvailable`. If the lock is free it leads at once, so the only tab never briefly acts as a follower. Otherwise it follows and queues for the lock.
 - **Followers** keep a local writer registration, so edit responses still commit through `requestLibrarySync`. A follower's sync pass asks the leader over the `activitymap:library-leader-v1` BroadcastChannel and waits for its result (60 s timeout), then refreshes its snapshot. Followers mirror the leader's sync status. Library rows never cross the channel; followers read IndexedDB after the existing commit broadcasts.
+- **Polling follows visibility, not leadership.** The leader polls only while its own page is visible, and a hidden tab may keep the lock. Visible followers therefore forward their retry button, reconnects and becoming visible as ordinary requests. Their polling tick goes as a `periodic` request. The leader passes its own ticks and every `periodic` request through one gate, at most one poll per half interval, so the library is polled about once per interval while any tab is visible. In live mode a forwarded request also runs the profile and photo follow-ups.
 - **Handoff.** A departing leader stops its writers and waits until their passes have settled (`waitForRetiredLibrarySync`) before the lock is released. The browser releases the lock when a tab closes, so a queued follower takes over and resumes from the stored checkpoint: incremental changes if the library is complete, a fresh bootstrap otherwise.
 - **Freeze.** On the Page Lifecycle `freeze` event a leader gives up the lock at once, without waiting for cleanup that a frozen page cannot run, and queues again on `resume`.
 - **Same-tab account switches** (A → B → A) wait for the tab's own departing lease rather than following it.
@@ -41,8 +42,9 @@ Other overlaps had the same cause:
 `V1SyncState` gains an optional `revision`, renewed by every `applyV1SyncPage` commit, which returns the new token. Writers pass `expectedCheckpoint`, the token they last read or committed, and the commit transaction re-reads the stored checkpoint first. A mismatch aborts the whole transaction with `SyncCheckpointMovedError`. A missing checkpoint (`null`) differs from one written before revisions existed (`'unversioned'`), so a clear is always detected.
 
 - `runV1Sync` restarts from the stored state after `SyncCheckpointMovedError`, at most three times per pass. A staged replacement whose base changed is discarded; the retry resumes the newer checkpoint.
+- A fresh bootstrap clears the scope in the same transaction as its first page (`applyV1SyncPage(..., { reset: true })`), conditional on the checkpoint it read. A delayed first page therefore cannot erase a library another tab completed in the meantime.
 - The live store records the token in `cursor()` and checks it on every `apply`. On a mismatch `startLiveSession` calls `onCheckpointMoved`, and the provider restarts the live session after one second instead of falling back to REST.
-- `clearV1Scope` stays unconditional. Because it deletes the checkpoint, any other tab's in-flight commit fails afterwards. This closes the sign-out gap.
+- `clearV1Scope`, used for sign-out and account deletion, stays unconditional. Because it deletes the checkpoint, any other tab's in-flight commit fails afterwards. This closes the sign-out gap.
 - `commitActivityResponse` and photo and summary writes do not change the checkpoint and keep their existing guards.
 
 ## Browser support and fallback
@@ -60,6 +62,6 @@ Other overlaps had the same cause:
 
 ## Verification
 
-- `v1-sync.test.ts`: the interleaved bootstrap, a staged replacement racing a newer commit, and a page arriving after another tab's clear. All three fail with the compare-and-swap disabled.
-- `library-lease.test.ts`: election, a follower that never leads after stopping, handoff only after cleanup settles, freeze and resume, same-tab restart and the no-Web-Locks fallback.
-- `pnpm test:library-owner`, scenario _cross-tab writer lease, handoff and reopening (#647)_: two or more pages in one Playwright browser context share real IndexedDB. The leader is closed mid-bootstrap. A follower's request is forwarded to the leader and the commit reaches every tab. A requesting follower is closed mid-pass. The library is reopened offline and every record and the checkpoint are verified.
+- `v1-sync.test.ts`: the interleaved bootstrap, a staged replacement racing a newer commit, a page arriving after another tab's clear, and a delayed first bootstrap page arriving after another tab completed the library. Each fails without its guard.
+- `library-lease.test.ts`: election, a follower that never leads after stopping, handoff only after cleanup settles, freeze and resume, same-tab restart, the no-Web-Locks fallback, the shared polling gate, and follower requests (ordinary and `periodic`) reaching the leader over BroadcastChannel.
+- `pnpm test:library-owner`, scenario _cross-tab writer lease, handoff and reopening (#647)_: two or more pages in one Playwright browser context share real IndexedDB. The leader is closed mid-bootstrap. A follower's request is forwarded to the leader and the commit reaches every tab. A hidden leader runs the poll a follower sends when it becomes visible. A requesting follower is closed mid-pass. The library is reopened offline and every record and the checkpoint are verified.

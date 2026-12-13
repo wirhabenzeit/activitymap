@@ -274,7 +274,7 @@ function createFakeStore() {
         checkpointToken(states.get(scope)) !== options.expectedCheckpoint
       )
         throw new SyncCheckpointMovedError();
-      if (options?.replace) await legacy.clearV1Scope(scope);
+      if (options?.replace || options?.reset) await legacy.clearV1Scope(scope);
       for (const item of items) {
         if (item.entityType === 'activity') {
           if (item.operation === 'upsert')
@@ -1167,4 +1167,49 @@ void test('a page fetched before another tab cleared the scope is not written ba
   await assert.rejects(runV1Sync({ scope: SCOPE, store: deps, fetchImpl }));
   assert.equal(activities.get(SCOPE)?.size ?? 0, 0);
   assert.equal(states.get(SCOPE), undefined);
+});
+
+void test('a delayed first bootstrap page cannot erase a library another tab completed meanwhile (#647)', async () => {
+  const server = new FakeServer();
+  for (let id = 1; id <= 4; id++) server.upsertActivity(buildActivity({ id }));
+  const { deps, activities, states } = createFakeStore();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let paused = false;
+  let offline = false;
+  const serverFetch = pagedFetch(server);
+  const delayed = runV1Sync({
+    scope: SCOPE,
+    store: deps,
+    fetchImpl: async (input, init) => {
+      if (offline) throw new TypeError('Failed to fetch');
+      if (!paused) {
+        // The first page response is held while the other tab syncs.
+        paused = true;
+        const response = await serverFetch(input, init);
+        await gate;
+        offline = true;
+        return response;
+      }
+      return serverFetch(input, init);
+    },
+  });
+  await settle(() => paused);
+  const other = await runV1Sync({
+    scope: SCOPE,
+    store: deps,
+    fetchImpl: pagedFetch(server),
+  });
+  assert.equal(other.mode, 'bootstrap');
+  assert.equal(activities.get(SCOPE)?.size, 4);
+
+  release();
+  await assert.rejects(delayed, TypeError);
+  assert.deepEqual(
+    [...activities.get(SCOPE)!.keys()].sort(),
+    ['1', '2', '3', '4'],
+    'The stale first page must not clear the completed library',
+  );
+  assert.equal(states.get(SCOPE)?.bootstrapComplete, true);
+  assert.equal(states.get(SCOPE)?.changesCursor, other.cursor);
 });
