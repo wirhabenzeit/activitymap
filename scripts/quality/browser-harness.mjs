@@ -28,6 +28,7 @@ export const browserSuites = {
   stats: 'verify-stats-focus.mjs',
   account: 'verify-account-deletion.mjs',
   presentation: 'verify-presentation.mjs',
+  retiredLinks: 'verify-retired-share-links.mjs',
 };
 
 export function fixtureEnvironment(inherited, base) {
@@ -162,7 +163,7 @@ export async function runBrowserHarness({
 }) {
   assert(
     suites.length > 0 && suites.every((suite) => browserSuites[suite]),
-    'Choose accessibility, reconciliation, list, mapPace, sharing, stats, account, and/or presentation',
+    'Choose accessibility, reconciliation, list, mapPace, sharing, stats, account, presentation, and/or retiredLinks',
   );
   await mkdir(output, { recursive: true });
   await mkdir(join(root, '.quality'), { recursive: true });

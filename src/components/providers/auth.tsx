@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { prepareGallery } from '~/lib/gallery-fixture';
 import { useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
+
+import { wasAccountDeleted } from '~/lib/account-deletion';
+import { prepareGallery } from '~/lib/gallery-fixture';
 import { useShallowStore } from '~/store';
 import type { InitialAuth } from '~/store/auth';
-import { wasAccountDeleted } from '~/lib/account-deletion';
 
 export function AuthProvider({
   initialAuth,
@@ -26,22 +27,14 @@ export function AuthProvider({
     if (!isInitialized) {
       if (process.env.NODE_ENV === 'development' && prepareGallery(queryClient))
         return;
-      // Handle guest mode from search params
-      const userParam = searchParams.get('user');
-      const activitiesParam = searchParams.get('activities');
-
-      if (userParam || activitiesParam) {
-        const guestMode = {
-          type: userParam ? 'user' : 'activities',
-          userId: userParam ?? undefined,
-          activityIds: activitiesParam
-            ? activitiesParam
-                .split(',')
-                .map(Number)
-                .filter((id) => !isNaN(id))
-            : undefined,
-        } as const;
-        initializeAuth({ ...initialAuth, guestMode });
+      // Retired `?user=` and `?activities=` share links only get a notice (#132).
+      const retiredLink = searchParams.get('user')
+        ? 'user'
+        : searchParams.get('activities')
+          ? 'activities'
+          : null;
+      if (retiredLink) {
+        initializeAuth({ ...initialAuth, guestMode: { type: retiredLink } });
         return;
       }
 
@@ -51,9 +44,6 @@ export function AuthProvider({
           ? { currentUser: null }
           : initialAuth,
       );
-
-      // Note: Data fetching is now handled by TanStack Query hooks (useActivities, usePhotos)
-      // in the components that need the data, rather than batched loading here.
     }
   }, [searchParams, queryClient, initialAuth, isInitialized, initializeAuth]);
 

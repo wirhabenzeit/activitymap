@@ -1,18 +1,18 @@
 'use client';
 
-import { LEGACY_SHARING_ISSUE_URL } from '~/lib/legacy-sharing';
+const SHARING_ISSUE_URL =
+  'https://github.com/wirhabenzeit/activitymap/issues/132';
 
 /**
- * Shown instead of the map when a visitor arrives via a legacy
- * `/map?user=...`/`/map?activities=...` share link. Part of #132 - see
- * `~/lib/legacy-sharing.ts` and docs/strava-data-policy.md §5 for why these
- * links are disabled. A stale link should say plainly that access has been
+ * Shown instead of Map, List and Stats when a visitor arrives via a retired
+ * `?user=...`/`?activities=...` share link. Those links had no expiry and could
+ * not be revoked (#132, docs/strava-data-policy.md §5). A stale link should say plainly that access has been
  * withdrawn, not render an empty map or a generic error.
  */
 export function LegacySharingDisabledNotice({
   guestModeType,
 }: {
-  guestModeType: 'user' | 'activities' | null;
+  guestModeType: 'user' | 'activities';
 }) {
   const whatWasShared =
     guestModeType === 'user'
@@ -34,7 +34,7 @@ export function LegacySharingDisabledNotice({
           It is being replaced with secure, expiring private links that the
           athlete can revoke at any time.{' '}
           <a
-            href={LEGACY_SHARING_ISSUE_URL}
+            href={SHARING_ISSUE_URL}
             target="_blank"
             rel="noreferrer"
             className="underline"

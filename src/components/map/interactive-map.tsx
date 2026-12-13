@@ -28,7 +28,6 @@ import ReactMapGL, {
 import { SelectionBar } from '~/components/activity-selection-controls';
 import { usePrefetchStreamSummaries } from '~/components/list/elevation-chart';
 import { LayerSwitcher } from '~/components/map/layer-switcher';
-import { LegacySharingDisabledNotice } from '~/components/map/legacy-sharing-disabled-notice';
 import { MapControlIconButton } from '~/components/map/map-control-icon-button';
 import { MapResultsTable } from '~/components/map/map-results-table';
 import Overlay from '~/components/map/overlay';
@@ -45,7 +44,6 @@ import { usePhotos } from '~/hooks/use-photos';
 import type { Activity } from '~/lib/activity';
 import { MATCHED_PLACES_HIT_LAYER } from '~/lib/activity-places';
 import { sortActivities } from '~/lib/activity-presentation';
-import { LEGACY_SHARING_ENABLED } from '~/lib/legacy-sharing';
 import { syncBuildingExtrusions } from '~/lib/map-buildings';
 import { transformMapRequest } from '~/lib/map-glyphs';
 import { observeMapResize } from '~/lib/map-resize';
@@ -280,8 +278,6 @@ export default function InteractiveMap({
     showPhotos,
     showPlaces,
     compactList,
-    isGuest,
-    guestModeType,
     summaryUserId,
     routeFitRequest,
     requestRouteFit,
@@ -302,8 +298,6 @@ export default function InteractiveMap({
     showPhotos: state.showPhotos,
     showPlaces: state.showPlaces,
     compactList: state.compactList,
-    isGuest: state.isGuest,
-    guestModeType: state.guestMode.type,
     routeFitRequest: state.routeFitRequest,
     requestRouteFit: state.requestRouteFit,
     completeRouteFit: state.completeRouteFit,
@@ -835,15 +829,6 @@ export default function InteractiveMap({
   const shownSelected = useHeldWhileHidden(selected, active);
   const shownHighlighted = useHeldWhileHidden(highlighted, active);
   const shownPhotos = useHeldWhileHidden(photos, active);
-
-  // Part of #132: a visitor who arrived via a legacy `/map?user=`/
-  // `/map?activities=` share link gets an explicit "no longer works"
-  // message instead of a silently empty map - see
-  // `~/lib/legacy-sharing.ts` and docs/strava-data-policy.md §5. All hooks
-  // above still run unconditionally; only the rendered output branches.
-  if (!LEGACY_SHARING_ENABLED && isGuest) {
-    return <LegacySharingDisabledNotice guestModeType={guestModeType} />;
-  }
 
   return (
     <div

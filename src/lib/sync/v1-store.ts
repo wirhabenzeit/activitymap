@@ -1071,6 +1071,16 @@ export const clearV1Scope = async (scope: string): Promise<void> => {
   publishLibraryCommit(scope, 'clear');
 };
 
+/**
+ * Retired guest share links cached what they read under `guest:*` scopes.
+ * Nothing reads them any more; other scopes are left alone.
+ */
+export async function clearRetiredGuestScopes(): Promise<void> {
+  for (const scope of await listV1LibraryScopes()) {
+    if (scope.startsWith('guest:')) await clearV1Scope(scope);
+  }
+}
+
 export const getCachedStreamSummaries = async (
   scope: string,
   ids: string[],

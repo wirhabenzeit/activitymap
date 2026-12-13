@@ -131,6 +131,65 @@ export default function Review() {
 }
 `,
   },
+  retiredLinks: {
+    route: 'retired-link-test',
+    source: `
+'use client';
+import { Suspense, useEffect, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { SignedOutConnectPanel, StravaConnectProvider } from '~/components/auth/strava-connect';
+import { AppViews } from '~/components/layout/app-views';
+import { MergeActivitiesProvider } from '~/components/merge/merge-activities-dialog';
+import { AuthProvider } from '~/components/providers/auth';
+import { OfflineSyncProvider } from '~/components/providers/offline-sync';
+import { SidebarProvider } from '~/components/ui/sidebar';
+import { BrowsingProvider } from '~/hooks/use-browsing-library';
+import { QueryProvider } from '~/providers/query-provider';
+import { activityDTOSchema } from '~/contracts/v1/activity';
+import { listV1LibraryScopes, readV1LibrarySnapshot, setV1SyncState, upsertActivityDTOs } from '~/lib/sync/v1-store';
+import type { InitialAuth } from '~/store/auth';
+import fixture from '../../../ios/ActivityMap/ActivityMapTests/Gallery/gallery-activities.json';
+const defaults = Object.fromEntries(Object.keys(activityDTOSchema.shape).filter(key => key !== 'streams').map(key => [key, null]));
+async function seed(scope: string, name: string) {
+  await upsertActivityDTOs(scope, [activityDTOSchema.parse({ ...defaults, ...fixture.activities[0], name })]);
+  await setV1SyncState({ scope, bootstrapCursor: 'fixture', bootstrapComplete: true, changesCursor: 'fixture', lastSyncAt: '2026-09-22T12:00:00.000Z', updatedAt: '2026-09-22T12:00:00.000Z' });
+}
+function Shell() {
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const [seeded, setSeeded] = useState<{ initialAuth: InitialAuth; location: string }>();
+  useEffect(() => {
+    void (async () => {
+      const config = (window as any).__RETIRED_LINK__ as { signedIn: boolean; path: string };
+      await seed('auth:alice', 'Retained ride');
+      await seed('guest:user:legacy-athlete', 'Cached guest history');
+      await seed('guest:activities:101,102', 'Cached guest selection');
+      const seeded = await readV1LibrarySnapshot('auth:alice');
+      (window as any).__retiredLinkProof = {
+        snapshot: async () => {
+          const reads = (window as any).__scopeReads;
+          const before = reads.length;
+          const alice = await readV1LibrarySnapshot('auth:alice');
+          reads.splice(before);
+          return { seeded, alice, scopes: (await listV1LibraryScopes()).sort() };
+        },
+      };
+      (window as any).__scopeReads.length = 0;
+      const url = new URL(config.path, window.location.href);
+      window.history.replaceState(null, '', url);
+      setSeeded({ location: url.pathname + url.searchParams, initialAuth: { currentUser: config.signedIn ? { id: 'alice', name: 'Alice', email: null, image: null, athleteId: Number(fixture.activities[0].athlete), stravaConnected: true, stravaPermissions: null } : null } });
+    })();
+  }, []);
+  // Mount the providers only once the router reports the rewritten URL.
+  const [shown, setShown] = useState(false);
+  if (!shown && seeded?.location === pathname + search) setShown(true);
+  if (!shown || !seeded) return null;
+  const { initialAuth } = seeded;
+  return <QueryProvider><OfflineSyncProvider initialAuth={initialAuth} /><AuthProvider initialAuth={initialAuth}><BrowsingProvider><MergeActivitiesProvider><StravaConnectProvider><SidebarProvider className="flex h-dvh flex-col"><main data-retired-link-ready className="relative min-h-0 w-full flex-1 overflow-hidden"><AppViews /><SignedOutConnectPanel /></main></SidebarProvider></StravaConnectProvider></MergeActivitiesProvider></BrowsingProvider></AuthProvider></QueryProvider>;
+}
+export default function Review() { return <Suspense><Shell /></Suspense>; }
+`,
+  },
   account: {
     route: 'account-deletion-test',
     source: `

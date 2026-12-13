@@ -43,10 +43,6 @@ await build({
           path: 'actions',
           namespace: 'fixture',
         }));
-        builder.onResolve({ filter: /^~\/server\/db\/actions$/ }, () => ({
-          path: 'reads',
-          namespace: 'fixture',
-        }));
         builder.onResolve({ filter: /use-library-snapshot$/ }, () => ({
           path: 'snapshot',
           namespace: 'fixture',
@@ -58,9 +54,7 @@ await build({
               ? `export const useRouter=()=>({push:url=>{window.destination=url;}});export const usePathname=()=>window.fixturePathname??'/map';`
               : args.path === 'actions'
                 ? `export function updateActivity(){throw Error('Unexpected external write');} export function deleteActivities(){throw Error('Unexpected external write');}`
-                : args.path === 'reads'
-                  ? `export async function getPublicActivities(){throw Error('Unexpected guest read');} export async function getPublicUserActivities(){throw Error('Unexpected guest read');}`
-                  : `import {useMemo,useSyncExternalStore} from 'react';import {useShallowStore} from '~/store';const refetch=async()=>{};export function useLibrarySnapshot(){const activities=useSyncExternalStore(window.subscribeActivities,()=>window.fixtureDTOs);const userId=useShallowStore(s=>s.user?.id);return useMemo(()=>({scope:'auth:'+userId,snapshot:{activities,loaded:true,completeness:'complete',syncState:{placeMatchingVersion:'a'.repeat(64)}},refetch}),[activities,userId]);}`,
+                : `import {useMemo,useSyncExternalStore} from 'react';import {useShallowStore} from '~/store';const refetch=async()=>{};export function useLibrarySnapshot(){const activities=useSyncExternalStore(window.subscribeActivities,()=>window.fixtureDTOs);const userId=useShallowStore(s=>s.user?.id);return useMemo(()=>({scope:'auth:'+userId,snapshot:{activities,loaded:true,completeness:'complete',syncState:{placeMatchingVersion:'a'.repeat(64)}},refetch}),[activities,userId]);}`,
         }));
       },
     },
