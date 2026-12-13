@@ -4,6 +4,7 @@ import Testing
 
 nonisolated private struct SyncIntegrityFixtures: Decodable {
     let version: Int
+    let owner: ActivityMapAPI.SyncOwner
     let activity: ActivityMapAPI.Activity
     let photo: ActivityMapAPI.Photo
     let vectors: [Vector]
@@ -90,12 +91,16 @@ struct SharedSyncIntegrityTests {
             .deletingLastPathComponent().deletingLastPathComponent().appending(path: "shared/sync-integrity-fixtures.v1.json")
         let fixtures = try ActivityMapAPI.makeDecoder().decode(SyncIntegrityFixtures.self, from: Data(contentsOf: url))
         #expect(fixtures.version == 1)
+        #expect(fixtures.owner.athleteID == fixtures.activity.athlete)
+        #expect(fixtures.owner.athleteID == fixtures.photo.athleteID)
+        let scope = StoreScope(deployment: Fixtures.scope.deployment, userID: fixtures.owner.userID)
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [IntegrityURLProtocol.self]
         let session = URLSession(configuration: configuration)
         defer { session.invalidateAndCancel() }
-        let api = SyncAPI(baseURL: Fixtures.scope.deployment, token: "test", session: session)
+        let api = SyncAPI(baseURL: scope.deployment, token: "test", session: session)
         enum SaveError: Error { case injected }
+        var executedRounds = 0
         for vector in fixtures.vectors {
             let container = try LocalStore.makeContainer(inMemory: true)
             let store = LocalStore(container: container)
@@ -103,18 +108,18 @@ struct SharedSyncIntegrityTests {
             checkpoint.changesCursor = "old"
             if vector.initialComplete {
                 try await store.apply([.upsertActivity(fixtures.activity), .upsertPhoto(fixtures.photo)],
-                                      checkpoint: checkpoint, scope: Fixtures.scope)
+                                      checkpoint: checkpoint, scope: scope)
             }
             for round in vector.rounds {
                 IntegrityURLProtocol.script.set(round.steps)
                 let destination = round.failSave
                     ? LocalStore(container: container, save: { _ in throw SaveError.injected }) : store
                 var failed = false
-                do { _ = try await SyncEngine(source: api, store: destination, scope: Fixtures.scope).run() }
+                do { _ = try await SyncEngine(source: api, store: destination, scope: scope).run() }
                 catch { failed = true }
                 #expect(failed == round.expected.error, "\(vector.id): expected error")
                 #expect(IntegrityURLProtocol.script.consumed == round.steps.count, "\(vector.id): requests")
-                let snapshot = try await LocalStore(container: container).snapshot(scope: Fixtures.scope)
+                let snapshot = try await LocalStore(container: container).snapshot(scope: scope)
                 #expect(snapshot.activities.map(\.id).sorted() == round.expected.activities, "\(vector.id): activities")
                 #expect(snapshot.photos.map(\.uniqueID).sorted() == round.expected.photos, "\(vector.id): photos")
                 if vector.initialComplete && round.expected.error && round.expected.cursor == "old" {
@@ -123,7 +128,10 @@ struct SharedSyncIntegrityTests {
                 #expect(snapshot.checkpoint?.changesCursor == round.expected.cursor, "\(vector.id): cursor")
                 #expect((snapshot.checkpoint?.bootstrapComplete ?? false) == round.expected.complete, "\(vector.id): complete")
                 #expect((snapshot.checkpoint?.lastSyncAt != nil) == round.expected.success, "\(vector.id): success")
+                executedRounds += 1
             }
         }
+        #expect(executedRounds > 0)
+        print("Shared sync integrity executed \(executedRounds) rounds across \(fixtures.vectors.count) vectors")
     }
 }
