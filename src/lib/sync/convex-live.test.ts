@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
 
 import { getFunctionName } from 'convex/server';
+import test from 'node:test';
 
 import {
   type ChangesResult,

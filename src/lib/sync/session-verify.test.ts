@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
 
 import type { QueryClient } from '@tanstack/react-query';
+import test from 'node:test';
 
 import type { ActivityDTO } from '~/contracts/v1/activity';
 import { makeEnvelope } from '~/contracts/v1/envelope';

@@ -35,6 +35,7 @@ import {
   retireLibrarySync,
 } from '~/lib/sync/library-sync';
 import { syncLivePhotos } from '~/lib/sync/live-photos';
+import { createLiveOwnerRecovery } from '~/lib/sync/live-recovery';
 import { startLiveSession } from '~/lib/sync/live-session';
 import {
   type ExpectedLibraryOwner,
@@ -529,140 +530,232 @@ export function OfflineSyncProvider() {
     };
 
     // Live preview owners read from Convex; any capability/transport failure
-    // falls back to REST, while owner mismatches stop and verify the session.
+    // falls back to REST, while owner mismatches stop and verify the session
+    // via an independent recovery controller that survives inconclusive checks.
     const stops: (() => void)[] = [];
     const startLive = (url: string) => {
-      // Convex pushes library changes, but profile downloads still need the
-      // REST sync's triggers: after new activities, and as retries.
-      let liveSignal: AbortSignal | null = null;
-      const summaries = () => {
-        if (liveSignal && !liveSignal.aborted && sessionStillActive())
-          startSummarySync(
-            activeUserId,
-            activeAthleteId,
-            activeAuthSession,
-            liveSignal,
-            sessionStillActive,
+      let currentStop: (() => void) | null = null;
+      const stopCurrent = () => {
+        const stop = currentStop;
+        currentStop = null;
+        stop?.();
+      };
+      const launchLiveSession = () => {
+        stopCurrent();
+        // Convex pushes library changes, but profile downloads still need the
+        // REST sync's triggers: after new activities, and as retries.
+        let liveSignal: AbortSignal | null = null;
+        const summaries = () => {
+          if (liveSignal && !liveSignal.aborted && sessionStillActive())
+            startSummarySync(
+              activeUserId,
+              activeAthleteId,
+              activeAuthSession,
+              liveSignal,
+              sessionStillActive,
+            );
+        };
+        const summariesVisible = () => {
+          if (document.visibilityState === 'visible') summaries();
+        };
+        // Photos are not part of the library feed: read the photo list from
+        // Convex once the library is current, and again when the feed reports
+        // photo changes. A request made during a run starts one more run after
+        // it.
+        let listPhotos: (() => Promise<PhotoDTO[]>) | null = null;
+        let photosRunning = false;
+        let photosRequested = false;
+        const photos = () => {
+          const signal = liveSignal;
+          const list = listPhotos;
+          if (!signal || signal.aborted || !list || !sessionStillActive())
+            return;
+          if (photosRunning) {
+            photosRequested = true;
+            return;
+          }
+          photosRunning = true;
+          photosRequested = false;
+          void syncLivePhotos({
+            scope,
+            expectedOwner,
+            signal,
+            list,
+            commit: (write) => requestLibrarySync(queryClient, scope, write),
+          })
+            .catch((error: unknown) => {
+              if (error instanceof SyncOwnerMismatchError) {
+                if (sessionStillActive()) {
+                  stopCurrent();
+                  void recovery.onOwnerMismatch();
+                }
+                return;
+              }
+              if (!signal.aborted)
+                console.warn(
+                  'Photo download paused; it is retried with the next change.',
+                  error,
+                );
+            })
+            .finally(() => {
+              photosRunning = false;
+              if (photosRequested && !signal.aborted) photos();
+            });
+        };
+        const followUps = () => {
+          summaries();
+          photos();
+        };
+        const interval = window.setInterval(
+          summariesVisible,
+          LIBRARY_SYNC_INTERVAL_MS,
+        );
+        document.addEventListener('visibilitychange', summariesVisible);
+        window.addEventListener('online', followUps);
+        window.addEventListener('activitymap:retry-browser-sync', followUps);
+        const stopTriggers = () => {
+          liveSignal = null;
+          listPhotos = null;
+          window.clearInterval(interval);
+          document.removeEventListener('visibilitychange', summariesVisible);
+          window.removeEventListener('online', followUps);
+          window.removeEventListener(
+            'activitymap:retry-browser-sync',
+            followUps,
           );
-      };
-      const summariesVisible = () => {
-        if (document.visibilityState === 'visible') summaries();
-      };
-      // Photos are not part of the library feed: read the photo list from
-      // Convex once the library is current, and again when the feed reports
-      // photo changes. A request made during a run starts one more run after
-      // it.
-      let listPhotos: (() => Promise<PhotoDTO[]>) | null = null;
-      let photosRunning = false;
-      let photosRequested = false;
-      const photos = () => {
-        const signal = liveSignal;
-        const list = listPhotos;
-        if (!signal || signal.aborted || !list || !sessionStillActive()) return;
-        if (photosRunning) {
-          photosRequested = true;
-          return;
-        }
-        photosRunning = true;
-        photosRequested = false;
-        void syncLivePhotos({
+        };
+        const stopSession = startLiveSession({
+          url,
           scope,
           expectedOwner,
-          signal,
-          list,
-          commit: (write) => requestLibrarySync(queryClient, scope, write),
-        })
-          .catch((error: unknown) => {
-            if (error instanceof SyncOwnerMismatchError) {
-              if (sessionStillActive()) {
-                void reconcileSessionOwner(activeUserId, activeAuthSession, {
-                  signal,
-                });
-              }
-              return;
+          queryClient,
+          refresh: () => owner.refresh(),
+          isCurrent: sessionStillActive,
+          onSyncing: () =>
+            updateBrowserSyncStatus(activeUserId, {
+              phase: 'syncing',
+              error: null,
+              retryAt: null,
+            }),
+          onComplete: (signal, photoList) => {
+            updateBrowserSyncStatus(activeUserId, {
+              phase: 'ready',
+              lastSuccess: new Date().toISOString(),
+              error: null,
+            });
+            liveSignal = signal;
+            listPhotos = photoList;
+            followUps();
+          },
+          onChange: summaries,
+          onPhotoChange: photos,
+          onActivityChanges: (changes) =>
+            reconcileSummaries(activeUserId, changes, () => {
+              if (!sessionStillActive())
+                throw new DOMException(
+                  'The library session changed',
+                  'AbortError',
+                );
+            }),
+          onOwnerMismatch: () => {
+            if (!sessionStillActive()) return;
+            stopCurrent();
+            void recovery.onOwnerMismatch();
+          },
+          fallBack: (error) => {
+            if (!sessionStillActive()) return;
+            console.warn(
+              'Live library unavailable; using the REST sync.',
+              error,
+            );
+            stopCurrent();
+            stopRecovery();
+            stops.push(startRest());
+          },
+        });
+        currentStop = () => {
+          stopTriggers();
+          stopSession();
+        };
+      };
+
+      const verifySession = () => {
+        const key = `${activeUserId}\u0000${activeAuthSession}`;
+        let pending = sessionVerifyRef.current.get(key);
+        if (!pending) {
+          pending = verifyActiveSession(activeUserId).finally(() => {
+            if (sessionVerifyRef.current.get(key) === pending) {
+              sessionVerifyRef.current.delete(key);
             }
-            if (!signal.aborted)
-              console.warn(
-                'Photo download paused; it is retried with the next change.',
-                error,
-              );
-          })
-          .finally(() => {
-            photosRunning = false;
-            if (photosRequested && !signal.aborted) photos();
           });
+          sessionVerifyRef.current.set(key, pending);
+        }
+        return pending;
       };
-      const followUps = () => {
-        summaries();
-        photos();
-      };
-      const interval = window.setInterval(
-        summariesVisible,
-        LIBRARY_SYNC_INTERVAL_MS,
-      );
-      document.addEventListener('visibilitychange', summariesVisible);
-      window.addEventListener('online', followUps);
-      window.addEventListener('activitymap:retry-browser-sync', followUps);
-      const stopTriggers = () => {
-        liveSignal = null;
-        listPhotos = null;
-        window.clearInterval(interval);
-        document.removeEventListener('visibilitychange', summariesVisible);
-        window.removeEventListener('online', followUps);
-        window.removeEventListener('activitymap:retry-browser-sync', followUps);
-      };
-      const stopSession = startLiveSession({
-        url,
-        scope,
-        expectedOwner,
-        queryClient,
-        refresh: () => owner.refresh(),
+
+      const recovery = createLiveOwnerRecovery({
+        verify: verifySession,
         isCurrent: sessionStillActive,
-        onSyncing: () =>
-          updateBrowserSyncStatus(activeUserId, {
-            phase: 'syncing',
-            error: null,
-            retryAt: null,
-          }),
-        onComplete: (signal, photoList) => {
-          updateBrowserSyncStatus(activeUserId, {
-            phase: 'ready',
-            lastSuccess: new Date().toISOString(),
-            error: null,
-          });
-          liveSignal = signal;
-          listPhotos = photoList;
-          followUps();
+        onRestartLive: () => {
+          if (sessionStillActive()) launchLiveSession();
         },
-        onChange: summaries,
-        onPhotoChange: photos,
-        onActivityChanges: (changes) =>
-          reconcileSummaries(activeUserId, changes, () => {
-            if (!sessionStillActive())
-              throw new DOMException(
-                'The library session changed',
-                'AbortError',
-              );
-          }),
-        onOwnerMismatch: () => {
-          if (!sessionStillActive()) return;
-          stopTriggers();
-          void reconcileSessionOwner(activeUserId, activeAuthSession, {
-            onSameOwnerRecovery: () => {
-              if (sessionStillActive()) stops.push(startLive(url));
-            },
+        onIndeterminate: (retryAt) => {
+          updateBrowserSyncStatus(activeUserId, {
+            phase: navigator.onLine ? 'error' : 'offline',
+            error:
+              'Could not verify your signed-in account. Your cached data remains available; retry when connected.',
+            retryAt,
           });
         },
-        fallBack: (error) => {
-          if (!sessionStillActive()) return;
-          console.warn('Live library unavailable; using the REST sync.', error);
-          stopTriggers();
-          stops.push(startRest());
+        onOfflineStatus: () => {
+          updateBrowserSyncStatus(activeUserId, {
+            phase: 'offline',
+            error:
+              'Could not verify your signed-in account. Your cached data remains available; retry when connected.',
+          });
+        },
+        onSignedOut: () => {
+          initializeAuth({ currentUser: null });
+        },
+        onReplaced: (user) => {
+          initializeAuth({ currentUser: user });
         },
       });
+
+      const retryAutomatic = () => {
+        if (recovery.isPending()) void recovery.retry({ manual: false });
+      };
+      const retryVisible = () => {
+        if (document.visibilityState === 'visible') retryAutomatic();
+      };
+      const retryManual = () => {
+        if (recovery.isPending()) void recovery.retry({ manual: true });
+      };
+      const onOffline = () => recovery.onOffline();
+      const recoveryInterval = window.setInterval(
+        retryVisible,
+        LIBRARY_SYNC_INTERVAL_MS,
+      );
+      document.addEventListener('visibilitychange', retryVisible);
+      window.addEventListener('online', retryAutomatic);
+      window.addEventListener('offline', onOffline);
+      window.addEventListener('activitymap:retry-browser-sync', retryManual);
+      const stopRecovery = () => {
+        recovery.dispose();
+        window.clearInterval(recoveryInterval);
+        document.removeEventListener('visibilitychange', retryVisible);
+        window.removeEventListener('online', retryAutomatic);
+        window.removeEventListener('offline', onOffline);
+        window.removeEventListener(
+          'activitymap:retry-browser-sync',
+          retryManual,
+        );
+      };
+
+      launchLiveSession();
       return () => {
-        stopTriggers();
-        stopSession();
+        stopRecovery();
+        stopCurrent();
       };
     };
     stops.push(convexLiveUrl ? startLive(convexLiveUrl) : startRest());
@@ -678,11 +771,11 @@ export function OfflineSyncProvider() {
     authSession,
     clearAccount,
     convexLiveUrl,
+    initializeAuth,
     isGuest,
     isInitialized,
     isSessionCurrent,
     queryClient,
-    reconcileSessionOwner,
     reconcileSummaries,
     runSync,
     startSummarySync,

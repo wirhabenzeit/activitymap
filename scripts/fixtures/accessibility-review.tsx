@@ -52,7 +52,7 @@ function Surface({ client }: { client: QueryClient }) {
         name: 'Review fixture',
         email: null,
         image: null,
-        athleteId: 42,
+        athleteId: Number(source.athlete),
         stravaPermissions: null,
         stravaConnected: true,
       },

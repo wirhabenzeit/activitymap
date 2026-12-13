@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import test, { after, mock } from 'node:test';
 
 import { convexTest } from 'convex-test';
+import test, { after, mock } from 'node:test';
 
 import { activityPlacesResponseSchema } from '../../src/contracts/activity-places';
 import { activityDTOSchema } from '../../src/contracts/v1/activity';

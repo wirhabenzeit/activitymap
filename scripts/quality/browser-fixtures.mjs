@@ -52,7 +52,7 @@ import { store } from '~/store';
 import fixture from '../../../ios/ActivityMap/ActivityMapTests/Gallery/gallery-activities.json';
 const defaults = Object.fromEntries(Object.keys(activityDTOSchema.shape).filter(key => key !== 'streams').map(key => [key, null]));
 function FixtureList() {
-  useEffect(() => { store.getState().initializeAuth({ currentUser: { id: 'list-review', name: 'List review', email: null, image: null, athleteId: 42, stravaConnected: true, stravaPermissions: null } }); }, []);
+  useEffect(() => { store.getState().initializeAuth({ currentUser: { id: 'list-review', name: 'List review', email: null, image: null, athleteId: Number(fixture.activities[0].athlete), stravaConnected: true, stravaPermissions: null } }); }, []);
   const dense = useSearchParams().has('dense');
   const activities = useMemo(() => {
     const raw = dense ? Array.from({length:205}, (_, index) => ({...fixture.activities[0], id:String(index+1), name:'Activity '+String(index+1).padStart(3,'0')})) : fixture.activities;

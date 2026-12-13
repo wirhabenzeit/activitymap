@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+
 import test from 'node:test';
 
 import { createSyncBootstrapHandler } from '~/app/api/v1/sync/bootstrap/handler.ts';
