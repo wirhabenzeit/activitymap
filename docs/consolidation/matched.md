@@ -116,14 +116,11 @@ bash scripts/ios-gallery.sh matched-web --web-only --scene "$SCENES" --variant p
 bash scripts/ios-gallery.sh matched-ios-phone --simulator 'ActivityMap Local' --scene "$SCENES" --variant phone
 bash scripts/ios-gallery.sh matched-ios-tablet --simulator 'iPad Pro 11-inch (M5)' --scene "$SCENES" --variant tablet
 
-# Assemble and verify the combined web + iOS gallery index
-mkdir -p /tmp/activitymap-gallery/matched-combined
-cp /tmp/activitymap-gallery/matched-web/web-* /tmp/activitymap-gallery/matched-combined/
-cp /tmp/activitymap-gallery/matched-ios-phone/*--phone.* /tmp/activitymap-gallery/matched-combined/
-cp /tmp/activitymap-gallery/matched-ios-tablet/*--tablet.* /tmp/activitymap-gallery/matched-combined/
-cp /tmp/activitymap-gallery/matched-web/run.json /tmp/activitymap-gallery/matched-combined/run.json
-node scripts/verify-gallery.mjs /tmp/activitymap-gallery/matched-combined ios,web
-node scripts/build-gallery-index.mjs /tmp/activitymap-gallery/matched-combined
+# Assemble and verify the combined web + iOS gallery index with per-variant simulator metadata
+node scripts/combine-gallery.mjs /tmp/activitymap-gallery/matched-combined \
+  /tmp/activitymap-gallery/matched-web \
+  /tmp/activitymap-gallery/matched-ios-phone \
+  /tmp/activitymap-gallery/matched-ios-tablet
 ```
 
 ### Verified environment and metadata

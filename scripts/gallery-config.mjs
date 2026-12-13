@@ -53,7 +53,7 @@ const run = {
   dirty: !!git('status', '--porcelain'),
   fixtureHash: createHash('sha256').update(fixture).digest('hex'),
   library,
-  simulator: simulator || null,
+  ...(simulator ? { simulator } : {}),
   timezone: 'Europe/Zurich',
   locale: process.env.ACTIVITYMAP_GALLERY_LOCALE || 'de_CH',
   units: 'metric',

@@ -348,6 +348,7 @@ try {
         });
 
         let framing;
+        let elevationState = null;
         const loadedChecks = {};
 
         if (s.webPath === '/map') {
@@ -407,12 +408,17 @@ try {
             await panel
               .getByRole('button', { name: 'Fit route', exact: true })
               .waitFor();
-            if (elevationById[String(s.detailID)]) {
-              await detail
-                .getByRole('slider', { name: /^Elevation profile,/ })
-                .waitFor();
-              loadedChecks.elevationSlider = true;
-            }
+            const expectedElevation =
+              s.elevation ?? elevationById[String(s.detailID)];
+            assert(
+              expectedElevation?.distance?.length,
+              `map-detail requires synthetic elevation samples for activity ${s.detailID}`,
+            );
+            await detail
+              .getByRole('slider', { name: /^Elevation profile,/ })
+              .waitFor();
+            loadedChecks.elevationSlider = true;
+            elevationState = 'loaded';
             loadedChecks.detailName = activity.name;
           }
           await page.waitForFunction(
@@ -600,6 +606,7 @@ try {
                 .getByRole('slider', { name: /^Elevation profile,/ })
                 .waitFor();
               loadedChecks.elevationSlider = true;
+              elevationState = 'loaded';
             } else {
               assert.equal(
                 await detail
@@ -619,6 +626,7 @@ try {
               );
               loadedChecks.elevationOmitted = true;
               loadedChecks.showOnMapDisabled = true;
+              elevationState = 'unavailable';
             }
           }
           if (s.id === 'filters') {
@@ -769,6 +777,7 @@ try {
               isolatedServer: useIsolatedServer,
               selectedIDs: s.selectedIDs,
               detailID: s.detailID ?? null,
+              elevationState,
               search: s.search ?? '',
               basemap: liveMaps ? 'maplibre' : 'offline',
               contentSize: v.largeText ? '150% browser text' : 'default',

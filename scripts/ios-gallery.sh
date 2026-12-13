@@ -37,7 +37,11 @@ if [[ -n "$index_only" ]]; then
 fi
 [[ ! -e "$output" ]] || { echo "Run already exists: $output; choose a new name or --index-only" >&2; exit 1; }
 mkdir -p "$output"
-read -r fixture_hash commit build_hash < <(node "$repo/scripts/gallery-config.mjs" "$output" "$library" "$scenes" "$variants" "$simulator")
+config_simulator="$simulator"
+if [[ -n "$web_only" ]]; then
+  config_simulator=""
+fi
+read -r fixture_hash commit build_hash < <(node "$repo/scripts/gallery-config.mjs" "$output" "$library" "$scenes" "$variants" "$config_simulator")
 [[ -n "$build_hash" ]] || exit 1
 export ACTIVITYMAP_GALLERY_LIBRARY="$library" ACTIVITYMAP_GALLERY_SCENES="$scenes" ACTIVITYMAP_GALLERY_VARIANTS="$variants"
 if [[ -z "$web_only" ]]; then
@@ -59,6 +63,7 @@ if [[ -z "$web_only" ]]; then
   TEST_RUNNER_ACTIVITYMAP_GALLERY_VARIANTS="$variants" \
   TEST_RUNNER_ACTIVITYMAP_GALLERY_FIXTURE_HASH="$fixture_hash" \
   TEST_RUNNER_ACTIVITYMAP_GALLERY_COMMIT="$commit" \
+  TEST_RUNNER_ACTIVITYMAP_GALLERY_SIMULATOR="$simulator" \
   TEST_RUNNER_ACTIVITYMAP_GALLERY_LIVE_MAPS="${ACTIVITYMAP_GALLERY_LIVE_MAPS:-0}" \
   xcodebuild "$action" -project "$repo/ios/ActivityMap/ActivityMap.xcodeproj" -scheme ActivityMap \
     -derivedDataPath "$derived" -destination "platform=iOS Simulator,name=$simulator" -parallel-testing-enabled NO \

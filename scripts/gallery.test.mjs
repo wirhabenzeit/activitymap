@@ -185,4 +185,180 @@ test('matched web and iOS scenes declare web routes, shared elevation samples an
   } finally {
     rmSync(dir, { recursive: true });
   }
+
+  const webDir = mkdtempSync(join(tmpdir(), 'gallery-web-meta-'));
+  try {
+    execFileSync(process.execPath, [
+      join(repo, 'scripts/gallery-config.mjs'),
+      webDir,
+      join(
+        repo,
+        'ios/ActivityMap/ActivityMapTests/Gallery/gallery-activities.json',
+      ),
+      'list,stats',
+      'phone,tablet',
+      '',
+    ]);
+    const run = JSON.parse(readFileSync(join(webDir, 'run.json'), 'utf8'));
+    assert.equal('simulator' in run, false);
+  } finally {
+    rmSync(webDir, { recursive: true });
+  }
+});
+
+test('combine-gallery records per-variant iOS simulators, omits web simulator and rejects mismatches', () => {
+  const root = mkdtempSync(join(tmpdir(), 'gallery-combine-'));
+  const webRun = join(root, 'web');
+  const phoneRun = join(root, 'ios-phone');
+  const tabletRun = join(root, 'ios-tablet');
+  const staleRun = join(root, 'ios-stale');
+  const combined = join(root, 'combined');
+  try {
+    for (const dir of [webRun, phoneRun, tabletRun, staleRun]) {
+      execFileSync('mkdir', ['-p', dir]);
+    }
+    const baseRun = {
+      commit: 'abc1234',
+      dirty: false,
+      fixtureHash: 'same-hash',
+      library: 'curated',
+      timezone: 'Europe/Zurich',
+      locale: 'de_CH',
+      units: 'metric',
+      scenarios: ['map-detail'],
+    };
+    writeFileSync(
+      join(webRun, 'run.json'),
+      JSON.stringify({ ...baseRun, variants: ['phone', 'tablet'] }),
+    );
+    writeFileSync(
+      join(phoneRun, 'run.json'),
+      JSON.stringify({
+        ...baseRun,
+        simulator: 'ActivityMap Local',
+        variants: ['phone'],
+      }),
+    );
+    writeFileSync(
+      join(tabletRun, 'run.json'),
+      JSON.stringify({
+        ...baseRun,
+        simulator: 'iPad Pro 11-inch (M5)',
+        variants: ['tablet'],
+      }),
+    );
+    writeFileSync(
+      join(staleRun, 'run.json'),
+      JSON.stringify({
+        ...baseRun,
+        commit: 'older999',
+        simulator: 'ActivityMap Local',
+        variants: ['phone'],
+      }),
+    );
+    const commonCapture = {
+      scene: 'map-detail',
+      title: 'Map · activity detail',
+      order: 2,
+      selectedIDs: [20279947341],
+      detailID: 20279947341,
+      elevationState: 'loaded',
+      search: '',
+      fixtureHash: 'same-hash',
+      commit: 'abc1234',
+      dark: false,
+    };
+    shot(webRun, 'web-map-detail--phone', {
+      ...commonCapture,
+      platform: 'web',
+      variant: 'phone',
+      width: 402,
+      height: 874,
+    });
+    shot(webRun, 'web-map-detail--tablet', {
+      ...commonCapture,
+      platform: 'web',
+      variant: 'tablet',
+      width: 820,
+      height: 1180,
+    });
+    shot(phoneRun, 'map-detail--phone', {
+      ...commonCapture,
+      platform: 'ios',
+      variant: 'phone',
+      width: 402,
+      height: 874,
+      simulator: 'ActivityMap Local',
+    });
+    shot(tabletRun, 'map-detail--tablet', {
+      ...commonCapture,
+      platform: 'ios',
+      variant: 'tablet',
+      width: 820,
+      height: 1180,
+      simulator: 'iPad Pro 11-inch (M5)',
+    });
+    shot(staleRun, 'map-detail--phone', {
+      ...commonCapture,
+      platform: 'ios',
+      variant: 'phone',
+      width: 402,
+      height: 874,
+      commit: 'older999',
+      simulator: 'ActivityMap Local',
+    });
+
+    execFileSync(process.execPath, [
+      join(repo, 'scripts/combine-gallery.mjs'),
+      combined,
+      webRun,
+      phoneRun,
+      tabletRun,
+    ]);
+    const merged = JSON.parse(readFileSync(join(combined, 'run.json'), 'utf8'));
+    assert.equal('simulator' in merged, false);
+    assert.deepEqual(merged.simulators, {
+      phone: 'ActivityMap Local',
+      tablet: 'iPad Pro 11-inch (M5)',
+    });
+    assert.deepEqual(merged.platforms, ['ios', 'web']);
+    assert.equal(merged.commit, 'abc1234');
+    assert.equal(merged.sources[0].simulator, undefined);
+
+    const mismatchedCommit = spawnSync(
+      process.execPath,
+      [
+        join(repo, 'scripts/combine-gallery.mjs'),
+        join(root, 'bad-commit'),
+        webRun,
+        staleRun,
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.notEqual(mismatchedCommit.status, 0);
+    assert.match(mismatchedCommit.stderr, /Revision mismatch/);
+
+    // Verifier catches elevation-state mismatch between iOS and web captures.
+    const elevationMismatchDir = join(root, 'elevation-mismatch');
+    execFileSync('cp', ['-R', combined, elevationMismatchDir]);
+    const iosCapturePath = join(elevationMismatchDir, 'map-detail--phone.json');
+    const iosCapture = JSON.parse(readFileSync(iosCapturePath, 'utf8'));
+    writeFileSync(
+      iosCapturePath,
+      JSON.stringify({ ...iosCapture, elevationState: null }),
+    );
+    const elevationMismatch = spawnSync(
+      process.execPath,
+      [
+        join(repo, 'scripts/verify-gallery.mjs'),
+        elevationMismatchDir,
+        'ios,web',
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.notEqual(elevationMismatch.status, 0);
+    assert.match(elevationMismatch.stderr, /Elevation state mismatch/);
+  } finally {
+    rmSync(root, { recursive: true });
+  }
 });

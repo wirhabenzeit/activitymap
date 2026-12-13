@@ -22,7 +22,7 @@ struct ScreenshotGalleryTests {
                 let variant = spec.variant
                 // Like a person turning the phone: build in portrait, then rotate.
                 try await GalleryWindow.orient(landscape: false)
-                let staged = try await scene.stage(library, scenario: scenario)
+                let staged = try await scene.stage(library, scenario: scenario, manifest: manifest)
                 let window = try GalleryWindow(root: staged.root, variant: variant)
                 defer { window.close() }
                 if variant.landscape {
@@ -36,7 +36,7 @@ struct ScreenshotGalleryTests {
                     window.revealActivityActions()
                     try await Task.sleep(for: .milliseconds(300))
                 }
-                try window.save(scene: scene, variant: variant, library: library.source, scenario: scenario)
+                try window.save(scene: scene, variant: variant, library: library.source, scenario: scenario, elevationState: staged.elevationState)
             }
         } catch {
             // Never leave the shared simulator rotated for later scenes or runs.
@@ -87,11 +87,13 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
         var reveal: @MainActor () -> Void = {}
         var prepare: @MainActor () -> Void = {}
         var ready: @MainActor () -> Bool = { true }
+        var verifyLoaded: @MainActor () throws -> Void = {}
+        var elevationState: String? = nil
         var coordinates: [CLLocationCoordinate2D] = []
         var navigationError: @MainActor () -> String? = { nil }
     }
 
-    @MainActor func stage(_ library: GalleryLibrary.Loaded, scenario: GalleryManifest.Scenario) async throws -> Staged {
+    @MainActor func stage(_ library: GalleryLibrary.Loaded, scenario: GalleryManifest.Scenario, manifest: GalleryManifest) async throws -> Staged {
         let activities = library.activities
         let store = ActivityStore(activities: activities, listPresentation: ActivityListPresentation(defaults: nil))
         // Review the active selection control on both blue and neutral surfaces.
@@ -124,10 +126,31 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
                 navigationError: { store.mapContext.navigationError })
         case .mapDetail:
             let id = try #require(scenario.detailID)
+            var elevationState: String? = nil
+            var expectedElevation: GalleryManifest.Elevation? = nil
+            if library.source == "curated" {
+                let samples = try #require(
+                    scenario.elevation ?? manifest.elevation(for: id),
+                    "Missing synthetic elevation samples for map-detail activity \(id)",
+                )
+                expectedElevation = samples
+                store.streamSummaries = try await GalleryManifest.Elevation.loader(for: String(id), samples: samples)
+                elevationState = "loaded"
+            }
             return Staged(root: shell(.list), usesMap: true, reveal: { picker.detent = .medium }, prepare: {
                 store.replaceSelection(with: scenario.selectedIDs)
                 store.showOnMap(id)
-            }, ready: { store.mapContext.pendingRequest == nil },
+            }, ready: {
+                guard store.mapContext.pendingRequest == nil else { return false }
+                guard expectedElevation != nil else { return true }
+                return store.streamSummaries?.currentSummary(for: String(id)) != nil
+            }, verifyLoaded: {
+                guard let samples = expectedElevation else { return }
+                let cached = try #require(store.streamSummaries?.currentSummary(for: String(id)), "Expected loaded elevation summary for map-detail")
+                let profile = try #require(ElevationProfile.decode(cached), "Expected decodable elevation profile for map-detail")
+                try #require(profile.points.map(\.distance) == samples.distance && profile.points.map(\.altitude) == samples.altitude,
+                             "Map-detail elevation profile samples did not match shared manifest")
+            }, elevationState: elevationState,
                 coordinates: activities.filter { $0.id == id }.flatMap(\.coordinates),
                 navigationError: { store.mapContext.navigationError })
         case .list:
@@ -143,12 +166,27 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
                 let activity = try #require(activities.first { $0.id == id })
                 try #require(activity.coordinates.isEmpty)
             }
+            var elevationState: String? = nil
+            var expectedElevation: GalleryManifest.Elevation? = nil
             if library.source == "curated" {
-                if self == .listDetail { try #require(scenario.elevation != nil) }
-                store.streamSummaries = try await GalleryManifest.Elevation.loader(for: String(id), samples: scenario.elevation)
+                let samples = self == .listDetail ? try #require(scenario.elevation ?? manifest.elevation(for: id)) : nil
+                expectedElevation = samples
+                store.streamSummaries = try await GalleryManifest.Elevation.loader(for: String(id), samples: samples)
+                elevationState = samples != nil ? "loaded" : "unavailable"
             }
             let root = shell(.list)
-            return Staged(root: root, prepare: { store.inspect(id) })
+            return Staged(root: root, prepare: { store.inspect(id) }, verifyLoaded: {
+                guard library.source == "curated" else { return }
+                if let samples = expectedElevation {
+                    let cached = try #require(store.streamSummaries?.currentSummary(for: String(id)), "Expected loaded elevation summary for list-detail")
+                    let profile = try #require(ElevationProfile.decode(cached), "Expected decodable elevation profile for list-detail")
+                    try #require(profile.points.map(\.distance) == samples.distance && profile.points.map(\.altitude) == samples.altitude)
+                } else if case .unavailable = store.streamSummaries?.state(for: String(id)) {
+                    return
+                } else {
+                    Issue.record("Expected confirmed unavailable elevation summary for list-no-route")
+                }
+            }, elevationState: elevationState)
         case .filters:
             store.searchText = scenario.search ?? ""
             store.selectedTab = .list
@@ -257,6 +295,7 @@ private final class GalleryWindow {
         guard staged.usesMap else {
             staged.prepare()
             try await Task.sleep(for: .milliseconds(900))
+            try staged.verifyLoaded()
             return
         }
         try await wait(seconds: 15) { self.mapView(in: self.host.view)?.renderer.isStyleLoaded == true }
@@ -344,6 +383,7 @@ private final class GalleryWindow {
             try #require(clearance >= 16, "Selected route too close to the restored sheet")
             framing["sheetClearance"] = clearance
         }
+        try staged.verifyLoaded()
     }
 
     private func routeViewport(_ map: MLNMapView) -> CGRect {
@@ -354,7 +394,7 @@ private final class GalleryWindow {
             .intersection(map.bounds.insetBy(dx: 16, dy: 16))
     }
 
-    func save(scene: GalleryScene, variant: GalleryVariant, library: String, scenario: GalleryManifest.Scenario) throws {
+    func save(scene: GalleryScene, variant: GalleryVariant, library: String, scenario: GalleryManifest.Scenario, elevationState: String? = nil) throws {
         host.view.layoutIfNeeded()
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
@@ -367,15 +407,21 @@ private final class GalleryWindow {
         // JPEG keeps runs small enough to embed in one self-contained index.
         try #require(image.jpegData(compressionQuality: 0.82)).write(to: directory.appendingPathComponent("\(name).jpg"))
         let metadata: [String: Any] = [
+            "platform": "ios",
             "scene": scene.rawValue, "title": scenario.title,
             "listView": GalleryEnvironment.values["ACTIVITYMAP_GALLERY_LIST_VIEW"] ?? "columns",
             "listMetrics": GalleryEnvironment.values["ACTIVITYMAP_GALLERY_LIST_METRICS"] ?? "distance,elapsedTime,elevationGain",
             "listOptions": GalleryEnvironment.values["ACTIVITYMAP_GALLERY_LIST_OPTIONS"] == "1",
             "selectedIDs": scenario.selectedIDs, "search": scenario.search ?? "", "detailID": scenario.detailID as Any? ?? NSNull(),
+            "elevationState": elevationState as Any? ?? NSNull(),
             "fixtureHash": GalleryEnvironment.values["ACTIVITYMAP_GALLERY_FIXTURE_HASH"] ?? "unknown",
             "commit": GalleryEnvironment.values["ACTIVITYMAP_GALLERY_COMMIT"] ?? "unknown", "order": GalleryScene.allCases.firstIndex(of: scene) ?? 0,
             "variant": variant.name, "width": variant.size.width, "height": variant.size.height,
-            "dark": variant.dark, "contentSize": variant.contentSize.rawValue, "library": library,
+            "dark": variant.dark, "appearance": variant.dark ? "dark" : "light",
+            "timezone": "Europe/Zurich", "locale": GalleryEnvironment.values["ACTIVITYMAP_GALLERY_LOCALE"] ?? "de_CH",
+            "units": "metric",
+            "simulator": GalleryEnvironment.values["ACTIVITYMAP_GALLERY_SIMULATOR"] ?? UIDevice.current.name,
+            "contentSize": variant.contentSize.rawValue, "library": library,
             "orientationCapture": GalleryEnvironment.values["ACTIVITYMAP_GALLERY_HOSTED_VIEWPORTS"] == "1" ? "hosted viewport" : "scene rotation",
             "basemap": !GalleryEnvironment.liveMaps ? "offline" : "maplibre",
             "framing": framing,
@@ -461,6 +507,9 @@ struct GalleryManifest: Decodable {
     }
     let scenarios: [Scenario]
     let variants: [Variant]
+    func elevation(for activityID: Int) -> Elevation? {
+        scenarios.first { $0.detailID == activityID && $0.elevation != nil }?.elevation
+    }
     static func load() throws -> Self {
         let url = GalleryEnvironment.values["ACTIVITYMAP_GALLERY_MANIFEST"].map { URL(fileURLWithPath: $0) }
             ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent()
