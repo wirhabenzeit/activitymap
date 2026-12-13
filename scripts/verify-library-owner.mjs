@@ -178,6 +178,7 @@ async function scenario(name) {
     failedRequests: [],
     unexpected: [],
     plan: [],
+    pages: [],
     pending: new Set(),
     browserFailure: deferred(),
   };
@@ -234,7 +235,14 @@ async function scenario(name) {
     }
     if (!url.pathname.startsWith('/api/')) return request.continue();
     const step = record.plan.shift();
+    let page = -1;
+    try {
+      page = record.pages.indexOf(req.frame().page());
+    } catch {
+      /* Requests without a frame are attributed to no page. */
+    }
     record.requests.push({
+      page,
       path: url.pathname,
       cursor: url.searchParams.get('cursor'),
       resource: url.searchParams.get('resource'),
@@ -300,6 +308,7 @@ async function scenario(name) {
   });
   record.open = async () => {
     const page = await context.newPage();
+    record.pages.push(page);
     page.setDefaultTimeout(15000);
     await page.goto(new URL('/library-owner-test', base).href, {
       timeout: 120000,
@@ -946,6 +955,127 @@ async function verify() {
   assert.equal(finalB.state.ownerAthleteId, '99');
   isolation.finish();
   await isolation.close();
+
+  await crossTabWriterLease();
+}
+
+async function crossTabWriterLease() {
+  // #647: pages of one browser context share IndexedDB. One tab leads the
+  // library's network sync; the others read, refresh on commits and forward
+  // sync requests. Closing either tab mid-sync keeps every record.
+  const tabs = await scenario(
+    'cross-tab writer lease, handoff and reopening (#647)',
+  );
+  const sentBy = (index) =>
+    tabs.requests.filter((request) => request.page === index).length;
+  const names = (count) =>
+    Array.from({ length: count }, (_, index) => `Tab activity ${index + 1}`);
+  const [, pausedPage] = tabs.enqueue(
+    bootstrap('activities', [activity('1', 'Tab activity 1')], 'tabs0', false, {
+      nextCursor: 'tabs-page2',
+    }),
+    {
+      // Only the first bootstrap page carries the snapshot cursor.
+      ...bootstrap('activities', [activity('2', 'Tab activity 2')], null, true),
+      cursor: 'tabs-page2',
+    },
+  );
+  const leader = await tabs.open(); // page 0
+  await start(leader, 'tabs');
+  await consume(tabs, pausedPage); // The leader is between bootstrap pages.
+  const follower = await tabs.open(); // page 1
+  await start(follower, 'tabs');
+  await state(follower, 'partial');
+  await view(follower, names(1), []);
+  assert.equal(sentBy(1), 0, 'A follower sends no sync requests');
+
+  // Close the leader mid-bootstrap. The follower takes the lease and starts
+  // over from the partial scope instead of completing someone else's pages.
+  tabs.enqueue(
+    bootstrap('activities', [activity('1', 'Tab activity 1')], 'tabs1', false, {
+      nextCursor: 'tabs-page2',
+    }),
+    {
+      ...bootstrap('activities', [activity('2', 'Tab activity 2')], null),
+      cursor: 'tabs-page2',
+    },
+    bootstrap('photos', [photo('photo:2', '2', 'Tab photo')], null),
+    changes('tabs1'),
+  );
+  await leader.close();
+  pausedPage.release.resolve(); // The closed tab never receives it.
+  await ready(follower);
+  await state(follower, 'complete');
+  await view(follower, names(2), ['Tab photo']);
+  assert.equal(sentBy(1), 4, 'The new leader ran the whole bootstrap');
+
+  // A follower's sync request runs in the leader; commits reach both tabs.
+  const reader = await tabs.open(); // page 2
+  await start(reader, 'tabs');
+  await state(reader, 'complete');
+  await view(reader, names(2), ['Tab photo']);
+  await reader.locator('[data-sync-phase="ready"]').waitFor();
+  const third = changes('tabs1', [upsertActivity('3', 'Tab activity 3', '9')]);
+  third.body.nextCursor = 'tabs2';
+  tabs.enqueue(third, changes('tabs2'));
+  await reader.evaluate(() => window.libraryProof.sync());
+  await view(reader, names(3), ['Tab photo']);
+  await view(follower, names(3), ['Tab photo']);
+  assert.equal(sentBy(2), 0, 'Sync requests are forwarded to the leader');
+
+  // Close the requesting follower while the leader's incremental pass is in
+  // flight: the leader still commits the page and its checkpoint.
+  const closing = await tabs.open(); // page 3
+  await start(closing, 'tabs');
+  await state(closing, 'complete');
+  const fourth = changes(
+    'tabs2',
+    [upsertActivity('4', 'Tab activity 4', '10')],
+    true,
+  );
+  fourth.body.nextCursor = 'tabs3';
+  tabs.enqueue(fourth, changes('tabs3'));
+  void closing
+    .evaluate(() => window.libraryProof.sync())
+    .catch(() => undefined);
+  await consume(tabs, fourth);
+  await closing.close();
+  fourth.release.resolve();
+  await view(follower, names(4), ['Tab photo']);
+  await view(reader, names(4), ['Tab photo']);
+  await follower.evaluate(() => window.libraryProof.idle());
+
+  // Reopen offline from IndexedDB alone: every record and the checkpoint.
+  await reader.close();
+  await follower.close();
+  const beforeTabsReopen = tabs.requests.length;
+  const reopenedTab = await tabs.open();
+  await tabs.context.setOffline(true);
+  await start(reopenedTab, 'tabs');
+  await state(reopenedTab, 'complete');
+  await view(reopenedTab, names(4), ['Tab photo']);
+  const persistedTabs = await reopenedTab.evaluate(() =>
+    window.libraryProof.inspect('tabs'),
+  );
+  assert.deepEqual(persistedTabs.activities.map(({ id }) => id).sort(), [
+    '1',
+    '2',
+    '3',
+    '4',
+  ]);
+  assert.deepEqual(persistedTabs.photos, [
+    { id: 'photo:2', activityId: '2', caption: 'Tab photo' },
+  ]);
+  assert.equal(persistedTabs.state.bootstrapComplete, true);
+  assert.equal(persistedTabs.state.changesCursor, 'tabs3');
+  assert.equal(typeof persistedTabs.state.revision, 'string');
+  assert.equal(tabs.requests.length, beforeTabsReopen);
+  workCounts.crossTab = {
+    pages: tabs.pages.length,
+    requestsByPage: tabs.pages.map((_, index) => sentBy(index)),
+  };
+  tabs.finish();
+  await tabs.close();
 }
 
 const fixtureSource = `

@@ -17,7 +17,13 @@ import {
   drainSyncChanges,
 } from '~/lib/sync/v1-client';
 import * as v1Store from '~/lib/sync/v1-store';
-import type { V1SyncMutation, V1SyncState } from '~/lib/sync/v1-store';
+import {
+  SyncCheckpointMovedError,
+  type V1CheckpointToken,
+  type V1SyncMutation,
+  type V1SyncState,
+  checkpointToken,
+} from '~/lib/sync/v1-store';
 
 export type V1SyncStoreDeps = Pick<
   typeof v1Store,
@@ -150,6 +156,9 @@ async function catchUp(
   return state;
 }
 
+/** The checkpoint this writer last read or committed (#647). */
+type CheckpointRef = { current: V1CheckpointToken };
+
 async function bootstrap(
   options: V1SyncOptions,
   store: V1SyncStoreDeps,
@@ -158,6 +167,7 @@ async function bootstrap(
   const { scope, signal, onScopeReset, onActivityChanges } = options;
   signal?.throwIfAborted();
   const previous = await store.getV1SyncState(scope);
+  const checkpoint: CheckpointRef = { current: checkpointToken(previous) };
   // Initial/interrupted bootstraps persist partial pages, explicitly incomplete.
   // Completed libraries stay usable until their entire replacement is ready.
   const replacing =
@@ -177,7 +187,7 @@ async function bootstrap(
       ? { ownerAthleteId: ownerRef.current.athleteId }
       : {}),
   };
-  const commit: Commit = async (items, checkpoint) => {
+  const commit: Commit = async (items, pageState) => {
     signal?.throwIfAborted();
     if (replacing) {
       staged.push(...items);
@@ -189,11 +199,18 @@ async function bootstrap(
         await onScopeReset?.();
         signal?.throwIfAborted();
         await store.clearV1Scope(scope);
+        checkpoint.current = null;
       }
-      await store.applyV1SyncPage(scope, items, checkpoint, {
-        signal,
-        expectedOwner: ownerRef.current,
-      });
+      checkpoint.current = await store.applyV1SyncPage(
+        scope,
+        items,
+        pageState,
+        {
+          signal,
+          expectedOwner: ownerRef.current,
+          expectedCheckpoint: checkpoint.current,
+        },
+      );
       await onActivityChanges?.(observations(items));
     }
   };
@@ -244,10 +261,13 @@ async function bootstrap(
   state = await catchUp(state, result, commit, options, ownerRef);
   if (replacing) {
     signal?.throwIfAborted();
+    // Fails if another tab committed since `previous` was read: its newer
+    // library is kept and the next attempt starts from it.
     await store.applyV1SyncPage(scope, staged, state, {
       replace: true,
       signal,
       expectedOwner: ownerRef.current,
+      expectedCheckpoint: checkpoint.current,
     });
     await onScopeReset?.();
     await onActivityChanges?.(observations(staged));
@@ -262,6 +282,25 @@ async function bootstrap(
  * scope only after the first page's owner is verified.
  */
 export async function runV1Sync(options: V1SyncOptions): Promise<V1SyncResult> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await runV1SyncOnce(options);
+    } catch (error) {
+      // Another tab (or a fallback writer without Web Locks) committed or
+      // cleared the checkpoint mid-pass. Nothing of this pass was kept past
+      // that point; restart from the stored state.
+      if (
+        !(error instanceof SyncCheckpointMovedError) ||
+        attempt >= CHECKPOINT_ATTEMPTS
+      )
+        throw error;
+    }
+  }
+}
+
+const CHECKPOINT_ATTEMPTS = 3;
+
+async function runV1SyncOnce(options: V1SyncOptions): Promise<V1SyncResult> {
   const { scope, signal, onActivityChanges } = options;
   const store = options.store ?? v1Store;
   signal?.throwIfAborted();
@@ -277,14 +316,16 @@ export async function runV1Sync(options: V1SyncOptions): Promise<V1SyncResult> {
     if (!state?.bootstrapComplete || !state.changesCursor)
       return await bootstrap(options, store, ownerRef);
     const result = emptyResult('changes', state.changesCursor);
+    let expected = checkpointToken(state);
     await catchUp(
       state,
       result,
       async (items, checkpoint) => {
         signal?.throwIfAborted();
-        await store.applyV1SyncPage(scope, items, checkpoint, {
+        expected = await store.applyV1SyncPage(scope, items, checkpoint, {
           signal,
           expectedOwner: ownerRef.current,
+          expectedCheckpoint: expected,
         });
         await onActivityChanges?.(observations(items));
       },
