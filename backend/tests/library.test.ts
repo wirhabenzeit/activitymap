@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import test, { after, mock } from 'node:test';
 
 import { convexTest } from 'convex-test';
-import test, { after, mock } from 'node:test';
 
 import { activityPlacesResponseSchema } from '../../src/contracts/activity-places';
 import { activityDTOSchema } from '../../src/contracts/v1/activity';
@@ -912,4 +912,63 @@ void test('native cursor expiry does not slide on empty polls, renews on advance
   } finally {
     mock.timers.setTime(original);
   }
+});
+
+void test('live library queries expose owner identity and bind libraryVersion to each owner (#646)', async () => {
+  const convex = await setup(2);
+  const otherScope = {
+    userId: 'other-user',
+    athleteId: '999',
+    epoch: scope.epoch,
+  };
+  await convex.mutation(internal.owners.provision, {
+    ...otherScope,
+    backend: 'convex',
+    generation,
+    catalogue: 'a'.repeat(64),
+    matchingVersion: 'b'.repeat(64),
+  });
+  const viewerA = convex.withIdentity(identity);
+  const viewerB = convex.withIdentity({ subject: otherScope.userId });
+
+  const [changesA, changesB] = await Promise.all([
+    viewerA.query(api.library.changes, { after: null }),
+    viewerB.query(api.library.changes, { after: null }),
+  ]);
+  assert.deepEqual(changesA.owner, {
+    userId: scope.userId,
+    athleteId: scope.athleteId,
+  });
+  assert.deepEqual(changesB.owner, {
+    userId: otherScope.userId,
+    athleteId: otherScope.athleteId,
+  });
+  assert.notEqual(
+    changesA.version,
+    changesB.version,
+    'libraryVersion must distinguish owners even when epoch and generation strings match',
+  );
+
+  const deltaA = await viewerA.query(api.library.changes, {
+    after: changesA.sequence,
+  });
+  assert.equal(deltaA.reload, false);
+  assert.deepEqual(deltaA.owner, {
+    userId: scope.userId,
+    athleteId: scope.athleteId,
+  });
+
+  const listA = await viewerA.query(api.library.list, {
+    paginationOpts: { numItems: 10, cursor: null },
+  });
+  assert.deepEqual(listA.owner, {
+    userId: scope.userId,
+    athleteId: scope.athleteId,
+  });
+
+  const photosA = await viewerA.query(api.library.photos, { after: null });
+  assert.deepEqual(photosA.owner, {
+    userId: scope.userId,
+    athleteId: scope.athleteId,
+  });
 });

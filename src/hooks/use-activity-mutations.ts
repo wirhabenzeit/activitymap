@@ -41,8 +41,9 @@ const authSource = {
 
 export function useActivityMutations(id: number) {
   const client = useQueryClient();
-  const { userId, generation } = useShallowStore((state) => ({
+  const { userId, athleteId, generation } = useShallowStore((state) => ({
     userId: state.isGuest ? undefined : state.user?.id,
+    athleteId: state.isGuest ? undefined : state.user?.athleteId,
     generation: state.authSession,
   }));
   const session: ActivityCommandSession | null = userId
@@ -69,6 +70,13 @@ export function useActivityMutations(id: number) {
         outcome.activity,
         outcome.photos,
         AbortSignal.any([signal, librarySignal]),
+        {
+          userId: origin.userId,
+          athleteId:
+            athleteId !== null && athleteId !== undefined
+              ? String(athleteId)
+              : null,
+        },
       );
     });
     signal.throwIfAborted();
@@ -101,9 +109,20 @@ export function useActivityMutations(id: number) {
           );
           const result =
             changes === 'refresh'
-              ? await refreshActivityCommand(id, signal)
+              ? await refreshActivityCommand(
+                  id,
+                  signal,
+                  undefined,
+                  session.userId,
+                )
               : {
-                  activity: await saveActivityCommand(id, changes, signal),
+                  activity: await saveActivityCommand(
+                    id,
+                    changes,
+                    signal,
+                    undefined,
+                    session.userId,
+                  ),
                   photos: [],
                   photos_status: 'partial' as const,
                   photos_error: null,

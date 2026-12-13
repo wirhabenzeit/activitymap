@@ -8,6 +8,7 @@ import {
 } from '~/contracts/v1/activity-mutations';
 import { responseEnvelope } from '~/contracts/v1/envelope';
 import { errorEnvelopeSchema } from '~/contracts/v1/error';
+import { EXPECTED_OWNER_HEADER } from '~/contracts/v1/sync-owner';
 import { message } from '~/lib/presentation/messages';
 
 export class ActivityCommandError extends Error {
@@ -45,6 +46,7 @@ async function request<T>(
   body: unknown,
   signal?: AbortSignal,
   fetchImpl: Fetch = fetch,
+  expectedUserId?: string,
 ): Promise<T> {
   const response = await fetchImpl(`/api/v1/activities/${id}${suffix}`, {
     method,
@@ -52,6 +54,7 @@ async function request<T>(
     signal,
     headers: {
       Accept: 'application/json',
+      ...(expectedUserId ? { [EXPECTED_OWNER_HEADER]: expectedUserId } : {}),
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -109,6 +112,7 @@ export const saveActivityCommand = (
   changes: UpdateActivityRequest,
   signal?: AbortSignal,
   fetchImpl?: Fetch,
+  expectedUserId?: string,
 ) =>
   request(
     id,
@@ -118,11 +122,13 @@ export const saveActivityCommand = (
     updateActivityRequestSchema.parse(changes),
     signal,
     fetchImpl,
+    expectedUserId,
   );
 export const refreshActivityCommand = (
   id: number,
   signal?: AbortSignal,
   fetchImpl?: Fetch,
+  expectedUserId?: string,
 ) =>
   request(
     id,
@@ -134,4 +140,5 @@ export const refreshActivityCommand = (
     undefined,
     signal,
     fetchImpl,
+    expectedUserId,
   );

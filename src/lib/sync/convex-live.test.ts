@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import { getFunctionName } from 'convex/server';
-import test from 'node:test';
 
 import {
   type ChangesResult,
@@ -10,6 +10,7 @@ import {
   LiveLibrary,
   type LiveLibraryStore,
 } from './convex-live';
+import { SyncOwnerMismatchError } from './owner';
 
 type ListPage = { page: unknown[]; isDone: boolean; continueCursor: string };
 type Subscription = {
@@ -295,4 +296,117 @@ void test('a reload after the first catch-up asks for the photo list again', asy
   assert.equal(log.at(-1), '@40/v1');
   assert.deepEqual(seen, ['ready', 'complete', 'photos']);
   assert.equal(following().after, 40);
+});
+
+void test('live library rejects foreign owner changes, reloads, list pages, photos, and activity details before persisting (#646)', async () => {
+  const ownerA = { userId: 'user-a', athleteId: '42' };
+  const ownerB = { userId: 'user-b', athleteId: '99' };
+  const errors: Error[] = [];
+  const captureEvents = () => {
+    const seen: string[] = [];
+    errors.length = 0;
+    return {
+      seen,
+      events: {
+        onReady: () => seen.push('ready'),
+        onComplete: () => seen.push('complete'),
+        onChange: () => seen.push('change'),
+        onPhotoChange: () => seen.push('photos'),
+        onError: (error: Error) => {
+          errors.push(error);
+          seen.push(`error:${error.name}`);
+        },
+      },
+    };
+  };
+
+  // 1. Foreign owner on initial changes reload must fail with SyncOwnerMismatchError and never call list/apply.
+  {
+    const { client, reads } = fakeClient(() => ({
+      ...reload(5, 'v-b'),
+      owner: ownerB,
+    }));
+    const { store, log } = fakeStore({ sequence: 3, version: 'v-a' });
+    const { seen, events: handlers } = captureEvents();
+    const lib = new LiveLibrary(client, store, handlers, 2, ownerA);
+    await lib.settled();
+    assert.deepEqual(reads, ['changes 3']);
+    assert.deepEqual(log, []);
+    assert.deepEqual(seen, ['error:SyncOwnerMismatchError']);
+    assert(errors[0] instanceof SyncOwnerMismatchError);
+  }
+
+  // 2. Foreign owner pushed on an active subscription (even when sequence === after!) is rejected before markComplete/apply.
+  {
+    const { client, following } = fakeClient(() => ({
+      ...changed(5),
+      owner: ownerA,
+    }));
+    const { store, log } = fakeStore({ sequence: 5, version: 'v1' });
+    const { seen, events: handlers } = captureEvents();
+    const lib = new LiveLibrary(client, store, handlers, 2, ownerA);
+    await lib.settled();
+    assert.deepEqual(seen, ['ready', 'complete']);
+    following().callback({
+      ...changed(5),
+      owner: ownerB,
+    });
+    await lib.settled();
+    assert.deepEqual(log, []);
+    assert.equal(seen.at(-1), 'error:SyncOwnerMismatchError');
+    assert(errors[0] instanceof SyncOwnerMismatchError);
+  }
+
+  // 3. Foreign owner on a list page mid-reload is rejected before writing any card.
+  {
+    const { client } = fakeClient(
+      () => ({ ...reload(8, 'v-a'), owner: ownerA }),
+      {
+        start: {
+          owner: ownerB,
+          page: [{ id: '999', athlete: '99', name: 'B ride' }],
+          isDone: true,
+          continueCursor: '',
+        } as never,
+      },
+    );
+    const { store, log } = fakeStore(null);
+    const { seen, events: handlers } = captureEvents();
+    const lib = new LiveLibrary(client, store, handlers, 2, ownerA);
+    await lib.settled();
+    assert.deepEqual(log, []);
+    assert.deepEqual(seen, ['error:SyncOwnerMismatchError']);
+  }
+
+  // 4. Foreign owner on photos() rejects before returning any photo.
+  {
+    const { client } = fakeClient(
+      () => ({ ...changed(5), owner: ownerA }),
+      {},
+      {
+        start: {
+          owner: ownerB,
+          items: [{ unique_id: 'pb1', athlete_id: '99' }],
+          next: null,
+        } as never,
+      },
+    );
+    const { store } = fakeStore({ sequence: 5, version: 'v1' });
+    const { events: handlers } = captureEvents();
+    const lib = new LiveLibrary(client, store, handlers, 2, ownerA);
+    await lib.settled();
+    await assert.rejects(lib.photos(), SyncOwnerMismatchError);
+  }
+
+  // 5. Missing owner identity (older Convex deploy) raises a non-mismatch error so caller can fall back to REST without writing.
+  {
+    const { client } = fakeClient(() => changed(5));
+    const { store, log } = fakeStore({ sequence: 5, version: 'v1' });
+    const { events: handlers } = captureEvents();
+    const lib = new LiveLibrary(client, store, handlers, 2, ownerA);
+    await lib.settled();
+    assert.deepEqual(log, []);
+    assert.equal(errors.length, 1);
+    assert(!(errors[0] instanceof SyncOwnerMismatchError));
+  }
 });

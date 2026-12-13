@@ -54,6 +54,13 @@ function card(row: Doc<'activities'>, owner: Doc<'owners'>): Card | null {
  * `continueCursor` until `isDone`. */
 const MAX_CARDS_PER_PAGE = 256;
 
+function ownerIdentity(owner: Doc<'owners'>) {
+  return {
+    userId: owner.userId,
+    athleteId: owner.athleteId,
+  };
+}
+
 export const list = query({
   args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, { paginationOpts }) => {
@@ -76,6 +83,7 @@ export const list = query({
       });
     return {
       ...result,
+      owner: ownerIdentity(owner),
       page: result.page.flatMap((row) => {
         const item = card(row, owner);
         return item ? [item] : [];
@@ -88,6 +96,7 @@ export const list = query({
  * cards for another version must load the library again. */
 function libraryVersion(owner: Doc<'owners'>) {
   return [
+    JSON.stringify([owner._id, owner.userId, owner.athleteId]),
     owner.epoch,
     owner.generation,
     owner.matchingVersion,
@@ -126,6 +135,7 @@ export const changes = query({
     )
       return {
         reload: true as const,
+        owner: ownerIdentity(owner),
         sequence: head.sequence,
         version,
         matchingVersion: owner.matchingVersion,
@@ -163,6 +173,7 @@ export const changes = query({
     );
     return {
       reload: false as const,
+      owner: ownerIdentity(owner),
       sequence: rows.at(-1)?.sequence ?? after,
       more: rows.length < read.length || read.length === MAX_CHANGES_PER_READ,
       version,
@@ -185,6 +196,7 @@ export const photos = query({
     const owner = await requireViewer(ctx);
     const items = await photoPage(ctx, owner, after, PHOTOS_PER_PAGE);
     return {
+      owner: ownerIdentity(owner),
       items,
       next: items.length === PHOTOS_PER_PAGE ? items.at(-1)!.unique_id : null,
     };

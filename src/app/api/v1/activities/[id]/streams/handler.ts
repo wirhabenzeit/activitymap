@@ -7,6 +7,10 @@ import {
   toCompactStreamSummaryDTO,
 } from '~/contracts/v1/activity-streams';
 import { makeEnvelope, responseEnvelope } from '~/contracts/v1/envelope';
+import {
+  rejectUnexpectedOwner,
+  syncOwnerFor,
+} from '~/server/api/expected-owner';
 import { PRIVATE_API_HEADERS, apiFailure } from '~/server/api/transport';
 import type { Actor } from '~/server/auth/actor';
 import { requestIdFor } from '~/server/http/request-id';
@@ -45,6 +49,13 @@ export function createActivityStreamsHandler(deps: {
       const actor = await deps.resolveActor(request);
       if (!actor)
         return fail(401, 'not_authenticated', 'Authentication is required.');
+      const mismatch = rejectUnexpectedOwner(
+        request,
+        actor,
+        requestId,
+        headers,
+      );
+      if (mismatch) return mismatch;
       const url = new URL(request.url);
       // Accepted for clients that still send them; neither starts a fetch.
       const fetchMode = url.searchParams.get('fetch') ?? 'auto';
@@ -63,6 +74,7 @@ export function createActivityStreamsHandler(deps: {
       }
       const now = deps.now ?? (() => new Date());
       type Stored = ActivityStreamsRepository;
+      const owner = syncOwnerFor(actor);
       const summaryResponse = (
         read: Awaited<ReturnType<Stored['readSummaries']>>[number],
         init: ResponseInit,
@@ -75,8 +87,8 @@ export function createActivityStreamsHandler(deps: {
           ).parse(
             makeEnvelope(
               deps.view === 'compact'
-                ? toCompactStreamSummaryDTO(read)
-                : toActivityStreamSummaryDTO(read),
+                ? toCompactStreamSummaryDTO(read, owner)
+                : toActivityStreamSummaryDTO(read, owner),
               now(),
             ),
           ),

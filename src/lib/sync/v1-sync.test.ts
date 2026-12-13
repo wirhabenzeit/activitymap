@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import { createSyncBootstrapHandler } from '~/app/api/v1/sync/bootstrap/handler.ts';
@@ -13,6 +12,7 @@ import type { Activity, Photo, SyncChange } from '~/server/records';
 import type { PlaceMatchingRepository } from '~/server/repositories/place-matching';
 import { encodeSyncCursor } from '~/server/sync/cursor.ts';
 
+import { SyncOwnerMismatchError } from './owner.ts';
 import type { FetchLike } from './v1-client.ts';
 import type { V1SyncState } from './v1-store.ts';
 import { type V1SyncStoreDeps, runV1Sync } from './v1-sync.ts';
@@ -278,7 +278,7 @@ function createFakeStore() {
       await legacy.setV1SyncState(state);
     },
   } satisfies V1SyncStoreDeps & typeof legacy;
-  return { deps, activities, states };
+  return { deps, activities, photos, states };
 }
 
 void test('runV1Sync bootstraps a scope with no prior state', async () => {
@@ -667,4 +667,345 @@ void test('a legacy cache upgrades once when the server supports place sync, pre
     (await runV1Sync({ scope: SCOPE, store: deps, fetchImpl: network })).mode,
     'changes',
   );
+});
+
+void test('REST sync rejects a 409 for another athlete without rebootstrapping or altering scope auth:A (#646)', async () => {
+  const actorA: Actor = {
+    userId: 'synthetic-a',
+    athleteId: 42,
+    authentication: 'cookie',
+  };
+  const actorB: Actor = {
+    userId: 'synthetic-b',
+    athleteId: 99,
+    authentication: 'cookie',
+  };
+  const scopeA = 'auth:synthetic-a';
+  let activeActor: Actor = actorA;
+
+  const serverA = new FakeServer();
+  serverA.upsertActivity(
+    buildActivity({ id: 101, athlete: actorA.athleteId, name: 'A Ride' }),
+  );
+  const serverB = new FakeServer();
+  serverB.upsertActivity(
+    buildActivity({ id: 202, athlete: actorB.athleteId, name: 'B Ride' }),
+  );
+
+  const serverFor = (actor: Actor) =>
+    actor.userId === actorA.userId ? serverA : serverB;
+  const bootstrapGET = createSyncBootstrapHandler({
+    now: () => NOW,
+    resolveActor: async () => activeActor,
+    activitiesRepo: {
+      findPageByAthlete: (athleteId, opts) =>
+        serverFor(activeActor)
+          .activitiesRepo()
+          .findPageByAthlete(athleteId, opts),
+    },
+    photosRepo: {
+      findPageByAthlete: () =>
+        serverFor(activeActor).photosRepo().findPageByAthlete(),
+    },
+    changesRepo: {
+      latestSequence: () =>
+        serverFor(activeActor).changesRepo().latestSequence(),
+    },
+  });
+  const changesGET = createSyncChangesHandler({
+    now: () => NOW,
+    resolveActor: async () => activeActor,
+    activitiesRepo: {
+      findManyByIds: (ids) =>
+        serverFor(activeActor).activitiesRepo().findManyByIds(ids),
+    },
+    photosRepo: {
+      findManyByIds: () => serverFor(activeActor).photosRepo().findManyByIds(),
+    },
+    changesRepo: {
+      findAfter: (athleteId, seq, opts) =>
+        serverFor(activeActor).changesRepo().findAfter(athleteId, seq, opts),
+      latestSequence: () =>
+        serverFor(activeActor).changesRepo().latestSequence(),
+    },
+  });
+  let bootstrapCalls = 0;
+  const fetchImpl: FetchLike = async (input, init) => {
+    const url = new URL(input, 'https://example.test');
+    const request = new Request(url, init);
+    if (url.pathname === '/api/v1/sync/bootstrap') {
+      bootstrapCalls += 1;
+      return bootstrapGET(request);
+    }
+    if (url.pathname === '/api/v1/sync/changes') return changesGET(request);
+    throw new Error(`Unexpected URL ${input}`);
+  };
+
+  const { deps, activities, states } = createFakeStore();
+  await runV1Sync({
+    scope: scopeA,
+    expectedOwner: {
+      userId: actorA.userId,
+      athleteId: String(actorA.athleteId),
+    },
+    store: deps,
+    fetchImpl,
+  });
+  const initialCursor = states.get(scopeA)?.changesCursor;
+  assert.deepEqual([...(activities.get(scopeA)?.keys() ?? [])], ['101']);
+  const callsAfterInitial = bootstrapCalls;
+
+  // Browser cookie switches to B; even without the expected-owner header, the
+  // cursor mismatch returns owner_mismatch and must NOT trigger a bootstrap.
+  activeActor = actorB;
+  const fetchWithoutHeader: FetchLike = (input, init) => {
+    const headers = new Headers(init?.headers);
+    headers.delete('x-activitymap-expected-user');
+    return fetchImpl(input, { ...init, headers });
+  };
+  await assert.rejects(
+    runV1Sync({
+      scope: scopeA,
+      expectedOwner: {
+        userId: actorA.userId,
+        athleteId: String(actorA.athleteId),
+      },
+      store: deps,
+      fetchImpl: fetchWithoutHeader,
+    }),
+    SyncOwnerMismatchError,
+  );
+  assert.equal(
+    bootstrapCalls,
+    callsAfterInitial,
+    'must not rebootstrap on foreign-athlete 409',
+  );
+  assert.deepEqual([...(activities.get(scopeA)?.keys() ?? [])], ['101']);
+  assert.equal(states.get(scopeA)?.changesCursor, initialCursor);
+
+  // With the expected-owner header intact, server fast-fails with 409 session_owner_mismatch.
+  await assert.rejects(
+    runV1Sync({
+      scope: scopeA,
+      expectedOwner: {
+        userId: actorA.userId,
+        athleteId: String(actorA.athleteId),
+      },
+      store: deps,
+      fetchImpl,
+    }),
+    SyncOwnerMismatchError,
+  );
+  assert.deepEqual([...(activities.get(scopeA)?.keys() ?? [])], ['101']);
+  assert.equal(states.get(scopeA)?.changesCursor, initialCursor);
+
+  // Same-owner recovery: once cookie returns to A, sync resumes and picks up new changes.
+  activeActor = actorA;
+  serverA.upsertActivity(
+    buildActivity({
+      id: 102,
+      athlete: actorA.athleteId,
+      name: 'A Recovery Ride',
+    }),
+  );
+  const recovered = await runV1Sync({
+    scope: scopeA,
+    expectedOwner: {
+      userId: actorA.userId,
+      athleteId: String(actorA.athleteId),
+    },
+    store: deps,
+    fetchImpl,
+  });
+  assert.equal(recovered.mode, 'changes');
+  assert.deepEqual([...(activities.get(scopeA)?.keys() ?? [])].sort(), [
+    '101',
+    '102',
+  ]);
+});
+
+void test('REST bootstrap rejects foreign empty libraries, mid-bootstrap photo switches, and missing owner without clearing prior data (#646)', async () => {
+  const scopeA = 'auth:synthetic-a';
+  const { deps, activities, photos, states } = createFakeStore();
+  let resetCalls = 0;
+
+  // Seed partial state (non-replacing path) to prove clearV1Scope is deferred until page 1 passes owner verification.
+  await deps.applyV1SyncPage(
+    scopeA,
+    [
+      {
+        sequence: '1',
+        entityType: 'activity',
+        operation: 'upsert',
+        id: '101',
+        activity: {
+          ...buildActivity({ id: 101, athlete: 42 }),
+          id: '101',
+          athlete: '42',
+          start_date: '2026-01-01T00:00:00.000Z',
+          start_date_local: '2026-01-01T00:00:00.000Z',
+          upload_id: null,
+          last_updated: '2026-01-01T00:00:00.000Z',
+          geometry_state: 'summary',
+          photos_state: null,
+          last_summary_seen_at: null,
+          last_detailed_fetched_at: null,
+        },
+      },
+    ],
+    {
+      scope: scopeA,
+      bootstrapCursor: null,
+      bootstrapComplete: false,
+      changesCursor: null,
+      lastSyncAt: null,
+      updatedAt: NOW.toISOString(),
+      ownerAthleteId: '42',
+    },
+    {},
+  );
+
+  // 1. Foreign empty library must NOT wipe scope A.
+  await assert.rejects(
+    runV1Sync({
+      scope: scopeA,
+      expectedOwner: { userId: 'synthetic-a', athleteId: '42' },
+      store: deps,
+      onScopeReset: () => {
+        resetCalls += 1;
+      },
+      fetchImpl: async () =>
+        Response.json({
+          schemaVersion: '1',
+          serverTime: NOW.toISOString(),
+          data: {
+            resource: 'activities',
+            owner: { userId: 'synthetic-b', athleteId: '99' },
+            items: [],
+            nextCursor: null,
+            snapshotCursor: encodeSyncCursor({
+              sequence: 0,
+              athleteId: 99,
+              issuedAt: NOW,
+            }),
+            retention: {
+              retentionDays: 30,
+              cursorValidUntil: '2027-01-01T00:00:00.000Z',
+            },
+            freshness: { lastSummaryReconciledAt: null },
+          },
+        }),
+    }),
+    SyncOwnerMismatchError,
+  );
+  assert.equal(resetCalls, 0);
+  assert.deepEqual([...(activities.get(scopeA)?.keys() ?? [])], ['101']);
+
+  // 2. Missing owner identity on a bootstrap page must also fail closed without wiping scope A.
+  await assert.rejects(
+    runV1Sync({
+      scope: scopeA,
+      expectedOwner: { userId: 'synthetic-a', athleteId: '42' },
+      store: deps,
+      fetchImpl: async () =>
+        Response.json({
+          schemaVersion: '1',
+          serverTime: NOW.toISOString(),
+          data: {
+            resource: 'activities',
+            items: [],
+            nextCursor: null,
+            snapshotCursor: encodeSyncCursor({
+              sequence: 0,
+              athleteId: 42,
+              issuedAt: NOW,
+            }),
+            retention: {
+              retentionDays: 30,
+              cursorValidUntil: '2027-01-01T00:00:00.000Z',
+            },
+            freshness: { lastSummaryReconciledAt: null },
+          },
+        }),
+    }),
+    SyncOwnerMismatchError,
+  );
+  assert.deepEqual([...(activities.get(scopeA)?.keys() ?? [])], ['101']);
+
+  // 3. Mid-bootstrap switch before resource=photos (replacing a completed scope) preserves A's completed library.
+  states.set(scopeA, {
+    scope: scopeA,
+    bootstrapCursor: 'c-a',
+    bootstrapComplete: true,
+    changesCursor: 'c-a',
+    lastSyncAt: NOW.toISOString(),
+    updatedAt: NOW.toISOString(),
+    ownerAthleteId: '42',
+  });
+  await assert.rejects(
+    runV1Sync({
+      scope: scopeA,
+      expectedOwner: { userId: 'synthetic-a', athleteId: '42' },
+      store: deps,
+      fetchImpl: async (input) => {
+        const url = new URL(input, 'https://example.test');
+        if (url.pathname === '/api/v1/sync/changes') {
+          return Response.json(
+            {
+              error: {
+                code: 'sync_rebootstrap_required',
+                message: 'Cursor expired',
+                retryable: false,
+                requestId: 'req-expired',
+              },
+            },
+            { status: 409 },
+          );
+        }
+        const resource = url.searchParams.get('resource');
+        if (resource === 'activities') {
+          return Response.json({
+            schemaVersion: '1',
+            serverTime: NOW.toISOString(),
+            data: {
+              resource: 'activities',
+              owner: { userId: 'synthetic-a', athleteId: '42' },
+              items: [],
+              nextCursor: null,
+              snapshotCursor: encodeSyncCursor({
+                sequence: 1,
+                athleteId: 42,
+                issuedAt: NOW,
+              }),
+              retention: {
+                retentionDays: 30,
+                cursorValidUntil: '2027-01-01T00:00:00.000Z',
+              },
+              freshness: { lastSummaryReconciledAt: null },
+            },
+          });
+        }
+        return Response.json({
+          schemaVersion: '1',
+          serverTime: NOW.toISOString(),
+          data: {
+            resource: 'photos',
+            owner: { userId: 'synthetic-b', athleteId: '99' },
+            items: [],
+            nextCursor: null,
+            snapshotCursor: null,
+            retention: {
+              retentionDays: 30,
+              cursorValidUntil: '2027-01-01T00:00:00.000Z',
+            },
+            freshness: { lastSummaryReconciledAt: null },
+          },
+        });
+      },
+    }),
+    SyncOwnerMismatchError,
+  );
+  assert.deepEqual([...(activities.get(scopeA)?.keys() ?? [])], ['101']);
+  assert.equal(photos.get(scopeA)?.size ?? 0, 0);
+  assert.equal(states.get(scopeA)?.changesCursor, 'c-a');
 });

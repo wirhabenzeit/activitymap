@@ -51,6 +51,7 @@ import {
   nativeSyncConfigurationSchema,
   syncBootstrapPageDTOSchema,
   syncChangesPageDTOSchema,
+  syncOwnerSchema,
 } from './sync';
 import { currentUserDTOSchema } from './user';
 
@@ -108,6 +109,7 @@ export function buildOpenApiDocument() {
     id: 'ActivityCompactStreamSummariesResponse',
   });
   registry.add(photoDTOSchema, { id: 'Photo' });
+  registry.add(syncOwnerSchema, { id: 'SyncOwner' });
   registry.add(responseEnvelope(nativeSyncConfigurationSchema.nullable()), {
     id: 'NativeSyncConfigurationResponse',
   });
@@ -554,6 +556,9 @@ export function buildOpenApiDocument() {
             '401': errorResponse(
               'No valid session or bearer credential was presented',
             ),
+            '409': errorResponse(
+              'The cursor belongs to a different bootstrap scope (`sync_rebootstrap_required`) or the active session does not match `X-ActivityMap-Expected-User` (`session_owner_mismatch`)',
+            ),
             '429': errorResponse('Too many requests; see `Retry-After`'),
           },
         },
@@ -621,7 +626,7 @@ export function buildOpenApiDocument() {
               'No valid session or bearer credential was presented',
             ),
             '409': errorResponse(
-              'The cursor is malformed, unsupported, or older than the retained change history (`sync_rebootstrap_required`); call `/api/v1/sync/bootstrap` again',
+              'The cursor is malformed, unsupported, or older than the retained change history (`sync_rebootstrap_required`), or the active session does not match `X-ActivityMap-Expected-User` (`session_owner_mismatch`)',
             ),
             '429': errorResponse('Too many requests; see `Retry-After`'),
           },

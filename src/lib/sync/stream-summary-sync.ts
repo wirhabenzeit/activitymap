@@ -167,6 +167,7 @@ export async function loadStoredStreamSummaryBatch(
  */
 export async function syncStoredStreamSummaries(options: {
   userId: string;
+  athleteId?: string | null;
   signal: AbortSignal;
   store?: StreamSummaryStore;
   fetchImpl?: Parameters<typeof fetchStoredStreamSummaryBatch>[0]['fetchImpl'];

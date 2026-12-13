@@ -5,6 +5,14 @@ import { makeFunctionReference } from 'convex/server';
 
 import type { ActivityDTO } from '~/contracts/v1/activity';
 import type { PhotoDTO } from '~/contracts/v1/photo';
+import type { SyncOwner } from '~/contracts/v1/sync-owner';
+
+import {
+  type ExpectedLibraryOwner,
+  assertActivityOwner,
+  assertPhotoOwner,
+  assertSyncOwner,
+} from './owner';
 
 /**
  * Live library reads for authenticated application accounts
@@ -29,9 +37,20 @@ import type { PhotoDTO } from '~/contracts/v1/photo';
  */
 
 type Card = Omit<ActivityDTO, 'map_polyline'>;
-type ListPage = { page: Card[]; isDone: boolean; continueCursor: string };
+type ListPage = {
+  owner?: SyncOwner;
+  page: Card[];
+  isDone: boolean;
+  continueCursor: string;
+};
+type PhotosPage = {
+  owner?: SyncOwner;
+  items: PhotoDTO[];
+  next: string | null;
+};
 type PaginationOpts = { numItems: number; cursor: string | null };
 type Position = {
+  owner?: SyncOwner;
   sequence: number;
   version: string;
   matchingVersion: string;
@@ -65,7 +84,7 @@ const activityQuery = makeFunctionReference<
 const photosQuery = makeFunctionReference<
   'query',
   { after: string | null },
-  { items: PhotoDTO[]; next: string | null }
+  PhotosPage
 >('library:photos');
 
 export const LIVE_PAGE_SIZE = 256;
@@ -135,19 +154,47 @@ export class LiveLibrary {
   private ready = false;
   private completed = false;
   private failed = false;
+  private expectedOwner?: ExpectedLibraryOwner;
 
   constructor(
     private readonly client: LiveClient,
     private readonly store: LiveLibraryStore,
     private readonly events: LiveLibraryEvents,
     private readonly pageSize = LIVE_PAGE_SIZE,
+    expectedOwner?: ExpectedLibraryOwner,
   ) {
+    this.expectedOwner = expectedOwner;
     this.enqueue(async () => this.resume(await this.store.cursor()));
+  }
+
+  private verifyOwner(actual: SyncOwner | undefined) {
+    if (!this.expectedOwner) return;
+    if (!actual) {
+      throw new Error('Live library response is missing owner identity.');
+    }
+    const verified = assertSyncOwner(this.expectedOwner, actual);
+    if (!this.expectedOwner.athleteId && verified?.athleteId) {
+      this.expectedOwner = {
+        userId: this.expectedOwner.userId,
+        athleteId: verified.athleteId,
+      };
+    }
+  }
+
+  private verifyCards(cards: Card[]) {
+    if (!this.expectedOwner) return;
+    for (const item of cards) {
+      assertActivityOwner(this.expectedOwner, item);
+    }
   }
 
   /** The full activity, including the detailed polyline. */
   async activity(id: string): Promise<ActivityDTO | null> {
-    return await this.client.query(activityQuery, { id });
+    const result = await this.client.query(activityQuery, { id });
+    if (result && this.expectedOwner) {
+      assertActivityOwner(this.expectedOwner, result);
+    }
+    return result;
   }
 
   /** The owner's whole photo list as Convex holds it now. */
@@ -155,8 +202,13 @@ export class LiveLibrary {
     const all: PhotoDTO[] = [];
     let after: string | null = null;
     do {
-      const page: { items: PhotoDTO[]; next: string | null } =
-        await this.client.query(photosQuery, { after });
+      const page: PhotosPage = await this.client.query(photosQuery, { after });
+      this.verifyOwner(page.owner);
+      if (this.expectedOwner) {
+        for (const item of page.items) {
+          assertPhotoOwner(this.expectedOwner, item);
+        }
+      }
       all.push(...page.items);
       after = page.next;
     } while (after !== null && !this.disposed);
@@ -170,8 +222,11 @@ export class LiveLibrary {
     let result = await this.client.query(changesQuery, {
       after: saved?.sequence ?? null,
     });
-    if (!result.reload && result.version !== saved?.version)
+    this.verifyOwner(result.owner);
+    if (!result.reload && result.version !== saved?.version) {
       result = await this.client.query(changesQuery, { after: null });
+      this.verifyOwner(result.owner);
+    }
     if (result.reload) {
       await this.reload(result);
       return;
@@ -184,6 +239,7 @@ export class LiveLibrary {
 
   /** Read the whole library once, then follow the feed from `start`. */
   private async reload(start: Position) {
+    this.verifyOwner(start.owner);
     const seen = new Set<string>();
     let cursor: string | null = null;
     for (;;) {
@@ -191,6 +247,8 @@ export class LiveLibrary {
         paginationOpts: { numItems: this.pageSize, cursor },
       });
       if (this.disposed) return;
+      this.verifyOwner(page.owner);
+      this.verifyCards(page.page);
       for (const card of page.page) seen.add(card.id);
       await this.store.apply({
         upserts: page.page.map(toDTO),
@@ -226,6 +284,12 @@ export class LiveLibrary {
       { after },
       (result) => {
         if (this.disposed || this.following !== after) return;
+        try {
+          this.verifyOwner(result.owner);
+        } catch (error) {
+          this.fail(error instanceof Error ? error : new Error(String(error)));
+          return;
+        }
         // Nothing new (the first result, or a re-run for an unrelated head
         // update): the store is current; keep this subscription.
         if (
@@ -253,10 +317,12 @@ export class LiveLibrary {
 
   private async receive(after: number, result: ChangesResult) {
     if (this.disposed) return;
+    this.verifyOwner(result.owner);
     if (result.reload || result.version !== this.version) {
       await this.resume(null);
       return;
     }
+    this.verifyCards(result.upserts);
     if (result.sequence !== after) {
       await this.store.apply({
         upserts: result.upserts.map(toDTO),

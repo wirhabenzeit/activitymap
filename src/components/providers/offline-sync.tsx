@@ -37,6 +37,15 @@ import {
 import { syncLivePhotos } from '~/lib/sync/live-photos';
 import { startLiveSession } from '~/lib/sync/live-session';
 import {
+  type ExpectedLibraryOwner,
+  SyncOwnerMismatchError,
+} from '~/lib/sync/owner';
+import {
+  SESSION_CHANGED_STORAGE_KEY,
+  type VerifiedSessionResult,
+  verifyActiveSession,
+} from '~/lib/sync/session-verify';
+import {
   clearStreamSummarySyncAttempts,
   syncStoredStreamSummaries,
 } from '~/lib/sync/stream-summary-sync';
@@ -50,21 +59,35 @@ import { type V1ActivityStreamChange, runV1Sync } from '~/lib/sync/v1-sync';
 import { useShallowStore } from '~/store';
 
 const LIBRARY_SYNC_INTERVAL_MS = 2 * 60_000;
+const SAME_OWNER_RECOVERY_COOLDOWN_MS = 5_000;
 
 /** Owns authenticated network writes. Views observe committed library snapshots. */
 export function OfflineSyncProvider() {
   const previousUserIdRef = useRef<string | undefined>(undefined);
   const summaryRetryAtRef = useRef(new Map<string, number>());
   const summariesRef = useRef(new Map<string, Promise<void>>());
+  const sessionVerifyRef = useRef(
+    new Map<string, Promise<VerifiedSessionResult>>(),
+  );
+  const sameOwnerRecoveryAtRef = useRef(new Map<string, number>());
   const queryClient = useQueryClient();
-  const { userId, convexLiveUrl, isInitialized, isGuest, initializeAuth } =
-    useShallowStore((state) => ({
-      userId: state.user?.id,
-      convexLiveUrl: state.user?.convexLive?.url,
-      isInitialized: state.isInitialized,
-      isGuest: state.isGuest,
-      initializeAuth: state.initializeAuth,
-    }));
+  const {
+    userId,
+    athleteId,
+    authSession,
+    convexLiveUrl,
+    isInitialized,
+    isGuest,
+    initializeAuth,
+  } = useShallowStore((state) => ({
+    userId: state.user?.id,
+    athleteId: state.user?.athleteId,
+    authSession: state.authSession,
+    convexLiveUrl: state.user?.convexLive?.url,
+    isInitialized: state.isInitialized,
+    isGuest: state.isGuest,
+    initializeAuth: state.initializeAuth,
+  }));
 
   const clearAccount = useCallback(
     (departingUserId: string) => {
@@ -94,16 +117,97 @@ export function OfflineSyncProvider() {
     [queryClient],
   );
 
+  const isSessionCurrent = useCallback(
+    (expectedUserId: string, expectedSession: number, signal?: AbortSignal) => {
+      const state = useShallowStore.getState();
+      return (
+        !signal?.aborted &&
+        !state.isGuest &&
+        state.user?.id === expectedUserId &&
+        state.authSession === expectedSession
+      );
+    },
+    [],
+  );
+
+  const reconcileSessionOwner = useCallback(
+    async (
+      expectedUserId: string,
+      expectedSession: number,
+      options: {
+        signal?: AbortSignal;
+        onSameOwnerRecovery?: () => void;
+      } = {},
+    ): Promise<VerifiedSessionResult> => {
+      const key = `${expectedUserId}\u0000${expectedSession}`;
+      let pending = sessionVerifyRef.current.get(key);
+      if (!pending) {
+        pending = verifyActiveSession(expectedUserId).finally(() => {
+          if (sessionVerifyRef.current.get(key) === pending) {
+            sessionVerifyRef.current.delete(key);
+          }
+        });
+        sessionVerifyRef.current.set(key, pending);
+      }
+      const verified = await pending;
+      if (!isSessionCurrent(expectedUserId, expectedSession, options.signal)) {
+        return verified;
+      }
+      if (verified.status === 'signed_out') {
+        initializeAuth({ currentUser: null });
+        return verified;
+      }
+      if (verified.status === 'replaced') {
+        initializeAuth({ currentUser: verified.user });
+        return verified;
+      }
+      if (verified.status === 'indeterminate') {
+        updateBrowserSyncStatus(expectedUserId, {
+          phase: navigator.onLine ? 'error' : 'offline',
+          error:
+            'Could not verify your signed-in account. Your cached data remains available; retry when connected.',
+          retryAt: verified.retryAt,
+        });
+        return verified;
+      }
+      const now = Date.now();
+      const lastRecovery = sameOwnerRecoveryAtRef.current.get(key) ?? 0;
+      if (
+        options.onSameOwnerRecovery &&
+        now - lastRecovery >= SAME_OWNER_RECOVERY_COOLDOWN_MS
+      ) {
+        sameOwnerRecoveryAtRef.current.set(key, now);
+        options.onSameOwnerRecovery();
+      } else if (options.onSameOwnerRecovery) {
+        updateBrowserSyncStatus(expectedUserId, {
+          phase: navigator.onLine ? 'error' : 'offline',
+          error:
+            'Could not verify your signed-in account. Your cached data remains available; retry when connected.',
+          retryAt: null,
+        });
+      }
+      return verified;
+    },
+    [initializeAuth, isSessionCurrent],
+  );
+
   // Profiles are optional resumable follow-up work. A library refresh must
   // not wait for every profile in a large account to download.
   const startSummarySync = useCallback(
-    (currentUserId: string, signal: AbortSignal, isCurrent: () => boolean) => {
+    (
+      currentUserId: string,
+      currentAthleteId: string | null | undefined,
+      currentSession: number,
+      signal: AbortSignal,
+      isCurrent: () => boolean,
+    ) => {
       if (
         !summariesRef.current.has(currentUserId) &&
         (summaryRetryAtRef.current.get(currentUserId) ?? 0) <= Date.now()
       ) {
         const task = syncStoredStreamSummaries({
           userId: currentUserId,
+          athleteId: currentAthleteId,
           signal,
           onResults: (results) => {
             if (!isCurrent()) return;
@@ -123,13 +227,16 @@ export function OfflineSyncProvider() {
           })
           .catch(async (error: unknown) => {
             if (!isCurrent()) return;
+            if (error instanceof SyncOwnerMismatchError) {
+              await reconcileSessionOwner(currentUserId, currentSession, {
+                signal,
+              });
+              return;
+            }
             if (
               error instanceof StreamSummaryBatchError &&
               error.status === 401
             ) {
-              await removeStreamSummaryScope(queryClient, currentUserId).catch(
-                () => undefined,
-              );
               if (isCurrent()) initializeAuth({ currentUser: null });
               return;
             }
@@ -152,7 +259,7 @@ export function OfflineSyncProvider() {
         summariesRef.current.set(currentUserId, task);
       }
     },
-    [initializeAuth, queryClient],
+    [initializeAuth, queryClient, reconcileSessionOwner],
   );
 
   // Chart data held in memory belongs to the stream metadata it was loaded
@@ -185,11 +292,14 @@ export function OfflineSyncProvider() {
   );
 
   const runSync = useCallback(
-    async (currentUserId: string, signal: AbortSignal) => {
+    async (
+      currentUserId: string,
+      currentAthleteId: string | null | undefined,
+      currentSession: number,
+      signal: AbortSignal,
+    ) => {
       const isCurrent = () =>
-        !signal.aborted &&
-        useShallowStore.getState().user?.id === currentUserId &&
-        !useShallowStore.getState().isGuest;
+        isSessionCurrent(currentUserId, currentSession, signal);
       const checkCurrent = () => {
         signal.throwIfAborted();
         if (!isCurrent())
@@ -205,6 +315,10 @@ export function OfflineSyncProvider() {
       if (retryAt && retryAt > Date.now())
         throw new Error('Library sync is waiting before retrying.');
       const scope = authenticatedLibraryScope(currentUserId);
+      const expectedOwner: ExpectedLibraryOwner = {
+        userId: currentUserId,
+        athleteId: currentAthleteId ?? null,
+      };
       updateBrowserSyncStatus(currentUserId, {
         phase: 'syncing',
         error: null,
@@ -213,6 +327,7 @@ export function OfflineSyncProvider() {
       try {
         await runV1Sync({
           scope,
+          expectedOwner,
           signal,
           onScopeReset: () => {
             checkCurrent();
@@ -242,9 +357,35 @@ export function OfflineSyncProvider() {
           })
           .catch(() => undefined);
 
-        startSummarySync(currentUserId, signal, isCurrent);
+        startSummarySync(
+          currentUserId,
+          currentAthleteId,
+          currentSession,
+          signal,
+          isCurrent,
+        );
       } catch (error) {
         if (isCurrent()) {
+          if (error instanceof SyncOwnerMismatchError) {
+            let shouldRecover = false;
+            await reconcileSessionOwner(currentUserId, currentSession, {
+              signal,
+              onSameOwnerRecovery: () => {
+                shouldRecover = true;
+              },
+            });
+            if (shouldRecover && isCurrent()) {
+              // Schedule after this pass's finally clears `registration.running`.
+              window.setTimeout(() => {
+                if (isSessionCurrent(currentUserId, currentSession)) {
+                  void requestLibrarySync(queryClient, scope).catch(
+                    () => undefined,
+                  );
+                }
+              }, 0);
+            }
+            throw error;
+          }
           updateBrowserSyncStatus(currentUserId, {
             phase: navigator.onLine ? 'error' : 'offline',
             error:
@@ -261,7 +402,14 @@ export function OfflineSyncProvider() {
         throw error;
       }
     },
-    [initializeAuth, queryClient, reconcileSummaries, startSummarySync],
+    [
+      initializeAuth,
+      isSessionCurrent,
+      queryClient,
+      reconcileSessionOwner,
+      reconcileSummaries,
+      startSummarySync,
+    ],
   );
 
   useEffect(() => {
@@ -273,7 +421,21 @@ export function OfflineSyncProvider() {
       }
       await pending;
     });
-    const onDeletion = (event: StorageEvent) => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === SESSION_CHANGED_STORAGE_KEY && event.newValue) {
+        const state = useShallowStore.getState();
+        if (
+          state.isInitialized &&
+          !state.isGuest &&
+          state.user?.id &&
+          navigator.onLine
+        ) {
+          void reconcileSessionOwner(state.user.id, state.authSession).catch(
+            () => undefined,
+          );
+        }
+        return;
+      }
       if (event.key !== ACCOUNT_DELETED_STORAGE_KEY || !event.newValue) return;
       try {
         const value: unknown = JSON.parse(event.newValue);
@@ -289,15 +451,20 @@ export function OfflineSyncProvider() {
         /* Ignore malformed cross-tab notifications. */
       }
     };
-    window.addEventListener('storage', onDeletion);
+    window.addEventListener('storage', onStorage);
     return () => {
       unregister();
-      window.removeEventListener('storage', onDeletion);
+      window.removeEventListener('storage', onStorage);
     };
-  }, [clearAccount, initializeAuth]);
+  }, [clearAccount, initializeAuth, reconcileSessionOwner]);
 
   useEffect(() => {
     const activeUserId = isInitialized && !isGuest ? userId : undefined;
+    const activeAthleteId =
+      activeUserId && athleteId !== null && athleteId !== undefined
+        ? String(athleteId)
+        : null;
+    const activeAuthSession = authSession;
     const previous = previousUserIdRef.current;
     previousUserIdRef.current = activeUserId;
     if (previous && previous !== activeUserId)
@@ -305,16 +472,21 @@ export function OfflineSyncProvider() {
     if (!activeUserId) return;
 
     const scope = authenticatedLibraryScope(activeUserId);
+    const expectedOwner: ExpectedLibraryOwner = {
+      userId: activeUserId,
+      athleteId: activeAthleteId,
+    };
     const owner = getLibraryOwner(queryClient, scope);
     const releaseOwner = owner.retain();
     let mounted = true;
+    const sessionStillActive = () =>
+      mounted && isSessionCurrent(activeUserId, activeAuthSession);
     void owner
       .load()
       .then(() => {
         const lastSuccess = owner.getSnapshot().syncState?.lastSyncAt;
         if (
-          mounted &&
-          useShallowStore.getState().user?.id === activeUserId &&
+          sessionStillActive() &&
           lastSuccess &&
           !useBrowserSyncStatus.getState().byUser[activeUserId]?.lastSuccess
         )
@@ -325,7 +497,7 @@ export function OfflineSyncProvider() {
     // The REST sync: bootstrap, then poll the change feed.
     const startRest = () => {
       const unregister = registerLibrarySync(queryClient, scope, (signal) =>
-        runSync(activeUserId, signal),
+        runSync(activeUserId, activeAthleteId, activeAuthSession, signal),
       );
       const sync = () => {
         void requestLibrarySync(queryClient, scope).catch(() => undefined);
@@ -356,15 +528,22 @@ export function OfflineSyncProvider() {
       };
     };
 
-    // Live preview owners read from Convex; any failure falls back to REST.
+    // Live preview owners read from Convex; any capability/transport failure
+    // falls back to REST, while owner mismatches stop and verify the session.
     const stops: (() => void)[] = [];
     const startLive = (url: string) => {
       // Convex pushes library changes, but profile downloads still need the
       // REST sync's triggers: after new activities, and as retries.
       let liveSignal: AbortSignal | null = null;
       const summaries = () => {
-        if (liveSignal && !liveSignal.aborted)
-          startSummarySync(activeUserId, liveSignal, () => mounted);
+        if (liveSignal && !liveSignal.aborted && sessionStillActive())
+          startSummarySync(
+            activeUserId,
+            activeAthleteId,
+            activeAuthSession,
+            liveSignal,
+            sessionStillActive,
+          );
       };
       const summariesVisible = () => {
         if (document.visibilityState === 'visible') summaries();
@@ -379,7 +558,7 @@ export function OfflineSyncProvider() {
       const photos = () => {
         const signal = liveSignal;
         const list = listPhotos;
-        if (!signal || signal.aborted || !list) return;
+        if (!signal || signal.aborted || !list || !sessionStillActive()) return;
         if (photosRunning) {
           photosRequested = true;
           return;
@@ -388,11 +567,20 @@ export function OfflineSyncProvider() {
         photosRequested = false;
         void syncLivePhotos({
           scope,
+          expectedOwner,
           signal,
           list,
           commit: (write) => requestLibrarySync(queryClient, scope, write),
         })
           .catch((error: unknown) => {
+            if (error instanceof SyncOwnerMismatchError) {
+              if (sessionStillActive()) {
+                void reconcileSessionOwner(activeUserId, activeAuthSession, {
+                  signal,
+                });
+              }
+              return;
+            }
             if (!signal.aborted)
               console.warn(
                 'Photo download paused; it is retried with the next change.',
@@ -401,7 +589,7 @@ export function OfflineSyncProvider() {
           })
           .finally(() => {
             photosRunning = false;
-            if (photosRequested) photos();
+            if (photosRequested && !signal.aborted) photos();
           });
       };
       const followUps = () => {
@@ -426,12 +614,10 @@ export function OfflineSyncProvider() {
       const stopSession = startLiveSession({
         url,
         scope,
+        expectedOwner,
         queryClient,
         refresh: () => owner.refresh(),
-        isCurrent: () =>
-          mounted &&
-          useShallowStore.getState().user?.id === activeUserId &&
-          !useShallowStore.getState().isGuest,
+        isCurrent: sessionStillActive,
         onSyncing: () =>
           updateBrowserSyncStatus(activeUserId, {
             phase: 'syncing',
@@ -452,14 +638,23 @@ export function OfflineSyncProvider() {
         onPhotoChange: photos,
         onActivityChanges: (changes) =>
           reconcileSummaries(activeUserId, changes, () => {
-            if (!mounted)
+            if (!sessionStillActive())
               throw new DOMException(
                 'The library session changed',
                 'AbortError',
               );
           }),
+        onOwnerMismatch: () => {
+          if (!sessionStillActive()) return;
+          stopTriggers();
+          void reconcileSessionOwner(activeUserId, activeAuthSession, {
+            onSameOwnerRecovery: () => {
+              if (sessionStillActive()) stops.push(startLive(url));
+            },
+          });
+        },
         fallBack: (error) => {
-          if (!mounted) return;
+          if (!sessionStillActive()) return;
           console.warn('Live library unavailable; using the REST sync.', error);
           stopTriggers();
           stops.push(startRest());
@@ -479,11 +674,15 @@ export function OfflineSyncProvider() {
       // retain its subscription and cached reopen must retain persisted rows.
     };
   }, [
+    athleteId,
+    authSession,
     clearAccount,
     convexLiveUrl,
     isGuest,
     isInitialized,
+    isSessionCurrent,
     queryClient,
+    reconcileSessionOwner,
     reconcileSummaries,
     runSync,
     startSummarySync,

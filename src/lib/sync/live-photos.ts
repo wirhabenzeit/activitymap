@@ -3,6 +3,11 @@
 import type { PhotoDTO } from '~/contracts/v1/photo';
 
 import {
+  type ExpectedLibraryOwner,
+  assertPhotoOwner,
+  resolveExpectedOwner,
+} from './owner';
+import {
   deletePhotoDTOsByIds,
   getCachedPhotoDTOs,
   upsertPhotoDTOs,
@@ -22,6 +27,7 @@ import {
  */
 export async function syncLivePhotos(options: {
   scope: string;
+  expectedOwner?: ExpectedLibraryOwner;
   signal: AbortSignal;
   commit: (write: (signal: AbortSignal) => Promise<void>) => Promise<void>;
   list: () => Promise<PhotoDTO[]>;
@@ -32,14 +38,19 @@ export async function syncLivePhotos(options: {
   };
 }): Promise<boolean> {
   const { scope, signal } = options;
+  const expectedOwner = resolveExpectedOwner(scope, options.expectedOwner);
   const store = options.store ?? {
     getCachedPhotoDTOs,
     upsertPhotoDTOs,
     deletePhotoDTOsByIds,
   };
-  const listed = new Map(
-    (await options.list()).map((photo) => [photo.unique_id, photo]),
-  );
+  const fetched = await options.list();
+  if (expectedOwner) {
+    for (const photo of fetched) {
+      assertPhotoOwner(expectedOwner, photo);
+    }
+  }
+  const listed = new Map(fetched.map((photo) => [photo.unique_id, photo]));
   signal.throwIfAborted();
   let changed = false;
   await options.commit(async (writer) => {
@@ -56,7 +67,7 @@ export async function syncLivePhotos(options: {
     );
     const removed = [...held.keys()].filter((id) => !listed.has(id));
     writer.throwIfAborted();
-    await store.upsertPhotoDTOs(scope, upserts);
+    await store.upsertPhotoDTOs(scope, upserts, expectedOwner);
     await store.deletePhotoDTOsByIds(scope, removed);
     changed = upserts.length > 0 || removed.length > 0;
   });

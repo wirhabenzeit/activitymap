@@ -1,20 +1,23 @@
 import { z } from 'zod';
+
 import {
   compactStreamSummarySchema,
   packStreamSummary,
   unpackStreamSummary,
 } from '~/lib/streams/compact-summary';
-import {
-  ACTIVITY_STREAM_TYPES,
-  rawActivityStreamsSchema,
-} from '~/server/strava/streams';
-import { streamSummarySchema } from '~/server/strava/stream-summary';
 import type {
   StreamSnapshot,
   StreamSummaryRead,
   StreamSummarySnapshot,
 } from '~/server/repositories/activity-streams';
+import { streamSummarySchema } from '~/server/strava/stream-summary';
+import {
+  ACTIVITY_STREAM_TYPES,
+  rawActivityStreamsSchema,
+} from '~/server/strava/streams';
+
 import { idString, isoDateTime } from './primitives';
+import { type SyncOwner, syncOwnerSchema } from './sync-owner';
 
 export const streamTypeSchema = z.enum(ACTIVITY_STREAM_TYPES);
 export const streamFreshnessSchema = z.enum([
@@ -88,6 +91,7 @@ export const activityStreamsDTOSchema = z.object({
 export type ActivityStreamsDTO = z.infer<typeof activityStreamsDTOSchema>;
 
 export const activityStreamSummaryDTOSchema = z.object({
+  owner: syncOwnerSchema.optional(),
   activity_id: idString,
   metadata: streamMetadataSchema,
   summary: streamSummarySchema.nullable(),
@@ -98,6 +102,7 @@ export type ActivityStreamSummaryDTO = z.infer<
   typeof activityStreamSummaryDTOSchema
 >;
 export const activityStreamSummariesDTOSchema = z.object({
+  owner: syncOwnerSchema.optional(),
   summaries: z.array(activityStreamSummaryDTOSchema),
 });
 
@@ -109,15 +114,17 @@ export type ActivityCompactStreamSummaryDTO = z.infer<
   typeof activityCompactStreamSummaryDTOSchema
 >;
 export const activityCompactStreamSummariesDTOSchema = z.object({
+  owner: syncOwnerSchema.optional(),
   summaries: z.array(activityCompactStreamSummaryDTOSchema),
 });
 
-export function toCompactStreamSummaryDTO({
-  activityId,
-  row,
-}: StreamSummaryRead): ActivityCompactStreamSummaryDTO {
+export function toCompactStreamSummaryDTO(
+  { activityId, row }: StreamSummaryRead,
+  owner?: SyncOwner,
+): ActivityCompactStreamSummaryDTO {
   const metadata = toStreamMetadata(row);
   return activityCompactStreamSummaryDTOSchema.parse({
+    ...(owner ? { owner } : {}),
     activity_id: activityId,
     metadata,
     summary:
@@ -163,12 +170,13 @@ export function toActivityStreamsDTO(
     next_retry_at: row?.nextRetryAt?.toISOString() ?? null,
   });
 }
-export function toActivityStreamSummaryDTO({
-  activityId,
-  row,
-}: StreamSummaryRead): ActivityStreamSummaryDTO {
+export function toActivityStreamSummaryDTO(
+  { activityId, row }: StreamSummaryRead,
+  owner?: SyncOwner,
+): ActivityStreamSummaryDTO {
   const metadata = toStreamMetadata(row);
   return activityStreamSummaryDTOSchema.parse({
+    ...(owner ? { owner } : {}),
     activity_id: activityId,
     metadata,
     // Same rule as raw samples: never serve an invalidated set.

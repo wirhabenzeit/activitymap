@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import { toActivityDTO } from '~/contracts/v1/activity';
@@ -551,4 +550,55 @@ void test('GET /api/v1/sync/bootstrap holds up for a large account: thousands of
     activities.map((a) => a.id),
     'activities must retain repository order across page boundaries',
   );
+});
+
+void test('GET /api/v1/sync/bootstrap returns owner identity and rejects mismatched X-ActivityMap-Expected-User before querying rows (#646)', async () => {
+  let repoTouched = false;
+  const GET = createSyncBootstrapHandler({
+    now: () => now,
+    resolveActor: async () => ACTOR,
+    activitiesRepo: {
+      findPageByAthlete: async () => {
+        repoTouched = true;
+        return [];
+      },
+    },
+    photosRepo: fakePhotosRepo([]),
+    changesRepo: fakeChangesRepo(0),
+  });
+
+  const mismatch = await GET(
+    new Request('https://example.test/api/v1/sync/bootstrap', {
+      headers: { 'x-activitymap-expected-user': 'different-user' },
+    }),
+  );
+  assert.equal(mismatch.status, 409);
+  assert.equal(
+    repoTouched,
+    false,
+    'must reject before querying another account',
+  );
+  const mismatchBody = (await mismatch.json()) as {
+    error: { code: string; message: string; details?: unknown };
+  };
+  assert.equal(mismatchBody.error.code, 'session_owner_mismatch');
+  assert.equal(
+    JSON.stringify(mismatchBody).includes(ACTOR.userId),
+    false,
+    'must not leak active user identity in mismatch response',
+  );
+
+  const ok = await GET(
+    new Request('https://example.test/api/v1/sync/bootstrap', {
+      headers: { 'x-activitymap-expected-user': ACTOR.userId },
+    }),
+  );
+  assert.equal(ok.status, 200);
+  const okBody = (await ok.json()) as {
+    data: { owner?: { userId: string; athleteId: string } };
+  };
+  assert.deepEqual(okBody.data.owner, {
+    userId: ACTOR.userId,
+    athleteId: String(ACTOR.athleteId),
+  });
 });

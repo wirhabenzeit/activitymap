@@ -1879,6 +1879,9 @@
           "data": {
             "type": "object",
             "properties": {
+              "owner": {
+                "$ref": "#/components/schemas/SyncOwner"
+              },
               "activity_id": {
                 "type": "string",
                 "pattern": "^\\d+$"
@@ -2102,11 +2105,17 @@
           "data": {
             "type": "object",
             "properties": {
+              "owner": {
+                "$ref": "#/components/schemas/SyncOwner"
+              },
               "summaries": {
                 "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
+                    "owner": {
+                      "$ref": "#/components/schemas/SyncOwner"
+                    },
                     "activity_id": {
                       "type": "string",
                       "pattern": "^\\d+$"
@@ -2335,6 +2344,9 @@
           "data": {
             "type": "object",
             "properties": {
+              "owner": {
+                "$ref": "#/components/schemas/SyncOwner"
+              },
               "activity_id": {
                 "type": "string",
                 "pattern": "^\\d+$"
@@ -2549,11 +2561,17 @@
           "data": {
             "type": "object",
             "properties": {
+              "owner": {
+                "$ref": "#/components/schemas/SyncOwner"
+              },
               "summaries": {
                 "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
+                    "owner": {
+                      "$ref": "#/components/schemas/SyncOwner"
+                    },
                     "activity_id": {
                       "type": "string",
                       "pattern": "^\\d+$"
@@ -2926,6 +2944,21 @@
         ],
         "additionalProperties": false
       },
+      "SyncOwner": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "athleteId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": ["userId", "athleteId"],
+        "additionalProperties": false
+      },
       "NativeSyncConfigurationResponse": {
         "type": "object",
         "properties": {
@@ -2984,6 +3017,9 @@
                   "resource": {
                     "type": "string",
                     "const": "activities"
+                  },
+                  "owner": {
+                    "$ref": "#/components/schemas/SyncOwner"
                   },
                   "items": {
                     "type": "array",
@@ -3054,6 +3090,9 @@
                   "resource": {
                     "type": "string",
                     "const": "photos"
+                  },
+                  "owner": {
+                    "$ref": "#/components/schemas/SyncOwner"
                   },
                   "items": {
                     "type": "array",
@@ -3139,6 +3178,9 @@
           "data": {
             "type": "object",
             "properties": {
+              "owner": {
+                "$ref": "#/components/schemas/SyncOwner"
+              },
               "items": {
                 "type": "array",
                 "items": {
@@ -5429,6 +5471,16 @@
               }
             }
           },
+          "409": {
+            "description": "The cursor belongs to a different bootstrap scope (`sync_rebootstrap_required`) or the active session does not match `X-ActivityMap-Expected-User` (`session_owner_mismatch`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureResponse"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too many requests; see `Retry-After`",
             "content": {
@@ -5548,7 +5600,7 @@
             }
           },
           "409": {
-            "description": "The cursor is malformed, unsupported, or older than the retained change history (`sync_rebootstrap_required`); call `/api/v1/sync/bootstrap` again",
+            "description": "The cursor is malformed, unsupported, or older than the retained change history (`sync_rebootstrap_required`), or the active session does not match `X-ActivityMap-Expected-User` (`session_owner_mismatch`)",
             "content": {
               "application/json": {
                 "schema": {

@@ -1,6 +1,7 @@
 /** Real IndexedDB seed/inspection helpers for the composed browser proof. */
 import { activityDTOSchema } from '~/contracts/v1/activity';
 import { photoDTOSchema } from '~/contracts/v1/photo';
+import { encodeStreamSummary } from '~/lib/streams/compact-summary';
 
 import fixtures from '../../../shared/sync-integrity-fixtures.v1.json';
 import {
@@ -9,17 +10,48 @@ import {
   clearV1Scope,
   getCachedActivityDTOs,
   getCachedPhotoDTOs,
+  getCachedStreamSummaries,
   getV1SyncState,
+  putCachedStreamSummaries,
   subscribeV1LibraryCommits,
 } from './v1-store';
 
-export const libraryActivity = (id: string, name: string) =>
-  activityDTOSchema.parse({ ...fixtures.activity, id, name });
-export const libraryPhoto = (id: string, activityId: string, caption: string) =>
+export const libraryActivity = (
+  id: string,
+  name: string,
+  athlete = '42',
+  includeStreams = false,
+) =>
+  activityDTOSchema.parse({
+    ...fixtures.activity,
+    id,
+    athlete,
+    name,
+    ...(includeStreams
+      ? {
+          streams: {
+            generation: 'gen-1',
+            revision: '1',
+            state: 'current',
+            fetch_status: 'succeeded',
+            available_types: ['distance', 'altitude'],
+            fetched_at: '2026-10-18T00:00:00.000Z',
+            expires_at: null,
+          },
+        }
+      : {}),
+  });
+export const libraryPhoto = (
+  id: string,
+  activityId: string,
+  caption: string,
+  athleteId = '42',
+) =>
   photoDTOSchema.parse({
     ...fixtures.photo,
     unique_id: id,
     activity_id: activityId,
+    athlete_id: athleteId,
     caption,
   });
 
@@ -28,13 +60,16 @@ export async function seedLibrary(
   cursor: string,
   activityId: string,
   name: string,
+  athleteId = '42',
+  withSummary = false,
 ) {
   const scope = `auth:${userId}`;
-  const activity = libraryActivity(activityId, name);
+  const activity = libraryActivity(activityId, name, athleteId, withSummary);
   const photo = libraryPhoto(
     `photo:${activityId}`,
     activityId,
     `${name} photo`,
+    athleteId,
   );
   const mutations: V1SyncMutation[] = [
     {
@@ -53,14 +88,43 @@ export async function seedLibrary(
     },
   ];
   await clearV1Scope(scope);
-  await applyV1SyncPage(scope, mutations, {
+  await applyV1SyncPage(
     scope,
-    bootstrapCursor: cursor,
-    bootstrapComplete: true,
-    changesCursor: cursor,
-    lastSyncAt: '2026-10-18T00:00:00.000Z',
-    updatedAt: '2026-10-18T00:00:00.000Z',
-  });
+    mutations,
+    {
+      scope,
+      bootstrapCursor: cursor,
+      bootstrapComplete: true,
+      changesCursor: cursor,
+      lastSyncAt: '2026-10-18T00:00:00.000Z',
+      updatedAt: '2026-10-18T00:00:00.000Z',
+      ownerAthleteId: athleteId,
+    },
+    { expectedOwner: { userId, athleteId } },
+  );
+  if (withSummary && activity.streams) {
+    await putCachedStreamSummaries(
+      scope,
+      [
+        {
+          data: {
+            activity_id: activity.id,
+            metadata: activity.streams,
+            summary: encodeStreamSummary({
+              version: 1,
+              basis: 'distance',
+              distance: [0, 1000],
+              altitude: [100, 150],
+            }),
+            last_error: null,
+            next_retry_at: null,
+          },
+          requestedAgainst: activity.streams,
+        },
+      ],
+      () => true,
+    );
+  }
 }
 
 export const clearLibrary = (userId: string) => clearV1Scope(`auth:${userId}`);
@@ -72,6 +136,10 @@ export async function inspectLibrary(userId: string) {
     getCachedPhotoDTOs(scope),
     getV1SyncState(scope),
   ]);
+  const summaryMap = await getCachedStreamSummaries(
+    scope,
+    activities.map((item) => item.id),
+  );
   return {
     activities: activities.map(({ id, name }) => ({ id, name })),
     photos: photos.map(({ unique_id, activity_id, caption }) => ({
@@ -79,6 +147,12 @@ export async function inspectLibrary(userId: string) {
       activityId: activity_id,
       caption,
     })),
+    summaries: [...summaryMap.values()]
+      .map((record) => ({
+        activityId: record.data.activity_id,
+        revision: record.data.metadata.revision,
+      }))
+      .sort((a, b) => a.activityId.localeCompare(b.activityId)),
     state,
   };
 }

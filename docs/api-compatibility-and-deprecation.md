@@ -10,20 +10,21 @@ forward-compatible additions.
 
 ## Stable error codes
 
-| Code                        | Status | Client action                                      |
-| --------------------------- | ------ | -------------------------------------------------- |
-| `invalid_request`           | 400    | Fix missing mobile-auth parameters.                |
-| `redirect_not_allowed`      | 400    | Use an allow-listed mobile redirect URI.           |
-| `validation_failed`         | 400    | Fix the request using `details` when present.      |
-| `not_authenticated`         | 401    | Sign in again.                                     |
-| `invalid_code`              | 401    | Restart mobile sign-in.                            |
-| `expired_code`              | 401    | Restart mobile sign-in.                            |
-| `replayed_code`             | 401    | Restart mobile sign-in; codes are single-use.      |
-| `state_mismatch`            | 401    | Reject the exchange and restart mobile sign-in.    |
-| `pkce_mismatch`             | 401    | Reject the exchange and restart mobile sign-in.    |
-| `sync_rebootstrap_required` | 409    | Discard the local sync cursor and bootstrap again. |
-| `rate_limited`              | 429    | Wait for `Retry-After`, then retry.                |
-| `internal_error`            | 500    | Retry with backoff and retain the request ID.      |
+| Code                        | Status | Client action                                                                |
+| --------------------------- | ------ | ---------------------------------------------------------------------------- |
+| `invalid_request`           | 400    | Fix missing mobile-auth parameters.                                          |
+| `redirect_not_allowed`      | 400    | Use an allow-listed mobile redirect URI.                                     |
+| `validation_failed`         | 400    | Fix the request using `details` when present.                                |
+| `not_authenticated`         | 401    | Sign in again.                                                               |
+| `invalid_code`              | 401    | Restart mobile sign-in.                                                      |
+| `expired_code`              | 401    | Restart mobile sign-in.                                                      |
+| `replayed_code`             | 401    | Restart mobile sign-in; codes are single-use.                                |
+| `state_mismatch`            | 401    | Reject the exchange and restart mobile sign-in.                              |
+| `pkce_mismatch`             | 401    | Reject the exchange and restart mobile sign-in.                              |
+| `sync_rebootstrap_required` | 409    | Discard the local sync cursor and bootstrap again.                           |
+| `session_owner_mismatch`    | 409    | Reject foreign data, preserve local scope, and re-verify the active session. |
+| `rate_limited`              | 429    | Wait for `Retry-After`, then retry.                                          |
+| `internal_error`            | 500    | Retry with backoff and retain the request ID.                                |
 
 The response `message` is human-readable and may change. `error.requestId`
 and the `X-Request-Id` header identify the request in server logs.

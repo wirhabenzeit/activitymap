@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+
 import type { ActivityDTO } from '~/contracts/v1/activity';
 import type {
   ActivityCompactStreamSummaryDTO,
@@ -7,19 +8,21 @@ import type {
 } from '~/contracts/v1/activity-streams';
 import { makeEnvelope } from '~/contracts/v1/envelope';
 import {
-  fenceStreamSummaryScope,
   StreamSummaryBatchError,
+  fenceStreamSummaryScope,
   mergeStoredStreamSummaryResult,
 } from '~/lib/activity-stream-summary';
 import { encodeStreamSummary } from '~/lib/streams/compact-summary';
 import {
-  canReuseCachedStreamSummary,
   type CachedStreamSummary,
+  canReuseCachedStreamSummary,
 } from '~/lib/streams/summary-cache-record';
+
+import { SyncOwnerMismatchError } from './owner';
 import {
+  type StreamSummaryStore,
   loadActivityStreamSummary,
   syncStoredStreamSummaries,
-  type StreamSummaryStore,
 } from './stream-summary-sync';
 
 const metadata = (revision = '1'): StreamMetadata => ({
@@ -328,4 +331,99 @@ void test('stored summary validity rejects stale and changed generations, while 
     ),
     false,
   );
+});
+
+void test('stream summaries send expected-owner header and reject mismatched owners without persisting or poisoning cooldown (#646)', async () => {
+  const { store, records } = memoryStore([activity('1')]);
+  const seenHeaders: Array<string | null> = [];
+
+  // 1. Server returns 409 session_owner_mismatch.
+  await assert.rejects(
+    syncStoredStreamSummaries({
+      userId: 'synthetic-a',
+      athleteId: '42',
+      signal: signal(),
+      store,
+      fetchImpl: async (_url, init) => {
+        seenHeaders.push(
+          new Headers(init?.headers).get('x-activitymap-expected-user'),
+        );
+        return Response.json(
+          {
+            error: {
+              code: 'session_owner_mismatch',
+              message: 'The active session belongs to a different account.',
+              retryable: false,
+              requestId: 'req-mismatch',
+            },
+          },
+          { status: 409 },
+        );
+      },
+    }),
+    SyncOwnerMismatchError,
+  );
+  assert.deepEqual(seenHeaders, ['synthetic-a']);
+  assert.equal(records.size, 0);
+
+  // 2. Server returns HTTP 200 with a foreign owner payload.
+  await assert.rejects(
+    syncStoredStreamSummaries({
+      userId: 'synthetic-a',
+      athleteId: '42',
+      signal: signal(),
+      store,
+      fetchImpl: async () =>
+        Response.json(
+          makeEnvelope({
+            owner: { userId: 'synthetic-b', athleteId: '99' },
+            summaries: [entry('1')],
+          }),
+        ),
+    }),
+    SyncOwnerMismatchError,
+  );
+  assert.equal(records.size, 0);
+
+  // 3. Same-owner recovery immediately fetches without 15-minute cooldown poisoning.
+  let recoveredCalls = 0;
+  await syncStoredStreamSummaries({
+    userId: 'synthetic-a',
+    athleteId: '42',
+    signal: signal(),
+    store,
+    fetchImpl: async () => {
+      recoveredCalls += 1;
+      return Response.json(
+        makeEnvelope({
+          owner: { userId: 'synthetic-a', athleteId: '42' },
+          summaries: [entry('1')],
+        }),
+      );
+    },
+  });
+  assert.equal(recoveredCalls, 1);
+  assert.equal(records.size, 1);
+
+  // 4. Single-activity demand summary also rejects foreign owner without persisting.
+  const singleStore = memoryStore([activity('2')]);
+  await assert.rejects(
+    loadActivityStreamSummary({
+      userId: 'synthetic-a',
+      athleteId: '42',
+      activityId: '2',
+      observedMetadata: metadata(),
+      signal: signal(),
+      store: singleStore.store,
+      fetchImpl: async () =>
+        Response.json(
+          makeEnvelope({
+            ...entry('2'),
+            owner: { userId: 'synthetic-b', athleteId: '99' },
+          }),
+        ),
+    }),
+    SyncOwnerMismatchError,
+  );
+  assert.equal(singleStore.records.size, 0);
 });

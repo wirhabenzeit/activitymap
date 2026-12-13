@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import type { PhotoDTO } from '~/contracts/v1/photo';
 
 import { syncLivePhotos } from './live-photos';
+import { SyncOwnerMismatchError } from './owner';
 
 const scope = 'auth:user-a';
 const photo = (id: string, caption = '') =>
@@ -95,4 +95,33 @@ void test('a fenced writer or a failed download leaves the store untouched', asy
     /offline/,
   );
   assert.deepEqual(failing.log, []);
+});
+
+void test('foreign athlete photos are rejected before mutating the store (#646)', async () => {
+  const foreignPhoto = {
+    unique_id: 'foreign',
+    activity_id: '2',
+    athlete_id: '99',
+    caption: 'Other account',
+  } as unknown as PhotoDTO;
+  const ownPhoto = {
+    unique_id: 'own',
+    activity_id: '1',
+    athlete_id: '42',
+    caption: 'Own account',
+  } as unknown as PhotoDTO;
+  const { rows, log, list, store } = harness([ownPhoto], [[foreignPhoto]]);
+  await assert.rejects(
+    syncLivePhotos({
+      scope,
+      expectedOwner: { userId: 'user-a', athleteId: '42' },
+      signal: new AbortController().signal,
+      commit,
+      list,
+      store,
+    }),
+    SyncOwnerMismatchError,
+  );
+  assert.deepEqual(log, []);
+  assert.deepEqual([...rows.keys()], ['own']);
 });
