@@ -6,13 +6,12 @@ import type { Activity } from '~/lib/activity';
 import {
   activityGPXCoordinates,
   activityGPXDocument,
-  sampledGPXPoints,
   singleActivityGPXFileName,
 } from '~/lib/activity-gpx';
 import { downloadBlob } from '~/lib/export-activities-gpx';
 import {
-  loadCachedGPXSummary,
   loadSingleActivityGPX,
+  observeSampledGPXAvailability,
   runGPXExport,
 } from '~/lib/gpx-export-session';
 import { store, useShallowStore } from '~/store';
@@ -42,19 +41,14 @@ export function useActivityGPXDownload(activity: Activity) {
 
   useEffect(() => {
     if (!lookupKey || !effectiveUserId) return;
-    let active = true;
-    void loadCachedGPXSummary(activity.id, effectiveUserId).then((cached) => {
-      if (!active || store.getState().authSession !== authSession) return;
-      const points = sampledGPXPoints(
-        cached,
-        activity.id,
-        activity.streamsMetadata,
-      );
-      setSampledKey(points?.length ? lookupKey : null);
+    return observeSampledGPXAvailability({
+      activityId: activity.id,
+      userId: effectiveUserId,
+      authSession,
+      observedMetadata: activity.streamsMetadata,
+      source: store,
+      onChange: (available) => setSampledKey(available ? lookupKey : null),
     });
-    return () => {
-      active = false;
-    };
   }, [
     activity.id,
     activity.streamsMetadata,

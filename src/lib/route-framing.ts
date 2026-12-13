@@ -1,6 +1,5 @@
-import polyline from '@mapbox/polyline';
-
 import type { Activity } from '~/lib/activity';
+import { decodeStrictPolyline, isValidCoordinate } from '~/lib/polyline';
 
 export type RouteBounds = [[number, number], [number, number]];
 type Rect = { left: number; top: number; right: number; bottom: number };
@@ -27,28 +26,16 @@ export function routeCoordinates(
     activity.map_summary_polyline,
     activity.map_polyline,
   ]) {
-    if (!encoded) continue;
-    try {
-      const decoded = polyline
-        .decode(encoded)
-        .map(([lat, lng]): [number, number] => [lng, lat]);
-      if (!decoded.length || !decoded.every(validRouteCoordinate)) continue;
-      if (decoded.length >= 2) return decoded;
-      if (!fallback.length) fallback = decoded;
-    } catch {
-      /* Try the other cached representation. */
-    }
+    const decoded = decodeStrictPolyline(encoded);
+    if (!decoded) continue;
+    if (decoded.length >= 2) return decoded;
+    if (!fallback.length) fallback = decoded;
   }
   return fallback;
 }
 
 function validRouteCoordinate([lng, lat]: readonly number[]): boolean {
-  return (
-    Number.isFinite(lng) &&
-    Number.isFinite(lat) &&
-    Math.abs(lng!) <= 180 &&
-    Math.abs(lat!) <= 90
-  );
+  return lat !== undefined && lng !== undefined && isValidCoordinate(lat, lng);
 }
 
 /**

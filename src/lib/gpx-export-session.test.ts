@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
 
+import test from 'node:test';
 import { immer } from 'zustand/middleware/immer';
 import { createStore } from 'zustand/vanilla';
 
@@ -14,12 +14,17 @@ import { buildActivitiesGPXArchive } from './export-activities-gpx';
 import {
   loadGPXCoordinates,
   loadSingleActivityGPX,
+  observeSampledGPXAvailability,
   runGPXExport,
 } from './gpx-export-session';
 import { encodeStreamSummary } from './streams/compact-summary';
 import type { CachedStreamSummary } from './streams/summary-cache-record';
 import { authenticatedLibraryScope } from './sync/library-owner';
 import { setLiveDetailLoader } from './sync/live-detail';
+import {
+  notifyCachedStreamSummaries,
+  subscribeCachedStreamSummaries,
+} from './sync/v1-store';
 
 const alice = { id: 'alice', stravaConnected: true } as CurrentUserDTO;
 const route = {
@@ -268,4 +273,87 @@ void test('single-activity GPX cancellation via AbortSignal and account replacem
     0,
     'aborted cached summary lookup must not proceed to detail fetch',
   );
+});
+
+void test('sampled GPX availability updates while open when a paired summary is cached and stays session-fenced', async () => {
+  const store = authStore();
+  const { authSession, initializeAuth } = store.getState();
+  const scope = authenticatedLibraryScope(alice.id);
+  const cache = new Map<string, CachedStreamSummary>();
+  const summaryStore = {
+    getCachedStreamSummaries: async (_scope: string, ids: string[]) =>
+      new Map(
+        ids.flatMap((id) => {
+          const entry = cache.get(id);
+          return entry ? [[id, entry] as const] : [];
+        }),
+      ),
+  };
+
+  const states: boolean[] = [];
+  const stop = observeSampledGPXAvailability({
+    activityId: 777,
+    userId: alice.id,
+    authSession,
+    source: store,
+    summaryStore,
+    subscribe: subscribeCachedStreamSummaries,
+    onChange: (available) => states.push(available),
+  });
+
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(states, [false]);
+
+  // A paired summary arrives while the detail/menu stays open.
+  cache.set('777', {
+    data: {
+      activity_id: '777',
+      metadata: {
+        generation: 'gen-1',
+        revision: '1',
+        state: 'current',
+        fetch_status: 'succeeded',
+        available_types: ['distance', 'altitude', 'latlng'],
+        fetched_at: '2026-12-13T00:00:00.000Z',
+        expires_at: null,
+      },
+      summary: encodeStreamSummary({
+        version: 1,
+        basis: 'distance',
+        distance: [0, 500],
+        altitude: [410.5, 425],
+        latlng: [
+          [46.5, 8.1],
+          [46.51, 8.12],
+        ],
+      }),
+      last_error: null,
+      next_retry_at: null,
+    },
+    requestedAgainst: null,
+  });
+  // Unrelated scope/activity updates must not trigger a change.
+  notifyCachedStreamSummaries(authenticatedLibraryScope('bob'), ['777']);
+  notifyCachedStreamSummaries(scope, ['999']);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(states, [false]);
+
+  // Matching scope + activity updates availability immediately.
+  notifyCachedStreamSummaries(scope, ['777']);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(states, [false, true]);
+
+  // Clearing the scope disables export again.
+  cache.clear();
+  notifyCachedStreamSummaries(scope);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(states, [false, true, false]);
+
+  // Account replacement fences subsequent notifications for the old session.
+  initializeAuth({ currentUser: { ...alice, id: 'bob' } });
+  notifyCachedStreamSummaries(scope, ['777']);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(states, [false, true, false]);
+
+  stop();
 });

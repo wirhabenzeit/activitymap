@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
 
 import polyline from '@mapbox/polyline';
+import test from 'node:test';
 
 import {
   canFrameRoute,
@@ -77,6 +77,23 @@ void test('framing prefers summary geometry and falls back to valid detailed geo
       [8, 46],
       [9, 47],
     ],
+  );
+  assert.deepEqual(
+    routeCoordinates({
+      map_summary_polyline: '???',
+      map_polyline: polyline.encode([
+        [46, 8],
+        [47, 9],
+      ]),
+    }),
+    [
+      [8, 46],
+      [9, 47],
+    ],
+  );
+  assert.deepEqual(
+    routeCoordinates({ map_summary_polyline: '???', map_polyline: null }),
+    [],
   );
   assert.deepEqual(
     routeCoordinates({ map_summary_polyline: null, map_polyline: null }),

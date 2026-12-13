@@ -1,8 +1,10 @@
+import type { StreamMetadata } from '~/contracts/v1/activity-streams';
 import type { Activity } from '~/lib/activity';
 import {
   type SingleActivityGPXResolution,
   activityGPXCoordinates,
   resolveSingleActivityGPX,
+  sampledGPXPoints,
 } from '~/lib/activity-gpx';
 import type { CachedStreamSummary } from '~/lib/streams/summary-cache-record';
 import { authenticatedLibraryScope } from '~/lib/sync/library-owner';
@@ -128,4 +130,60 @@ export async function loadSingleActivityGPX(
       : activity,
     cachedSummary,
   );
+}
+
+/**
+ * Observe locally cached paired-sample GPX eligibility for an activity and
+ * re-check whenever the scoped summary cache commits an update while the view
+ * stays open. Fenced to `authSession` so account changes never leak state.
+ */
+export function observeSampledGPXAvailability(options: {
+  activityId: string | number;
+  userId: string;
+  authSession: number;
+  observedMetadata?: StreamMetadata;
+  source: AuthSource;
+  summaryStore?: CachedStreamSummaryReader;
+  subscribe?: typeof defaultStore.subscribeCachedStreamSummaries;
+  onChange: (available: boolean) => void;
+}): () => void {
+  const id = String(options.activityId);
+  const expectedScope = authenticatedLibraryScope(options.userId);
+  const subscribe =
+    options.subscribe ?? defaultStore.subscribeCachedStreamSummaries;
+  let active = true;
+  let checkSequence = 0;
+
+  const isCurrent = () =>
+    active && options.source.getState().authSession === options.authSession;
+
+  const refresh = () => {
+    if (!isCurrent()) return;
+    const sequence = ++checkSequence;
+    void loadCachedGPXSummary(id, options.userId, options.summaryStore).then(
+      (cached) => {
+        if (!isCurrent() || sequence !== checkSequence) return;
+        const points = sampledGPXPoints(cached, id, options.observedMetadata);
+        options.onChange(Boolean(points?.length));
+      },
+    );
+  };
+
+  const unsubscribeAuth = options.source.subscribe(() => {
+    if (options.source.getState().authSession !== options.authSession) {
+      active = false;
+    }
+  });
+  const unsubscribeSummaries = subscribe((event) => {
+    if (event.scope !== expectedScope) return;
+    if (event.activityIds && !event.activityIds.includes(id)) return;
+    refresh();
+  });
+
+  refresh();
+  return () => {
+    active = false;
+    unsubscribeAuth();
+    unsubscribeSummaries();
+  };
 }

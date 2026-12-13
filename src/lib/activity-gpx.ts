@@ -1,8 +1,7 @@
-import polyline from '@mapbox/polyline';
-
 import type { StreamMetadata } from '~/contracts/v1/activity-streams';
 
 import type { Activity } from './activity';
+import { decodeStrictPolyline, isValidCoordinate } from './polyline';
 import {
   COMPACT_SUMMARY_CODEC,
   decodeStreamSummary,
@@ -12,36 +11,13 @@ import {
   canReuseCachedStreamSummary,
 } from './streams/summary-cache-record';
 
-const isValidCoordinate = (lat: number, lon: number) =>
-  Number.isFinite(lat) &&
-  Number.isFinite(lon) &&
-  Math.abs(lat) <= 90 &&
-  Math.abs(lon) <= 180;
-
-function decodeValidPolyline(
-  encoded: string | null | undefined,
-): [number, number][] | null {
-  if (!encoded) return null;
-  try {
-    const coordinates = polyline.decode(encoded);
-    if (
-      coordinates.length &&
-      coordinates.every(([lat, lon]) => isValidCoordinate(lat, lon))
-    )
-      return coordinates.map(([lat, lon]) => [lon, lat]);
-  } catch {
-    /* Try the other cached representation. */
-  }
-  return null;
-}
-
 /** Prefer the detailed cache, falling back when it is absent or unusable. */
 export function activityGPXCoordinates(
   activity: Pick<Activity, 'map_polyline' | 'map_summary_polyline'>,
 ): [number, number][] {
   return (
-    decodeValidPolyline(activity.map_polyline) ??
-    decodeValidPolyline(activity.map_summary_polyline) ??
+    decodeStrictPolyline(activity.map_polyline) ??
+    decodeStrictPolyline(activity.map_summary_polyline) ??
     []
   );
 }
@@ -125,7 +101,7 @@ export function resolveSingleActivityGPX(
       hasElevation: true,
     };
   }
-  const detailed = decodeValidPolyline(activity.map_polyline);
+  const detailed = decodeStrictPolyline(activity.map_polyline);
   if (detailed) {
     return {
       points: detailed.map(([lon, lat]) => [lon, lat]),
@@ -133,7 +109,7 @@ export function resolveSingleActivityGPX(
       hasElevation: false,
     };
   }
-  const summary = decodeValidPolyline(activity.map_summary_polyline);
+  const summary = decodeStrictPolyline(activity.map_summary_polyline);
   if (summary) {
     return {
       points: summary.map(([lon, lat]) => [lon, lat]),

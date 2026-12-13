@@ -478,6 +478,73 @@
           [46.51, -179.99, null]
         ]
       }
+    },
+    {
+      "id": "truncated_polyline_only",
+      "description": "Truncated coordinate pair (\"???\") is rejected on both platforms rather than producing fictitious coordinates.",
+      "activity": {
+        "id": "1017",
+        "name": "Truncated Polyline",
+        "description": null,
+        "geometry_state": "detailed",
+        "map_polyline": "???",
+        "map_summary_polyline": null
+      },
+      "cached_summary": null,
+      "expected": {
+        "can_export": false,
+        "can_show_on_map": false,
+        "has_elevation": false,
+        "source": "none",
+        "points": []
+      }
+    },
+    {
+      "id": "truncated_detailed_valid_summary",
+      "description": "Truncated detailed polyline falls back to valid summary polyline for both export and Show on map.",
+      "activity": {
+        "id": "1018",
+        "name": "Truncated Detailed Fallback",
+        "description": null,
+        "geometry_state": "detailed",
+        "map_polyline": "???",
+        "map_summary_polyline": "_`yzG_`mp@_|B_yF"
+      },
+      "cached_summary": null,
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": true,
+        "has_elevation": false,
+        "source": "summary",
+        "points": [
+          [46.5, 8.1, null],
+          [46.52, 8.14, null]
+        ]
+      }
+    },
+    {
+      "id": "truncated_summary_valid_detailed",
+      "description": "Truncated summary polyline falls back to valid detailed polyline for both export and Show on map.",
+      "activity": {
+        "id": "1019",
+        "name": "Truncated Summary Fallback",
+        "description": null,
+        "geometry_state": "detailed",
+        "map_polyline": "_`yzG_`mp@o}@_|Bo}@_|B",
+        "map_summary_polyline": "???"
+      },
+      "cached_summary": null,
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": true,
+        "has_elevation": false,
+        "source": "detailed",
+        "points": [
+          [46.5, 8.1, null],
+          [46.51, 8.12, null],
+          [46.52, 8.14, null]
+        ]
+      }
     }
   ]
 }

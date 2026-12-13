@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
 
 import polyline from '@mapbox/polyline';
+import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import type { Activity } from '~/server/records';

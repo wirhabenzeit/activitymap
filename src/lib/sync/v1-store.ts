@@ -991,6 +991,34 @@ export const getCachedStreamSummaries = async (
   );
 };
 
+export type CachedStreamSummaryEvent = {
+  scope: string;
+  activityIds?: readonly string[];
+};
+
+type CachedStreamSummaryListener = (event: CachedStreamSummaryEvent) => void;
+const streamSummaryListeners = new Set<CachedStreamSummaryListener>();
+
+/** Subscribe to durable stream-summary cache changes in this tab. */
+export function subscribeCachedStreamSummaries(
+  listener: CachedStreamSummaryListener,
+): () => void {
+  streamSummaryListeners.add(listener);
+  return () => {
+    streamSummaryListeners.delete(listener);
+  };
+}
+
+/** Notify subscribers after a scoped stream-summary cache mutation commits. */
+export function notifyCachedStreamSummaries(
+  scope: string,
+  activityIds?: readonly string[],
+): void {
+  for (const listener of streamSummaryListeners) {
+    listener({ scope, activityIds });
+  }
+}
+
 /**
  * Read the activity and write its summary in one transaction. This prevents a
  * late network response (including one from another tab) resurrecting deleted
@@ -1004,6 +1032,7 @@ export const putCachedStreamSummaries = async (
 ): Promise<void> => {
   const db = await openDatabase();
   if (!db || records.length === 0) return;
+  const writtenIds: string[] = [];
   const tx = db.transaction(
     [ACTIVITIES_STORE, STREAM_SUMMARIES_STORE],
     'readwrite',
@@ -1039,10 +1068,12 @@ export const putCachedStreamSummaries = async (
           scope,
           id,
         } satisfies StreamSummaryRecord);
+        writtenIds.push(id);
       };
     };
   }
   await txToPromise(tx);
+  if (writtenIds.length > 0) notifyCachedStreamSummaries(scope, writtenIds);
 };
 
 export const clearCachedStreamSummaries = async (
@@ -1060,6 +1091,7 @@ export const clearCachedStreamSummaries = async (
     store.delete(key);
   }
   await completed;
+  notifyCachedStreamSummaries(scope);
 };
 
 export const deleteCachedStreamSummary = async (
@@ -1071,4 +1103,5 @@ export const deleteCachedStreamSummary = async (
   const tx = db.transaction(STREAM_SUMMARIES_STORE, 'readwrite');
   tx.objectStore(STREAM_SUMMARIES_STORE).delete(buildPk(scope, id));
   await txToPromise(tx);
+  notifyCachedStreamSummaries(scope, [id]);
 };
