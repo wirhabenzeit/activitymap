@@ -1,16 +1,14 @@
 'use client';
 
-import { useMemo } from 'react';
-
 import { Button } from '~/components/ui/button';
-import type {
-  ActivityMapCommand,
-  MapActionVariant,
+import {
+  type ActivityMapCommand,
+  type MapActionVariant,
+  useCanShowOnMap,
 } from '~/hooks/use-show-on-map';
 import type { Activity } from '~/lib/activity';
 import { semanticAction } from '~/lib/presentation/icons';
 import { message } from '~/lib/presentation/messages';
-import { canFrameRoute, routeCoordinates } from '~/lib/route-framing';
 import { cn } from '~/lib/utils';
 
 /** One eligibility/name policy in compact rows and full detail surfaces. */
@@ -27,12 +25,7 @@ export function ActivityMapAction({
   labelled?: boolean;
   compact?: boolean;
 }) {
-  const { map_polyline, map_summary_polyline } = activity;
-  const hasRoute = useMemo(
-    () =>
-      canFrameRoute(routeCoordinates({ map_polyline, map_summary_polyline })),
-    [map_polyline, map_summary_polyline],
-  );
+  const hasRoute = useCanShowOnMap(activity);
   const { label, Icon } = semanticAction(
     variant === 'show' ? 'showOnMap' : 'clearFiltersAndShowOnMap',
   );

@@ -154,6 +154,95 @@ struct ActivityActionTests {
         #expect(attempts.count == 1 && attempts[0].1)
     }
 
+    @Test func sharedGPXExportAndRoutePredicateParityFixtures() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "shared/parity/gpx-export.v1.json")
+        let fixture = try JSONDecoder().decode(GPXParityFixture.self, from: Data(contentsOf: url))
+        #expect(fixture.cases.count >= 10)
+
+        for entry in fixture.cases {
+            var overrides: [String: Any] = [
+                "id": entry.activity.id,
+                "name": entry.activity.name,
+                "geometry_state": entry.activity.geometryState,
+                "map_polyline": entry.activity.mapPolyline ?? NSNull(),
+                "map_summary_polyline": entry.activity.mapSummaryPolyline ?? NSNull(),
+            ]
+            if let description = entry.activity.description { overrides["description"] = description }
+            let activity = try StoredModelMapper.activity(Fixtures.activity(overrides))
+            let store = ActivityStore(activities: [activity])
+            #expect(store.canShowOnMap(activity.id) == entry.expected.canShowOnMap, "\(entry.id): can_show_on_map")
+
+            let cached: CachedStreamSummary? = try entry.cachedSummary.map { raw in
+                let metadata = try ActivityMapAPI.makeDecoder().decode(
+                    ActivityMapAPI.StreamMetadata.self,
+                    from: Data(StreamFixtures.metadataJSON(state: raw.state).utf8))
+                let compact = ActivityMapAPI.CompactStreamSummary(
+                    codec: raw.summary.codec,
+                    algorithmVersion: raw.summary.algorithmVersion,
+                    basis: raw.summary.basis.flatMap(ActivityMapAPI.StreamSeriesType.init(rawValue:)),
+                    count: raw.summary.count,
+                    time: raw.summary.time,
+                    distance: raw.summary.distance,
+                    altitude: raw.summary.altitude,
+                    watts: nil,
+                    heartrate: nil,
+                    latlng: raw.summary.latlng)
+                let dto = ActivityMapAPI.ActivityCompactStreamSummary(
+                    owner: nil, activityID: raw.activityID, metadata: metadata,
+                    summary: compact, lastError: nil, nextRetryAt: nil)
+                return CachedStreamSummary(
+                    dto: dto, codec: raw.codec, algorithmVersion: raw.algorithmVersion,
+                    isCurrent: raw.isCurrent, storedAt: Date().addingTimeInterval(-30 * 86400))
+            }
+
+            let source = ActivityGPXExportSource(snapshot: ActivityGPX(activity: activity), summary: cached)
+            let prepared = ActivityGPXExportAvailability.prepare(source)
+            #expect(prepared.canExport == entry.expected.canExport, "\(entry.id): can_export")
+
+            let resolvedSource: String = if !prepared.canExport {
+                "none"
+            } else if prepared.snapshot?.hasSampledElevation == true {
+                "sampled_elevation"
+            } else if prepared.snapshot?.simplified == false {
+                "detailed"
+            } else {
+                "summary"
+            }
+            #expect(resolvedSource == entry.expected.source, "\(entry.id): source")
+            #expect((prepared.snapshot?.hasSampledElevation ?? false) == entry.expected.hasElevation, "\(entry.id): has_elevation")
+
+            guard entry.expected.canExport else {
+                if let snapshot = prepared.snapshot {
+                    #expect(throws: ActivityGPX.ExportError.self) { try snapshot.data() }
+                }
+                continue
+            }
+
+            let snapshot = try #require(prepared.snapshot)
+            let document = try GPXDocument(snapshot.data())
+            #expect(document.points.count == entry.expected.points.count, "\(entry.id): point count")
+            #expect(document.pointElevations.count == entry.expected.points.count, "\(entry.id): elevation count")
+            for (index, expectedPoint) in entry.expected.points.enumerated() {
+                let expectedLat = try #require(expectedPoint[0])
+                let expectedLon = try #require(expectedPoint[1])
+                let expectedEle = expectedPoint[2]
+                let got = document.points[index]
+                let gotEle = document.pointElevations[index]
+                #expect(abs(got.latitude - expectedLat) < 1e-5, "\(entry.id)[\(index)] lat")
+                #expect(abs(got.longitude - expectedLon) < 1e-5, "\(entry.id)[\(index)] lon")
+                if let expectedEle {
+                    let actualEle = try #require(gotEle, "\(entry.id)[\(index)] expected elevation")
+                    #expect(abs(actualEle - expectedEle) < 0.1, "\(entry.id)[\(index)] ele")
+                } else {
+                    #expect(gotEle == nil, "\(entry.id)[\(index)] expected no elevation")
+                }
+            }
+        }
+    }
+
     @Test func stravaReportsFailureAndCancellationDoesNotOpenBrowser() async throws {
         await #expect(throws: StravaActivityLink.OpenError.self) {
             try await StravaActivityLink.open(activityID: 1) { _, _ in false }
@@ -181,6 +270,76 @@ nonisolated enum GPXFixtures {
     }
 }
 
+nonisolated private struct GPXParityFixture: Decodable {
+    struct Case: Decodable {
+        struct ActivityInput: Decodable {
+            let id: String
+            let name: String
+            let description: String?
+            let geometryState: String
+            let mapPolyline: String?
+            let mapSummaryPolyline: String?
+            enum CodingKeys: String, CodingKey {
+                case id, name, description
+                case geometryState = "geometry_state"
+                case mapPolyline = "map_polyline"
+                case mapSummaryPolyline = "map_summary_polyline"
+            }
+        }
+        struct CachedSummaryInput: Decodable {
+            struct CompactInput: Decodable {
+                let codec: String
+                let algorithmVersion: Int
+                let basis: String?
+                let count: Int
+                let time: String?
+                let distance: String?
+                let altitude: String?
+                let latlng: String?
+                enum CodingKeys: String, CodingKey {
+                    case codec, basis, count, time, distance, altitude, latlng
+                    case algorithmVersion = "algorithm_version"
+                }
+            }
+            let activityID: String
+            let state: String
+            let isCurrent: Bool
+            let codec: String
+            let algorithmVersion: Int
+            let summary: CompactInput
+            enum CodingKeys: String, CodingKey {
+                case state, codec, summary
+                case activityID = "activity_id"
+                case isCurrent = "is_current"
+                case algorithmVersion = "algorithm_version"
+            }
+        }
+        struct Expected: Decodable {
+            let canExport: Bool
+            let canShowOnMap: Bool
+            let hasElevation: Bool
+            let source: String
+            let points: [[Double?]]
+            enum CodingKeys: String, CodingKey {
+                case source, points
+                case canExport = "can_export"
+                case canShowOnMap = "can_show_on_map"
+                case hasElevation = "has_elevation"
+            }
+        }
+        let id: String
+        let activity: ActivityInput
+        let cachedSummary: CachedSummaryInput?
+        let expected: Expected
+        enum CodingKeys: String, CodingKey {
+            case id, activity, expected
+            case cachedSummary = "cached_summary"
+        }
+    }
+    let version: Int
+    let cases: [Case]
+}
+
 nonisolated private final class GPXDocument: NSObject, XMLParserDelegate {
     struct Point { let latitude: Double; let longitude: Double }
     var namespace: String?
@@ -190,6 +349,7 @@ nonisolated private final class GPXDocument: NSObject, XMLParserDelegate {
     var text: [String: String] = [:]
     var points: [Point] = []
     var elevations: [Double] = []
+    var pointElevations: [Double?] = []
     private var current = ""
 
     init(_ data: Data) throws {
@@ -205,6 +365,7 @@ nonisolated private final class GPXDocument: NSObject, XMLParserDelegate {
         if elementName == "gpx" { namespace = namespaceURI; version = attributeDict["version"]; creator = attributeDict["creator"] }
         if elementName == "trkpt", let lat = attributeDict["lat"].flatMap(Double.init), let lon = attributeDict["lon"].flatMap(Double.init) {
             points.append(Point(latitude: lat, longitude: lon))
+            pointElevations.append(nil)
         }
     }
     func parser(_ parser: XMLParser, foundCharacters string: String) {
@@ -212,7 +373,10 @@ nonisolated private final class GPXDocument: NSObject, XMLParserDelegate {
     }
     func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
         if elementName == "ele" {
-            if let value = text["ele"].flatMap(Double.init) { elevations.append(value) }
+            if let value = text["ele"].flatMap(Double.init) {
+                elevations.append(value)
+                if !pointElevations.isEmpty { pointElevations[pointElevations.count - 1] = value }
+            }
             text["ele"] = nil
         }
         current = ""

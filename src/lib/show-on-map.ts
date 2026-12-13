@@ -4,7 +4,7 @@ import type { Activity } from '~/lib/activity';
 import type { RootState } from '~/store';
 import { applyFilters } from '~/store/filter';
 
-import { routeBounds, routeCoordinates } from './route-framing';
+import { canFrameRoute, routeCoordinates } from './route-framing';
 
 /** Explicit filter clearing must happen before activating the destination. */
 export function showActivityOnMap(
@@ -16,7 +16,7 @@ export function showActivityOnMap(
   let state = store.getState();
   if (state.knownSelectionIDs && !state.knownSelectionIDs.includes(activity.id))
     return 'unavailable';
-  if (!routeBounds(routeCoordinates(activity))) return 'no-route';
+  if (!canFrameRoute(routeCoordinates(activity))) return 'no-route';
   if (!applyFilters(state, activity)) {
     if (!clearFilters) return 'hidden';
     state.resetFilters();

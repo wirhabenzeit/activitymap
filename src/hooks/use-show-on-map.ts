@@ -1,10 +1,11 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import type { Activity } from '~/lib/activity';
 import { navigateToView } from '~/lib/app-views';
+import { canFrameRoute, routeCoordinates } from '~/lib/route-framing';
 import { showActivityOnMap } from '~/lib/show-on-map';
 import { store } from '~/store';
 
@@ -13,6 +14,18 @@ export type ActivityMapCommand = (
   activity: Activity,
   variant: MapActionVariant,
 ) => void;
+
+/** Single memoized Show-on-map route predicate for detail actions and row menus. */
+export function useCanShowOnMap(
+  activity: Pick<Activity, 'map_polyline' | 'map_summary_polyline'>,
+): boolean {
+  const { map_polyline, map_summary_polyline } = activity;
+  return useMemo(
+    () =>
+      canFrameRoute(routeCoordinates({ map_polyline, map_summary_polyline })),
+    [map_polyline, map_summary_polyline],
+  );
+}
 
 /** A screen owns library access. Rows receive this command, never observers. */
 export function useShowOnMap(activities: Activity[] | undefined) {

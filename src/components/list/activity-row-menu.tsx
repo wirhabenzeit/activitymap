@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { ActivityShareDialog } from '~/components/share-button';
@@ -12,15 +12,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
-import type {
-  ActivityMapCommand,
-  MapActionVariant,
+import {
+  type ActivityMapCommand,
+  type MapActionVariant,
+  useCanShowOnMap,
 } from '~/hooks/use-show-on-map';
 import type { Activity } from '~/lib/activity';
 import { activityMutationAvailability } from '~/lib/activity-mutation-availability';
 import { semanticAction } from '~/lib/presentation/icons';
 import { message } from '~/lib/presentation/messages';
-import { canFrameRoute, routeCoordinates } from '~/lib/route-framing';
 import { useShallowStore } from '~/store';
 
 import { useActivityGPXDownload } from './activity-gpx-download';
@@ -138,12 +138,7 @@ function RowMenuContent({
     isGuest: state.isGuest,
   }));
   const { canExport, download } = useActivityGPXDownload(activity);
-  const { map_polyline, map_summary_polyline } = activity;
-  const hasRoute = useMemo(
-    () =>
-      canFrameRoute(routeCoordinates({ map_polyline, map_summary_polyline })),
-    [map_polyline, map_summary_polyline],
-  );
+  const hasRoute = useCanShowOnMap(activity);
   const variant = mapActionVariant?.(activity) ?? 'show';
   const edit = semanticAction('edit');
   const share = semanticAction('shareActivity');

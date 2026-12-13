@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import polyline from '@mapbox/polyline';
 import test from 'node:test';
@@ -7,8 +8,170 @@ import {
   activityGPXCoordinates,
   activityGPXDocument,
   activityGPXFileNames,
+  resolveSingleActivityGPX,
   routeWithElevation,
+  singleActivityGPXFileName,
 } from './activity-gpx';
+import { canFrameRoute, routeCoordinates } from './route-framing';
+import type { CompactStreamSummary } from './streams/compact-summary';
+import type { CachedStreamSummary } from './streams/summary-cache-record';
+
+type GPXParityFixture = {
+  version: number;
+  cases: Array<{
+    id: string;
+    description: string;
+    activity: {
+      id: string;
+      name: string;
+      description: string | null;
+      geometry_state: string;
+      map_polyline: string | null;
+      map_summary_polyline: string | null;
+    };
+    cached_summary: {
+      activity_id: string;
+      state: 'current' | 'stale' | 'not_fetched';
+      is_current: boolean;
+      codec: string;
+      algorithm_version: number;
+      summary: CompactStreamSummary;
+    } | null;
+    expected: {
+      can_export: boolean;
+      can_show_on_map: boolean;
+      has_elevation: boolean;
+      source: 'sampled_elevation' | 'detailed' | 'summary' | 'none';
+      points: Array<[number, number, number | null]>;
+    };
+  }>;
+};
+
+function parseGPXTrackPoints(
+  xml: string,
+): Array<[number, number, number | null]> {
+  const points: Array<[number, number, number | null]> = [];
+  const pattern =
+    /<trkpt\s+lat="([^"]+)"\s+lon="([^"]+)"(?:\/>|><ele>([^<]+)<\/ele><\/trkpt>)/g;
+  for (const match of xml.matchAll(pattern)) {
+    points.push([
+      Number(match[1]),
+      Number(match[2]),
+      match[3] !== undefined ? Number(match[3]) : null,
+    ]);
+  }
+  return points;
+}
+
+void test('shared GPX export and route-predicate parity fixtures (#642, #196 C11)', () => {
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL('../../shared/parity/gpx-export.v1.json', import.meta.url),
+      'utf8',
+    ),
+  ) as GPXParityFixture;
+  assert.ok(fixture.cases.length >= 10);
+
+  for (const entry of fixture.cases) {
+    const activity = {
+      id: Number(entry.activity.id),
+      map_polyline: entry.activity.map_polyline,
+      map_summary_polyline: entry.activity.map_summary_polyline,
+    };
+    const cached: CachedStreamSummary | null = entry.cached_summary
+      ? {
+          data: {
+            activity_id: entry.cached_summary.activity_id,
+            metadata: {
+              generation: 'gen-1',
+              revision: '1',
+              state: entry.cached_summary.is_current
+                ? entry.cached_summary.state
+                : 'stale',
+              fetch_status: 'succeeded',
+              available_types: ['distance', 'altitude', 'latlng'],
+              fetched_at: '2026-12-13T00:00:00.000Z',
+              expires_at: null,
+            },
+            summary: entry.cached_summary.summary,
+            last_error: null,
+            next_retry_at: null,
+          },
+          requestedAgainst: null,
+        }
+      : null;
+
+    const canShowOnMap = canFrameRoute(routeCoordinates(activity));
+    assert.equal(
+      canShowOnMap,
+      entry.expected.can_show_on_map,
+      `${entry.id}: can_show_on_map`,
+    );
+
+    const resolved = resolveSingleActivityGPX(activity, cached);
+    assert.equal(
+      resolved.points.length > 0,
+      entry.expected.can_export,
+      `${entry.id}: can_export`,
+    );
+    assert.equal(
+      resolved.hasElevation,
+      entry.expected.has_elevation,
+      `${entry.id}: has_elevation`,
+    );
+    assert.equal(resolved.source, entry.expected.source, `${entry.id}: source`);
+
+    if (!entry.expected.can_export) {
+      assert.deepEqual(resolved.points, [], `${entry.id}: empty points`);
+      continue;
+    }
+
+    const xml = activityGPXDocument({
+      name: entry.activity.name,
+      time: new Date('2026-12-13T08:00:00.000Z'),
+      description: entry.activity.description,
+      points: resolved.points,
+    });
+    const parsed = parseGPXTrackPoints(xml);
+    assert.equal(
+      parsed.length,
+      entry.expected.points.length,
+      `${entry.id}: track point count`,
+    );
+    for (let i = 0; i < entry.expected.points.length; i++) {
+      const [expLat, expLon, expEle] = entry.expected.points[i]!;
+      const [gotLat, gotLon, gotEle] = parsed[i]!;
+      assert.ok(
+        Math.abs(gotLat - expLat) < 1e-5,
+        `${entry.id}[${i}] lat: ${gotLat} vs ${expLat}`,
+      );
+      assert.ok(
+        Math.abs(gotLon - expLon) < 1e-5,
+        `${entry.id}[${i}] lon: ${gotLon} vs ${expLon}`,
+      );
+      if (expEle === null) {
+        assert.equal(gotEle, null, `${entry.id}[${i}] expected no elevation`);
+      } else {
+        assert.ok(
+          gotEle !== null && Math.abs(gotEle - expEle) < 1e-1,
+          `${entry.id}[${i}] ele: ${gotEle} vs ${expEle}`,
+        );
+      }
+    }
+  }
+});
+
+void test('single-activity GPX filenames and XML escaping strip illegal control chars', () => {
+  assert.equal(singleActivityGPXFileName('a/b:c?*'), 'a-b-c--.gpx');
+  assert.equal(singleActivityGPXFileName('   '), 'Activity.gpx');
+  const gpx = activityGPXDocument({
+    name: 'A\u0000B\u0001C',
+    time: new Date('2026-11-01T08:00:00Z'),
+    points: [[180, 46.5]],
+  });
+  assert.match(gpx, /<name>ABC<\/name>/);
+  assert.match(gpx, /<trkpt lat="46.5" lon="-180"\/>/);
+});
 
 void test('export uses detailed geometry and falls back from absent or invalid detail', () => {
   const detail: [number, number][] = [

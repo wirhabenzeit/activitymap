@@ -28,3 +28,5 @@ Consumers should adapt projections into their actual model and call the producti
 The fixture version describes this test contract, not API or stream codec versions. Add named edge cases without silently changing existing expected behavior; document intentional behavior changes in the reference and bump the version for incompatible shape/semantic changes.
 
 `photo-viewer.v1.json` supplies shared image-variant and stable-gallery-order cases for [the photo viewer contract](../../docs/photo-viewer.md). Both `src/lib/photo-gallery.test.ts` and native `PhotoGalleryTests` consume these cases through production resolvers. Metadata with missing URLs remains an ordered photo; only map markers require valid coordinates.
+
+`gpx-export.v1.json` supplies shared single-activity GPX track/elevation and route-predicate cases for issues #642 and #196 (C11). Both `src/lib/activity-gpx.test.ts` and native `ActivityActionTests` consume these cases through production resolvers and compare parsed GPX 1.1 `<trkpt>` coordinates and `<ele>` values alongside `can_export` and `can_show_on_map` availability.

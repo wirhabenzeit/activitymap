@@ -8,14 +8,20 @@ import type { Activity } from '~/server/records';
 
 import { ActivityMapAction } from './activity-map-action';
 
-void test('both action densities disable empty/invalid geometry and accept point framing and full-route fallback', () => {
-  const point = polyline.encode([[46, 8]]);
+void test('both action densities disable empty/invalid/one-point geometry and accept two-point routes with fallback', () => {
+  const onePoint = polyline.encode([[46, 8]]);
+  const twoPoints = polyline.encode([
+    [46, 8],
+    [46.1, 8.1],
+  ]);
   for (const compact of [false, true]) {
     for (const [map_summary_polyline, map_polyline, enabled] of [
       [null, null, false],
       [polyline.encode([[91, 8]]), null, false],
-      [point, null, true],
-      ['', point, true],
+      [onePoint, null, false],
+      [twoPoints, null, true],
+      ['', twoPoints, true],
+      [polyline.encode([[91, 8]]), twoPoints, true],
     ] as const) {
       const html = renderToStaticMarkup(
         <ActivityMapAction
@@ -44,7 +50,10 @@ void test('filter-clearing actions retain their explicit label in both densities
         activity={
           {
             name: 'Morning ride',
-            map_summary_polyline: polyline.encode([[46, 8]]),
+            map_summary_polyline: polyline.encode([
+              [46, 8],
+              [46.1, 8.1],
+            ]),
             map_polyline: null,
           } as Activity
         }
