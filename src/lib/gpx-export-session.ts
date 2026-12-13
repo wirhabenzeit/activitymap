@@ -1,13 +1,24 @@
 import type { Activity } from '~/lib/activity';
-import { activityGPXCoordinates } from '~/lib/activity-gpx';
+import {
+  type SingleActivityGPXResolution,
+  activityGPXCoordinates,
+  resolveSingleActivityGPX,
+} from '~/lib/activity-gpx';
+import type { CachedStreamSummary } from '~/lib/streams/summary-cache-record';
 import { authenticatedLibraryScope } from '~/lib/sync/library-owner';
 import { loadLiveActivityDetail } from '~/lib/sync/live-detail';
+import * as defaultStore from '~/lib/sync/v1-store';
 import type { AuthState } from '~/store/auth';
 
 type AuthSource = {
   getState: () => Pick<AuthState, 'authSession'>;
   subscribe: (listener: () => void) => () => void;
 };
+
+export type CachedStreamSummaryReader = Pick<
+  typeof defaultStore,
+  'getCachedStreamSummaries'
+>;
 
 /** Preserve offline and guest exports, but never publish into a later library. */
 export async function runGPXExport<T>(
@@ -36,6 +47,25 @@ export async function runGPXExport<T>(
   }
 }
 
+/** Read only the locally cached stream summary without making any network fetch. */
+export async function loadCachedGPXSummary(
+  activityId: string | number,
+  userId: string | undefined,
+  summaryStore: CachedStreamSummaryReader = defaultStore,
+): Promise<CachedStreamSummary | null> {
+  if (!userId) return null;
+  const id = String(activityId);
+  try {
+    const cached = await summaryStore.getCachedStreamSummaries(
+      authenticatedLibraryScope(userId),
+      [id],
+    );
+    return cached.get(id) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Live library cards may have only summary geometry. Prefer full detail when available. */
 export async function loadGPXCoordinates(
   activity: Pick<Activity, 'id' | 'map_polyline' | 'map_summary_polyline'>,
@@ -49,4 +79,53 @@ export async function loadGPXCoordinates(
           String(activity.id),
         ).catch(() => null);
   return activityGPXCoordinates(detail ?? activity);
+}
+
+/**
+ * Resolve a single-activity GPX track offline-first:
+ * 1. Locally cached paired sampled track + elevation (no network request).
+ * 2. Detailed polyline (upgraded via live detail when online and absent locally).
+ * 3. Cached summary polyline fallback.
+ */
+export async function loadSingleActivityGPX(
+  activity: Pick<
+    Activity,
+    'id' | 'map_polyline' | 'map_summary_polyline' | 'streamsMetadata'
+  >,
+  userId: string | undefined,
+  options?: {
+    summaryStore?: CachedStreamSummaryReader;
+    signal?: AbortSignal;
+  },
+): Promise<SingleActivityGPXResolution> {
+  const cachedSummary = await loadCachedGPXSummary(
+    activity.id,
+    userId,
+    options?.summaryStore,
+  );
+  options?.signal?.throwIfAborted();
+  const fromCache = resolveSingleActivityGPX(activity, cachedSummary);
+  if (
+    fromCache.source === 'sampled_elevation' ||
+    fromCache.source === 'detailed'
+  )
+    return fromCache;
+  if (!userId) return fromCache;
+  const detail = await loadLiveActivityDetail(
+    authenticatedLibraryScope(userId),
+    String(activity.id),
+  ).catch(() => null);
+  options?.signal?.throwIfAborted();
+  return resolveSingleActivityGPX(
+    detail
+      ? {
+          id: activity.id,
+          map_polyline: detail.map_polyline ?? activity.map_polyline,
+          map_summary_polyline:
+            detail.map_summary_polyline ?? activity.map_summary_polyline,
+          streamsMetadata: activity.streamsMetadata,
+        }
+      : activity,
+    cachedSummary,
+  );
 }

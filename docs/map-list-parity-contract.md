@@ -144,6 +144,22 @@ In `profileCases`, `relative_distance` is always in **metres**, computed by subt
 
 Respect server retry timing for pending/429/retryable 503 and bound/cancel requests. No raw download or decode on ordinary map/list launch, compact detail open or sync. #246 ships the opt-in polyline-v1 compact summary contracts and codec; #230 still owns production conversion/backfill and any measured activity-sync embedding. Native transport uses the compact endpoints and retains encoded strings until a visible consumer needs samples.
 
+### Single-activity GPX export and Show on map thresholds (#642, #196)
+
+Single-activity GPX export uses one cross-platform source precedence and elevation-pairing rule, verified by [`shared/parity/gpx-export.v1.json`](../shared/parity/gpx-export.v1.json):
+
+1. **Paired sampled track with elevation (highest precedence):** when a current locally cached stream summary (`codec: "polyline-v1"`, `algorithm_version: 1`, non-null `basis`, matching `activity_id`, `metadata.state === "current"`) decodes cleanly and contains non-empty `latlng` and `altitude` series of equal length with all finite, in-range coordinates (`lat ∈ [-90, 90]`, `lon ∈ [-180, 180]`) and finite altitudes, export those exact paired `(lat, lon, ele)` points. Single-activity export never indexes or interpolates altitude onto an independently simplified polyline when `latlng` is absent or sample lengths mismatch.
+2. **Detailed polyline (route only):** otherwise, when `map_polyline` is present and every decoded point is valid, export those coordinates without `<ele>`.
+3. **Summary polyline (route only):** otherwise, when `map_summary_polyline` is present and every decoded point is valid, export those coordinates without `<ele>`.
+4. **Unavailable:** otherwise, export is disabled and no GPX file is produced.
+
+**Offline fallback & platform presentation:** Single-activity export reads only locally cached geometry and locally cached stream summaries and never initiates a Strava or stream-summary network fetch. On web, if no paired sampled track is cached and `map_polyline` is absent, a live detail lookup may upgrade summary geometry when online and falls back to the cached summary polyline offline. Both detail views and row context menus share the same eligibility and session guards (#639). Web triggers a `.gpx` file download; iOS presents the native share sheet. Longitude `+180` normalizes to `-180` for GPX 1.1 `[-180, 180)` validity, and neither platform invents per-point `<time>` timestamps. Admin-only web ZIP export (`buildActivitiesGPXArchive`) remains a separate web-only capability (A02) and is not expanded.
+
+**Show on map vs. GPX export eligibility (C11):** Keep framing eligibility separate from GPX export eligibility:
+
+- **Show on map / Fit (`canFrameRoute` / `canShowOnMap`)** requires **at least 2 valid polyline vertices** (finite `lat ∈ [-90, 90]`, `lon ∈ [-180, 180]`) so a drawable route polyline exists on the map. Summary polylines are tried first with fallback to detailed polylines when the summary is absent, undecodable, or has fewer than 2 valid vertices. Zero-point, one-point, malformed, and sample-only (no polyline) activities are **not** routable for Show on map.
+- **Single-activity GPX export (`canExport`)** requires **at least 1 valid point** from either a valid paired sampled track or a valid polyline (detailed or summary), so valid 1-point tracks and sample-only cached tracks remain exportable even when Show on map is disabled.
+
 Photo metadata is already synced. Galleries preserve activity association and distinguish cached bytes from merely known URLs. Valid zero latitude/longitude are valid map locations; null/out-of-range coordinates omit only the map marker. Image failure is neither an empty library nor an expired session.
 
 #231 resolves freshness ownership: there is no seven-day client data TTL. An unexpired scoped session may read a 30-day-old cache, including when server reconciliation metadata is missing. An old timestamp is informational; known server generation/revision/state invalidation is authoritative. True session expiry, 401, logout, account/deployment transition and observed disconnection/deauthorization still clear/fence data. Reconnect applies changes/tombstones, or one bounded `409 sync_rebootstrap_required` recovery; authoritative snapshot replacement also removes orphan photo/stream caches. Image/cache capacity eviction is a separate policy from source freshness.

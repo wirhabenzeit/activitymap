@@ -164,7 +164,7 @@ struct RoutePickerSheet: View {
                         BrowseInlineMetric(title: AppMessages.metricTotalElevationGain(locale: locale), value: Formatters.elevation(activity.totalElevationGain, locale: locale, units: units), systemImage: "mountain.2")
                     }
                     .foregroundStyle(AppTheme.secondaryText)
-                    if activity.coordinates.isEmpty {
+                    if !store.canShowOnMap(activity.id) {
                         Label("No GPS route", systemImage: "map.slash").font(.caption).foregroundStyle(AppTheme.secondaryText)
                     }
                 }

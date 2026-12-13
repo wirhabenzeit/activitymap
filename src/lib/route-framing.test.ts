@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import polyline from '@mapbox/polyline';
-import test from 'node:test';
 
 import {
   canFrameRoute,
@@ -38,7 +38,7 @@ void test('empty/invalid geometry has no fit, while points have a finite extent'
   assert.ok(point[0][1] < 46 && point[1][1] > 46);
 });
 
-void test('framing uses the same summary geometry as the rendered route', () => {
+void test('framing prefers summary geometry and falls back to valid detailed geometry', () => {
   assert.deepEqual(
     routeCoordinates({
       map_summary_polyline: polyline.encode([
@@ -46,6 +46,32 @@ void test('framing uses the same summary geometry as the rendered route', () => 
         [47, 9],
       ]),
       map_polyline: polyline.encode([[1, 2]]),
+    }),
+    [
+      [8, 46],
+      [9, 47],
+    ],
+  );
+  assert.deepEqual(
+    routeCoordinates({
+      map_summary_polyline: polyline.encode([[91, 8]]),
+      map_polyline: polyline.encode([
+        [46, 8],
+        [47, 9],
+      ]),
+    }),
+    [
+      [8, 46],
+      [9, 47],
+    ],
+  );
+  assert.deepEqual(
+    routeCoordinates({
+      map_summary_polyline: polyline.encode([[46, 8]]),
+      map_polyline: polyline.encode([
+        [46, 8],
+        [47, 9],
+      ]),
     }),
     [
       [8, 46],
@@ -96,20 +122,29 @@ void test('a short landscape recipient map fits above its scrollable card', () =
   assert.ok(map.bottom - padding.top - padding.bottom >= 80);
 });
 
-void test('route availability matches bounds for empty, invalid, point and mixed geometry', () => {
-  for (const coordinates of [
-    [],
-    [
+void test('route availability requires at least two valid vertices (#196 C11)', () => {
+  assert.equal(canFrameRoute([]), false);
+  assert.equal(
+    canFrameRoute([
       [NaN, 5],
       [8, 91],
       [181, 0],
-    ],
-    [[8, 46]],
-    [
+    ]),
+    false,
+  );
+  assert.equal(canFrameRoute([[8, 46]]), false);
+  assert.equal(
+    canFrameRoute([
       [8, 91],
       [8, 46],
-    ],
-  ]) {
-    assert.equal(canFrameRoute(coordinates), routeBounds(coordinates) !== null);
-  }
+    ]),
+    false,
+  );
+  assert.equal(
+    canFrameRoute([
+      [8, 46],
+      [9, 47],
+    ]),
+    true,
+  );
 });

@@ -13,19 +13,33 @@ export const routeFramingPolicy = {
   padding: { top: 32, left: 24, right: 64, bottom: 40 },
 } as const;
 
-/** Match the geometry displayed by createFeature, including its summary preference. */
+/**
+ * Decode route geometry for map rendering and framing, preferring the compact
+ * summary polyline and falling back to detailed geometry when the summary is
+ * absent, undecodable, contains invalid coordinates, or has fewer than two
+ * vertices while detailed geometry is drawable.
+ */
 export function routeCoordinates(
   activity: Pick<Activity, 'map_summary_polyline' | 'map_polyline'>,
 ): [number, number][] {
-  const encoded = activity.map_summary_polyline?.length
-    ? activity.map_summary_polyline
-    : activity.map_polyline;
-  if (!encoded) return [];
-  try {
-    return polyline.decode(encoded).map(([lat, lng]) => [lng, lat]);
-  } catch {
-    return [];
+  let fallback: [number, number][] = [];
+  for (const encoded of [
+    activity.map_summary_polyline,
+    activity.map_polyline,
+  ]) {
+    if (!encoded) continue;
+    try {
+      const decoded = polyline
+        .decode(encoded)
+        .map(([lat, lng]): [number, number] => [lng, lat]);
+      if (!decoded.length || !decoded.every(validRouteCoordinate)) continue;
+      if (decoded.length >= 2) return decoded;
+      if (!fallback.length) fallback = decoded;
+    } catch {
+      /* Try the other cached representation. */
+    }
   }
+  return fallback;
 }
 
 function validRouteCoordinate([lng, lat]: readonly number[]): boolean {
@@ -37,11 +51,18 @@ function validRouteCoordinate([lng, lat]: readonly number[]): boolean {
   );
 }
 
-/** Availability needs only one valid point; reserve bound sorting for an explicit fit. */
+/**
+ * Show on map and Fit require at least two valid polyline vertices so a
+ * drawable route line exists (matching native `routableActivityIDs`, #196 C11).
+ */
 export function canFrameRoute(
   coordinates: readonly (readonly number[])[],
 ): boolean {
-  return coordinates.some(validRouteCoordinate);
+  let valid = 0;
+  for (const coordinate of coordinates) {
+    if (validRouteCoordinate(coordinate) && ++valid >= 2) return true;
+  }
+  return false;
 }
 
 /** The shortest longitude arc also frames routes crossing the date line. */

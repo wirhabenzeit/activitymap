@@ -1,0 +1,483 @@
+{
+  "version": 1,
+  "description": "Synthetic cross-platform single-activity GPX export and route-predicate parity vectors for issues #642 and #196 (C11). Points are [latitude, longitude, elevation | null].",
+  "cases": [
+    {
+      "id": "detailed_only",
+      "description": "Detailed polyline preferred over summary polyline when no sampled elevation summary is cached.",
+      "activity": {
+        "id": "1001",
+        "name": "Detailed Alpine Loop",
+        "description": "Clear sky",
+        "geometry_state": "detailed",
+        "map_polyline": "_`yzG_`mp@o}@_|Bo}@_|B",
+        "map_summary_polyline": "_`yzG_`mp@_|B_yF"
+      },
+      "cached_summary": null,
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": true,
+        "has_elevation": false,
+        "source": "detailed",
+        "points": [
+          [46.5, 8.1, null],
+          [46.51, 8.12, null],
+          [46.52, 8.14, null]
+        ]
+      }
+    },
+    {
+      "id": "summary_only",
+      "description": "Summary polyline used when detailed geometry is absent.",
+      "activity": {
+        "id": "1002",
+        "name": "Summary Commute",
+        "description": null,
+        "geometry_state": "summary",
+        "map_polyline": null,
+        "map_summary_polyline": "_`yzG_`mp@_|B_yF"
+      },
+      "cached_summary": null,
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": true,
+        "has_elevation": false,
+        "source": "summary",
+        "points": [
+          [46.5, 8.1, null],
+          [46.52, 8.14, null]
+        ]
+      }
+    },
+    {
+      "id": "detailed_with_sampled_elevation_distance",
+      "description": "Current distance-basis cached summary with paired latlng and altitude takes precedence for GPX export without interpolating onto the polyline.",
+      "activity": {
+        "id": "1003",
+        "name": "Climb With Elevation",
+        "description": "Distance sampled",
+        "geometry_state": "detailed",
+        "map_polyline": "_`yzG_`mp@o}@_|Bo}@_|B",
+        "map_summary_polyline": "_`yzG_`mp@_|B_yF"
+      },
+      "cached_summary": {
+        "activity_id": "1003",
+        "state": "current",
+        "is_current": true,
+        "codec": "polyline-v1",
+        "algorithm_version": 1,
+        "summary": {
+          "codec": "polyline-v1",
+          "algorithm_version": 1,
+          "basis": "distance",
+          "count": 3,
+          "distance": "?owHowH",
+          "altitude": "q_GaHoH",
+          "latlng": "_`yzG_`mp@g^o}@w|AozD"
+        }
+      },
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": true,
+        "has_elevation": true,
+        "source": "sampled_elevation",
+        "points": [
+          [46.5, 8.1, 410.5],
+          [46.505, 8.11, 425],
+          [46.52, 8.14, 440.2]
+        ]
+      }
+    },
+    {
+      "id": "summary_with_sampled_elevation_time",
+      "description": "Current time-basis cached summary with paired latlng and altitude exports paired coordinates and elevations.",
+      "activity": {
+        "id": "1004",
+        "name": "Time-Basis Trail",
+        "description": null,
+        "geometry_state": "summary",
+        "map_polyline": null,
+        "map_summary_polyline": "_`yzG_`mp@_|B_yF"
+      },
+      "cached_summary": {
+        "activity_id": "1004",
+        "state": "current",
+        "is_current": true,
+        "codec": "polyline-v1",
+        "algorithm_version": 1,
+        "summary": {
+          "codec": "polyline-v1",
+          "algorithm_version": 1,
+          "basis": "time",
+          "count": 3,
+          "time": "?wBwB",
+          "altitude": "?fEkrA",
+          "latlng": "_uz}G_d{r@gEoKgEoK"
+        }
+      },
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": true,
+        "has_elevation": true,
+        "source": "sampled_elevation",
+        "points": [
+          [47, 8.5, 0],
+          [47.001, 8.502, -10],
+          [47.002, 8.504, 123.4]
+        ]
+      }
+    },
+    {
+      "id": "samples_only",
+      "description": "Sample-only route without polylines is eligible for GPX export with elevation, but not for Show on map framing.",
+      "activity": {
+        "id": "1005",
+        "name": "Samples Only",
+        "description": null,
+        "geometry_state": "refresh_required",
+        "map_polyline": null,
+        "map_summary_polyline": null
+      },
+      "cached_summary": {
+        "activity_id": "1005",
+        "state": "current",
+        "is_current": true,
+        "codec": "polyline-v1",
+        "algorithm_version": 1,
+        "summary": {
+          "codec": "polyline-v1",
+          "algorithm_version": 1,
+          "basis": "distance",
+          "count": 3,
+          "distance": "?owHowH",
+          "altitude": "q_GaHoH",
+          "latlng": "_`yzG_`mp@g^o}@w|AozD"
+        }
+      },
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": false,
+        "has_elevation": true,
+        "source": "sampled_elevation",
+        "points": [
+          [46.5, 8.1, 410.5],
+          [46.505, 8.11, 425],
+          [46.52, 8.14, 440.2]
+        ]
+      }
+    },
+    {
+      "id": "absent_gps",
+      "description": "Activity with neither polylines nor cached sampled GPS cannot export or show on map.",
+      "activity": {
+        "id": "1006",
+        "name": "Indoor Trainer",
+        "description": null,
+        "geometry_state": "refresh_required",
+        "map_polyline": null,
+        "map_summary_polyline": null
+      },
+      "cached_summary": null,
+      "expected": {
+        "can_export": false,
+        "can_show_on_map": false,
+        "has_elevation": false,
+        "source": "none",
+        "points": []
+      }
+    },
+    {
+      "id": "one_valid_point_polyline",
+      "description": "Single-point polyline is exportable as a 1-point GPX track, but does not meet the 2-vertex Show on map threshold.",
+      "activity": {
+        "id": "1007",
+        "name": "Single Point Check-in",
+        "description": null,
+        "geometry_state": "summary",
+        "map_polyline": null,
+        "map_summary_polyline": "_`yzG_`mp@"
+      },
+      "cached_summary": null,
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": false,
+        "has_elevation": false,
+        "source": "summary",
+        "points": [[46.5, 8.1, null]]
+      }
+    },
+    {
+      "id": "one_valid_point_samples_only",
+      "description": "Single-point sampled track with altitude exports 1 GPX point with elevation, and is not framable on the map.",
+      "activity": {
+        "id": "1008",
+        "name": "Single Point Sample",
+        "description": null,
+        "geometry_state": "refresh_required",
+        "map_polyline": null,
+        "map_summary_polyline": null
+      },
+      "cached_summary": {
+        "activity_id": "1008",
+        "state": "current",
+        "is_current": true,
+        "codec": "polyline-v1",
+        "algorithm_version": 1,
+        "summary": {
+          "codec": "polyline-v1",
+          "algorithm_version": 1,
+          "basis": "distance",
+          "count": 1,
+          "distance": "?",
+          "altitude": "e_I",
+          "latlng": "_ss|G_btq@"
+        }
+      },
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": false,
+        "has_elevation": true,
+        "source": "sampled_elevation",
+        "points": [[46.8, 8.3, 512.3]]
+      }
+    },
+    {
+      "id": "invalid_detailed_valid_summary",
+      "description": "Out-of-range detailed polyline falls back to valid summary polyline for both export and Show on map.",
+      "activity": {
+        "id": "1009",
+        "name": "Fallback To Summary",
+        "description": null,
+        "geometry_state": "detailed",
+        "map_polyline": "_mljP_`mp@~krnG?",
+        "map_summary_polyline": "_`yzG_`mp@_|B_yF"
+      },
+      "cached_summary": null,
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": true,
+        "has_elevation": false,
+        "source": "summary",
+        "points": [
+          [46.5, 8.1, null],
+          [46.52, 8.14, null]
+        ]
+      }
+    },
+    {
+      "id": "invalid_summary_valid_detailed",
+      "description": "Out-of-range summary polyline falls back to valid detailed polyline for both export and Show on map.",
+      "activity": {
+        "id": "1010",
+        "name": "Fallback To Detailed",
+        "description": null,
+        "geometry_state": "detailed",
+        "map_polyline": "_`yzG_`mp@o}@_|Bo}@_|B",
+        "map_summary_polyline": "_mljP_`mp@~krnG?"
+      },
+      "cached_summary": null,
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": true,
+        "has_elevation": false,
+        "source": "detailed",
+        "points": [
+          [46.5, 8.1, null],
+          [46.51, 8.12, null],
+          [46.52, 8.14, null]
+        ]
+      }
+    },
+    {
+      "id": "malformed_polylines_only",
+      "description": "Out-of-range or undecodable polylines with no valid summary disable both export and Show on map.",
+      "activity": {
+        "id": "1011",
+        "name": "Corrupt Geometry",
+        "description": null,
+        "geometry_state": "detailed",
+        "map_polyline": "_mljP_`mp@~krnG?",
+        "map_summary_polyline": "_mljP_`mp@~krnG?"
+      },
+      "cached_summary": null,
+      "expected": {
+        "can_export": false,
+        "can_show_on_map": false,
+        "has_elevation": false,
+        "source": "none",
+        "points": []
+      }
+    },
+    {
+      "id": "mismatched_sample_lengths_with_polyline",
+      "description": "Truncated/mismatched altitude series cannot pair with latlng and falls back to polyline without elevation.",
+      "activity": {
+        "id": "1012",
+        "name": "Mismatched Samples Fallback",
+        "description": null,
+        "geometry_state": "detailed",
+        "map_polyline": "_`yzG_`mp@o}@_|Bo}@_|B",
+        "map_summary_polyline": "_`yzG_`mp@_|B_yF"
+      },
+      "cached_summary": {
+        "activity_id": "1012",
+        "state": "current",
+        "is_current": true,
+        "codec": "polyline-v1",
+        "algorithm_version": 1,
+        "summary": {
+          "codec": "polyline-v1",
+          "algorithm_version": 1,
+          "basis": "distance",
+          "count": 3,
+          "distance": "?owHowH",
+          "altitude": "?",
+          "latlng": "_`yzG_`mp@g^o}@w|AozD"
+        }
+      },
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": true,
+        "has_elevation": false,
+        "source": "detailed",
+        "points": [
+          [46.5, 8.1, null],
+          [46.51, 8.12, null],
+          [46.52, 8.14, null]
+        ]
+      }
+    },
+    {
+      "id": "altitude_without_latlng_never_attaches_to_polyline",
+      "description": "Elevation series without paired latlng must not attach to polyline vertices; falls back to route-only.",
+      "activity": {
+        "id": "1013",
+        "name": "No Sampled GPS",
+        "description": null,
+        "geometry_state": "summary",
+        "map_polyline": null,
+        "map_summary_polyline": "_`yzG_`mp@_|B_yF"
+      },
+      "cached_summary": {
+        "activity_id": "1013",
+        "state": "current",
+        "is_current": true,
+        "codec": "polyline-v1",
+        "algorithm_version": 1,
+        "summary": {
+          "codec": "polyline-v1",
+          "algorithm_version": 1,
+          "basis": "distance",
+          "count": 2,
+          "distance": "?owH",
+          "altitude": "_yFoK"
+        }
+      },
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": true,
+        "has_elevation": false,
+        "source": "summary",
+        "points": [
+          [46.5, 8.1, null],
+          [46.52, 8.14, null]
+        ]
+      }
+    },
+    {
+      "id": "samples_only_missing_altitude_unavailable",
+      "description": "Samples-only summary missing altitude cannot form a paired elevation track and disables export when no polyline exists.",
+      "activity": {
+        "id": "1014",
+        "name": "Samples Missing Altitude",
+        "description": null,
+        "geometry_state": "refresh_required",
+        "map_polyline": null,
+        "map_summary_polyline": null
+      },
+      "cached_summary": {
+        "activity_id": "1014",
+        "state": "current",
+        "is_current": true,
+        "codec": "polyline-v1",
+        "algorithm_version": 1,
+        "summary": {
+          "codec": "polyline-v1",
+          "algorithm_version": 1,
+          "basis": "distance",
+          "count": 2,
+          "distance": "?owH",
+          "latlng": "_`yzG_`mp@o}@_|B"
+        }
+      },
+      "expected": {
+        "can_export": false,
+        "can_show_on_map": false,
+        "has_elevation": false,
+        "source": "none",
+        "points": []
+      }
+    },
+    {
+      "id": "stale_or_wrong_activity_summary",
+      "description": "Stale summary or summary belonging to a different activity falls back to polyline without elevation.",
+      "activity": {
+        "id": "1015",
+        "name": "Stale Summary Fallback",
+        "description": null,
+        "geometry_state": "summary",
+        "map_polyline": null,
+        "map_summary_polyline": "_`yzG_`mp@_|B_yF"
+      },
+      "cached_summary": {
+        "activity_id": "9999",
+        "state": "current",
+        "is_current": true,
+        "codec": "polyline-v1",
+        "algorithm_version": 1,
+        "summary": {
+          "codec": "polyline-v1",
+          "algorithm_version": 1,
+          "basis": "distance",
+          "count": 3,
+          "distance": "?owHowH",
+          "altitude": "q_GaHoH",
+          "latlng": "_`yzG_`mp@g^o}@w|AozD"
+        }
+      },
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": true,
+        "has_elevation": false,
+        "source": "summary",
+        "points": [
+          [46.5, 8.1, null],
+          [46.52, 8.14, null]
+        ]
+      }
+    },
+    {
+      "id": "antimeridian_longitude_normalized",
+      "description": "Longitude +180 normalizes to -180 for GPX 1.1 [-180, 180) validity.",
+      "activity": {
+        "id": "1016",
+        "name": "Dateline Crossing",
+        "description": null,
+        "geometry_state": "detailed",
+        "map_polyline": "_`yzG_gsia@o}@npetcA",
+        "map_summary_polyline": null
+      },
+      "cached_summary": null,
+      "expected": {
+        "can_export": true,
+        "can_show_on_map": true,
+        "has_elevation": false,
+        "source": "detailed",
+        "points": [
+          [46.5, -180, null],
+          [46.51, -179.99, null]
+        ]
+      }
+    }
+  ]
+}
