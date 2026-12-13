@@ -81,14 +81,19 @@ sync engine and IndexedDB store in Chromium, then reopens the database to verify
 aborted transactions stay rolled back. The fixture's synthetic owner identity is
 attached to every successful wire response and checked against the scoped
 checkpoint, whose athlete identity and revision are asserted after every round.
-The runner prints each executed vector round and requires 26 rounds, so an empty
+The runner prints each executed vector round and requires 34 rounds, so an empty
 fixture cannot pass. CI uses the lockfile-pinned Chromium; locally,
 `CHROME_PATH` can select another browser executable. The vectors cover the REST
 protocol and storage, including revision order (see
 [summary sync](summary-sync.md#activity-revision-order)). A separate check in the
 same runner drives the web live session into IndexedDB with a scripted Convex
-client, for revision order only. Account/transport lifecycle journeys and backend
-availability remain separate (#227 and their follow-up issues).
+client, for revision order. Another fails that session before and after its first
+commit, runs the REST fallback and checks checkpoints, cached summaries and
+request counts (see
+[summary sync](summary-sync.md#web-live-failure-and-rest-fallback); set
+`FALLBACK_LIBRARY_SIZE` to change the synthetic library's size). Account and other
+transport lifecycle journeys and backend availability remain separate (#227 and
+their follow-up issues).
 
 `pnpm test:merge-ui` bundles `MergeActivitiesProvider` and
 `SelectionMergeButton` with mocked permissions and mocked upload responses,

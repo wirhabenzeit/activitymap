@@ -449,6 +449,9 @@ const isOlderActivity = (incoming: ActivityDTO, saved: ActivityDTO) =>
  * An activity upsert older than the card it would overwrite is not written
  * (`onStale`); the rest of the page and its cursor still commit. Deletions, and
  * rows a replacement omits, are removed whatever their revision.
+ *
+ * A replacement keeps each cached stream summary that the card it leaves behind
+ * still agrees with, and drops the others with those of omitted activities.
  */
 export const applyV1SyncPage = async (
   scope: string,
@@ -466,6 +469,9 @@ export const applyV1SyncPage = async (
     expectedCheckpoint?: V1CheckpointToken;
     /** Called after the commit for each upsert that was not written. */
     onStale?: (item: V1SyncMutation) => void;
+    /** Called after the commit for each activity a replacement removed by
+     * omitting it, rather than through a deletion in `mutations`. */
+    onRemoved?: (activityId: string) => void;
   } = {},
 ): Promise<V1CheckpointToken> => {
   options.signal?.throwIfAborted();
@@ -503,7 +509,8 @@ export const applyV1SyncPage = async (
     throw new Error('Cannot replace with an incomplete snapshot');
   }
   const committed: V1SyncState = { ...state, revision: newRevision() };
-  const resetting = options.replace === true || options.reset === true;
+  const replacing = options.replace === true;
+  const resetting = replacing || options.reset === true;
   const db = await openDatabase();
   if (!db) throw new Error('IndexedDB is unavailable');
   options.signal?.throwIfAborted();
@@ -522,6 +529,7 @@ export const applyV1SyncPage = async (
   options.signal?.addEventListener('abort', abort, { once: true });
   let failure: unknown;
   const stale: V1SyncMutation[] = [];
+  const removed: string[] = [];
   try {
     // Only parent deletes need existing photos, and only activity upserts need
     // the stored card and summary metadata. Empty polls must not materialize
@@ -566,9 +574,17 @@ export const applyV1SyncPage = async (
           ActivityRecord[]
         >)
       : null;
-    const summaryKeys = resetting
-      ? summaries.index('by_scope').getAllKeys(scope)
+    // A replacement judges every summary against the cards it leaves; a fresh
+    // bootstrap drops them all with the rest of the scope.
+    const summaryScopeRequest = replacing
+      ? (summaries.index('by_scope').getAll(scope) as IDBRequest<
+          StreamSummaryRecord[]
+        >)
       : null;
+    const summaryKeys =
+      resetting && !replacing
+        ? summaries.index('by_scope').getAllKeys(scope)
+        : null;
     const checkpointRequest =
       options.expectedCheckpoint !== undefined
         ? (tx.objectStore(SYNC_STATE_STORE).get(scope) as IDBRequest<
@@ -579,6 +595,7 @@ export const applyV1SyncPage = async (
       checkpointRequest,
       photoRequest,
       scopeRequest,
+      summaryScopeRequest,
       summaryKeys,
       ...storedRequests,
       ...summaryRequests,
@@ -598,9 +615,12 @@ export const applyV1SyncPage = async (
           (photoRequest?.result ?? []).map((row) => [row.id, row]),
         );
         const summaryRows = new Map<string, StreamSummaryRecord>(
-          summaryRequests.flatMap((request) =>
-            request.result ? [[request.result.id, request.result]] : [],
-          ),
+          [
+            ...(summaryScopeRequest?.result ?? []),
+            ...summaryRequests.flatMap((request) =>
+              request.result ? [request.result] : [],
+            ),
+          ].map((row) => [row.id, row]),
         );
         const activities = tx.objectStore(ACTIVITIES_STORE);
         // The cards as this page leaves them, to order each upsert against.
@@ -612,9 +632,8 @@ export const applyV1SyncPage = async (
         if (resetting) {
           for (const row of scopeRequest!.result) activities.delete(row.pk);
           for (const row of photoRows.values()) photos.delete(row.pk);
-          for (const key of summaryKeys!.result) summaries.delete(key);
+          for (const key of summaryKeys?.result ?? []) summaries.delete(key);
           photoRows.clear();
-          summaryRows.clear();
         }
         const replacementActivityIds = new Set<string>();
         for (const item of mutations) {
@@ -640,7 +659,9 @@ export const applyV1SyncPage = async (
                 stale.push(item);
                 continue;
               }
-              const summary = summaryRows.get(item.id);
+              // A replacement may hold an older card before a newer one, so
+              // it judges summaries once, after its last card.
+              const summary = replacing ? undefined : summaryRows.get(item.id);
               if (
                 summary &&
                 !canReuseCachedStreamSummary(summary, item.activity.streams)
@@ -675,11 +696,12 @@ export const applyV1SyncPage = async (
         }
         // A replacement was staged apart from the library it replaces: keep a
         // card saved there if the whole snapshot and catch-up are behind it.
-        if (options.replace) {
+        if (replacing) {
           for (const row of scopeRequest!.result) {
             const card = cards.get(row.id);
             if (!card || !isOlderActivity(card, row.data)) continue;
             activities.put(row);
+            cards.set(row.id, row.data);
             stale.push(
               ...mutations.filter(
                 (item) =>
@@ -689,6 +711,23 @@ export const applyV1SyncPage = async (
                   !stale.includes(item),
               ),
             );
+          }
+          for (const [id, summary] of summaryRows) {
+            const card = cards.get(id);
+            if (!card || !canReuseCachedStreamSummary(summary, card.streams))
+              summaries.delete(buildPk(scope, id));
+          }
+          const deleted = new Set(
+            mutations
+              .filter(
+                (item) =>
+                  item.entityType === 'activity' && item.operation === 'delete',
+              )
+              .map((item) => item.id),
+          );
+          for (const row of scopeRequest!.result) {
+            if (!cards.has(row.id) && !deleted.has(row.id))
+              removed.push(row.id);
           }
         }
         if (resetting) {
@@ -713,6 +752,7 @@ export const applyV1SyncPage = async (
   }
   publishLibraryCommit(scope, 'write');
   for (const item of stale) options.onStale?.(item);
+  for (const id of removed) options.onRemoved?.(id);
   return checkpointToken(committed);
 };
 
