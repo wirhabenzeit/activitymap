@@ -1,5 +1,9 @@
 {
   "version": 1,
+  "owner": {
+    "userId": "alice",
+    "athleteId": "42"
+  },
   "activity": {
     "description": null,
     "distance": null,
@@ -86,6 +90,10 @@
               "kind": "changes",
               "cursor": "old",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -101,6 +109,10 @@
               "kind": "changes",
               "cursor": "filtered",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -123,6 +135,10 @@
               "kind": "changes",
               "cursor": "deleted",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -157,6 +173,10 @@
               "kind": "changes",
               "cursor": "old",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -198,6 +218,10 @@
               "kind": "changes",
               "cursor": "old",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -213,6 +237,10 @@
               "kind": "changes",
               "cursor": "advanced",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -247,6 +275,10 @@
               "kind": "changes",
               "cursor": "old",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -512,6 +544,10 @@
               "kind": "changes",
               "cursor": "recreated",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -547,6 +583,10 @@
               "cursor": null,
               "resource": "activities",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -642,6 +682,10 @@
               "cursor": null,
               "resource": "activities",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -660,6 +704,10 @@
               "cursor": null,
               "resource": "photos",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -677,6 +725,10 @@
               "kind": "changes",
               "cursor": "snapshot",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -747,6 +799,10 @@
               "cursor": null,
               "resource": "activities",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -823,6 +879,10 @@
               "cursor": null,
               "resource": "photos",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -870,6 +930,10 @@
               "cursor": null,
               "resource": "activities",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -946,6 +1010,10 @@
               "cursor": null,
               "resource": "photos",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -993,6 +1061,10 @@
               "cursor": null,
               "resource": "activities",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -1069,6 +1141,10 @@
               "cursor": null,
               "resource": "photos",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -1086,6 +1162,10 @@
               "kind": "changes",
               "cursor": "snapshot",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -1120,6 +1200,10 @@
               "kind": "changes",
               "cursor": "old",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -1230,6 +1314,10 @@
               "cursor": null,
               "resource": "activities",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -1306,6 +1394,10 @@
               "cursor": null,
               "resource": "photos",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -1323,6 +1415,10 @@
               "kind": "changes",
               "cursor": "snapshot",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -1363,6 +1459,10 @@
               "cursor": null,
               "resource": "activities",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -1439,6 +1539,10 @@
               "cursor": null,
               "resource": "photos",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -1480,6 +1584,10 @@
               "kind": "changes",
               "cursor": "old",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"
@@ -1619,6 +1727,10 @@
               "kind": "changes",
               "cursor": "recreated",
               "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
                 "retention": {
                   "retentionDays": 30,
                   "cursorValidUntil": "2026-11-17T00:00:00.000Z"

@@ -38,7 +38,9 @@ try {
   browser = await chromium.launch({
     executablePath:
       process.env.CHROME_PATH ||
-      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      (process.platform === 'darwin'
+        ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+        : undefined),
     headless: true,
   });
   const context = await browser.newContext();

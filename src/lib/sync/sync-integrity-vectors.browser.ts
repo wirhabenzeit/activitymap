@@ -38,6 +38,8 @@ const mutations = (
     photo,
   })),
 ];
+const vectorScope = (id: string) =>
+  `deployment:sync-integrity-${id}:auth:${fixtures.owner.userId}`;
 const checkpoint = (scope: string): V1SyncState => ({
   scope,
   bootstrapCursor: 'snapshot',
@@ -45,6 +47,7 @@ const checkpoint = (scope: string): V1SyncState => ({
   changesCursor: 'old',
   lastSyncAt: '2026-10-17T00:00:00.000Z',
   updatedAt: '2026-10-17T00:00:00.000Z',
+  ownerAthleteId: fixtures.owner.athleteId,
 });
 const envelope = (body: unknown) => ({
   schemaVersion: '1',
@@ -55,13 +58,14 @@ const envelope = (body: unknown) => ({
 export async function runVectors() {
   const results: string[] = [];
   for (const vector of fixtures.vectors) {
-    const scope = `auth:${vector.id}`;
+    const scope = vectorScope(vector.id);
     await store.clearV1Scope(scope);
     if (vector.initialComplete)
       await store.applyV1SyncPage(
         scope,
         mutations([fixtures.activity as ActivityDTO], [fixtures.photo]),
         checkpoint(scope),
+        { expectedOwner: fixtures.owner },
       );
     for (const [roundIndex, round] of vector.rounds.entries()) {
       let index = 0;
@@ -87,6 +91,7 @@ export async function runVectors() {
       try {
         await runV1Sync({
           scope,
+          expectedOwner: fixtures.owner,
           signal: controller.signal,
           onScopeReset: () => {
             published.push('reset');
@@ -165,6 +170,16 @@ export async function runVectors() {
         !!state?.lastSyncAt,
         round.expected.success,
         `${vector.id}: last success`,
+      );
+      check(
+        state?.ownerAthleteId,
+        fixtures.owner.athleteId,
+        `${vector.id}: checkpoint owner`,
+      );
+      check(
+        typeof state?.revision === 'string' && state.revision.length > 0,
+        true,
+        `${vector.id}: checkpoint revision`,
       );
       results.push(`${vector.id}:${roundIndex}`);
     }
@@ -413,7 +428,7 @@ export async function extraStorageChecks() {
 
 export async function inspectReopened() {
   for (const id of ['page-save-rollback', 'replacement-save-rollback']) {
-    const scope = `auth:${id}`;
+    const scope = vectorScope(id);
     check(
       (await store.getCachedActivityDTOs(scope)).map((a) => a.id),
       ['1'],
