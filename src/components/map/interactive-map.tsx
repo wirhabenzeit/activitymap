@@ -26,22 +26,13 @@ import ReactMapGL, {
 } from 'react-map-gl/maplibre';
 
 import { SelectionBar } from '~/components/activity-selection-controls';
-import {
-  ActivityRowMenu,
-  type ActivityRowMenuRequest,
-} from '~/components/list/activity-row-menu';
-import { ActivityCard, ActivityCardContent } from '~/components/list/card';
-import { columns } from '~/components/list/columns';
-import { DataTable } from '~/components/list/data-table';
 import { usePrefetchStreamSummaries } from '~/components/list/elevation-chart';
 import { LayerSwitcher } from '~/components/map/layer-switcher';
 import { LegacySharingDisabledNotice } from '~/components/map/legacy-sharing-disabled-notice';
 import { MapControlIconButton } from '~/components/map/map-control-icon-button';
+import { MapResultsTable } from '~/components/map/map-results-table';
 import Overlay from '~/components/map/overlay';
-import {
-  PanelColumnMenu,
-  panelColumnVisibility,
-} from '~/components/map/panel-column-menu';
+import { PanelColumnMenu } from '~/components/map/panel-column-menu';
 import { PanelResizeHandle } from '~/components/map/panel-resize-handle';
 import PhotoLayer from '~/components/map/photo';
 import { Selection } from '~/components/map/selection-control';
@@ -278,7 +269,6 @@ export default function InteractiveMap({
   const {
     selected,
     highlighted,
-    setSelected,
     setHighlighted,
     baseMap,
     overlays,
@@ -302,7 +292,6 @@ export default function InteractiveMap({
     selected: state.selected,
     highlighted: state.highlighted,
     setHighlighted: state.setHighlighted,
-    setSelected: state.setSelected,
     baseMap: state.baseMap,
     overlays: state.overlayMaps,
     mapPosition: state.position,
@@ -332,7 +321,6 @@ export default function InteractiveMap({
   );
   // Follow active changes only while inspecting details. Results can toggle
   // the highlighted route independently, just like the native results list.
-  const [rowMenu, setRowMenu] = useState<ActivityRowMenuRequest | null>(null);
   const [detailId, setDetailId] = useState(highlighted);
   const [previousHighlight, setPreviousHighlight] = useState(highlighted);
   if (previousHighlight !== highlighted) {
@@ -381,10 +369,6 @@ export default function InteractiveMap({
       window.__ACTIVITYMAP_GALLERY_MAP__ = mapRefLoc.current?.getMap();
     }
   }, [mapLoaded]);
-  const columnFilters = useMemo(
-    () => [{ id: 'id', value: filterIDSet }],
-    [filterIDSet],
-  );
   const hydratedFromUrlRef = useRef(false);
 
   useEffect(() => {
@@ -772,42 +756,6 @@ export default function InteractiveMap({
     setHighlighted(id);
     setDetailId(id);
   };
-  const mapColumns = useMemo(
-    () =>
-      columns.map((column) => {
-        // Size columns to the panel instead of the list page's fixed minimums,
-        // so the table never scrolls sideways on narrow screens.
-        const meta = column.meta && {
-          ...column.meta,
-          width: column.id === 'name' ? 'minmax(0, 1fr)' : 'max-content',
-          // Keep the name and its highlight control readable before
-          // spending the remaining panel width on metric columns.
-          ...(column.id === 'name' && { minWidth: 240 }),
-        };
-        return column.id === 'name'
-          ? {
-              ...column,
-              meta,
-              cell: ({
-                row,
-              }: {
-                row: Parameters<typeof ActivityCard>[0]['row'];
-              }) => (
-                <ActivityCard
-                  row={row}
-                  showMapButton={false}
-                  showHighlightButton
-                />
-              ),
-            }
-          : { ...column, meta };
-      }),
-    [],
-  );
-  const mapColumnVisibility = useMemo(
-    () => panelColumnVisibility(compactList.columnVisibility),
-    [compactList.columnVisibility],
-  );
   const previousAction = semanticAction('previousActivity');
   const nextAction = semanticAction('nextActivity');
   // Fit keeps the catalog's frame glyph; it is not a panel-size control.
@@ -1041,7 +989,7 @@ export default function InteractiveMap({
             />
           }
           {selected.length > 0 && (
-            <DataTable
+            <MapResultsTable
               key={pickCount}
               // List and detail share a stable footprint; only the handle changes it.
               // Once dragged, the panel owns the height and the table fills it.
@@ -1052,35 +1000,14 @@ export default function InteractiveMap({
                     ? 'h-[min(43dvh,23rem)]'
                     : 'h-[min(43dvh,var(--selection-results-height))]'
               }
-              scrollHint={detailId === 0}
-              columns={mapColumns}
-              data={rows}
-              selected={selected}
-              setSelected={setSelected}
-              columnFilters={columnFilters}
-              paginationControl={false}
-              cellClassName="max-lg:px-2 max-lg:border-r-0"
-              activeId={detailId}
-              highlightedId={highlighted}
-              onRowClick={(row) => openDetail(row.original.id)}
-              onRowContextMenu={(row, at) =>
-                setRowMenu({ ...at, activity: row.original })
-              }
+              rows={rows}
+              filterIDSet={filterIDSet}
+              detailId={detailId}
+              onOpenDetail={openDetail}
               onDetailBack={() => setDetailId(0)}
               detailBackButtonRef={detailBackButtonRef}
-              renderDetails={(row) => (
-                <ActivityCardContent
-                  key={row.id}
-                  activity={row.original}
-                  stickyHeader
-                  showMapButton={false}
-                />
-              )}
-              {...compactList}
-              columnVisibility={mapColumnVisibility}
             />
           )}
-          <ActivityRowMenu request={rowMenu} onClose={() => setRowMenu(null)} />
         </div>
       )}
     </div>
