@@ -47,7 +47,8 @@ export type V1SyncOptions = {
   /** Test overrides; production uses the real network and IndexedDB adapter. */
   store?: V1SyncStoreDeps;
   fetchImpl?: FetchLike;
-  /** Fence dependent caches when a new library has replaced the old one. */
+  /** Fence dependent caches before a fresh bootstrap clears the scope. A
+   * replacement of a completed library reports its changes instead. */
   onScopeReset?: () => void | Promise<void>;
   /** Observations are published only after the corresponding data commits. */
   onActivityChanges?: (
@@ -106,17 +107,34 @@ async function commitPage(
   items: V1SyncMutation[],
   state: V1SyncState,
   applyOptions: Parameters<V1SyncStoreDeps['applyV1SyncPage']>[3],
-  beforeReport?: () => void | Promise<void>,
 ): Promise<V1CheckpointToken> {
   const stale = new Set<V1SyncMutation>();
+  const removed: string[] = [];
   const checkpoint = await store.applyV1SyncPage(scope, items, state, {
     ...applyOptions,
     onStale: (item) => stale.add(item),
+    onRemoved: (id) => removed.push(id),
   });
-  await beforeReport?.();
-  await onActivityChanges?.(
-    observations(items.filter((item) => !stale.has(item))),
-  );
+  let taken = items.filter((item) => !stale.has(item));
+  if (applyOptions?.replace) {
+    // A snapshot and its catch-up can hold several cards for one activity.
+    // Only the last one describes what was stored.
+    const last = new Map(
+      taken
+        .filter((item) => item.entityType === 'activity')
+        .map((item) => [item.id, item]),
+    );
+    taken = taken.filter(
+      (item) => item.operation === 'delete' || last.get(item.id) === item,
+    );
+  }
+  await onActivityChanges?.([
+    ...observations(taken),
+    ...removed.map((activityId) => ({
+      activityId,
+      operation: 'delete' as const,
+    })),
+  ]);
   return checkpoint;
 }
 
@@ -281,19 +299,12 @@ async function bootstrap(
     signal?.throwIfAborted();
     // Fails if another tab committed since `previous` was read: its newer
     // library is kept and the next attempt starts from it.
-    await commitPage(
-      options,
-      store,
-      staged,
-      state,
-      {
-        replace: true,
-        signal,
-        expectedOwner: ownerRef.current,
-        expectedCheckpoint: checkpoint.current,
-      },
-      onScopeReset,
-    );
+    await commitPage(options, store, staged, state, {
+      replace: true,
+      signal,
+      expectedOwner: ownerRef.current,
+      expectedCheckpoint: checkpoint.current,
+    });
   }
   return result;
 }

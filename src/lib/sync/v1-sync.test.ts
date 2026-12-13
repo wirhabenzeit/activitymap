@@ -520,7 +520,7 @@ void test('runV1Sync does not publish an upsert the store skipped as stale', asy
   assert.deepEqual(observed, ['2']);
 });
 
-void test('runV1Sync fences the whole scope before a cursor-expiry rebootstrap publishes rows', async () => {
+void test('runV1Sync reports a cursor-expiry replacement as changes instead of resetting the scope', async () => {
   const server = new FakeServer();
   server.upsertActivity(buildActivity({ id: 1 }));
   const { deps } = createFakeStore();
@@ -552,8 +552,8 @@ void test('runV1Sync fences the whole scope before a cursor-expiry rebootstrap p
     },
   });
 
-  assert.equal(observed[0], 'reset');
-  assert.ok(observed.includes('upsert:1'));
+  // Dependent caches that still agree with their activity are kept (#651).
+  assert.deepEqual(observed, ['upsert:1']);
 });
 
 void test('real filtered change pages cannot hide later tombstones', async () => {

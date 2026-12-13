@@ -8,12 +8,22 @@ import type { ActivityCompactStreamSummaryDTO } from '~/contracts/v1/activity-st
 import type { StreamMetadata } from '~/contracts/v1/activity-streams';
 import type { PhotoDTO } from '~/contracts/v1/photo';
 import { syncedActivityPlaces } from '~/lib/activity-places';
+import {
+  reconcileStreamSummaryMetadata,
+  reloadStreamSummaryScope,
+  removeStreamSummaryActivity,
+  streamSummaryQueryKey,
+} from '~/lib/activity-stream-summary';
 import { encodeStreamSummary } from '~/lib/streams/compact-summary';
 
 import { compactStreamCorpus } from '../../../scripts/fixtures/compact-stream-corpus';
 import fixtures from '../../../shared/sync-integrity-fixtures.v1.json';
 import type { LiveClient } from './convex-live';
 import { startLiveSession } from './live-session';
+import {
+  clearStreamSummarySyncAttempts,
+  syncStoredStreamSummaries,
+} from './stream-summary-sync';
 import * as store from './v1-store';
 import type { V1SyncMutation, V1SyncState } from './v1-store';
 import { runV1Sync } from './v1-sync';
@@ -653,6 +663,292 @@ export async function liveTransportChecks() {
     stop();
   }
   return 'live-transport-revision-order';
+}
+
+/** Live failures on both sides of the first live commit, then the REST
+ * fallback, through the production live session, REST sync, summary catch-up
+ * and IndexedDB. Returns the requests each boundary cost. */
+export async function liveFallbackChecks(size = 250) {
+  const userId = fixtures.owner.userId;
+  const scope = `auth:${userId}`;
+  await store.clearV1Scope(scope);
+  const metadata = fixtures.summary.metadata as StreamMetadata;
+  const card = (index: number, revision = metadata.revision, hour = 1) =>
+    ({
+      ...fixtures.activity,
+      id: String(1000 + index),
+      last_updated: `2026-10-18T0${hour}:00:00.000Z`,
+      streams: { ...metadata, revision },
+    }) as ActivityDTO;
+  let server = Array.from({ length: size }, (_, index) => card(index));
+  const [kept, changed, removed] = server.map((activity) => activity.id) as [
+    string,
+    string,
+    string,
+  ];
+
+  const requests = {
+    changes: 0,
+    activityPages: 0,
+    photoPages: 0,
+    summaryIds: 0,
+    liveQueries: 0,
+  };
+  const taken = () => {
+    const result = { ...requests };
+    for (const key of Object.keys(requests) as (keyof typeof requests)[])
+      requests[key] = 0;
+    return result;
+  };
+  let failCatchUp = false;
+  const meta = {
+    owner: fixtures.owner,
+    retention: {
+      retentionDays: 30,
+      cursorValidUntil: '2026-11-17T00:00:00.000Z',
+    },
+    freshness: { lastSummaryReconciledAt: null },
+  };
+  const restFetch = async (input: string) => {
+    const url = new URL(input, location.origin);
+    const cursor = url.searchParams.get('cursor');
+    if (url.pathname === '/api/v1/sync/changes') {
+      requests.changes++;
+      if (failCatchUp) throw new Error('offline');
+      return Response.json(
+        envelope({ ...meta, items: [], nextCursor: cursor }),
+      );
+    }
+    const resource = url.searchParams.get('resource');
+    const start = Number(cursor ?? 0);
+    const items =
+      resource === 'activities' ? server.slice(start, start + 100) : [];
+    if (resource === 'activities') requests.activityPages++;
+    else requests.photoPages++;
+    return Response.json(
+      envelope({
+        ...meta,
+        resource,
+        items,
+        nextCursor:
+          resource === 'activities' && start + 100 < server.length
+            ? String(start + 100)
+            : null,
+        snapshotCursor:
+          resource === 'activities' && !cursor ? 'snapshot' : null,
+      }),
+    );
+  };
+  const summaryFetch = async (input: string) => {
+    const ids = new URL(input, location.origin).searchParams
+      .get('ids')!
+      .split(',');
+    requests.summaryIds += ids.length;
+    return Response.json(
+      envelope({
+        summaries: ids.map((id) => ({
+          ...fixtures.summary,
+          activity_id: id,
+          metadata: server.find((activity) => activity.id === id)!.streams,
+        })),
+      }),
+    );
+  };
+
+  const queryClient = new QueryClient();
+  // As `OfflineSyncProvider` wires the REST sync.
+  const restSync = () =>
+    runV1Sync({
+      scope,
+      expectedOwner: fixtures.owner,
+      fetchImpl: restFetch,
+      onScopeReset: () => {
+        clearStreamSummarySyncAttempts(userId);
+        return reloadStreamSummaryScope(queryClient, userId);
+      },
+      onActivityChanges: async (changes) => {
+        for (const change of changes) {
+          if (change.operation === 'delete')
+            await removeStreamSummaryActivity(
+              queryClient,
+              userId,
+              change.activityId,
+            );
+          else
+            await reconcileStreamSummaryMetadata(
+              queryClient,
+              userId,
+              change.activityId,
+              change.metadata,
+            );
+        }
+      },
+    });
+  const summarySync = () =>
+    syncStoredStreamSummaries({
+      userId,
+      athleteId: fixtures.owner.athleteId,
+      signal: new AbortController().signal,
+      fetchImpl: summaryFetch,
+    });
+  const summaryCount = async () =>
+    (
+      await store.getCachedStreamSummaries(
+        scope,
+        Array.from({ length: size }, (_, index) => String(1000 + index)),
+      )
+    ).size;
+
+  /** One live session against a scripted Convex that fails in `mode`. */
+  const liveUntilFailure = (mode: 'error' | 'timeout' | 'after-commit') =>
+    new Promise<string>((resolve) => {
+      const position = {
+        owner: fixtures.owner,
+        version: 'v',
+        matchingVersion: 'm',
+      };
+      const client = {
+        query: async (query: Parameters<typeof getFunctionName>[0]) => {
+          requests.liveQueries++;
+          if (mode === 'error') throw new Error('Convex unavailable');
+          if (mode === 'timeout') return new Promise(() => undefined);
+          if (getFunctionName(query) === 'library:list')
+            return {
+              owner: fixtures.owner,
+              page: server,
+              isDone: true,
+              continueCursor: '',
+            };
+          return { ...position, reload: true, sequence: 10 };
+        },
+        onUpdate: (
+          _query: unknown,
+          _args: unknown,
+          _push: unknown,
+          onError: (error: Error) => void,
+        ) => {
+          window.setTimeout(() => onError(new Error('Connection lost')));
+          return () => undefined;
+        },
+        close: () => undefined,
+      } as unknown as LiveClient;
+      const stop = startLiveSession({
+        url: '',
+        scope,
+        expectedOwner: fixtures.owner,
+        queryClient,
+        client,
+        timeoutMs: mode === 'timeout' ? 50 : 30_000,
+        refresh: async () => undefined,
+        isCurrent: () => true,
+        onSyncing: () => undefined,
+        onComplete: () => undefined,
+        fallBack: (error) => {
+          stop();
+          resolve(error.message);
+        },
+      });
+    });
+
+  const measured: Record<string, ReturnType<typeof taken>> = {};
+  await restSync();
+  await summarySync();
+  check(await summaryCount(), size, 'seeded summaries');
+  taken();
+
+  // Before any live write, the REST checkpoint still resumes.
+  for (const mode of ['error', 'timeout'] as const) {
+    const before = await store.getV1SyncState(scope);
+    await liveUntilFailure(mode);
+    check(await store.getV1SyncState(scope), before, `${mode}: checkpoint`);
+    await restSync();
+    await summarySync();
+    check(await summaryCount(), size, `${mode}: summaries`);
+    measured[`${mode} before a live write`] = taken();
+    check(
+      measured[`${mode} before a live write`],
+      {
+        changes: 1,
+        activityPages: 0,
+        photoPages: 0,
+        summaryIds: 0,
+        liveQueries: 1,
+      },
+      `${mode}: requests`,
+    );
+  }
+
+  // After a live commit there is no REST cursor left to resume.
+  await liveUntilFailure('after-commit');
+  const live = await store.getV1SyncState(scope);
+  check(
+    [live?.changesCursor, live?.live?.sequence, live?.bootstrapComplete],
+    [null, 10, true],
+    'live commit: checkpoint',
+  );
+  check(await summaryCount(), size, 'live commit: summaries');
+  measured['failure after a live commit'] = taken();
+  // A later session that fails before writing leaves that checkpoint as it is:
+  // a returning live library has no REST cursor either.
+  await liveUntilFailure('error');
+  check(await store.getV1SyncState(scope), live, 'returning live: checkpoint');
+  measured['failure of a returning live library'] = taken();
+
+  // The activity list moves on: one recording changed, one activity deleted.
+  server = [server[0]!, card(1, '3', 2), ...server.slice(3)];
+  for (const id of [kept, changed, removed])
+    queryClient.setQueryData(streamSummaryQueryKey(userId, id), {
+      summary: fixtures.summary.summary,
+      metadata,
+      requestedAgainst: metadata,
+      status: 'ready',
+      message: null,
+      retryAt: null,
+      pollStartedAt: 0,
+      pollAttempts: 0,
+    });
+  const inMemory = () =>
+    [kept, changed, removed].filter((id) =>
+      queryClient.getQueryData(streamSummaryQueryKey(userId, id)),
+    );
+
+  failCatchUp = true;
+  let failed = false;
+  try {
+    await restSync();
+  } catch {
+    failed = true;
+  }
+  failCatchUp = false;
+  check(failed, true, 'failed replacement: error');
+  check(await store.getV1SyncState(scope), live, 'failed replacement: state');
+  check(await summaryCount(), size, 'failed replacement: summaries');
+  check(inMemory(), [kept, changed, removed], 'failed replacement: in memory');
+  measured['failed replacement'] = taken();
+
+  await restSync();
+  check(await summaryCount(), size - 2, 'replacement: summaries kept');
+  check(inMemory(), [kept], 'replacement: in memory');
+  await summarySync();
+  check(await summaryCount(), size - 1, 'replacement: summaries refilled');
+  measured['successful replacement'] = taken();
+  check(
+    measured['successful replacement'],
+    {
+      changes: 1,
+      activityPages: Math.ceil(server.length / 100),
+      photoPages: 1,
+      summaryIds: 1,
+      liveQueries: 0,
+    },
+    'replacement: requests',
+  );
+
+  // The next live load reads the library again and keeps the summaries too.
+  await liveUntilFailure('after-commit');
+  check(await summaryCount(), size - 1, 'next live load: summaries');
+  measured['next live load'] = taken();
+  return { activities: size, measured };
 }
 
 export async function inspectReopened() {

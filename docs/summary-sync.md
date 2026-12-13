@@ -76,10 +76,51 @@ card counts as older than a dated one. Edit responses follow the same order.
 
 Skipping a card does not hold back its page: the other changes and the cursor
 commit. A skipped card does not invalidate cached summaries. Deletions and rows
-absent from a completed replacement are removed whatever their timestamp. A
-replacement does not compare stream metadata of summaries: web clears cached
-summaries, as before. `shared/sync-integrity-fixtures.v1.json` covers these
-rules for both clients.
+absent from a completed replacement are removed whatever their timestamp.
+`shared/sync-integrity-fixtures.v1.json` covers these rules for both clients.
+
+## Replacement and cached summaries
+
+A completed replacement keeps each cached summary that agrees with the activity
+card it leaves behind, on both clients. It drops the summaries of omitted or
+deleted activities and of activities whose stream metadata no longer agrees. A
+failed replacement changes nothing. Web judges a summary once, against the final
+card, so an older card earlier in the same snapshot does not invalidate it.
+
+A fresh web bootstrap, one that does not replace a completed library, still
+clears the scope together with its summaries.
+
+## Web live failure and REST fallback
+
+A web live session that fails (rejected token, query error, or not ready within
+20 seconds) starts the REST sync for the rest of the page's life. What that costs
+depends on whether the stored checkpoint still has a REST cursor:
+
+- **REST wrote it last** and the live session committed nothing: the checkpoint is
+  untouched and its cursor resumes.
+- **A live session wrote it**, this one or an earlier page load: it has no REST
+  cursor, so REST reads the library again as a staged replacement. This is the
+  usual case for a returning live library. The next page load reads the library
+  once more from Convex, because the replacement holds no live position.
+
+Neither transport reuses the other's cursor. `pnpm test:sync-integrity` measures
+these boundaries with a synthetic library. At 5,000 activities:
+
+| Boundary                 | REST changes | REST activity pages | REST photo pages | Summary IDs requested |
+| ------------------------ | -----------: | ------------------: | ---------------: | --------------------: |
+| REST cursor still stored |            1 |                   0 |                0 |                     0 |
+| Replacement, failed      |            1 |                  50 |                1 |                     0 |
+| Replacement, completed   |            1 |                  50 |                1 |       1 (the changed) |
+
+The completed case has one changed and one deleted activity. Clearing every
+summary, as before, would request all 4,999 remaining ones again in 50 batches.
+
+Retrying live a bounded number of times before falling back was considered and
+not adopted. The Convex client already reconnects a dropped socket by itself, so
+the failures that reach the fallback are expected to be mostly ones a prompt retry
+would repeat. A retry that succeeded would save the two library reads of a
+live-written checkpoint, but needs those failures told apart and delays the other
+recovery path. That trade is open to revisit with field evidence.
 
 ## Freshness and recovery
 
