@@ -489,6 +489,37 @@ void test('runV1Sync publishes ordered activity tombstones to client cache fence
   assert.deepEqual(observed, ['delete:1']);
 });
 
+void test('runV1Sync does not publish an upsert the store skipped as stale', async () => {
+  const server = new FakeServer();
+  server.upsertActivity(buildActivity({ id: 1 }));
+  server.upsertActivity(buildActivity({ id: 2 }));
+  const { deps } = createFakeStore();
+  const observed: string[] = [];
+
+  await runV1Sync({
+    scope: SCOPE,
+    store: {
+      ...deps,
+      applyV1SyncPage: async (scope, items, state, options) => {
+        const checkpoint = await deps.applyV1SyncPage(
+          scope,
+          items,
+          state,
+          options,
+        );
+        for (const item of items) if (item.id === '1') options?.onStale?.(item);
+        return checkpoint;
+      },
+    },
+    fetchImpl: buildFetchImpl(server),
+    onActivityChanges: (changes) => {
+      observed.push(...changes.map((change) => change.activityId));
+    },
+  });
+
+  assert.deepEqual(observed, ['2']);
+});
+
 void test('runV1Sync fences the whole scope before a cursor-expiry rebootstrap publishes rows', async () => {
   const server = new FakeServer();
   server.upsertActivity(buildActivity({ id: 1 }));

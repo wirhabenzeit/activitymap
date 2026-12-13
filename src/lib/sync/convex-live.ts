@@ -96,13 +96,15 @@ export type LiveLibraryStore = {
   /** The stored position, or null when the store must be loaded again. */
   cursor: () => Promise<LiveCursor | null>;
   /** Commit cards, deletions and the position they bring the store to in
-   * one transaction. A null cursor marks the store as being reloaded. */
+   * one transaction. A null cursor marks the store as being reloaded.
+   * Resolves to the IDs of cards not written because the stored ones are
+   * newer (an edit response can overtake a feed read). */
   apply: (change: {
     upserts: ActivityDTO[];
     deletes: string[];
     cursor: LiveCursor | null;
     matchingVersion: string;
-  }) => Promise<void>;
+  }) => Promise<ReadonlySet<string>>;
   /** IDs currently held for this account, to drop rows Convex no longer has. */
   heldIds: () => Promise<string[]>;
 };

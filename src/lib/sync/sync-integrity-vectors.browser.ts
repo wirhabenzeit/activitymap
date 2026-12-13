@@ -1,6 +1,10 @@
 /** Browser verification through the production sync client and IndexedDB adapter. */
+import { QueryClient } from '@tanstack/react-query';
+import { getFunctionName } from 'convex/server';
+
 import type { ActivityPlacesResponse } from '~/contracts/activity-places';
 import type { ActivityDTO } from '~/contracts/v1/activity';
+import type { ActivityCompactStreamSummaryDTO } from '~/contracts/v1/activity-streams';
 import type { StreamMetadata } from '~/contracts/v1/activity-streams';
 import type { PhotoDTO } from '~/contracts/v1/photo';
 import { syncedActivityPlaces } from '~/lib/activity-places';
@@ -8,6 +12,8 @@ import { encodeStreamSummary } from '~/lib/streams/compact-summary';
 
 import { compactStreamCorpus } from '../../../scripts/fixtures/compact-stream-corpus';
 import fixtures from '../../../shared/sync-integrity-fixtures.v1.json';
+import type { LiveClient } from './convex-live';
+import { startLiveSession } from './live-session';
 import * as store from './v1-store';
 import type { V1SyncMutation, V1SyncState } from './v1-store';
 import { runV1Sync } from './v1-sync';
@@ -55,6 +61,15 @@ const envelope = (body: unknown) => ({
   data: body,
 });
 
+async function seedSummary(scope: string) {
+  const data = fixtures.summary as ActivityCompactStreamSummaryDTO;
+  await store.putCachedStreamSummaries(
+    scope,
+    [{ data, requestedAgainst: data.metadata }],
+    () => true,
+  );
+}
+
 export async function runVectors() {
   const results: string[] = [];
   for (const vector of fixtures.vectors) {
@@ -67,6 +82,7 @@ export async function runVectors() {
         checkpoint(scope),
         { expectedOwner: fixtures.owner },
       );
+    if (vector.seedSummary) await seedSummary(scope);
     for (const [roundIndex, round] of vector.rounds.entries()) {
       let index = 0;
       const controller = new AbortController();
@@ -140,6 +156,10 @@ export async function runVectors() {
       ) {
         check(published, [], `${vector.id}: uncommitted data must not publish`);
       }
+      const expected = round.expected as typeof round.expected & {
+        names?: Record<string, string>;
+        summaries?: string[];
+      };
       check(failed, round.expected.error, `${vector.id}: error`);
       check(index, round.steps.length, `${vector.id}: consumed requests`);
       if (round.failSave) check(aborts, 1, `${vector.id}: actual IDB abort`);
@@ -156,6 +176,20 @@ export async function runVectors() {
         round.expected.photos,
         `${vector.id}: photos`,
       );
+      if (expected.names)
+        check(
+          Object.fromEntries(
+            activities.map((a) => [a.id, a.name] as const).sort(),
+          ),
+          expected.names,
+          `${vector.id}:${roundIndex}: names`,
+        );
+      if (expected.summaries)
+        check(
+          [...(await store.getCachedStreamSummaries(scope, ['1'])).keys()],
+          expected.summaries,
+          `${vector.id}:${roundIndex}: summaries`,
+        );
       check(
         state?.changesCursor ?? null,
         round.expected.cursor,
@@ -418,12 +452,207 @@ export async function extraStorageChecks() {
     0,
     'activity deletion removes bundle',
   );
+  // Each stale mutation must be reported once, including a repeated ID
+  // already rejected during catch-up before comparison with the saved edit.
+  const bulkScope = vectorScope('many-stale');
+  const saved = Array.from(
+    { length: 256 },
+    (_, index) =>
+      ({
+        ...fixtures.activity,
+        id: String(index + 1),
+        last_updated: '2026-10-18T03:00:00.000Z',
+      }) as ActivityDTO,
+  );
+  await store.applyV1SyncPage(
+    bulkScope,
+    mutations(saved),
+    checkpoint(bulkScope),
+  );
+  const incoming = mutations(
+    saved.map((card) => ({
+      ...card,
+      last_updated: '2026-10-18T02:00:00.000Z',
+    })),
+  );
+  incoming.push(
+    ...mutations([{ ...saved[0]!, last_updated: '2026-10-18T01:00:00.000Z' }]),
+  );
+  const skipped: V1SyncMutation[] = [];
+  await store.applyV1SyncPage(bulkScope, incoming, checkpoint(bulkScope), {
+    replace: true,
+    onStale: (item) => skipped.push(item),
+  });
+  check(skipped.length, incoming.length, 'one callback per stale mutation');
+  const reported = new Set(skipped);
+  check(
+    incoming.every((item) => reported.has(item)),
+    true,
+    'all stale mutations reported',
+  );
+  await store.clearV1Scope(bulkScope);
   return [
+    'many-stale-replacement',
     'cancellation-aborts-transaction',
     'account-and-deployment-isolation',
     'summary-rollback-and-metadata-invalidation',
     'places-atomic-replacement-zeroes-invalidation-and-deletion',
   ];
+}
+
+/** The live transport's own path to the store: resume, pushed results and a
+ * reload, through `startLiveSession` and IndexedDB with a scripted Convex. */
+export async function liveTransportChecks() {
+  const scope = vectorScope('live-order');
+  await store.clearV1Scope(scope);
+  const card = (name: string, hour: number | null, id = '1') =>
+    ({
+      ...fixtures.activity,
+      id,
+      name,
+      last_updated: hour === null ? null : `2026-10-18T0${hour}:00:00.000Z`,
+      streams:
+        hour === 1
+          ? {
+              ...fixtures.summary.metadata,
+              generation: '00000000-0000-4000-8000-000000000001',
+              revision: '1',
+            }
+          : fixtures.summary.metadata,
+    }) as ActivityDTO;
+  const stale = card('Stale', 1);
+  await store.applyV1SyncPage(
+    scope,
+    mutations([card('Original', 1), card('Other', 1, '2')]),
+    {
+      ...checkpoint(scope),
+      changesCursor: null,
+      placesSyncReady: true,
+      live: { sequence: 1, version: 'v' },
+    },
+    { expectedOwner: fixtures.owner },
+  );
+  await store.commitActivityResponse(
+    scope,
+    card('Edited', 2),
+    undefined,
+    new AbortController().signal,
+    fixtures.owner,
+  );
+  await seedSummary(scope);
+
+  const position = {
+    owner: fixtures.owner,
+    version: 'v',
+    matchingVersion: 'm',
+  };
+  const feed = (sequence: number, upserts: ActivityDTO[], deletes: string[]) =>
+    ({
+      ...position,
+      reload: false,
+      more: false,
+      sequence,
+      upserts,
+      deletes,
+    }) as const;
+  let following: { after: number; push: (result: unknown) => void } | undefined;
+  const client = {
+    query: async (
+      query: Parameters<typeof getFunctionName>[0],
+      args: { after: number | null },
+    ) => {
+      if (getFunctionName(query) === 'library:list')
+        return {
+          owner: fixtures.owner,
+          page: [stale],
+          isDone: true,
+          continueCursor: '',
+        };
+      return args.after === null
+        ? { ...position, reload: true, sequence: 10 }
+        : feed(2, [stale], []);
+    },
+    onUpdate: (
+      _query: unknown,
+      { after }: { after: number },
+      push: (result: unknown) => void,
+    ) => {
+      following = { after, push };
+      return () => undefined;
+    },
+    close: () => undefined,
+  } as unknown as LiveClient;
+
+  const observed: string[] = [];
+  let failure: Error | undefined;
+  const stop = startLiveSession({
+    url: '',
+    scope,
+    expectedOwner: fixtures.owner,
+    queryClient: new QueryClient(),
+    client,
+    refresh: async () => undefined,
+    isCurrent: () => true,
+    onSyncing: () => undefined,
+    onComplete: () => undefined,
+    onActivityChanges: (changes) => {
+      observed.push(
+        ...changes.map((c) => `${c.operation}:${c.activityId}`).sort(),
+      );
+    },
+    fallBack: (error) => {
+      failure = error;
+    },
+  });
+  // The session subscribes again only after it has committed and reported.
+  const expectStore = async (
+    after: number,
+    names: Record<string, string>,
+    reported: string[],
+  ) => {
+    for (let attempt = 0; following?.after !== after; attempt++) {
+      if (failure) throw failure;
+      if (attempt > 500) throw new Error(`Live did not reach ${after}`);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    const activities = await store.getCachedActivityDTOs(scope);
+    check(
+      Object.fromEntries(activities.map((a) => [a.id, a.name] as const).sort()),
+      names,
+      `live ${after}: names`,
+    );
+    check(
+      (await store.getV1SyncState(scope))?.live?.sequence,
+      after,
+      `live ${after}: cursor`,
+    );
+    check(observed.splice(0), reported, `live ${after}: observed`);
+  };
+  const expectSummary = async (message: string) =>
+    check(
+      [...(await store.getCachedStreamSummaries(scope, ['1'])).keys()],
+      ['1'],
+      message,
+    );
+  try {
+    await expectStore(2, { '1': 'Edited', '2': 'Other' }, []);
+    await expectSummary('stale card keeps the summary');
+    following!.push(feed(3, [card('Equal', 2)], []));
+    await expectStore(3, { '1': 'Equal', '2': 'Other' }, ['upsert:1']);
+    following!.push(feed(4, [card('Later', 3)], []));
+    await expectStore(4, { '1': 'Later', '2': 'Other' }, ['upsert:1']);
+    following!.push(feed(5, [card('Undated', null)], []));
+    await expectStore(5, { '1': 'Later', '2': 'Other' }, []);
+    // Reload: the list is behind for one card and no longer has the other.
+    following!.push({ ...position, reload: true, sequence: 10 });
+    await expectStore(10, { '1': 'Later' }, ['delete:2']);
+    await expectSummary('stale reload keeps the summary');
+    following!.push(feed(11, [], ['1']));
+    await expectStore(11, {}, ['delete:1']);
+  } finally {
+    stop();
+  }
+  return 'live-transport-revision-order';
 }
 
 export async function inspectReopened() {

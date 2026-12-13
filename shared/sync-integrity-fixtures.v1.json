@@ -1754,6 +1754,2303 @@
           "failSave": false
         }
       ]
+    },
+    {
+      "id": "stale-upsert-after-newer-edit",
+      "initialComplete": true,
+      "seedSummary": true,
+      "rounds": [
+        {
+          "steps": [
+            {
+              "kind": "changes",
+              "cursor": "old",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "1",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": "2026-10-18T02:00:00.000Z",
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "1",
+                      "athlete": "42",
+                      "name": "Edited",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary",
+                      "streams": {
+                        "generation": "00000000-0000-4000-8000-000000000002",
+                        "revision": "2",
+                        "state": "current",
+                        "fetch_status": "succeeded",
+                        "available_types": ["distance", "altitude"],
+                        "fetched_at": "2026-10-18T00:00:00.000Z",
+                        "expires_at": null
+                      }
+                    }
+                  }
+                ],
+                "nextCursor": "edited"
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "edited",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [],
+                "nextCursor": "edited"
+              }
+            }
+          ],
+          "expected": {
+            "activities": ["1"],
+            "photos": ["photo:1"],
+            "cursor": "edited",
+            "complete": true,
+            "success": true,
+            "error": false,
+            "names": {
+              "1": "Edited"
+            },
+            "summaries": ["1"]
+          },
+          "failSave": false
+        },
+        {
+          "steps": [
+            {
+              "kind": "changes",
+              "cursor": "edited",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "1",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": "2026-10-18T01:00:00.000Z",
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "1",
+                      "athlete": "42",
+                      "name": "Stale",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary",
+                      "streams": {
+                        "generation": "00000000-0000-4000-8000-000000000001",
+                        "revision": "1",
+                        "state": "current",
+                        "fetch_status": "succeeded",
+                        "available_types": ["distance", "altitude"],
+                        "fetched_at": "2026-10-18T00:00:00.000Z",
+                        "expires_at": null
+                      }
+                    }
+                  },
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "1",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": null,
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "1",
+                      "athlete": "42",
+                      "name": "Undated",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary",
+                      "streams": {
+                        "generation": "00000000-0000-4000-8000-000000000001",
+                        "revision": "1",
+                        "state": "current",
+                        "fetch_status": "succeeded",
+                        "available_types": ["distance", "altitude"],
+                        "fetched_at": "2026-10-18T00:00:00.000Z",
+                        "expires_at": null
+                      }
+                    }
+                  },
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "2",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": "2026-10-18T01:00:00.000Z",
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "2",
+                      "athlete": "42",
+                      "name": "Other",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary"
+                    }
+                  }
+                ],
+                "nextCursor": "stale"
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "stale",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [],
+                "nextCursor": "stale"
+              }
+            }
+          ],
+          "expected": {
+            "activities": ["1", "2"],
+            "photos": ["photo:1"],
+            "cursor": "stale",
+            "complete": true,
+            "success": true,
+            "error": false,
+            "names": {
+              "1": "Edited",
+              "2": "Other"
+            },
+            "summaries": ["1"]
+          },
+          "failSave": false
+        },
+        {
+          "steps": [
+            {
+              "kind": "changes",
+              "cursor": "stale",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "1",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": "2026-10-18T02:00:00.000Z",
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "1",
+                      "athlete": "42",
+                      "name": "Equal",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary",
+                      "streams": {
+                        "generation": "00000000-0000-4000-8000-000000000002",
+                        "revision": "2",
+                        "state": "current",
+                        "fetch_status": "succeeded",
+                        "available_types": ["distance", "altitude"],
+                        "fetched_at": "2026-10-18T00:00:00.000Z",
+                        "expires_at": null
+                      }
+                    }
+                  }
+                ],
+                "nextCursor": "equal"
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "equal",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [],
+                "nextCursor": "equal"
+              }
+            }
+          ],
+          "expected": {
+            "activities": ["1", "2"],
+            "photos": ["photo:1"],
+            "cursor": "equal",
+            "complete": true,
+            "success": true,
+            "error": false,
+            "names": {
+              "1": "Equal",
+              "2": "Other"
+            },
+            "summaries": ["1"]
+          },
+          "failSave": false
+        },
+        {
+          "steps": [
+            {
+              "kind": "changes",
+              "cursor": "equal",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "1",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": "2026-10-18T03:00:00.000Z",
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "1",
+                      "athlete": "42",
+                      "name": "Later",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary",
+                      "streams": {
+                        "generation": "00000000-0000-4000-8000-000000000002",
+                        "revision": "2",
+                        "state": "current",
+                        "fetch_status": "succeeded",
+                        "available_types": ["distance", "altitude"],
+                        "fetched_at": "2026-10-18T00:00:00.000Z",
+                        "expires_at": null
+                      }
+                    }
+                  }
+                ],
+                "nextCursor": "later"
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "later",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [],
+                "nextCursor": "later"
+              }
+            }
+          ],
+          "expected": {
+            "activities": ["1", "2"],
+            "photos": ["photo:1"],
+            "cursor": "later",
+            "complete": true,
+            "success": true,
+            "error": false,
+            "names": {
+              "1": "Later",
+              "2": "Other"
+            },
+            "summaries": ["1"]
+          },
+          "failSave": false
+        }
+      ]
+    },
+    {
+      "id": "deletion-ignores-revision-order",
+      "initialComplete": true,
+      "rounds": [
+        {
+          "steps": [
+            {
+              "kind": "changes",
+              "cursor": "old",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "1",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": "2026-10-18T02:00:00.000Z",
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "1",
+                      "athlete": "42",
+                      "name": "Edited",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary",
+                      "streams": {
+                        "generation": "00000000-0000-4000-8000-000000000002",
+                        "revision": "2",
+                        "state": "current",
+                        "fetch_status": "succeeded",
+                        "available_types": ["distance", "altitude"],
+                        "fetched_at": "2026-10-18T00:00:00.000Z",
+                        "expires_at": null
+                      }
+                    }
+                  }
+                ],
+                "nextCursor": "edited"
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "edited",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [],
+                "nextCursor": "edited"
+              }
+            }
+          ],
+          "expected": {
+            "activities": ["1"],
+            "photos": ["photo:1"],
+            "cursor": "edited",
+            "complete": true,
+            "success": true,
+            "error": false,
+            "names": {
+              "1": "Edited"
+            }
+          },
+          "failSave": false
+        },
+        {
+          "steps": [
+            {
+              "kind": "changes",
+              "cursor": "edited",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "delete",
+                    "id": "1"
+                  }
+                ],
+                "nextCursor": "deleted"
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "deleted",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [],
+                "nextCursor": "deleted"
+              }
+            }
+          ],
+          "expected": {
+            "activities": [],
+            "photos": [],
+            "cursor": "deleted",
+            "complete": true,
+            "success": true,
+            "error": false,
+            "names": {}
+          },
+          "failSave": false
+        },
+        {
+          "steps": [
+            {
+              "kind": "changes",
+              "cursor": "deleted",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "1",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": "2026-10-18T01:00:00.000Z",
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "1",
+                      "athlete": "42",
+                      "name": "Recreated",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary",
+                      "streams": {
+                        "generation": "00000000-0000-4000-8000-000000000002",
+                        "revision": "2",
+                        "state": "current",
+                        "fetch_status": "succeeded",
+                        "available_types": ["distance", "altitude"],
+                        "fetched_at": "2026-10-18T00:00:00.000Z",
+                        "expires_at": null
+                      }
+                    }
+                  }
+                ],
+                "nextCursor": "recreated"
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "recreated",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [],
+                "nextCursor": "recreated"
+              }
+            }
+          ],
+          "expected": {
+            "activities": ["1"],
+            "photos": [],
+            "cursor": "recreated",
+            "complete": true,
+            "success": true,
+            "error": false,
+            "names": {
+              "1": "Recreated"
+            }
+          },
+          "failSave": false
+        }
+      ]
+    },
+    {
+      "id": "stale-replacement-after-newer-edit",
+      "initialComplete": true,
+      "rounds": [
+        {
+          "steps": [
+            {
+              "kind": "changes",
+              "cursor": "old",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "1",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": "2026-10-18T02:00:00.000Z",
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "1",
+                      "athlete": "42",
+                      "name": "Edited",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary",
+                      "streams": {
+                        "generation": "00000000-0000-4000-8000-000000000002",
+                        "revision": "2",
+                        "state": "current",
+                        "fetch_status": "succeeded",
+                        "available_types": ["distance", "altitude"],
+                        "fetched_at": "2026-10-18T00:00:00.000Z",
+                        "expires_at": null
+                      }
+                    }
+                  },
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "2",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": "2026-10-18T01:00:00.000Z",
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "2",
+                      "athlete": "42",
+                      "name": "Other",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary"
+                    }
+                  }
+                ],
+                "nextCursor": "edited"
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "edited",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [],
+                "nextCursor": "edited"
+              }
+            }
+          ],
+          "expected": {
+            "activities": ["1", "2"],
+            "photos": ["photo:1"],
+            "cursor": "edited",
+            "complete": true,
+            "success": true,
+            "error": false,
+            "names": {
+              "1": "Edited",
+              "2": "Other"
+            }
+          },
+          "failSave": false
+        },
+        {
+          "steps": [
+            {
+              "kind": "changes",
+              "cursor": "edited",
+              "error": "rebootstrap"
+            },
+            {
+              "kind": "bootstrap",
+              "cursor": null,
+              "resource": "activities",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "resource": "activities",
+                "items": [
+                  {
+                    "description": null,
+                    "distance": null,
+                    "moving_time": null,
+                    "elapsed_time": null,
+                    "total_elevation_gain": null,
+                    "start_latlng": null,
+                    "end_latlng": null,
+                    "achievement_count": null,
+                    "kudos_count": null,
+                    "comment_count": null,
+                    "athlete_count": null,
+                    "photo_count": null,
+                    "total_photo_count": null,
+                    "map_id": null,
+                    "map_polyline": null,
+                    "map_summary_polyline": null,
+                    "map_bbox": null,
+                    "trainer": null,
+                    "commute": null,
+                    "manual": null,
+                    "private": null,
+                    "flagged": null,
+                    "workout_type": null,
+                    "upload_id": null,
+                    "average_speed": null,
+                    "max_speed": null,
+                    "calories": null,
+                    "has_heartrate": null,
+                    "average_heartrate": null,
+                    "max_heartrate": null,
+                    "heartrate_opt_out": null,
+                    "display_hide_heartrate_option": null,
+                    "elev_high": null,
+                    "elev_low": null,
+                    "pr_count": null,
+                    "has_kudoed": null,
+                    "hide_from_home": null,
+                    "gear_id": null,
+                    "device_watts": null,
+                    "average_watts": null,
+                    "max_watts": null,
+                    "weighted_average_watts": null,
+                    "kilojoules": null,
+                    "last_updated": "2026-10-18T01:00:00.000Z",
+                    "photos_state": null,
+                    "last_summary_seen_at": null,
+                    "last_detailed_fetched_at": null,
+                    "id": "1",
+                    "athlete": "42",
+                    "name": "Stale",
+                    "sport_type": "Run",
+                    "start_date": "2026-10-18T00:00:00.000Z",
+                    "start_date_local": "2026-10-18T00:00:00.000Z",
+                    "timezone": "UTC",
+                    "geometry_state": "summary",
+                    "streams": {
+                      "generation": "00000000-0000-4000-8000-000000000001",
+                      "revision": "1",
+                      "state": "current",
+                      "fetch_status": "succeeded",
+                      "available_types": ["distance", "altitude"],
+                      "fetched_at": "2026-10-18T00:00:00.000Z",
+                      "expires_at": null
+                    }
+                  }
+                ],
+                "nextCursor": null,
+                "snapshotCursor": "snap1"
+              }
+            },
+            {
+              "kind": "bootstrap",
+              "cursor": null,
+              "resource": "photos",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "resource": "photos",
+                "items": [
+                  {
+                    "activity_name": null,
+                    "caption": null,
+                    "source": null,
+                    "urls": null,
+                    "sizes": null,
+                    "default_photo": null,
+                    "location": null,
+                    "uploaded_at": null,
+                    "created_at": null,
+                    "post_id": null,
+                    "status": null,
+                    "resource_state": null,
+                    "unique_id": "photo:1",
+                    "activity_id": "1",
+                    "athlete_id": "42",
+                    "type": 1
+                  }
+                ],
+                "nextCursor": null,
+                "snapshotCursor": null
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "snap1",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "1",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": null,
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "1",
+                      "athlete": "42",
+                      "name": "Undated",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary",
+                      "streams": {
+                        "generation": "00000000-0000-4000-8000-000000000001",
+                        "revision": "1",
+                        "state": "current",
+                        "fetch_status": "succeeded",
+                        "available_types": ["distance", "altitude"],
+                        "fetched_at": "2026-10-18T00:00:00.000Z",
+                        "expires_at": null
+                      }
+                    }
+                  }
+                ],
+                "nextCursor": "caught1"
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "caught1",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [],
+                "nextCursor": "caught1"
+              }
+            }
+          ],
+          "expected": {
+            "activities": ["1"],
+            "photos": ["photo:1"],
+            "cursor": "caught1",
+            "complete": true,
+            "success": true,
+            "error": false,
+            "names": {
+              "1": "Edited"
+            }
+          },
+          "failSave": false
+        },
+        {
+          "steps": [
+            {
+              "kind": "changes",
+              "cursor": "caught1",
+              "error": "rebootstrap"
+            },
+            {
+              "kind": "bootstrap",
+              "cursor": null,
+              "resource": "activities",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "resource": "activities",
+                "items": [
+                  {
+                    "description": null,
+                    "distance": null,
+                    "moving_time": null,
+                    "elapsed_time": null,
+                    "total_elevation_gain": null,
+                    "start_latlng": null,
+                    "end_latlng": null,
+                    "achievement_count": null,
+                    "kudos_count": null,
+                    "comment_count": null,
+                    "athlete_count": null,
+                    "photo_count": null,
+                    "total_photo_count": null,
+                    "map_id": null,
+                    "map_polyline": null,
+                    "map_summary_polyline": null,
+                    "map_bbox": null,
+                    "trainer": null,
+                    "commute": null,
+                    "manual": null,
+                    "private": null,
+                    "flagged": null,
+                    "workout_type": null,
+                    "upload_id": null,
+                    "average_speed": null,
+                    "max_speed": null,
+                    "calories": null,
+                    "has_heartrate": null,
+                    "average_heartrate": null,
+                    "max_heartrate": null,
+                    "heartrate_opt_out": null,
+                    "display_hide_heartrate_option": null,
+                    "elev_high": null,
+                    "elev_low": null,
+                    "pr_count": null,
+                    "has_kudoed": null,
+                    "hide_from_home": null,
+                    "gear_id": null,
+                    "device_watts": null,
+                    "average_watts": null,
+                    "max_watts": null,
+                    "weighted_average_watts": null,
+                    "kilojoules": null,
+                    "last_updated": "2026-10-18T02:00:00.000Z",
+                    "photos_state": null,
+                    "last_summary_seen_at": null,
+                    "last_detailed_fetched_at": null,
+                    "id": "1",
+                    "athlete": "42",
+                    "name": "Equal",
+                    "sport_type": "Run",
+                    "start_date": "2026-10-18T00:00:00.000Z",
+                    "start_date_local": "2026-10-18T00:00:00.000Z",
+                    "timezone": "UTC",
+                    "geometry_state": "summary",
+                    "streams": {
+                      "generation": "00000000-0000-4000-8000-000000000002",
+                      "revision": "2",
+                      "state": "current",
+                      "fetch_status": "succeeded",
+                      "available_types": ["distance", "altitude"],
+                      "fetched_at": "2026-10-18T00:00:00.000Z",
+                      "expires_at": null
+                    }
+                  }
+                ],
+                "nextCursor": null,
+                "snapshotCursor": "snap2"
+              }
+            },
+            {
+              "kind": "bootstrap",
+              "cursor": null,
+              "resource": "photos",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "resource": "photos",
+                "items": [
+                  {
+                    "activity_name": null,
+                    "caption": null,
+                    "source": null,
+                    "urls": null,
+                    "sizes": null,
+                    "default_photo": null,
+                    "location": null,
+                    "uploaded_at": null,
+                    "created_at": null,
+                    "post_id": null,
+                    "status": null,
+                    "resource_state": null,
+                    "unique_id": "photo:1",
+                    "activity_id": "1",
+                    "athlete_id": "42",
+                    "type": 1
+                  }
+                ],
+                "nextCursor": null,
+                "snapshotCursor": null
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "snap2",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [],
+                "nextCursor": "snap2"
+              }
+            }
+          ],
+          "expected": {
+            "activities": ["1"],
+            "photos": ["photo:1"],
+            "cursor": "snap2",
+            "complete": true,
+            "success": true,
+            "error": false,
+            "names": {
+              "1": "Equal"
+            }
+          },
+          "failSave": false
+        },
+        {
+          "steps": [
+            {
+              "kind": "changes",
+              "cursor": "snap2",
+              "error": "rebootstrap"
+            },
+            {
+              "kind": "bootstrap",
+              "cursor": null,
+              "resource": "activities",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "resource": "activities",
+                "items": [
+                  {
+                    "description": null,
+                    "distance": null,
+                    "moving_time": null,
+                    "elapsed_time": null,
+                    "total_elevation_gain": null,
+                    "start_latlng": null,
+                    "end_latlng": null,
+                    "achievement_count": null,
+                    "kudos_count": null,
+                    "comment_count": null,
+                    "athlete_count": null,
+                    "photo_count": null,
+                    "total_photo_count": null,
+                    "map_id": null,
+                    "map_polyline": null,
+                    "map_summary_polyline": null,
+                    "map_bbox": null,
+                    "trainer": null,
+                    "commute": null,
+                    "manual": null,
+                    "private": null,
+                    "flagged": null,
+                    "workout_type": null,
+                    "upload_id": null,
+                    "average_speed": null,
+                    "max_speed": null,
+                    "calories": null,
+                    "has_heartrate": null,
+                    "average_heartrate": null,
+                    "max_heartrate": null,
+                    "heartrate_opt_out": null,
+                    "display_hide_heartrate_option": null,
+                    "elev_high": null,
+                    "elev_low": null,
+                    "pr_count": null,
+                    "has_kudoed": null,
+                    "hide_from_home": null,
+                    "gear_id": null,
+                    "device_watts": null,
+                    "average_watts": null,
+                    "max_watts": null,
+                    "weighted_average_watts": null,
+                    "kilojoules": null,
+                    "last_updated": "2026-10-18T01:00:00.000Z",
+                    "photos_state": null,
+                    "last_summary_seen_at": null,
+                    "last_detailed_fetched_at": null,
+                    "id": "1",
+                    "athlete": "42",
+                    "name": "Stale",
+                    "sport_type": "Run",
+                    "start_date": "2026-10-18T00:00:00.000Z",
+                    "start_date_local": "2026-10-18T00:00:00.000Z",
+                    "timezone": "UTC",
+                    "geometry_state": "summary",
+                    "streams": {
+                      "generation": "00000000-0000-4000-8000-000000000001",
+                      "revision": "1",
+                      "state": "current",
+                      "fetch_status": "succeeded",
+                      "available_types": ["distance", "altitude"],
+                      "fetched_at": "2026-10-18T00:00:00.000Z",
+                      "expires_at": null
+                    }
+                  }
+                ],
+                "nextCursor": null,
+                "snapshotCursor": "snap3"
+              }
+            },
+            {
+              "kind": "bootstrap",
+              "cursor": null,
+              "resource": "photos",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "resource": "photos",
+                "items": [
+                  {
+                    "activity_name": null,
+                    "caption": null,
+                    "source": null,
+                    "urls": null,
+                    "sizes": null,
+                    "default_photo": null,
+                    "location": null,
+                    "uploaded_at": null,
+                    "created_at": null,
+                    "post_id": null,
+                    "status": null,
+                    "resource_state": null,
+                    "unique_id": "photo:1",
+                    "activity_id": "1",
+                    "athlete_id": "42",
+                    "type": 1
+                  }
+                ],
+                "nextCursor": null,
+                "snapshotCursor": null
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "snap3",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "1",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": "2026-10-18T03:00:00.000Z",
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "1",
+                      "athlete": "42",
+                      "name": "Later",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary",
+                      "streams": {
+                        "generation": "00000000-0000-4000-8000-000000000002",
+                        "revision": "2",
+                        "state": "current",
+                        "fetch_status": "succeeded",
+                        "available_types": ["distance", "altitude"],
+                        "fetched_at": "2026-10-18T00:00:00.000Z",
+                        "expires_at": null
+                      }
+                    }
+                  }
+                ],
+                "nextCursor": "caught3"
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "caught3",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [],
+                "nextCursor": "caught3"
+              }
+            }
+          ],
+          "expected": {
+            "activities": ["1"],
+            "photos": ["photo:1"],
+            "cursor": "caught3",
+            "complete": true,
+            "success": true,
+            "error": false,
+            "names": {
+              "1": "Later"
+            }
+          },
+          "failSave": false
+        }
+      ]
+    },
+    {
+      "id": "stale-catch-up-after-initial-bootstrap",
+      "initialComplete": false,
+      "rounds": [
+        {
+          "steps": [
+            {
+              "kind": "bootstrap",
+              "cursor": null,
+              "resource": "activities",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "resource": "activities",
+                "items": [
+                  {
+                    "description": null,
+                    "distance": null,
+                    "moving_time": null,
+                    "elapsed_time": null,
+                    "total_elevation_gain": null,
+                    "start_latlng": null,
+                    "end_latlng": null,
+                    "achievement_count": null,
+                    "kudos_count": null,
+                    "comment_count": null,
+                    "athlete_count": null,
+                    "photo_count": null,
+                    "total_photo_count": null,
+                    "map_id": null,
+                    "map_polyline": null,
+                    "map_summary_polyline": null,
+                    "map_bbox": null,
+                    "trainer": null,
+                    "commute": null,
+                    "manual": null,
+                    "private": null,
+                    "flagged": null,
+                    "workout_type": null,
+                    "upload_id": null,
+                    "average_speed": null,
+                    "max_speed": null,
+                    "calories": null,
+                    "has_heartrate": null,
+                    "average_heartrate": null,
+                    "max_heartrate": null,
+                    "heartrate_opt_out": null,
+                    "display_hide_heartrate_option": null,
+                    "elev_high": null,
+                    "elev_low": null,
+                    "pr_count": null,
+                    "has_kudoed": null,
+                    "hide_from_home": null,
+                    "gear_id": null,
+                    "device_watts": null,
+                    "average_watts": null,
+                    "max_watts": null,
+                    "weighted_average_watts": null,
+                    "kilojoules": null,
+                    "last_updated": "2026-10-18T02:00:00.000Z",
+                    "photos_state": null,
+                    "last_summary_seen_at": null,
+                    "last_detailed_fetched_at": null,
+                    "id": "1",
+                    "athlete": "42",
+                    "name": "Edited",
+                    "sport_type": "Run",
+                    "start_date": "2026-10-18T00:00:00.000Z",
+                    "start_date_local": "2026-10-18T00:00:00.000Z",
+                    "timezone": "UTC",
+                    "geometry_state": "summary",
+                    "streams": {
+                      "generation": "00000000-0000-4000-8000-000000000002",
+                      "revision": "2",
+                      "state": "current",
+                      "fetch_status": "succeeded",
+                      "available_types": ["distance", "altitude"],
+                      "fetched_at": "2026-10-18T00:00:00.000Z",
+                      "expires_at": null
+                    }
+                  }
+                ],
+                "nextCursor": null,
+                "snapshotCursor": "snap"
+              }
+            },
+            {
+              "kind": "bootstrap",
+              "cursor": null,
+              "resource": "photos",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "resource": "photos",
+                "items": [
+                  {
+                    "activity_name": null,
+                    "caption": null,
+                    "source": null,
+                    "urls": null,
+                    "sizes": null,
+                    "default_photo": null,
+                    "location": null,
+                    "uploaded_at": null,
+                    "created_at": null,
+                    "post_id": null,
+                    "status": null,
+                    "resource_state": null,
+                    "unique_id": "photo:1",
+                    "activity_id": "1",
+                    "athlete_id": "42",
+                    "type": 1
+                  }
+                ],
+                "nextCursor": null,
+                "snapshotCursor": null
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "snap",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "1",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": "2026-10-18T01:00:00.000Z",
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "1",
+                      "athlete": "42",
+                      "name": "Stale",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary",
+                      "streams": {
+                        "generation": "00000000-0000-4000-8000-000000000001",
+                        "revision": "1",
+                        "state": "current",
+                        "fetch_status": "succeeded",
+                        "available_types": ["distance", "altitude"],
+                        "fetched_at": "2026-10-18T00:00:00.000Z",
+                        "expires_at": null
+                      }
+                    }
+                  },
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "1",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": "2026-10-18T03:00:00.000Z",
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "1",
+                      "athlete": "42",
+                      "name": "Later",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary",
+                      "streams": {
+                        "generation": "00000000-0000-4000-8000-000000000002",
+                        "revision": "2",
+                        "state": "current",
+                        "fetch_status": "succeeded",
+                        "available_types": ["distance", "altitude"],
+                        "fetched_at": "2026-10-18T00:00:00.000Z",
+                        "expires_at": null
+                      }
+                    }
+                  },
+                  {
+                    "sequence": "1",
+                    "entityType": "activity",
+                    "operation": "upsert",
+                    "id": "1",
+                    "activity": {
+                      "description": null,
+                      "distance": null,
+                      "moving_time": null,
+                      "elapsed_time": null,
+                      "total_elevation_gain": null,
+                      "start_latlng": null,
+                      "end_latlng": null,
+                      "achievement_count": null,
+                      "kudos_count": null,
+                      "comment_count": null,
+                      "athlete_count": null,
+                      "photo_count": null,
+                      "total_photo_count": null,
+                      "map_id": null,
+                      "map_polyline": null,
+                      "map_summary_polyline": null,
+                      "map_bbox": null,
+                      "trainer": null,
+                      "commute": null,
+                      "manual": null,
+                      "private": null,
+                      "flagged": null,
+                      "workout_type": null,
+                      "upload_id": null,
+                      "average_speed": null,
+                      "max_speed": null,
+                      "calories": null,
+                      "has_heartrate": null,
+                      "average_heartrate": null,
+                      "max_heartrate": null,
+                      "heartrate_opt_out": null,
+                      "display_hide_heartrate_option": null,
+                      "elev_high": null,
+                      "elev_low": null,
+                      "pr_count": null,
+                      "has_kudoed": null,
+                      "hide_from_home": null,
+                      "gear_id": null,
+                      "device_watts": null,
+                      "average_watts": null,
+                      "max_watts": null,
+                      "weighted_average_watts": null,
+                      "kilojoules": null,
+                      "last_updated": "2026-10-18T01:00:00.000Z",
+                      "photos_state": null,
+                      "last_summary_seen_at": null,
+                      "last_detailed_fetched_at": null,
+                      "id": "1",
+                      "athlete": "42",
+                      "name": "Stale",
+                      "sport_type": "Run",
+                      "start_date": "2026-10-18T00:00:00.000Z",
+                      "start_date_local": "2026-10-18T00:00:00.000Z",
+                      "timezone": "UTC",
+                      "geometry_state": "summary",
+                      "streams": {
+                        "generation": "00000000-0000-4000-8000-000000000001",
+                        "revision": "1",
+                        "state": "current",
+                        "fetch_status": "succeeded",
+                        "available_types": ["distance", "altitude"],
+                        "fetched_at": "2026-10-18T00:00:00.000Z",
+                        "expires_at": null
+                      }
+                    }
+                  }
+                ],
+                "nextCursor": "caught"
+              }
+            },
+            {
+              "kind": "changes",
+              "cursor": "caught",
+              "body": {
+                "owner": {
+                  "userId": "alice",
+                  "athleteId": "42"
+                },
+                "retention": {
+                  "retentionDays": 30,
+                  "cursorValidUntil": "2026-11-17T00:00:00.000Z"
+                },
+                "freshness": {
+                  "lastSummaryReconciledAt": null
+                },
+                "items": [],
+                "nextCursor": "caught"
+              }
+            }
+          ],
+          "expected": {
+            "activities": ["1"],
+            "photos": ["photo:1"],
+            "cursor": "caught",
+            "complete": true,
+            "success": true,
+            "error": false,
+            "names": {
+              "1": "Later"
+            }
+          },
+          "failSave": false
+        }
+      ]
     }
-  ]
+  ],
+  "summary": {
+    "activity_id": "1",
+    "metadata": {
+      "generation": "00000000-0000-4000-8000-000000000002",
+      "revision": "2",
+      "state": "current",
+      "fetch_status": "succeeded",
+      "available_types": ["distance", "altitude"],
+      "fetched_at": "2026-10-18T00:00:00.000Z",
+      "expires_at": null
+    },
+    "summary": {
+      "codec": "polyline-v1",
+      "algorithm_version": 1,
+      "basis": "distance",
+      "count": 3,
+      "distance": "?]iA",
+      "altitude": "wqFc@g@",
+      "heartrate": "oFo@]"
+    },
+    "last_error": null,
+    "next_retry_at": null
+  }
 }

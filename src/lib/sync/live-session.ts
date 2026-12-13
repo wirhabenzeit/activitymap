@@ -78,6 +78,7 @@ function indexedDbLiveStore(
             : {}),
         ...(cursor && { live: cursor }),
       };
+      const stale = new Set<string>();
       // Sequence numbers in these mutations are diagnostic only.
       const sequence = String(cursor?.sequence ?? 0);
       expected = await applyV1SyncPage(
@@ -98,8 +99,14 @@ function indexedDbLiveStore(
           })),
         ],
         state,
-        { signal, expectedOwner, expectedCheckpoint: expected },
+        {
+          signal,
+          expectedOwner,
+          expectedCheckpoint: expected,
+          onStale: (item) => stale.add(item.id),
+        },
       );
+      return stale;
     },
     heldIds: async (signal) => {
       signal.throwIfAborted();

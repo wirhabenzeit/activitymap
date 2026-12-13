@@ -31,6 +31,7 @@ function innerStore(log: string[]): SignalledLiveStore {
     },
     apply: async ({ upserts }) => {
       log.push(`apply ${upserts.length}`);
+      return new Set<string>();
     },
     heldIds: async () => {
       log.push('heldIds');
@@ -146,13 +147,36 @@ void test('committed batches report their activities and stream metadata', async
   assert.equal(seen.length, 1);
 });
 
+void test('cards the store kept a newer version of are not reported', async () => {
+  const seen: V1ActivityStreamChange[][] = [];
+  const store = observedLiveStore(
+    { ...innerStore([]), apply: async () => new Set(['1']) },
+    (changes) => void seen.push(changes),
+  );
+  await store.apply(
+    {
+      upserts: [{ id: '1' }, { id: '2' }] as unknown as ActivityDTO[],
+      deletes: [],
+      cursor: { sequence: 8, version: 'v1' },
+      matchingVersion: 'm',
+    },
+    new AbortController().signal,
+  );
+  assert.deepEqual(seen, [
+    [{ activityId: '2', operation: 'upsert', metadata: undefined }],
+  ]);
+});
+
 void test('a batch committed as the writer is fenced is not reported', async () => {
   const session = new AbortController();
   const seen: V1ActivityStreamChange[][] = [];
   const store = observedLiveStore(
     {
       ...innerStore([]),
-      apply: async () => session.abort(),
+      apply: async () => {
+        session.abort();
+        return new Set<string>();
+      },
     },
     (changes) => void seen.push(changes),
   );

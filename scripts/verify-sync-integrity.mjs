@@ -49,8 +49,9 @@ try {
   await page.goto(url);
   await page.waitForFunction(() => !!window.harness);
   const vectors = await page.evaluate(() => window.harness.runVectors());
-  assert.equal(vectors.length, 14);
+  assert.equal(vectors.length, 26);
   const extra = await page.evaluate(() => window.harness.extraStorageChecks());
+  extra.push(await page.evaluate(() => window.harness.liveTransportChecks()));
   await page.close(); // Closes the database connection; a fresh page reopens it.
   const reopened = await context.newPage();
   await reopened.goto(url);

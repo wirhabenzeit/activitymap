@@ -7,10 +7,12 @@ nonisolated private struct SyncIntegrityFixtures: Decodable {
     let owner: ActivityMapAPI.SyncOwner
     let activity: ActivityMapAPI.Activity
     let photo: ActivityMapAPI.Photo
+    let summary: ActivityMapAPI.ActivityCompactStreamSummary
     let vectors: [Vector]
     struct Vector: Decodable, Sendable {
         let id: String
         let initialComplete: Bool
+        let seedSummary: Bool?
         let rounds: [Round]
     }
     struct Round: Decodable, Sendable {
@@ -32,6 +34,9 @@ nonisolated private struct SyncIntegrityFixtures: Decodable {
         let complete: Bool
         let success: Bool
         let error: Bool
+        let names: [String: String]?
+        /// Activities whose cached stream summary is still current.
+        let summaries: [String]?
     }
 }
 
@@ -110,6 +115,10 @@ struct SharedSyncIntegrityTests {
                 try await store.apply([.upsertActivity(fixtures.activity), .upsertPhoto(fixtures.photo)],
                                       checkpoint: checkpoint, scope: scope)
             }
+            if vector.seedSummary == true {
+                let write = try await store.saveStreamSummary(fixtures.summary, scope: scope, fence: await store.streamFence())
+                #expect(write == .stored, "\(vector.id): seeded summary")
+            }
             for round in vector.rounds {
                 IntegrityURLProtocol.script.set(round.steps)
                 let destination = round.failSave
@@ -122,6 +131,14 @@ struct SharedSyncIntegrityTests {
                 let snapshot = try await LocalStore(container: container).snapshot(scope: scope)
                 #expect(snapshot.activities.map(\.id).sorted() == round.expected.activities, "\(vector.id): activities")
                 #expect(snapshot.photos.map(\.uniqueID).sorted() == round.expected.photos, "\(vector.id): photos")
+                if let names = round.expected.names {
+                    let stored = Dictionary(uniqueKeysWithValues: snapshot.activities.map { ($0.id, $0.name) })
+                    #expect(stored == names, "\(vector.id): names")
+                }
+                if let summaries = round.expected.summaries {
+                    let cached = try await store.cachedStreamSummary(activityID: fixtures.summary.activityID, scope: scope)
+                    #expect((cached?.isCurrent == true ? [fixtures.summary.activityID] : []) == summaries, "\(vector.id): summaries")
+                }
                 if vector.initialComplete && round.expected.error && round.expected.cursor == "old" {
                     #expect(snapshot.checkpoint == checkpoint, "\(vector.id): full checkpoint unchanged")
                 }
