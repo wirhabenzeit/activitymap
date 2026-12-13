@@ -576,15 +576,9 @@ export const applyV1SyncPage = async (
       : null;
     // A replacement judges every summary against the cards it leaves; a fresh
     // bootstrap drops them all with the rest of the scope.
-    const summaryScopeRequest = replacing
-      ? (summaries.index('by_scope').getAll(scope) as IDBRequest<
-          StreamSummaryRecord[]
-        >)
+    const summaryKeys = resetting
+      ? summaries.index('by_scope').getAllKeys(scope)
       : null;
-    const summaryKeys =
-      resetting && !replacing
-        ? summaries.index('by_scope').getAllKeys(scope)
-        : null;
     const checkpointRequest =
       options.expectedCheckpoint !== undefined
         ? (tx.objectStore(SYNC_STATE_STORE).get(scope) as IDBRequest<
@@ -595,7 +589,6 @@ export const applyV1SyncPage = async (
       checkpointRequest,
       photoRequest,
       scopeRequest,
-      summaryScopeRequest,
       summaryKeys,
       ...storedRequests,
       ...summaryRequests,
@@ -615,12 +608,9 @@ export const applyV1SyncPage = async (
           (photoRequest?.result ?? []).map((row) => [row.id, row]),
         );
         const summaryRows = new Map<string, StreamSummaryRecord>(
-          [
-            ...(summaryScopeRequest?.result ?? []),
-            ...summaryRequests.flatMap((request) =>
-              request.result ? [request.result] : [],
-            ),
-          ].map((row) => [row.id, row]),
+          summaryRequests.flatMap((request) =>
+            request.result ? [[request.result.id, request.result]] : [],
+          ),
         );
         const activities = tx.objectStore(ACTIVITIES_STORE);
         // The cards as this page leaves them, to order each upsert against.
@@ -632,7 +622,8 @@ export const applyV1SyncPage = async (
         if (resetting) {
           for (const row of scopeRequest!.result) activities.delete(row.pk);
           for (const row of photoRows.values()) photos.delete(row.pk);
-          for (const key of summaryKeys?.result ?? []) summaries.delete(key);
+          if (!replacing)
+            for (const key of summaryKeys?.result ?? []) summaries.delete(key);
           photoRows.clear();
         }
         const replacementActivityIds = new Set<string>();
@@ -716,11 +707,32 @@ export const applyV1SyncPage = async (
                 stale.add(item);
             }
           }
-          for (const [id, summary] of summaryRows) {
-            const card = cards.get(id);
-            if (!card || !canReuseCachedStreamSummary(summary, card.streams))
-              summaries.delete(buildPk(scope, id));
-          }
+          // Scope index keys are in primary-key order. Read one bounded
+          // batch at a time so decoded tracks can be collected before commit.
+          const keys = summaryKeys!.result;
+          const checkBatch = (start: number) => {
+            if (start >= keys.length) return;
+            const end = Math.min(start + 256, keys.length);
+            const batch = summaries.getAll(
+              IDBKeyRange.bound(keys[start], keys[end - 1]),
+            );
+            batch.onsuccess = () => {
+              try {
+                options.signal?.throwIfAborted();
+                for (const row of batch.result as StreamSummaryRecord[]) {
+                  if (row.scope !== scope) continue;
+                  const card = cards.get(row.id);
+                  if (!card || !canReuseCachedStreamSummary(row, card.streams))
+                    summaries.delete(row.pk);
+                }
+                checkBatch(end);
+              } catch (error) {
+                failure = error;
+                abort();
+              }
+            };
+          };
+          checkBatch(0);
           const deleted = new Set(
             mutations
               .filter(
