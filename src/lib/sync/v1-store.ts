@@ -391,6 +391,10 @@ export const applyV1SyncPage = async (
   state: V1SyncState,
   options: {
     replace?: boolean;
+    /** Erase the scope in the same transaction before applying this page:
+     * the first page of a fresh bootstrap. Unlike `replace`, the new
+     * checkpoint may be incomplete. */
+    reset?: boolean;
     signal?: AbortSignal;
     expectedOwner?: ExpectedLibraryOwner;
     /** Commit only if the stored checkpoint still matches this token. */
@@ -432,6 +436,7 @@ export const applyV1SyncPage = async (
     throw new Error('Cannot replace with an incomplete snapshot');
   }
   const committed: V1SyncState = { ...state, revision: newRevision() };
+  const resetting = options.replace === true || options.reset === true;
   const db = await openDatabase();
   if (!db) throw new Error('IndexedDB is unavailable');
   options.signal?.throwIfAborted();
@@ -455,7 +460,7 @@ export const applyV1SyncPage = async (
     const photos = tx.objectStore(PHOTOS_STORE);
     const summaries = tx.objectStore(STREAM_SUMMARIES_STORE);
     const needsPhotos =
-      options.replace === true ||
+      resetting ||
       mutations.some(
         (item) => item.entityType === 'activity' && item.operation === 'delete',
       );
@@ -470,7 +475,7 @@ export const applyV1SyncPage = async (
         )
         .map((item) => item.id),
     );
-    const summaryRequests = options.replace
+    const summaryRequests = resetting
       ? []
       : [...upsertIds].map(
           (id) =>
@@ -478,10 +483,10 @@ export const applyV1SyncPage = async (
               StreamSummaryRecord | undefined
             >,
         );
-    const activityKeys = options.replace
+    const activityKeys = resetting
       ? tx.objectStore(ACTIVITIES_STORE).index('by_scope').getAllKeys(scope)
       : null;
-    const summaryKeys = options.replace
+    const summaryKeys = resetting
       ? summaries.index('by_scope').getAllKeys(scope)
       : null;
     const checkpointRequest =
@@ -517,7 +522,7 @@ export const applyV1SyncPage = async (
           ),
         );
         const activities = tx.objectStore(ACTIVITIES_STORE);
-        if (options.replace) {
+        if (resetting) {
           for (const key of activityKeys!.result) activities.delete(key);
           for (const row of photoRows.values()) photos.delete(row.pk);
           for (const key of summaryKeys!.result) summaries.delete(key);
@@ -574,7 +579,7 @@ export const applyV1SyncPage = async (
             photos.put(row);
           }
         }
-        if (options.replace) {
+        if (resetting) {
           for (const row of photoRows.values()) {
             if (!replacementActivityIds.has(row.data.activity_id))
               photos.delete(row.pk);

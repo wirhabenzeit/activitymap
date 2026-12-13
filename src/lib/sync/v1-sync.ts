@@ -27,7 +27,7 @@ import {
 
 export type V1SyncStoreDeps = Pick<
   typeof v1Store,
-  'getV1SyncState' | 'applyV1SyncPage' | 'clearV1Scope'
+  'getV1SyncState' | 'applyV1SyncPage'
 >;
 
 export type V1SyncResult = {
@@ -192,25 +192,28 @@ async function bootstrap(
     if (replacing) {
       staged.push(...items);
     } else {
-      if (!resetDone) {
-        // Defer clearing until the first server page passes owner verification,
-        // preserving the last valid local data if the session has changed.
-        resetDone = true;
+      // Defer clearing until the first server page passes owner verification,
+      // preserving the last valid local data if the session has changed. The
+      // clear commits with that page, and only if the checkpoint this pass
+      // read is still stored: a library another tab completed meanwhile is
+      // never erased by a delayed bootstrap (#647).
+      const reset = !resetDone;
+      if (reset) {
         await onScopeReset?.();
         signal?.throwIfAborted();
-        await store.clearV1Scope(scope);
-        checkpoint.current = null;
       }
       checkpoint.current = await store.applyV1SyncPage(
         scope,
         items,
         pageState,
         {
+          reset,
           signal,
           expectedOwner: ownerRef.current,
           expectedCheckpoint: checkpoint.current,
         },
       );
+      resetDone = true;
       await onActivityChanges?.(observations(items));
     }
   };

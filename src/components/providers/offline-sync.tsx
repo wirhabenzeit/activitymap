@@ -26,6 +26,7 @@ import {
   useBrowserSyncStatus,
 } from '~/lib/sync/browser-status';
 import {
+  createPeriodicGate,
   followLibraryLeader,
   holdLibraryLease,
   requestLeaderSync,
@@ -517,6 +518,12 @@ export function OfflineSyncProvider() {
       let leading = true;
       const isLeading = () => leading && sessionStillActive();
       const stops: (() => void)[] = [];
+      // Polls from this tab and from visible followers share one gate, so a
+      // hidden leader keeps a visible follower current without extra polls.
+      const periodic = createPeriodicGate(LIBRARY_SYNC_INTERVAL_MS / 2);
+      const visible = () => document.visibilityState === 'visible';
+      // Live sessions also run profile and photo follow-ups for followers.
+      let liveFollowUps: (() => void) | null = null;
 
       // The REST sync: bootstrap, then poll the change feed.
       const startRest = () => {
@@ -531,12 +538,12 @@ export function OfflineSyncProvider() {
         // Backend jobs publish encounters and other server-side changes through
         // the changes feed; poll it gently while the page is visible.
         const syncVisible = () => {
-          if (document.visibilityState === 'visible') sync();
+          if (visible()) sync();
         };
-        const interval = window.setInterval(
-          syncVisible,
-          LIBRARY_SYNC_INTERVAL_MS,
-        );
+        const interval = window.setInterval(() => {
+          if (visible() && periodic.claim()) sync();
+        }, LIBRARY_SYNC_INTERVAL_MS);
+        periodic.claim();
         sync();
         document.addEventListener('visibilitychange', syncVisible);
         window.addEventListener('online', sync);
@@ -628,14 +635,15 @@ export function OfflineSyncProvider() {
             summaries();
             photos();
           };
-          const interval = window.setInterval(
-            summariesVisible,
-            LIBRARY_SYNC_INTERVAL_MS,
-          );
+          liveFollowUps = followUps;
+          const interval = window.setInterval(() => {
+            if (visible() && periodic.claim()) summaries();
+          }, LIBRARY_SYNC_INTERVAL_MS);
           document.addEventListener('visibilitychange', summariesVisible);
           window.addEventListener('online', followUps);
           window.addEventListener('activitymap:retry-browser-sync', followUps);
           const stopTriggers = () => {
+            if (liveFollowUps === followUps) liveFollowUps = null;
             liveSignal = null;
             listPhotos = null;
             window.clearInterval(interval);
@@ -793,7 +801,11 @@ export function OfflineSyncProvider() {
       };
       stops.push(convexLiveUrl ? startLive(convexLiveUrl) : startRest());
       const stopServing = serveLibraryFollowers(scope, {
-        sync: () => requestLibrarySync(queryClient, scope),
+        sync: ({ periodic: tick }) => {
+          if (tick && !periodic.claim()) return Promise.resolve();
+          liveFollowUps?.();
+          return requestLibrarySync(queryClient, scope);
+        },
         status: () => useBrowserSyncStatus.getState().byUser[activeUserId],
         subscribeStatus: (publish) =>
           useBrowserSyncStatus.subscribe((state, previous) => {
@@ -824,13 +836,26 @@ export function OfflineSyncProvider() {
       const unfollow = followLibraryLeader(scope, (status) => {
         if (sessionStillActive()) updateBrowserSyncStatus(activeUserId, status);
       });
-      // Retry buttons and reconnects in this tab reach the leader.
+      // Retry buttons, reconnects, becoming visible and polling while visible
+      // reach the leader, which may be a hidden tab that no longer polls.
       const sync = () => {
         void requestLibrarySync(queryClient, scope).catch(() => undefined);
       };
+      const syncVisible = () => {
+        if (document.visibilityState === 'visible') sync();
+      };
+      const interval = window.setInterval(() => {
+        if (document.visibilityState === 'visible' && sessionStillActive())
+          void requestLeaderSync(scope, { periodic: true }).catch(
+            () => undefined,
+          );
+      }, LIBRARY_SYNC_INTERVAL_MS);
+      document.addEventListener('visibilitychange', syncVisible);
       window.addEventListener('online', sync);
       window.addEventListener('activitymap:retry-browser-sync', sync);
       return () => {
+        window.clearInterval(interval);
+        document.removeEventListener('visibilitychange', syncVisible);
         window.removeEventListener('online', sync);
         window.removeEventListener('activitymap:retry-browser-sync', sync);
         unfollow();

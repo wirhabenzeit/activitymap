@@ -163,7 +163,14 @@ export function holdLibraryLease(
 }
 
 type LeaderMessage =
-  | { version: 1; scope: string; type: 'sync'; id: string }
+  | {
+      version: 1;
+      scope: string;
+      type: 'sync';
+      id: string;
+      /** A visible follower's polling tick, not a user or edit request. */
+      periodic?: boolean;
+    }
   | { version: 1; scope: string; type: 'synced'; id: string; ok: boolean }
   | { version: 1; scope: string; type: 'status'; status: BrowserSyncStatus }
   | { version: 1; scope: string; type: 'hello' };
@@ -194,7 +201,7 @@ const isMessage = (data: unknown, scope: string): data is LeaderMessage =>
 export function serveLibraryFollowers(
   scope: string,
   handlers: {
-    sync: () => Promise<void>;
+    sync: (request: { periodic: boolean }) => Promise<void>;
     status: () => BrowserSyncStatus | undefined;
     subscribeStatus: (publish: () => void) => () => void;
   },
@@ -219,7 +226,7 @@ export function serveLibraryFollowers(
     if (data.type === 'hello') publish();
     if (data.type !== 'sync') return;
     const { id } = data;
-    handlers.sync().then(
+    handlers.sync({ periodic: data.periodic === true }).then(
       () => post({ version: 1, scope, type: 'synced', id, ok: true }),
       () => post({ version: 1, scope, type: 'synced', id, ok: false }),
     );
@@ -258,10 +265,35 @@ export class LibraryLeaderSyncError extends Error {
   }
 }
 
+/**
+ * Polling ticks from the leader and from every visible follower share one
+ * gate, so the library is polled about once per interval however many tabs
+ * are open, and still polled while the leader itself is hidden.
+ */
+export function createPeriodicGate(
+  minIntervalMs: number,
+  now: () => number = Date.now,
+) {
+  let last = Number.NEGATIVE_INFINITY;
+  return {
+    /** True (and recorded) when a poll is due. */
+    claim: () => {
+      const time = now();
+      if (time - last < minIntervalMs) return false;
+      last = time;
+      return true;
+    },
+  };
+}
+
 /** Ask the leader tab for a sync and wait for its result. */
 export function requestLeaderSync(
   scope: string,
-  options: { signal?: AbortSignal; timeoutMs?: number } = {},
+  options: {
+    signal?: AbortSignal;
+    timeoutMs?: number;
+    periodic?: boolean;
+  } = {},
 ): Promise<void> {
   const channel = openChannel();
   if (!channel)
@@ -310,6 +342,12 @@ export function requestLeaderSync(
             ),
       );
     };
-    channel.postMessage({ version: 1, scope, type: 'sync', id });
+    channel.postMessage({
+      version: 1,
+      scope,
+      type: 'sync',
+      id,
+      ...(options.periodic && { periodic: true }),
+    } satisfies LeaderMessage);
   });
 }
