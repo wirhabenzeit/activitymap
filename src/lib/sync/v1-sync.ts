@@ -99,6 +99,27 @@ function count(result: V1SyncResult, items: V1SyncMutation[]) {
 
 type Commit = (items: V1SyncMutation[], state: V1SyncState) => Promise<void>;
 
+/** Commit a page and report only the changes the store actually took. */
+async function commitPage(
+  { scope, onActivityChanges }: V1SyncOptions,
+  store: V1SyncStoreDeps,
+  items: V1SyncMutation[],
+  state: V1SyncState,
+  applyOptions: Parameters<V1SyncStoreDeps['applyV1SyncPage']>[3],
+  beforeReport?: () => void | Promise<void>,
+): Promise<V1CheckpointToken> {
+  const stale = new Set<V1SyncMutation>();
+  const checkpoint = await store.applyV1SyncPage(scope, items, state, {
+    ...applyOptions,
+    onStale: (item) => stale.add(item),
+  });
+  await beforeReport?.();
+  await onActivityChanges?.(
+    observations(items.filter((item) => !stale.has(item))),
+  );
+  return checkpoint;
+}
+
 function verifyPage(
   owner: ExpectedLibraryOwner | undefined,
   pageOwner: SyncOwner | undefined,
@@ -164,7 +185,7 @@ async function bootstrap(
   store: V1SyncStoreDeps,
   ownerRef: { current: ExpectedLibraryOwner | undefined },
 ): Promise<V1SyncResult> {
-  const { scope, signal, onScopeReset, onActivityChanges } = options;
+  const { scope, signal, onScopeReset } = options;
   signal?.throwIfAborted();
   const previous = await store.getV1SyncState(scope);
   const checkpoint: CheckpointRef = { current: checkpointToken(previous) };
@@ -202,19 +223,13 @@ async function bootstrap(
         await onScopeReset?.();
         signal?.throwIfAborted();
       }
-      checkpoint.current = await store.applyV1SyncPage(
-        scope,
-        items,
-        pageState,
-        {
-          reset,
-          signal,
-          expectedOwner: ownerRef.current,
-          expectedCheckpoint: checkpoint.current,
-        },
-      );
+      checkpoint.current = await commitPage(options, store, items, pageState, {
+        reset,
+        signal,
+        expectedOwner: ownerRef.current,
+        expectedCheckpoint: checkpoint.current,
+      });
       resetDone = true;
-      await onActivityChanges?.(observations(items));
     }
   };
   for (const resource of ['activities', 'photos'] as const) {
@@ -266,14 +281,19 @@ async function bootstrap(
     signal?.throwIfAborted();
     // Fails if another tab committed since `previous` was read: its newer
     // library is kept and the next attempt starts from it.
-    await store.applyV1SyncPage(scope, staged, state, {
-      replace: true,
-      signal,
-      expectedOwner: ownerRef.current,
-      expectedCheckpoint: checkpoint.current,
-    });
-    await onScopeReset?.();
-    await onActivityChanges?.(observations(staged));
+    await commitPage(
+      options,
+      store,
+      staged,
+      state,
+      {
+        replace: true,
+        signal,
+        expectedOwner: ownerRef.current,
+        expectedCheckpoint: checkpoint.current,
+      },
+      onScopeReset,
+    );
   }
   return result;
 }
@@ -304,7 +324,7 @@ export async function runV1Sync(options: V1SyncOptions): Promise<V1SyncResult> {
 const CHECKPOINT_ATTEMPTS = 3;
 
 async function runV1SyncOnce(options: V1SyncOptions): Promise<V1SyncResult> {
-  const { scope, signal, onActivityChanges } = options;
+  const { scope, signal } = options;
   const store = options.store ?? v1Store;
   signal?.throwIfAborted();
   const state = await store.getV1SyncState(scope);
@@ -325,12 +345,11 @@ async function runV1SyncOnce(options: V1SyncOptions): Promise<V1SyncResult> {
       result,
       async (items, checkpoint) => {
         signal?.throwIfAborted();
-        expected = await store.applyV1SyncPage(scope, items, checkpoint, {
+        expected = await commitPage(options, store, items, checkpoint, {
           signal,
           expectedOwner: ownerRef.current,
           expectedCheckpoint: expected,
         });
-        await onActivityChanges?.(observations(items));
       },
       options,
       ownerRef,

@@ -107,6 +107,7 @@ function fakeStore(cursor: LiveCursor | null, held: string[] = []) {
           next ? `@${next.sequence}/${next.version}` : '@reloading',
         ].join(' '),
       );
+      return new Set<string>();
     },
     heldIds: async () => held,
   };

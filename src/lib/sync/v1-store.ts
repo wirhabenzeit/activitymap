@@ -430,10 +430,25 @@ const buildPk = (scope: string, id: string): string => `${scope}:${id}`;
 export type V1SyncMutation = SyncChangeItemDTO;
 
 /**
+ * The revision order web and iOS share (`LocalStore.activityIsOlder`): the
+ * server's `last_updated`. Equal timestamps are not older, because stream and
+ * place metadata change without advancing it. An undated card is older than a
+ * dated one.
+ */
+const isOlderActivity = (incoming: ActivityDTO, saved: ActivityDTO) =>
+  saved.last_updated !== null &&
+  (incoming.last_updated === null ||
+    Date.parse(incoming.last_updated) < Date.parse(saved.last_updated));
+
+/**
  * Commit the page and the cursor acknowledging it in ONE transaction. Reads
  * and writes stay inside IDB request callbacks, with no network/callback await
  * that could let the transaction auto-commit. An abort rolls back all stores.
  * Replacement is used only after a complete bootstrap and catch-up is staged.
+ *
+ * An activity upsert older than the card it would overwrite is not written
+ * (`onStale`); the rest of the page and its cursor still commit. Deletions, and
+ * rows a replacement omits, are removed whatever their revision.
  */
 export const applyV1SyncPage = async (
   scope: string,
@@ -449,6 +464,8 @@ export const applyV1SyncPage = async (
     expectedOwner?: ExpectedLibraryOwner;
     /** Commit only if the stored checkpoint still matches this token. */
     expectedCheckpoint?: V1CheckpointToken;
+    /** Called after the commit for each upsert that was not written. */
+    onStale?: (item: V1SyncMutation) => void;
   } = {},
 ): Promise<V1CheckpointToken> => {
   options.signal?.throwIfAborted();
@@ -504,9 +521,11 @@ export const applyV1SyncPage = async (
   };
   options.signal?.addEventListener('abort', abort, { once: true });
   let failure: unknown;
+  const stale: V1SyncMutation[] = [];
   try {
     // Only parent deletes need existing photos, and only activity upserts need
-    // summary metadata. Empty polls must not materialize the whole library.
+    // the stored card and summary metadata. Empty polls must not materialize
+    // the whole library.
     const photos = tx.objectStore(PHOTOS_STORE);
     const summaries = tx.objectStore(STREAM_SUMMARIES_STORE);
     const needsPhotos =
@@ -533,8 +552,19 @@ export const applyV1SyncPage = async (
               StreamSummaryRecord | undefined
             >,
         );
-    const activityKeys = resetting
-      ? tx.objectStore(ACTIVITIES_STORE).index('by_scope').getAllKeys(scope)
+    const activityStore = tx.objectStore(ACTIVITIES_STORE);
+    const storedRequests = resetting
+      ? []
+      : [...upsertIds].map(
+          (id) =>
+            activityStore.get(buildPk(scope, id)) as IDBRequest<
+              ActivityRecord | undefined
+            >,
+        );
+    const scopeRequest = resetting
+      ? (activityStore.index('by_scope').getAll(scope) as IDBRequest<
+          ActivityRecord[]
+        >)
       : null;
     const summaryKeys = resetting
       ? summaries.index('by_scope').getAllKeys(scope)
@@ -548,8 +578,9 @@ export const applyV1SyncPage = async (
     const reads = [
       checkpointRequest,
       photoRequest,
-      activityKeys,
+      scopeRequest,
       summaryKeys,
+      ...storedRequests,
       ...summaryRequests,
     ].filter((request) => request !== null);
     let pending = Math.max(1, reads.length);
@@ -572,8 +603,14 @@ export const applyV1SyncPage = async (
           ),
         );
         const activities = tx.objectStore(ACTIVITIES_STORE);
+        // The cards as this page leaves them, to order each upsert against.
+        const cards = new Map<string, ActivityDTO>(
+          storedRequests.flatMap((request) =>
+            request.result ? [[request.result.id, request.result.data]] : [],
+          ),
+        );
         if (resetting) {
-          for (const key of activityKeys!.result) activities.delete(key);
+          for (const row of scopeRequest!.result) activities.delete(row.pk);
           for (const row of photoRows.values()) photos.delete(row.pk);
           for (const key of summaryKeys!.result) summaries.delete(key);
           photoRows.clear();
@@ -585,6 +622,7 @@ export const applyV1SyncPage = async (
           if (item.entityType === 'activity') {
             if (item.operation === 'delete') {
               replacementActivityIds.delete(item.id);
+              cards.delete(item.id);
               activities.delete(pk);
               summaries.delete(pk);
               summaryRows.delete(item.id);
@@ -597,6 +635,11 @@ export const applyV1SyncPage = async (
             } else {
               if (item.activity?.id !== item.id || item.photo)
                 throw new Error('Invalid activity mutation');
+              const card = cards.get(item.id);
+              if (card && isOlderActivity(item.activity, card)) {
+                stale.push(item);
+                continue;
+              }
               const summary = summaryRows.get(item.id);
               if (
                 summary &&
@@ -606,6 +649,7 @@ export const applyV1SyncPage = async (
                 summaryRows.delete(item.id);
               }
               replacementActivityIds.add(item.id);
+              cards.set(item.id, item.activity);
               activities.put({
                 pk,
                 scope,
@@ -629,6 +673,24 @@ export const applyV1SyncPage = async (
             photos.put(row);
           }
         }
+        // A replacement was staged apart from the library it replaces: keep a
+        // card saved there if the whole snapshot and catch-up are behind it.
+        if (options.replace) {
+          for (const row of scopeRequest!.result) {
+            const card = cards.get(row.id);
+            if (!card || !isOlderActivity(card, row.data)) continue;
+            activities.put(row);
+            stale.push(
+              ...mutations.filter(
+                (item) =>
+                  item.entityType === 'activity' &&
+                  item.operation === 'upsert' &&
+                  item.id === row.id &&
+                  !stale.includes(item),
+              ),
+            );
+          }
+        }
         if (resetting) {
           for (const row of photoRows.values()) {
             if (!replacementActivityIds.has(row.data.activity_id))
@@ -650,6 +712,7 @@ export const applyV1SyncPage = async (
     options.signal?.removeEventListener('abort', abort);
   }
   publishLibraryCommit(scope, 'write');
+  for (const item of stale) options.onStale?.(item);
   return checkpointToken(committed);
 };
 
@@ -756,12 +819,7 @@ export async function commitActivityResponse(
     }
     // Never resurrect a deletion or overwrite a newer download/other-tab edit.
     const old = existing.result?.data;
-    if (
-      !old ||
-      (old.last_updated &&
-        (!activity.last_updated || old.last_updated > activity.last_updated))
-    )
-      return;
+    if (!old || isOlderActivity(activity, old)) return;
     if (
       old.athlete !== activity.athlete ||
       replacementPhotos?.some((photo) => photo.athlete_id !== old.athlete)

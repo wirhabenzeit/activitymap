@@ -67,6 +67,20 @@ the same command with lockfile-pinned Chromium. These checks exercise client-sid
 commit/rendering boundaries; database API behavior is covered separately by the
 sync contract and database suites.
 
+## Activity revision order
+
+Web and iOS order activity cards by the server's `last_updated`. A feed, live,
+bootstrap or replacement card older than the stored one is not written; an equal
+one is, because stream and place metadata change without advancing it. An undated
+card counts as older than a dated one. Edit responses follow the same order.
+
+Skipping a card does not hold back its page: the other changes and the cursor
+commit. A skipped card does not invalidate cached summaries. Deletions and rows
+absent from a completed replacement are removed whatever their timestamp. A
+replacement does not compare stream metadata of summaries: web clears cached
+summaries, as before. `shared/sync-integrity-fixtures.v1.json` covers these
+rules for both clients.
+
 ## Freshness and recovery
 
 Stream generation/revision/state arrive through ordinary activity sync. A server

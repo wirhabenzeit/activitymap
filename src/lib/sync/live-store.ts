@@ -61,20 +61,23 @@ export function observedLiveStore(
   return {
     ...store,
     apply: async (change, signal) => {
-      await store.apply(change, signal);
+      const stale = await store.apply(change, signal);
       signal.throwIfAborted();
       const changes: V1ActivityStreamChange[] = [
-        ...change.upserts.map((activity) => ({
-          activityId: activity.id,
-          operation: 'upsert' as const,
-          metadata: activity.streams,
-        })),
+        ...change.upserts
+          .filter((activity) => !stale.has(activity.id))
+          .map((activity) => ({
+            activityId: activity.id,
+            operation: 'upsert' as const,
+            metadata: activity.streams,
+          })),
         ...change.deletes.map((activityId) => ({
           activityId,
           operation: 'delete' as const,
         })),
       ];
       if (changes.length > 0) await onActivityChanges(changes);
+      return stale;
     },
   };
 }
