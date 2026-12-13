@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactElement, useState } from 'react';
+import { type ReactElement, useMemo, useState } from 'react';
 
 import { AppDialogContent } from '~/components/app-dialog';
 import { CreateShareDialog } from '~/components/share/create-share-dialog';
@@ -31,14 +31,32 @@ function ShareLinksDialog({
   activities,
   children,
   label,
+  open: controlledOpen,
+  onOpenChange,
+  trigger = true,
 }: {
   activities: readonly Activity[];
   children?: ReactElement;
   label: string;
+  /** Hosts without a visible trigger (row menus) control the dialog. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  trigger?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
   const [draft, setDraft] = useState<readonly Activity[]>([]);
   const [view, setView] = useState<'create' | 'manage'>('create');
+  const open = controlledOpen ?? localOpen;
+  const setOpen = onOpenChange ?? setLocalOpen;
+  // A controlled open must still start from a fresh draft of its scope.
+  const [openedFor, setOpenedFor] = useState(false);
+  if (controlledOpen !== undefined && controlledOpen !== openedFor) {
+    setOpenedFor(controlledOpen);
+    if (controlledOpen) {
+      setDraft([...activities]);
+      setView('create');
+    }
+  }
   const { Icon: ShareIcon } = semanticAction('shareActivity');
 
   return (
@@ -52,18 +70,20 @@ function ShareLinksDialog({
         }
       }}
     >
-      <DialogTrigger asChild>
-        {children ?? (
-          <Button
-            variant="ghost"
-            className="size-11 shrink-0 px-0"
-            aria-label={label}
-            title={label}
-          >
-            <ShareIcon className="size-4" aria-hidden="true" />
-          </Button>
-        )}
-      </DialogTrigger>
+      {trigger && (
+        <DialogTrigger asChild>
+          {children ?? (
+            <Button
+              variant="ghost"
+              className="size-11 shrink-0 px-0"
+              aria-label={label}
+              title={label}
+            >
+              <ShareIcon className="size-4" aria-hidden="true" />
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
       <AppDialogContent
         closeLabel={`Close ${message('sharing.shareActivities')}`}
         layout="sections"
@@ -98,6 +118,30 @@ export function ActivityShareButton({
     >
       {children}
     </ShareLinksDialog>
+  );
+}
+
+/** The same single-activity share flow, opened from a row menu. */
+export function ActivityShareDialog({
+  activity,
+  open,
+  onOpenChange,
+}: {
+  activity: Activity;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const isGuest = useShallowStore((state) => state.isGuest);
+  const activities = useMemo(() => [activity], [activity]);
+  if (isGuest) return null;
+  return (
+    <ShareLinksDialog
+      activities={activities}
+      label={semanticAction('shareActivity').label}
+      open={open}
+      onOpenChange={onOpenChange}
+      trigger={false}
+    />
   );
 }
 

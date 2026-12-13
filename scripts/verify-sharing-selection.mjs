@@ -100,6 +100,29 @@ try {
       .click();
   const click = (name) =>
     page.getByRole('button', { name, exact: true }).click();
+  const scopeNames = () =>
+    dialog
+      .getByRole('list', { name: 'Activities to share' })
+      .locator('li > span:first-child')
+      .allTextContents();
+  const fixtureState = async () =>
+    JSON.parse(await page.locator('[data-fixture-state]').textContent());
+  const resultRow = (id) => page.locator(`main tr[data-activity-id="${id}"]`);
+  const rowMenu = page.getByTestId('activity-row-menu');
+  const menuItem = (name) => rowMenu.getByRole('menuitem', { name });
+  const openRowMenu = async (id) => {
+    await resultRow(id).getByRole('cell').nth(1).click({ button: 'right' });
+    await rowMenu.waitFor();
+  };
+  const closeRowMenu = async (id) => {
+    await page.keyboard.press('Escape');
+    await rowMenu.waitFor({ state: 'detached' });
+    await page.waitForFunction(
+      (id) => document.activeElement?.getAttribute('data-activity-id') === id,
+      String(id),
+      { timeout: 2000 },
+    );
+  };
   assert.equal(
     await header.getByRole('button', { name: /Share/ }).count(),
     0,
@@ -271,6 +294,75 @@ try {
   );
   await click('Restore selection');
 
+  // Map row menus act on one result (#383). With activities 1 and 2 filtered
+  // out, a menu on a result other than the active route must keep the
+  // complete selection (hidden picks included) and the active route.
+  await click('Hide activities 1 and 2');
+  await bar.getByText('2 of 4 selected', { exact: true }).waitFor();
+  assert.equal(await resultRow(1).count(), 0);
+  await resultRow(4)
+    .getByRole('button', { name: 'Make active: Activity 4', exact: true })
+    .click();
+  await page.waitForFunction(
+    () =>
+      JSON.parse(document.querySelector('[data-fixture-state]').textContent)
+        .highlighted === 4,
+  );
+  for (const combine of ['Enable Combine', 'Disable Combine']) {
+    await click(combine);
+    const before = await fixtureState();
+    assert.deepEqual(before.selected, [1, 2, 3, 4]);
+    await openRowMenu(3);
+    assert.deepEqual(
+      await rowMenu.getByRole('menuitem').allTextContents(),
+      ['Edit', 'Download GPX', 'Share activity'],
+      'Map rows omit Show on map',
+    );
+    await closeRowMenu(3);
+    assert.deepEqual(await fixtureState(), before);
+    // Sharing from the menu sends exactly the targeted activity, never the
+    // group, its hidden picks or the active route.
+    await openRowMenu(3);
+    await menuItem(/^Share activity/).click();
+    assert.deepEqual(await scopeNames(), ['Activity 3']);
+    await dialog
+      .getByRole('button', { name: 'Create link', exact: true })
+      .click();
+    await dialog.getByRole('heading', { name: 'Link created' }).waitFor();
+    assert.deepEqual(requests.at(-1).activityIds, ['3']);
+    await close();
+    await dialog.waitFor({ state: 'detached' });
+    await page.waitForFunction(
+      () => document.activeElement?.getAttribute('data-activity-id') === '3',
+      null,
+      { timeout: 2000 },
+    );
+    assert.deepEqual(await fixtureState(), before);
+  }
+  await click('Enable Combine');
+  // A known denied write grant disables Edit with its reason; Share and
+  // Download stay available.
+  await click('Deny editing permission');
+  await openRowMenu(3);
+  assert.equal(await menuItem(/^Edit/).getAttribute('aria-disabled'), 'true');
+  assert.match(
+    await menuItem(/^Edit/).textContent(),
+    /permission|reconnect/i,
+    'Denied Edit explains itself',
+  );
+  for (const name of [/^Download GPX/, /^Share activity/])
+    assert.equal(await menuItem(name).getAttribute('aria-disabled'), null);
+  await closeRowMenu(3);
+  await click('Restore unknown permissions');
+  await openRowMenu(3);
+  assert.equal(await menuItem(/^Edit/).getAttribute('aria-disabled'), null);
+  await closeRowMenu(3);
+  await resultRow(4)
+    .getByRole('button', { name: 'Deactivate: Activity 4', exact: true })
+    .click();
+  await click('Show all activities');
+  await bar.getByText('4 selected', { exact: true }).waitFor();
+
   await click('Switch surface');
   await page.locator('[data-list-inspection-ready="true"]').waitFor();
   await checkActions();
@@ -378,6 +470,20 @@ try {
   await dialog.getByRole('heading', { name: 'Link created' }).waitFor();
   assert.deepEqual(requests.at(-1).activityIds, ['5']);
   await close();
+  // A List row menu shares only its row, even beside a group selection.
+  // The panel inspector keeps rows visible beside the open detail.
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const groupBefore = await fixtureState();
+  await openRowMenu(5);
+  await menuItem(/^Share activity/).click();
+  assert.deepEqual(await scopeNames(), ['Activity 5']);
+  await dialog
+    .getByRole('button', { name: 'Create link', exact: true })
+    .click();
+  await dialog.getByRole('heading', { name: 'Link created' }).waitFor();
+  assert.deepEqual(requests.at(-1).activityIds, ['5']);
+  await close();
+  assert.deepEqual(await fixtureState(), groupBefore);
   // List inspection is independent of the group. Map detail closes on Clear.
   await page
     .getByRole('button', { name: 'Clear selection', exact: true })
@@ -408,9 +514,14 @@ try {
       .count(),
     0,
   );
+  // Guests get no Share and no Edit in row menus.
+  await openRowMenu(5);
+  assert.equal(await menuItem(/^Share activity/).count(), 0);
+  assert.equal(await menuItem(/^Edit/).getAttribute('aria-disabled'), 'true');
+  await closeRowMenu(5);
   assert.deepEqual(errors, []);
   console.log(
-    'Passed: no global Share, contextual activity/group controls, frozen drafts and retries, hidden-selection sharing and clearing, inspected-detail preservation, API payloads, 320/390/1440px layouts, guest visibility.',
+    'Passed: no global Share, contextual activity/group controls, frozen drafts and retries, hidden-selection sharing and clearing, single-activity row menus on Map and List (hidden picks, active route, Combine, share payload, denied edit, guest), inspected-detail preservation, API payloads, 320/390/1440px layouts, guest visibility.',
   );
 } catch (error) {
   failure = error;

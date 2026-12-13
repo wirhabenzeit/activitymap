@@ -7,6 +7,7 @@ import { SelectionBar } from '~/components/activity-selection-controls';
 import { AppHeader } from '~/components/layout/app-header';
 import { ActivityListView } from '~/components/list/activity-list';
 import { ActivityCardContent } from '~/components/list/card';
+import { MapResultsTable } from '~/components/map/map-results-table';
 import { PanelColumnMenu } from '~/components/map/panel-column-menu';
 import { PanelResizeHandle } from '~/components/map/panel-resize-handle';
 import { MergeActivitiesProvider } from '~/components/merge/merge-activities-dialog';
@@ -15,7 +16,7 @@ import { SidebarProvider } from '~/components/ui/sidebar';
 import { activityDTOSchema } from '~/contracts/v1/activity';
 import { dtoToActivity } from '~/lib/sync/v1-mappers';
 import { upsertActivityDTOs } from '~/lib/sync/v1-store';
-import { store } from '~/store';
+import { store, useShallowStore } from '~/store';
 
 import fixture from '../../ios/ActivityMap/ActivityMapTests/Gallery/gallery-activities.json';
 
@@ -36,11 +37,24 @@ const dtos = Array.from({ length: 205 }, (_, index) =>
 function MapResults({
   detailID,
   filterIDs,
+  onOpenDetail,
 }: {
   detailID: number;
   filterIDs: number[];
+  onOpenDetail: (id: number) => void;
 }) {
   const activities = useMemo(() => dtos.map(dtoToActivity), []);
+  const selected = useShallowStore((state) => state.selected);
+  const filterIDSet = useMemo(() => new Set(filterIDs), [filterIDs]);
+  // Like the real Map panel: rows are the visible selected activities.
+  const rows = useMemo(
+    () =>
+      activities.filter(
+        (activity) =>
+          selected.includes(activity.id) && filterIDSet.has(activity.id),
+      ),
+    [activities, selected, filterIDSet],
+  );
   const panelRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   const detail = activities.find((activity) => activity.id === detailID);
@@ -73,9 +87,29 @@ function MapResults({
       {detail ? (
         <ActivityCardContent activity={detail} showMapButton={false} />
       ) : (
-        <p>Four map results</p>
+        <MapResultsTable
+          rows={rows}
+          filterIDSet={filterIDSet}
+          detailId={0}
+          onOpenDetail={onOpenDetail}
+          onDetailBack={() => onOpenDetail(0)}
+        />
       )}
     </div>
+  );
+}
+
+/** Complete store state, including picks hidden by filters. */
+function FixtureState() {
+  const state = useShallowStore((state) => ({
+    selected: state.selected,
+    highlighted: state.highlighted,
+    combine: state.combineSelections,
+  }));
+  return (
+    <output hidden data-fixture-state>
+      {JSON.stringify(state)}
+    </output>
   );
 }
 
@@ -141,7 +175,36 @@ function SharingFixture() {
         >
           Hide selected activities
         </button>
+        <button
+          onClick={() =>
+            setFilterIDs(activities.slice(2).map((activity) => activity.id))
+          }
+        >
+          Hide activities 1 and 2
+        </button>
         <button onClick={() => setFilterIDs(null)}>Show all activities</button>
+        <button
+          onClick={() =>
+            store.setState((state) => {
+              if (state.user)
+                state.user.stravaPermissions = {
+                  activities: 'all',
+                  edit: false,
+                };
+            })
+          }
+        >
+          Deny editing permission
+        </button>
+        <button
+          onClick={() =>
+            store.setState((state) => {
+              if (state.user) state.user.stravaPermissions = null;
+            })
+          }
+        >
+          Restore unknown permissions
+        </button>
         <button onClick={() => setSurface(surface === 'list' ? 'map' : 'list')}>
           Switch surface
         </button>
@@ -162,9 +225,14 @@ function SharingFixture() {
           Enable admin tools
         </button>
       </div>
+      <FixtureState />
       <main className="min-h-0 flex-1 overflow-auto">
         {surface === 'map' ? (
-          <MapResults detailID={detailID} filterIDs={visibleFilterIDs} />
+          <MapResults
+            detailID={detailID}
+            filterIDs={visibleFilterIDs}
+            onOpenDetail={setDetailID}
+          />
         ) : (
           <ActivityListView
             activities={activities}

@@ -5,12 +5,16 @@ import React from 'react';
 import { useShallow } from 'zustand/shallow';
 
 import { SelectionActionGroup } from '~/components/activity-selection-controls';
+import {
+  ActivityRowMenu,
+  type ActivityRowMenuRequest,
+} from '~/components/list/activity-row-menu';
 import { ActivityCardContent } from '~/components/list/card';
 import { activityColumns } from '~/components/list/columns';
 import { DataTable } from '~/components/list/data-table';
 import { useBrowsingIDs } from '~/hooks/use-browsing-activities';
 import { useListInspection } from '~/hooks/use-list-inspection';
-import { useShowOnMap } from '~/hooks/use-show-on-map';
+import { type MapActionVariant, useShowOnMap } from '~/hooks/use-show-on-map';
 import type { Activity } from '~/lib/activity';
 import { applyTextFilter } from '~/lib/header-search';
 import { groupBy } from '~/lib/utils';
@@ -65,6 +69,14 @@ export function ActivityListView({
     () => activityColumns(showOnMap, eligibleIDSet),
     [showOnMap, eligibleIDSet],
   );
+  const [rowMenu, setRowMenu] = React.useState<ActivityRowMenuRequest | null>(
+    null,
+  );
+  const mapActionVariant = React.useCallback(
+    (activity: Activity) =>
+      eligibleIDSet.has(activity.id) ? 'show' : 'clear-filters-and-show',
+    [eligibleIDSet],
+  ) satisfies (activity: Activity) => MapActionVariant;
   const { selected, setSelected, tableState } = useShallowStore((state) => ({
     selected: state.selected,
     setSelected: state.setSelected,
@@ -151,6 +163,9 @@ export function ActivityListView({
         columnFilters={columnFilters}
         activeId={ready ? activeId : 0}
         onRowClick={(row) => open(row.original.id)}
+        onRowContextMenu={(row, at) =>
+          setRowMenu({ ...at, activity: row.original })
+        }
         onDetailBack={close}
         detailPresentation={presentation}
         detailStepping
@@ -168,6 +183,12 @@ export function ActivityListView({
           />
         )}
         {...tableState}
+      />
+      <ActivityRowMenu
+        request={rowMenu}
+        onClose={() => setRowMenu(null)}
+        onShowOnMap={showOnMap}
+        mapActionVariant={mapActionVariant}
       />
     </div>
   );

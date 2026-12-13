@@ -878,6 +878,155 @@ try {
     'PASS selection independence, filter stepping order and filter dismissal',
   );
 
+  // Row context menus act on one activity (#383). Right-click, Shift+F10 and
+  // Escape must leave selection, Combine and inspection alone and return focus
+  // to the originating row, including for a row outside the selected group.
+  await search.fill('');
+  await page.keyboard.press('Escape');
+  await loaded();
+  const rowMenu = page.getByTestId('activity-row-menu');
+  const selectionOf = () =>
+    page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          '#table-main tbody tr[data-state="selected"]',
+        ),
+      ].map((element) => element.getAttribute('data-activity-id')),
+    );
+  // Radix restores focus one task after the menu unmounts.
+  const focusedRow = async (wanted) => {
+    await page
+      .waitForFunction(
+        (wanted) =>
+          document.activeElement?.getAttribute('data-activity-id') === wanted,
+        wanted,
+        { timeout: 2000 },
+      )
+      .catch(() => undefined);
+    return page.evaluate(() =>
+      document.activeElement?.getAttribute('data-activity-id'),
+    );
+  };
+  const combineToggle = page.getByRole('button', {
+    name: 'Combine selections',
+    exact: true,
+  });
+  const [menuA, menuB] = await page.evaluate(() =>
+    [...document.querySelectorAll('#table-main tbody tr[data-activity-id]')]
+      .slice(0, 2)
+      .map((element) => element.getAttribute('data-activity-id')),
+  );
+  if ((await combineToggle.getAttribute('aria-pressed')) !== 'true')
+    await combineToggle.click();
+  await row(menuA)
+    .getByRole('button', { name: /^(Select|Deselect) / })
+    .click();
+  await page.waitForFunction(
+    (wanted) =>
+      document
+        .querySelector(`#table-main [data-activity-id="${wanted}"]`)
+        ?.getAttribute('data-state') === 'selected',
+    menuA,
+  );
+  for (const combine of ['true', 'false']) {
+    if ((await combineToggle.getAttribute('aria-pressed')) !== combine)
+      await combineToggle.click();
+    const selection = await selectionOf();
+    if (combine === 'true')
+      assert(selection.includes(menuA), 'Row menu fixture must select a row');
+    for (const target of [menuA, menuB]) {
+      await row(target).getByRole('cell').nth(2).click({ button: 'right' });
+      await rowMenu.waitFor();
+      if (combine === 'true' && target === menuB) {
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('[data-testid="activity-row-menu"]')
+              ?.getAnimations().length === 0,
+        );
+        await page.screenshot({ path: join(output, 'web-list-row-menu.png') });
+      }
+      for (const name of [
+        /^Show on map/,
+        /^Edit/,
+        /^Download GPX/,
+        /^Share activity/,
+      ])
+        assert.equal(
+          await rowMenu.getByRole('menuitem', { name }).count(),
+          1,
+          `Row menu item ${name}`,
+        );
+      await page.keyboard.press('Escape');
+      await rowMenu.waitFor({ state: 'detached' });
+      assert.equal(await focusedRow(target), target);
+      assert.equal(id(), null, 'A row menu must not inspect its row');
+      assert.deepEqual(await selectionOf(), selection);
+      assert.equal(await combineToggle.getAttribute('aria-pressed'), combine);
+    }
+  }
+  // Keyboard invocation starts on the first item, like a native menu.
+  await row(menuB).focus();
+  await page.keyboard.press('Shift+F10');
+  await rowMenu.waitFor();
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute('role') === 'menuitem',
+  );
+  assert.match(
+    await page.evaluate(() => document.activeElement?.textContent ?? ''),
+    /^Show on map/,
+  );
+  await page.keyboard.press('Escape');
+  await rowMenu.waitFor({ state: 'detached' });
+  assert.equal(await focusedRow(menuB), menuB);
+  // An open inspector stays on its activity while another row's menu is used.
+  await row(menuA).click();
+  await waitID(menuA);
+  await row(menuB).getByRole('cell').nth(2).click({ button: 'right' });
+  await rowMenu.waitFor();
+  await page.keyboard.press('Escape');
+  await rowMenu.waitFor({ state: 'detached' });
+  assert.equal(id(), menuA);
+  await page.keyboard.press('Escape');
+  await waitID(null);
+  // Edit opens from the menu; closing it returns focus to the row.
+  await row(menuB).getByRole('cell').nth(2).click({ button: 'right' });
+  await rowMenu.getByRole('menuitem', { name: /^Edit/ }).click();
+  const editor = page.getByRole('dialog');
+  await editor.waitFor();
+  await page.keyboard.press('Escape');
+  await editor.waitFor({ state: 'detached' });
+  await page.waitForFunction(
+    (wanted) =>
+      document.activeElement?.getAttribute('data-activity-id') === wanted,
+    menuB,
+  );
+  // Sharing opens the existing single-activity link flow, not a download.
+  await row(menuB).getByRole('cell').nth(2).click({ button: 'right' });
+  await rowMenu.getByRole('menuitem', { name: /^Share activity/ }).click();
+  await page.getByRole('dialog').waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  assert.equal(await focusedRow(menuB), menuB);
+  // Routeless activities cannot download a GPX file or frame a route.
+  await row(noRouteID).scrollIntoViewIfNeeded();
+  await row(noRouteID).getByRole('cell').nth(2).click({ button: 'right' });
+  await rowMenu.waitFor();
+  for (const name of [/^Show on map/, /^Download GPX/])
+    assert.equal(
+      await rowMenu
+        .getByRole('menuitem', { name })
+        .getAttribute('aria-disabled'),
+      'true',
+      `Routeless ${name}`,
+    );
+  await page.keyboard.press('Escape');
+  await rowMenu.waitFor({ state: 'detached' });
+  assert.equal(await focusedRow(noRouteID), noRouteID);
+  console.log(
+    'PASS row menus preserve selection, Combine and inspection and return focus',
+  );
+
   // Browser Back on a push returns to the retained list even after stepping
   // and widening. Forward restores that activity in the current layout.
   await page.setViewportSize({ width: 402, height: 874 });

@@ -27,8 +27,8 @@ export function LegacySharingDisabledNotice({
         </h1>
         <p className="text-sm text-muted-foreground">
           {whatWasShared} Sharing has been disabled because it granted
-          permanent, non-revocable access with no expiry, so access through
-          this link has been withdrawn.
+          permanent, non-revocable access with no expiry, so access through this
+          link has been withdrawn.
         </p>
         <p className="text-sm text-muted-foreground">
           It is being replaced with secure, expiring private links that the

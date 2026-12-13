@@ -40,6 +40,7 @@ import { message } from '~/lib/presentation/messages';
 import { speedDisplayForSports } from '~/lib/speed-display';
 import { cn } from '~/lib/utils';
 
+import type { RowMenuRequest } from './activity-row-menu';
 import { BrowsingEmptyState } from './browsing-empty-state';
 import { DataTablePagination } from './data-table-pagination';
 import { type DetailPresentation, inspectionStep } from './inspection';
@@ -100,6 +101,9 @@ interface DataTableProps<TData extends RowData> extends ListState, ListActions {
   headerClassName?: string;
   cellClassName?: string;
   onRowClick?: (row: Row<Features, TData>) => void;
+  /** Right-click, long-press (where the browser reports it), Shift+F10 or
+   * the Menu key on a row; the host renders the menu. */
+  onRowContextMenu?: (row: Row<Features, TData>, at: RowMenuRequest) => void;
   /** An adaptive detail view; the table stays mounted throughout inspection. */
   renderDetails?: (row: Row<Features, TData>) => React.ReactNode;
   onDetailBack?: () => void;
@@ -118,6 +122,21 @@ interface DataTableProps<TData extends RowData> extends ListState, ListActions {
   scrollHint?: boolean;
   /** Report whether the list has hidden rows, independent of its scroll position. */
   onOverflowChange?: (overflow: boolean) => void;
+}
+
+function isRowMenuKey(event: React.KeyboardEvent) {
+  return event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
+}
+
+/** Keyboard invocations anchor below the start of the row's name. */
+function rowMenuAnchor(row: HTMLElement): RowMenuRequest {
+  const rect = row.getBoundingClientRect();
+  return {
+    x: rect.left + Math.min(48, rect.width / 2),
+    y: rect.bottom,
+    origin: row,
+    keyboard: true,
+  };
 }
 
 interface RowWithId {
@@ -143,6 +162,7 @@ export const DataTable = React.memo(function DataTable<
   headerClassName,
   cellClassName,
   onRowClick,
+  onRowContextMenu,
   renderDetails,
   onDetailBack,
   detailBackLabel = 'Back to activities',
@@ -662,8 +682,48 @@ export const DataTable = React.memo(function DataTable<
                     'group col-span-full grid grid-cols-subgrid',
                     onRowClick && 'cursor-pointer',
                   )}
-                  {...(onRowClick && {
+                  {...(onRowContextMenu && {
+                    onContextMenu: (
+                      event: React.MouseEvent<HTMLTableRowElement>,
+                    ) => {
+                      const target = event.target as Element;
+                      if (!event.currentTarget.contains(target)) return;
+                      // Links, fields and selected text keep the browser's menu.
+                      if (target.closest('a, input, select, textarea')) return;
+                      const selection = window.getSelection();
+                      if (
+                        selection &&
+                        !selection.isCollapsed &&
+                        event.currentTarget.contains(selection.anchorNode)
+                      )
+                        return;
+                      event.preventDefault();
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      // Keyboard-generated events carry no pointer position.
+                      const keyboard =
+                        (event.nativeEvent as PointerEvent).pointerType ===
+                          '' ||
+                        (event.clientX === 0 && event.clientY === 0);
+                      onRowContextMenu(
+                        row,
+                        keyboard
+                          ? rowMenuAnchor(event.currentTarget)
+                          : {
+                              x: Math.min(
+                                Math.max(event.clientX, rect.left),
+                                rect.right,
+                              ),
+                              y: event.clientY,
+                              origin: event.currentTarget,
+                              keyboard: false,
+                            },
+                      );
+                    },
+                  })}
+                  {...((onRowClick ?? onRowContextMenu) && {
                     tabIndex: 0,
+                  })}
+                  {...(onRowClick && {
                     onClick: (event: React.MouseEvent<HTMLTableRowElement>) => {
                       const target = event.target as Element;
                       // Ignore clicks bubbling up from portals (e.g. the edit
@@ -682,6 +742,15 @@ export const DataTable = React.memo(function DataTable<
                       event: React.KeyboardEvent<HTMLTableRowElement>,
                     ) => {
                       if (event.target !== event.currentTarget) return;
+                      if (isRowMenuKey(event) && onRowContextMenu) {
+                        // Some platforms never send a contextmenu event.
+                        event.preventDefault();
+                        onRowContextMenu(
+                          row,
+                          rowMenuAnchor(event.currentTarget),
+                        );
+                        return;
+                      }
                       if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault();
                         returnFocusRef.current = event.currentTarget;
