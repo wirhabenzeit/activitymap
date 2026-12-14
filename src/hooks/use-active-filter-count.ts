@@ -36,6 +36,8 @@ export function useFilterResultCount() {
       total: Object.keys(sports).length,
       unit: 'sports',
     };
-  if (!data) return undefined;
+  if (!data?.length && library?.query.isError)
+    return { shown: 0, total: 0, unit: 'activities', failed: true };
+  if (!data || (!data.length && library?.query.isPending)) return undefined;
   return { shown: browsing.length, total: data.length, unit: 'activities' };
 }

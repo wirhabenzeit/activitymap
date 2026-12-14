@@ -22,6 +22,12 @@ import { requireViewer, viewer } from './viewer';
  * every write: the others would re-run on every write anywhere in the library.
  */
 
+/** Public release probe. No account, token or library data is read. */
+export const capabilities = query({
+  args: {},
+  handler: () => ({ libraryOwner: 1 }),
+});
+
 /** Who the caller is to this backend: signed in, and served from Convex. */
 export const whoami = query({
   args: {},
