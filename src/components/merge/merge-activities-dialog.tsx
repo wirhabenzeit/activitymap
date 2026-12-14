@@ -60,8 +60,6 @@ import {
   stravaActivityUrl,
 } from '~/lib/activity-merge/client';
 import {
-  MERGE_MAX_PARTS,
-  MERGE_MIN_PARTS,
   defaultMergedDescription,
   defaultMergedName,
   describeMergeBlocker,
@@ -71,6 +69,10 @@ import {
 } from '~/lib/activity-merge/eligibility';
 import { activityMutationAvailability } from '~/lib/activity-mutation-availability';
 import { formatPreferredDate } from '~/lib/date-preferences';
+import {
+  selectedActivitiesForExport,
+  selectionMergeAvailability,
+} from '~/lib/export-actions';
 import { formatLocalTime } from '~/lib/local-date-time';
 import { sportTitle } from '~/lib/presentation/sport-title';
 import { formatMeasurement } from '~/lib/units';
@@ -695,24 +697,29 @@ export function SelectionMergeButton({
   activities: readonly Activity[];
 }) {
   const begin = useContext(MergeContext);
-  const { enabled, selected, combine, canEdit } = useShallowStore((state) => ({
-    enabled: !state.isGuest && !!state.user?.features?.activityMerge,
-    selected: state.selected,
-    combine: state.combineSelections,
-    canEdit: activityMutationAvailability(state).canEdit,
-  }));
-  if (
-    !begin ||
-    !enabled ||
-    !canEdit ||
-    !combine ||
-    selected.length < MERGE_MIN_PARTS ||
-    selected.length > MERGE_MAX_PARTS
-  )
-    return null;
-  const ids = new Set(selected);
-  const parts = activities.filter((activity) => ids.has(activity.id));
-  if (parts.length !== selected.length) return null;
+  const { isGuest, enabled, selected, combine, canEdit } = useShallowStore(
+    (state) => ({
+      isGuest: state.isGuest,
+      enabled: !state.isGuest && !!state.user?.features?.activityMerge,
+      selected: state.selected,
+      combine: state.combineSelections,
+      canEdit: activityMutationAvailability(state).canEdit,
+    }),
+  );
+  const {
+    scope: parts,
+    selectedCount,
+    matchedCount,
+  } = selectedActivitiesForExport(activities, selected);
+  const availability = selectionMergeAvailability({
+    isGuest,
+    featureEnabled: enabled,
+    canEdit,
+    combine,
+    selectedCount,
+    matchedCount,
+  });
+  if (!begin || !availability.available) return null;
   const label = `Merge ${parts.length} selected activities`;
   return (
     <Button

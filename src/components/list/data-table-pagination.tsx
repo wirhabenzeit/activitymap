@@ -26,6 +26,9 @@ interface DataTablePaginationProps<TData extends RowData> {
   /** Visible columns that fit-to-width mode is currently leaving out. */
   hiddenByFit?: Set<string>;
   selectionActions?: ReactNode;
+  /** Ordinary filter-eligible IDs, the same projection the Map selection bar
+   * uses. Header-search narrowing is deliberately excluded. */
+  selectionVisibleIDs?: readonly number[];
 }
 
 export function DataTablePagination<TData extends RowData>({
@@ -33,11 +36,9 @@ export function DataTablePagination<TData extends RowData>({
   className,
   hiddenByFit,
   selectionActions,
+  selectionVisibleIDs,
 }: DataTablePaginationProps<TData>) {
   const filtered = table.getFilteredRowModel().rows.length;
-  const selected = table.getSelectedRowModel().rows.length;
-  const hiddenSelected =
-    selected - table.getFilteredSelectedRowModel().rows.length;
 
   return (
     <div
@@ -50,7 +51,10 @@ export function DataTablePagination<TData extends RowData>({
     >
       <div className="flex min-w-0 grow basis-32 items-center gap-1">
         <CombineSelectionButton />
-        <SelectionCount filteredCount={filtered} hiddenCount={hiddenSelected} />
+        <SelectionCount
+          filterIDs={selectionVisibleIDs}
+          filteredCount={filtered}
+        />
       </div>
       <div className="flex shrink-0 items-center empty:hidden">
         {selectionActions}

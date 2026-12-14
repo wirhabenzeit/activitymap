@@ -463,7 +463,7 @@ struct AppShell: View {
             Menu {
                 ForEach(AppTab.available(stats: statsContent != nil), id: \.self) { tab in
                     Button(tab.title) { store.selectedTab = tab }
-                        .accessibilityIdentifier("browse-destination-menu-\(tab.title.lowercased())")
+                        .accessibilityIdentifier("browse-destination-menu-\(tab.accessibilityID)")
                 }
             } label: {
                 HStack(spacing: 4) {
@@ -563,7 +563,7 @@ struct AppShell: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(store.selectedTab == tab ? .isSelected : [])
-                .accessibilityIdentifier("browse-destination-\(tab.title.lowercased())")
+                .accessibilityIdentifier("browse-destination-\(tab.accessibilityID)")
             }
         }
         .padding(.horizontal, toolbarLayout.pickerHorizontalInset)

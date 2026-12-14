@@ -2266,6 +2266,74 @@ export const presentation = {
       "arguments": {},
       "context": "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure."
     },
+    "export.zip.actionLabel": {
+      "source": "Download {count} selected activities as GPX (zip)",
+      "arguments": {
+        "count": "number"
+      },
+      "context": "Admin-only web selection action. The archive is a distinct capability from single-activity GPX download and from sharing an expiring link.",
+      "plural": {
+        "argument": "count",
+        "one": "Download {count} selected activity as GPX (zip)",
+        "other": "Download {count} selected activities as GPX (zip)"
+      }
+    },
+    "export.zip.nothingTitle": {
+      "source": "Nothing to download",
+      "arguments": {},
+      "context": "Admin-only web GPX archive result. Every selected activity lacked cached route geometry."
+    },
+    "export.zip.nothingDescription": {
+      "source": "None of the selected activities has a route.",
+      "arguments": {},
+      "context": "Admin-only web GPX archive result. Every selected activity lacked cached route geometry."
+    },
+    "export.zip.downloadedTitle": {
+      "source": "Downloaded {count} GPX files",
+      "arguments": {
+        "count": "number"
+      },
+      "context": "Admin-only web GPX archive result. The count is the number of files actually written.",
+      "plural": {
+        "argument": "count",
+        "one": "Downloaded {count} GPX file",
+        "other": "Downloaded {count} GPX files"
+      }
+    },
+    "export.zip.missingElevation": {
+      "source": "{count} downloaded files have no elevation (streams not imported yet).",
+      "arguments": {
+        "count": "number"
+      },
+      "context": "Admin-only web GPX archive result. Elevation is optional and absent when no current stream summary is cached.",
+      "plural": {
+        "argument": "count",
+        "one": "{count} downloaded file has no elevation (streams not imported yet).",
+        "other": "{count} downloaded files have no elevation (streams not imported yet)."
+      }
+    },
+    "export.zip.skippedNoRoute": {
+      "source": "{count} activities without a route were skipped.",
+      "arguments": {
+        "count": "number"
+      },
+      "context": "Admin-only web GPX archive result. Skipped activities have no cached route and produce no file.",
+      "plural": {
+        "argument": "count",
+        "one": "{count} activity without a route was skipped.",
+        "other": "{count} activities without a route were skipped."
+      }
+    },
+    "export.zip.failedTitle": {
+      "source": "Download failed",
+      "arguments": {},
+      "context": "Admin-only web GPX archive result. The archive could not be built or downloaded."
+    },
+    "export.zip.failedDescription": {
+      "source": "The GPX files could not be created. Try again.",
+      "arguments": {},
+      "context": "Admin-only web GPX archive result. The archive could not be built or downloaded."
+    },
     "settings.close": {
       "source": "Close Settings",
       "arguments": {},
@@ -3653,6 +3721,14 @@ export type MessageArguments = {
   "activity.gpx.unavailableHint": Record<never, never>;
   "activity.gpx.exportFailed": Record<never, never>;
   "activity.gpx.createFailed": Record<never, never>;
+  "export.zip.actionLabel": { count: number };
+  "export.zip.nothingTitle": Record<never, never>;
+  "export.zip.nothingDescription": Record<never, never>;
+  "export.zip.downloadedTitle": { count: number };
+  "export.zip.missingElevation": { count: number };
+  "export.zip.skippedNoRoute": { count: number };
+  "export.zip.failedTitle": Record<never, never>;
+  "export.zip.failedDescription": Record<never, never>;
   "settings.close": Record<never, never>;
   "settings.description": Record<never, never>;
   "settings.sections": Record<never, never>;

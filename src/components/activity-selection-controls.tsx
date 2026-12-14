@@ -17,29 +17,30 @@ import { Button } from '~/components/ui/button';
 import { useToast } from '~/hooks/use-toast';
 import type { Activity } from '~/lib/activity';
 import {
+  selectedActivitiesForExport,
+  selectionArchiveAvailability,
+} from '~/lib/export-actions';
+import {
   buildActivitiesGPXArchive,
   downloadBlob,
 } from '~/lib/export-activities-gpx';
 import { runGPXExport } from '~/lib/gpx-export-session';
 import { message } from '~/lib/presentation/messages';
+import { hiddenSelectionCount } from '~/lib/selection-counts';
 import { hasStoredLibraryAccess } from '~/lib/stored-library-access';
 import { store, useShallowStore } from '~/store';
 
 export function SelectionCount({
   filterIDs,
   filteredCount,
-  hiddenCount,
 }: {
-  filterIDs?: number[];
+  filterIDs?: readonly number[];
   filteredCount?: number;
-  hiddenCount?: number;
 }) {
   const selected = useShallowStore((state) => state.selected);
   const combine = useShallowStore((state) => state.combineSelections);
   const onlySelected = useShallowStore((state) => state.onlySelected);
-  const hidden = filterIDs
-    ? selected.filter((id) => !filterIDs.includes(id)).length
-    : (hiddenCount ?? 0);
+  const hidden = filterIDs ? hiddenSelectionCount(selected, filterIDs) : 0;
   return (
     <div className="min-w-0 text-sm" aria-live="polite">
       <div className="flex items-center gap-1 font-medium">
@@ -142,19 +143,21 @@ export function SelectionDownloadButton({
   const [busySession, setBusySession] = useState<number | null>(null);
   const busyRef = useRef<number | null>(null);
   const busy = busySession === authSession;
-  if (
-    isGuest ||
-    !enabled ||
-    !stored ||
-    !userId ||
-    !combine ||
-    selected.length === 0
-  )
-    return null;
-  const selectedIDs = new Set(selected);
-  const scope = activities.filter((activity) => selectedIDs.has(activity.id));
-  if (scope.length === 0) return null;
-  const label = `Download ${scope.length} selected ${scope.length === 1 ? 'activity' : 'activities'} as GPX (zip)`;
+  const { scope, selectedCount, matchedCount } = selectedActivitiesForExport(
+    activities,
+    selected,
+  );
+  const availability = selectionArchiveAvailability({
+    isGuest,
+    featureEnabled: enabled,
+    storedLibraryAccess: stored,
+    userId,
+    combine,
+    selectedCount,
+    matchedCount,
+  });
+  if (!availability.available || !userId) return null;
+  const label = message('export.zip.actionLabel', { count: scope.length });
 
   const download = async () => {
     if (busyRef.current === authSession) return;
@@ -169,8 +172,8 @@ export function SelectionDownloadButton({
           if (archive.exported === 0) {
             toast({
               variant: 'destructive',
-              title: 'Nothing to download',
-              description: 'None of the selected activities has a route.',
+              title: message('export.zip.nothingTitle'),
+              description: message('export.zip.nothingDescription'),
             });
             return;
           }
@@ -178,19 +181,24 @@ export function SelectionDownloadButton({
           const missing = archive.exported - archive.withElevation;
           const notes = [
             missing > 0 &&
-              `${missing} without elevation (streams not imported yet)`,
-            archive.skipped > 0 && `${archive.skipped} without a route skipped`,
+              message('export.zip.missingElevation', { count: missing }),
+            archive.skipped > 0 &&
+              message('export.zip.skippedNoRoute', {
+                count: archive.skipped,
+              }),
           ].filter(Boolean);
           toast({
-            title: `Downloaded ${archive.exported} GPX ${archive.exported === 1 ? 'file' : 'files'}`,
+            title: message('export.zip.downloadedTitle', {
+              count: archive.exported,
+            }),
             description: notes.length ? notes.join('; ') : undefined,
           });
         },
         () => {
           toast({
             variant: 'destructive',
-            title: 'Download failed',
-            description: 'The GPX files could not be created. Try again.',
+            title: message('export.zip.failedTitle'),
+            description: message('export.zip.failedDescription'),
           });
         },
       );

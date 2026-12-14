@@ -939,8 +939,7 @@ const thisWeekView: TileView = {
 
     const metric = asMetric(option, 'distance');
     const week = thisWeek(context.activities, context.today, metric);
-    const weekday =
-      weekdayNames[week.days.filter((day) => day !== null).length - 1];
+    const weekdayIndex = week.days.filter((day) => day !== null).length - 1;
     return {
       value: formatMetric(week.current, metric),
       unit: `${metricUnit[metric]} so far`,
@@ -951,9 +950,9 @@ const thisWeekView: TileView = {
           previous={week.typical}
           metric={metric}
           text={
-            weekday === 'Mon'
+            weekdayIndex === 0
               ? 'vs a typical Monday'
-              : `vs typical Mon–${weekday}`
+              : `vs typical Mon–${weekdayNames[weekdayIndex]}`
           }
         />
       ),

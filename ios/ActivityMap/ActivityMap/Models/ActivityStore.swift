@@ -14,6 +14,15 @@ enum AppTab: CaseIterable, Hashable {
         case .stats: String(localized: AppMessages.navigationStats())
         }
     }
+
+    /// Stable automation identity. Never derive it from the localized title.
+    var accessibilityID: String {
+        switch self {
+        case .map: "map"
+        case .list: "list"
+        case .stats: "stats"
+        }
+    }
 }
 
 nonisolated enum FilterOperator: String, Codable, Hashable, Sendable {

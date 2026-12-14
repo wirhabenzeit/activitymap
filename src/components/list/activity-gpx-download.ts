@@ -8,6 +8,7 @@ import {
   activityGPXDocument,
   singleActivityGPXFileName,
 } from '~/lib/activity-gpx';
+import { singleActivityGPXAvailability } from '~/lib/export-actions';
 import { downloadBlob } from '~/lib/export-activities-gpx';
 import {
   loadSingleActivityGPX,
@@ -57,8 +58,11 @@ export function useActivityGPXDownload(activity: Activity) {
     lookupKey,
   ]);
 
-  const canExport =
-    hasPolyline || (lookupKey !== null && sampledKey === lookupKey);
+  const canExport = singleActivityGPXAvailability({
+    authenticated: effectiveUserId !== undefined,
+    hasPolyline,
+    hasSampledSummary: lookupKey !== null && sampledKey === lookupKey,
+  }).available;
   const download = useCallback(async () => {
     if (!canExport) return;
     return runGPXExport(

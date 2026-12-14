@@ -8,6 +8,12 @@ import Testing
         #expect(AppTab.available(stats: true) == [.map, .list, .stats])
     }
 
+    @Test func destinationIdentifiersDoNotDependOnLocalizedTitles() {
+        #expect(AppTab.map.accessibilityID == "map")
+        #expect(AppTab.list.accessibilityID == "list")
+        #expect(AppTab.stats.accessibilityID == "stats")
+    }
+
     @Test func filterScopeCountsAndResetPreserveSavedBrowsingDates() {
         let store = ActivityStore(activities: [ActivityStoreSelectionTests.activity(1)])
         let range = ActivityDayRange(start: "2020-01-01", end: "2020-12-31")

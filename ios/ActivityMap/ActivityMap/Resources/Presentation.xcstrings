@@ -4369,6 +4369,150 @@
         }
       }
     },
+    "export.zip.actionLabel": {
+      "comment": "Admin-only web selection action. The archive is a distinct capability from single-activity GPX download and from sharing an expiring link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Download %lld selected activity as GPX (zip)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Download %lld selected activities as GPX (zip)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "export.zip.nothingTitle": {
+      "comment": "Admin-only web GPX archive result. Every selected activity lacked cached route geometry.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to download"
+          }
+        }
+      }
+    },
+    "export.zip.nothingDescription": {
+      "comment": "Admin-only web GPX archive result. Every selected activity lacked cached route geometry.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of the selected activities has a route."
+          }
+        }
+      }
+    },
+    "export.zip.downloadedTitle": {
+      "comment": "Admin-only web GPX archive result. The count is the number of files actually written.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Downloaded %lld GPX file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Downloaded %lld GPX files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "export.zip.missingElevation": {
+      "comment": "Admin-only web GPX archive result. Elevation is optional and absent when no current stream summary is cached.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld downloaded file has no elevation (streams not imported yet)."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld downloaded files have no elevation (streams not imported yet)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "export.zip.skippedNoRoute": {
+      "comment": "Admin-only web GPX archive result. Skipped activities have no cached route and produce no file.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld activity without a route was skipped."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld activities without a route were skipped."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "export.zip.failedTitle": {
+      "comment": "Admin-only web GPX archive result. The archive could not be built or downloaded.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download failed"
+          }
+        }
+      }
+    },
+    "export.zip.failedDescription": {
+      "comment": "Admin-only web GPX archive result. The archive could not be built or downloaded.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The GPX files could not be created. Try again."
+          }
+        }
+      }
+    },
     "settings.close": {
       "comment": "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.",
       "extractionState": "manual",
