@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-
 import test from 'node:test';
+
 import { type StateCreator } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import { createStore } from 'zustand/vanilla';
@@ -22,11 +22,13 @@ import {
   createFilterSlice,
   deriveSportGroups,
   initializeBinary,
+  initializeSportGroup,
   initializeSportType,
   initializeValues,
   isolateSportGroup,
   normalizeDateRange,
   parseValueFilterInput,
+  restorePersistedSportSelection,
   sanitizePersistedBinary,
   sanitizePersistedDateRange,
   toPersistedValues,
@@ -164,6 +166,24 @@ void test('legacy persisted dates and binary defaults migrate safely', () => {
     private: 'yes',
     flagged: 'any',
   });
+});
+
+void test('legacy persisted sport groups cannot override the individual toggles', () => {
+  const sportType = { ...initializeSportType(), Ride: false };
+  const persisted = {
+    sportType,
+    // Older builds also stored the derived group view. It must not win.
+    sportGroup: { ...initializeSportGroup(), ride: true },
+  };
+
+  const restored = restorePersistedSportSelection(
+    persisted,
+    initializeSportType(),
+  );
+
+  assert.equal(restored.sportType.Ride, false);
+  assert.equal(restored.sportGroup.ride, 'mixed');
+  assert.deepEqual(restored.sportGroup, deriveSportGroups(restored.sportType));
 });
 
 void test('numeric input accepts only finite plain decimals', () => {

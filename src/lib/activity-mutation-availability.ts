@@ -24,6 +24,12 @@ export function activityMutationAvailability(auth: MutationAuth) {
   };
 }
 
+/** Cards keep refresh on the shared gate and additionally hide it when the
+ * inspector is read-only. */
+export function activityRefreshAvailable(auth: MutationAuth, readOnly = false) {
+  return !readOnly && activityMutationAvailability(auth).canRefresh;
+}
+
 /** Recheck immediately before sending, including when a form outlives its grant. */
 export function assertActivityMutationAvailable(
   auth: MutationAuth,

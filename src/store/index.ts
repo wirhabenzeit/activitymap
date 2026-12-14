@@ -11,17 +11,15 @@ import { useShallow } from 'zustand/shallow';
 import { sanitizePlaceFilter } from '~/lib/place-library';
 import { baseMaps, defaultMapPosition, overlayMaps } from '~/settings/map';
 
-import { type ActivitySlice, createActivitySlice } from './activity';
 import { type AuthSlice, createAuthSlice } from './auth';
 import {
   type FilterSlice,
   type ValueColumn,
   createFilterSlice,
-  deriveSportGroups,
   initializeValues,
+  restorePersistedSportSelection,
   sanitizePersistedBinary,
   sanitizePersistedDateRange,
-  toPersistedValues,
 } from './filter';
 import { type ListSlice, createListSlice } from './list';
 import { type MapSlice, createMapSlice } from './map';
@@ -29,6 +27,7 @@ import {
   type NotificationSlice,
   createNotificationSlice,
 } from './notifications';
+import { type PersistedUiState, persistedUiState } from './persistence';
 import { type SelectionSlice, createSelectionSlice } from './selection';
 import {
   type StatsScopeSlice,
@@ -41,29 +40,10 @@ import {
 export type RootState = ListSlice &
   SelectionSlice &
   MapSlice &
-  ActivitySlice &
   FilterSlice &
   StatsScopeSlice &
   AuthSlice &
   NotificationSlice;
-
-type PersistedUiState = Pick<
-  RootState,
-  | 'baseMap'
-  | 'overlayMaps'
-  | 'position'
-  | 'threeDim'
-  | 'showPhotos'
-  | 'showPlaces'
-  | 'statsSports'
-  | 'sportType'
-  | 'sportGroup'
-  | 'dateRange'
-  | 'values'
-  | 'search'
-  | 'place'
-  | 'binary'
->;
 
 const noopStorage: StateStorage = {
   getItem: () => null,
@@ -157,7 +137,6 @@ export const store = create<RootState>()(
         ...createListSlice(set, get, store),
         ...createSelectionSlice(set, get, store),
         ...createMapSlice(set, get, store),
-        ...createActivitySlice(set, get, store),
         ...createFilterSlice(set, get, store),
         ...createStatsScopeSlice(set, get, store),
         ...createAuthSlice(set, get, store),
@@ -169,22 +148,7 @@ export const store = create<RootState>()(
         storage: createJSONStorage(() =>
           typeof window === 'undefined' ? noopStorage : window.localStorage,
         ),
-        partialize: (state): PersistedUiState => ({
-          baseMap: state.baseMap,
-          overlayMaps: state.overlayMaps,
-          position: state.position,
-          threeDim: state.threeDim,
-          showPhotos: state.showPhotos,
-          showPlaces: state.showPlaces,
-          statsSports: state.statsSports,
-          sportType: state.sportType,
-          sportGroup: state.sportGroup,
-          dateRange: state.dateRange,
-          values: toPersistedValues(state.values),
-          search: state.search,
-          place: state.place,
-          binary: state.binary,
-        }),
+        partialize: persistedUiState,
         merge: (persistedState, currentState) => {
           const persisted = (persistedState ?? {}) as Partial<PersistedUiState>;
           const place = sanitizePlaceFilter(persisted.place);
@@ -202,16 +166,10 @@ export const store = create<RootState>()(
               )
             : currentState.overlayMaps;
 
-          const sportType = { ...currentState.sportType };
-          if (isRecord(persisted.sportType)) {
-            for (const key of Object.keys(
-              sportType,
-            ) as (keyof typeof sportType)[]) {
-              if (typeof persisted.sportType[key] === 'boolean') {
-                sportType[key] = persisted.sportType[key];
-              }
-            }
-          }
+          const { sportType, sportGroup } = restorePersistedSportSelection(
+            persisted,
+            currentState.sportType,
+          );
 
           return {
             ...currentState,
@@ -236,7 +194,7 @@ export const store = create<RootState>()(
               initialStatsSports(sportType),
             ),
             sportType,
-            sportGroup: deriveSportGroups(sportType),
+            sportGroup,
             dateRange: sanitizePersistedDateRange(persisted.dateRange),
             values: sanitizeValues(persisted.values),
             search:
