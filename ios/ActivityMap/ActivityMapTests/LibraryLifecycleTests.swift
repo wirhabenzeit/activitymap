@@ -275,32 +275,38 @@ struct LibraryLifecycleTests {
         clock.tick()
         await gate.waitForRequest()
         #expect(auth.isRestoringSession)
+        let verifications = await gate.requests
         scene.cancel()
         await lifecycle.run(sceneActive: false)
-        await gate.fail(CancellationError())
-        await scene.value
 
-        // Cancellation alone is not a restore error and must not restart the
-        // paused library sync or discard its cache.
-        #expect(auth.status == .signedIn(session.user))
-        #expect(lifecycle.sync?.status == .ready)
-        #expect(store.activities.count == 1)
-        #expect(await source.passes == passes)
-
-        // Returning to the foreground verifies again and resumes one poll.
+        // The foreground starts a fresh check while the cancelled request is
+        // still held, so it does not depend on that transport unwinding.
         await gate.setHold(false)
         let foreground = Task { await lifecycle.run(sceneActive: true) }
         try await eventually { clock.isSleeping }
+        #expect(await gate.requests == verifications + 1)
+        #expect(await gate.isHoldingResponse)
         #expect(auth.status == .signedIn(session.user))
         #expect(lifecycle.sync?.status == .ready)
+        #expect(store.activities.count == 1)
         #expect(await source.passes == passes + 1)
-        let verifications = await gate.requests
+
+        // The old answer now arrives late and must not replace the account or
+        // restart another library pass.
+        await gate.succeed(SyncFixtures.session(id: "bob").user)
+        await scene.value
+        #expect(auth.status == .signedIn(session.user))
+        #expect(auth.currentUser == session.user)
+        #expect(lifecycle.sync?.status == .ready)
+        #expect(await source.passes == passes + 1)
+
+        // The single foreground loop verifies again on its next poll.
         clock.tick()
         try await eventually {
             let requests = await gate.requests
-            return clock.isSleeping && requests == verifications + 1
+            return clock.isSleeping && requests == verifications + 2
         }
-        #expect(await gate.requests == verifications + 1)
+        #expect(await gate.requests == verifications + 2)
 
         foreground.cancel()
         await foreground.value

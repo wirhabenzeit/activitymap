@@ -45,7 +45,6 @@ actor VerificationGate {
 
     func setHold(_ hold: Bool) { self.hold = hold }
     func setFailure(_ failure: APIClient.RequestError?) { self.failure = failure }
-    func setUser(_ user: ActivityMapAPI.CurrentUser) { self.user = user }
 
     func verify() async throws -> ActivityMapAPI.CurrentUser {
         requests += 1
@@ -66,8 +65,9 @@ actor VerificationGate {
         await withCheckedContinuation { requested = $0 }
     }
 
+    var isHoldingResponse: Bool { response != nil }
+
     func succeed(_ user: ActivityMapAPI.CurrentUser) {
-        self.user = user
         response?.resume(returning: user)
         response = nil
     }
@@ -164,6 +164,38 @@ struct AuthRecoveryTests {
         await gate.succeed(replacement)
         await restore.value
 
+        #expect(auth.status == .signedIn(session.user))
+        #expect(auth.currentUser == session.user)
+        #expect(credentials.identity == session.user)
+    }
+
+    @Test func foregroundVerificationStartsBeforeACancelledRequestUnwinds() async throws {
+        let session = SyncFixtures.session()
+        let replacement = SyncFixtures.session(id: "bob").user
+        let credentials = MemoryAuthSessions(token: session.token, identity: session.user)
+        let gate = VerificationGate(session.user)
+        let auth = AuthController(
+            persistence: credentials.persistence,
+            verifySession: { _ in try await gate.verify() })
+        await auth.restoreSession()
+
+        await gate.setHold(true)
+        let abandoned = Task { await auth.restoreSession() }
+        await gate.waitForRequest()
+        let verifications = await gate.requests
+        abandoned.cancel()
+
+        // Foreground verifies while the cancelled transport is still held.
+        await gate.setHold(false)
+        let foreground = Task { await auth.restoreSession() }
+        await foreground.value
+        #expect(await gate.requests == verifications + 1)
+        #expect(await gate.isHoldingResponse)
+        #expect(auth.status == .signedIn(session.user))
+
+        // The abandoned answer arriving later cannot replace the account.
+        await gate.succeed(replacement)
+        await abandoned.value
         #expect(auth.status == .signedIn(session.user))
         #expect(auth.currentUser == session.user)
         #expect(credentials.identity == session.user)

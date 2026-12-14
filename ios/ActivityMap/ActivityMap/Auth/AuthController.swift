@@ -106,6 +106,11 @@ final class AuthController: NSObject {
     private(set) var currentUser: ActivityMapAPI.CurrentUser?
     private var revision = 0
     private var restoringToken: String?
+    /// The check currently shared by launch/foreground callers. Caller
+    /// cancellation cancels it, so a later foreground refresh can start a
+    /// fresh check without waiting for the abandoned transport to unwind.
+    private var restoreTask: Task<Void, Never>?
+    private var restoreAttemptID: UUID?
     var isRestoringSession: Bool { restoringToken != nil }
     private(set) var signingOut = false
     private(set) var deletingAccount = false
@@ -196,12 +201,23 @@ final class AuthController: NSObject {
     func restoreSession() async {
         guard !signingOut, !deletingAccount else { return }
         guard let token = persistence.loadToken() else { return }
-        guard restoringToken != token else { return }
+
+        // Share a check that is still healthy. A cancelled one belongs to a
+        // scene that left the foreground: start a fresh check immediately
+        // instead of waiting for that transport to unwind.
+        while let task = restoreTask, restoringToken == token {
+            if task.isCancelled { break }
+            await task.value
+            guard !Task.isCancelled else { return }
+            // A joined attempt that was cancelled while we waited is
+            // superseded below; a completed one already settled the status.
+            if !task.isCancelled { return }
+        }
+        guard !signingOut, !deletingAccount, persistence.loadToken() == token else { return }
+
         // Respect the server's requested wait after a rate-limited or
         // unavailable check; the failure message already names the time.
         if case .sessionRestoreFailed = status, let restoreRetryAt, restoreRetryAt > Date() { return }
-        restoringToken = token
-        defer { if restoringToken == token { restoringToken = nil } }
         // Re-verifying a signed-in session (pull to refresh) or the token a
         // sign-in just saved keeps its status; only an unconfirmed session
         // shows as restoring.
@@ -210,6 +226,28 @@ final class AuthController: NSObject {
         default: break
         }
         let requestRevision = revision
+        let attempt = UUID()
+        restoringToken = token
+        restoreAttemptID = attempt
+        let task = Task { [weak self] in
+            if let self { await self.performRestore(token: token, requestRevision: requestRevision) }
+        }
+        restoreTask = task
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            // Cancel the shared transport from whatever context cancelled the
+            // caller, so a foreground check can replace it without waiting.
+            task.cancel()
+        }
+        if restoreAttemptID == attempt {
+            restoreAttemptID = nil
+            restoreTask = nil
+            restoringToken = nil
+        }
+    }
+
+    private func performRestore(token: String, requestRevision: Int) async {
         do {
             let user = try await verifySession(token)
             // A suspended check may finish after the scene left the
