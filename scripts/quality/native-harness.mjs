@@ -55,6 +55,7 @@ export const nativeSuites = [
   'ActivityMapTests/BrowsingPreferencesTests',
   'ActivityMapTests/ActivitySharingTests',
   'ActivityMapTests/SyncControllerTests',
+  'ActivityMapTests/LibraryLifecycleTests',
   'ActivityMapTests/NativeSyncTests',
   'ActivityMapTests/SharedSyncIntegrityTests',
   'ActivityMapTests/SyncEngineTests',

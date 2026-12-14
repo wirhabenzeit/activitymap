@@ -3,8 +3,8 @@ import UIKit
 
 struct AppShell: View {
     @State private var store: ActivityStore
-    @State private var auth = AuthController()
-    @State private var sync: SyncController?
+    @State private var auth: AuthController
+    @State private var lifecycle: LibraryLifecycle
     @Environment(\.localStore) private var localStore
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
@@ -34,9 +34,14 @@ struct AppShell: View {
          statsContent: BrowseStatsDestination? = .dashboard) {
         _sheets = State(initialValue: sheets)
         _store = State(initialValue: store)
+        let auth = AuthController()
+        _auth = State(initialValue: auth)
+        _lifecycle = State(initialValue: LibraryLifecycle(activities: store, session: auth))
         self.mapPicker = mapPicker
         self.statsContent = statsContent
     }
+
+    private var sync: SyncController? { lifecycle.sync }
 
     private var usesStatsNavigation: Bool {
         guard statsContent != nil else { return false }
@@ -94,61 +99,29 @@ struct AppShell: View {
         }
         .animation(.easeInOut(duration: 0.2), value: connectPrompt)
         .environment(\.stravaConnect, stravaConnect)
-        .task {
-            guard let localStore else { return } // Xcode previews stay offline.
-            if sync == nil {
-                sync = SyncController(activities: store,
-                                      nativeFactory: { try await ConvexSyncConnection.connect($0) },
-                                      fetchInitialSummaries: { session in
-                                          try await APIClient.post("/api/v1/activities", bearerToken: session.token,
-                                                                   baseURL: session.deployment, as: Int.self)
-                                      },
-                                      invalidate: { auth.invalidateSession(token: $0) })
-            }
-            sync?.setSession(auth.syncSession, storage: localStore)
-            await refresh()
-        }
-        .onChange(of: auth.syncSession) { _, session in
-            if let localStore { sync?.setSession(session, storage: localStore) }
-        }
-        .alert(Text(sync?.firstSummaryError != nil ? AppMessages.statusFirstSummaryFailed(locale: locale)
-               : sync?.firstSummaryCount == 0 ? AppMessages.statusFirstSummaryEmpty(locale: locale) : AppMessages.statusFirstSummaryReady(locale: locale)),
-               isPresented: Binding(get: { sync?.firstSummaryError != nil || (sync?.firstSummaryCount != nil && sync?.status == .ready) },
-                                    set: { if !$0 { sync?.firstSummaryCount = nil; sync?.firstSummaryError = nil } })) {
-            if sync?.firstSummaryError != nil {
-                if sync?.canRefresh == true && sync?.firstSummaryRetryable == true {
-                    Button {
-                        sync?.firstSummaryError = nil
-                        Task { await refresh() }
-                    } label: { Text(AppMessages.actionRetry(locale: locale)) }
+        .task { await lifecycle.start(storage: localStore) }
+        .onChange(of: auth.syncSession) { _, session in lifecycle.sessionDidChange(session) }
+        .alert(Text(firstSummaryTitle),
+               isPresented: Binding(get: { lifecycle.isFirstSummaryAlertPresented },
+                                    set: { if !$0 { lifecycle.dismissFirstSummaryAlert() } })) {
+            switch lifecycle.firstSummaryAlert {
+            case .failed(_, let canRetry):
+                if canRetry {
+                    Button { lifecycle.retryFirstSummary() } label: { Text(AppMessages.actionRetry(locale: locale)) }
                 }
-                Button(role: .cancel) { sync?.firstSummaryError = nil } label: { Text(AppMessages.actionClose(locale: locale)) }
-            } else {
-                Button { sync?.firstSummaryCount = nil } label: { Text(AppMessages.actionContinue(locale: locale)) }
+                Button(role: .cancel) { lifecycle.dismissFirstSummaryAlert() } label: { Text(AppMessages.actionClose(locale: locale)) }
+            case .empty, .ready:
+                Button { lifecycle.dismissFirstSummaryAlert() } label: { Text(AppMessages.actionContinue(locale: locale)) }
             }
         } message: {
-            if let error = sync?.firstSummaryMessage {
-                Text(verbatim: error.string(locale: locale))
-            } else {
-                Text(sync?.firstSummaryCount == 0 ? AppMessages.statusFirstSummaryEmptyMessage(locale: locale)
-                     : AppMessages.statusFirstSummaryCount(sync?.firstSummaryCount ?? 0, locale: locale))
-            }
+            firstSummaryMessage
         }
         // The return from the installed Strava app (issue #305).
         .onOpenURL { auth.handleOpenURL($0) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { auth.applicationDidBecomeActive() }
         }
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { await sync?.pauseAndWait(); return }
-            store.stats.refreshToday()
-            if sync != nil { await refresh() }
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(60)) } catch { return }
-                store.stats.refreshToday()
-                await refreshSession(syncLibrary: sync?.usesNativeSync != true || sync?.status != .ready)
-            }
-        }
+        .task(id: scenePhase) { await lifecycle.run(sceneActive: scenePhase == .active) }
         // The presenter belongs to the stationary shell, so Settings can
         // open from either the dashboard or a focused chart.
         .sheet(item: Binding(
@@ -185,6 +158,22 @@ struct AppShell: View {
         }
         .onChange(of: store.mapContext.scopeRevision) { _, _ in
             statsNavigation.dashboard?.resetInspection()
+        }
+    }
+
+    private var firstSummaryTitle: LocalizedStringResource {
+        switch lifecycle.firstSummaryAlert {
+        case .failed: AppMessages.statusFirstSummaryFailed(locale: locale)
+        case .empty: AppMessages.statusFirstSummaryEmpty(locale: locale)
+        case .ready: AppMessages.statusFirstSummaryReady(locale: locale)
+        }
+    }
+
+    private var firstSummaryMessage: Text {
+        switch lifecycle.firstSummaryAlert {
+        case .failed(let error, _): Text(verbatim: error.string(locale: locale))
+        case .empty: Text(AppMessages.statusFirstSummaryEmptyMessage(locale: locale))
+        case .ready(let count): Text(AppMessages.statusFirstSummaryCount(count, locale: locale))
         }
     }
 
@@ -545,22 +534,7 @@ struct AppShell: View {
             .tint(AppTheme.accent)
     }
 
-    private func refresh() async {
-        await refreshSession(syncLibrary: true)
-    }
-
-    private func refreshSession(syncLibrary: Bool) async {
-        guard let localStore else { return }
-        if let sync, let retry = sync.retryNotBefore, retry > Date() {
-            // The controller still applies expiry/disconnection cleanup during
-            // a server wait, without issuing another session/sync request.
-            await sync.refresh()
-            return
-        }
-        await auth.restoreSession()
-        sync?.setSession(auth.syncSession, storage: localStore)
-        if syncLibrary { await sync?.refresh() }
-    }
+    private func refresh() async { await lifecycle.refresh() }
 
     private var filterButtonLabel: String { FilterCountBadge.label(count: activeFilterCount) }
 
