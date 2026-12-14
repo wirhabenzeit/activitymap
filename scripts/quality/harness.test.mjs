@@ -783,13 +783,20 @@ test('early startup failure cleans its workspace and still writes evidence', asy
     runBrowserHarness({ root, output, suites: ['account'] }),
     { code: 'ENOENT' },
   );
-  assert.deepEqual(await readdir(join(root, '.quality')), []);
   const summary = JSON.parse(
     await readFile(join(output, 'summary.json'), 'utf8'),
   );
   assert.equal(summary.passed, false);
   assert.match(summary.error, /ENOENT/);
   assert(summary.finishedAt);
+  assert.equal(
+    await access(summary.workspace).then(
+      () => true,
+      () => false,
+    ),
+    false,
+    'The owned temporary workspace is removed after failure',
+  );
 });
 
 test('native suite validation rejects a selected suite with zero runtime cases', () => {

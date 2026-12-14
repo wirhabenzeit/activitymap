@@ -28,8 +28,11 @@ deployment. The Convex backend has its own checks and tests
 ## Browser runtime
 
 The wrapper copies an allowlist of app sources and shared fixtures into an owned
-`.quality/browser-*` directory, links installed dependencies, and invokes the
-Next CLI directly with webpack and an explicit workspace root inside that copy.
+`activitymap-browser-*` directory in the OS temporary directory, links installed
+dependencies, and invokes the Next CLI directly with webpack and an explicit
+workspace root inside that copy. Keep the copy outside the checkout and out of
+dot-directories: Next 16's development watcher does not compile the first route
+from a workspace below `.quality`.
 It never calls migration-bearing `pnpm dev` or `pnpm build`. Local `.env*` files
 are excluded, inherited service credentials are removed, database URLs point to
 unused loopback port 1, and external effects are disabled. Browser requests to remote hosts, unmocked APIs or non-read methods are
