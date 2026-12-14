@@ -397,7 +397,7 @@ private struct MapRotationPresentationProbe: UIViewRepresentable {
                 "profileScrubbing": store.elevationScrubOwner != nil,
                 "profileSelectedSampleID": store.elevationCursor?.point.id ?? -1,
                 "orientation": orientation,
-                "selectedTab": store.selectedTab.title.lowercased(),
+                "selectedTab": store.selectedTab.accessibilityID,
                 "selection": store.selectedActivityIDs.sorted(),
                 "candidates": picker.candidateIDs,
                 "detent": picker.detent.rawValue, "detailID": picker.detailID ?? -1,

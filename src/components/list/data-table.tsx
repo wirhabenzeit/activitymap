@@ -118,6 +118,8 @@ interface DataTableProps<TData extends RowData> extends ListState, ListActions {
   listHeader?: React.ReactNode;
   /** Actions scoped by the host's complete activity library. */
   selectionActions?: React.ReactNode;
+  /** Ordinary filter-eligible IDs for the shared hidden-selection count. */
+  selectionVisibleIDs?: readonly number[];
   /** Fade the bottom edge while more rows are hidden below the fold. */
   scrollHint?: boolean;
   /** Report whether the list has hidden rows, independent of its scroll position. */
@@ -172,6 +174,7 @@ export const DataTable = React.memo(function DataTable<
   detailStepping = false,
   listHeader,
   selectionActions,
+  selectionVisibleIDs,
   scrollHint = false,
   onOverflowChange,
   setSorting,
@@ -894,6 +897,7 @@ export const DataTable = React.memo(function DataTable<
           table={table}
           hiddenByFit={hiddenByFit}
           selectionActions={selectionActions}
+          selectionVisibleIDs={selectionVisibleIDs}
         />
       )}
     </div>

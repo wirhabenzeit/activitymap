@@ -159,6 +159,7 @@ export function ActivityListView({
         selectionActions={
           <SelectionActionGroup activities={activities ?? []} />
         }
+        selectionVisibleIDs={ordinaryFilterIDs}
         setSelected={setSelected}
         columnFilters={columnFilters}
         activeId={ready ? activeId : 0}

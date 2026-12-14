@@ -1076,6 +1076,30 @@ nonisolated enum AppMessages {
     static func activityGpxCreateFailed(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("activity.gpx.createFailed", defaultValue: "The GPX file couldn’t be created. Please try again.", table: "Presentation", locale: locale, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
     }
+    static func exportZipActionLabel(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.actionLabel", defaultValue: "Download \(count) selected activities as GPX (zip)", table: "Presentation", locale: locale, comment: "Admin-only web selection action. The archive is a distinct capability from single-activity GPX download and from sharing an expiring link.")
+    }
+    static func exportZipNothingTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.nothingTitle", defaultValue: "Nothing to download", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. Every selected activity lacked cached route geometry.")
+    }
+    static func exportZipNothingDescription(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.nothingDescription", defaultValue: "None of the selected activities has a route.", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. Every selected activity lacked cached route geometry.")
+    }
+    static func exportZipDownloadedTitle(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.downloadedTitle", defaultValue: "Downloaded \(count) GPX files", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. The count is the number of files actually written.")
+    }
+    static func exportZipMissingElevation(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.missingElevation", defaultValue: "\(count) downloaded files have no elevation (streams not imported yet).", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. Elevation is optional and absent when no current stream summary is cached.")
+    }
+    static func exportZipSkippedNoRoute(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.skippedNoRoute", defaultValue: "\(count) activities without a route were skipped.", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. Skipped activities have no cached route and produce no file.")
+    }
+    static func exportZipFailedTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.failedTitle", defaultValue: "Download failed", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. The archive could not be built or downloaded.")
+    }
+    static func exportZipFailedDescription(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.failedDescription", defaultValue: "The GPX files could not be created. Try again.", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. The archive could not be built or downloaded.")
+    }
     static func settingsClose(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("settings.close", defaultValue: "Close Settings", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }

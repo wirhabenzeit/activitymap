@@ -1,0 +1,461 @@
+{
+  "version": 1,
+  "description": "Synthetic cross-platform role and state matrix for single-activity GPX, the admin-only selected-activities GPX ZIP and the admin-only Merge command. Web rows are executed by src/lib/export-actions.test.ts through the production gates; iOS rows record the current source-inspected capability boundary. Guest means the retired-link guest view, regular means a signed-in non-admin athlete and admin means the feature-flagged web athlete.",
+  "principals": {
+    "guest": {
+      "is_guest": true,
+      "user_id": null,
+      "strava_connected": false,
+      "features": {
+        "activity_gpx_export": false,
+        "activity_merge": false
+      },
+      "permissions": null
+    },
+    "regular": {
+      "is_guest": false,
+      "user_id": "user-regular",
+      "strava_connected": true,
+      "features": {
+        "activity_gpx_export": false,
+        "activity_merge": false
+      },
+      "permissions": {
+        "activities": "all",
+        "edit": true
+      }
+    },
+    "regular_denied_edit": {
+      "is_guest": false,
+      "user_id": "user-regular-denied",
+      "strava_connected": true,
+      "features": {
+        "activity_gpx_export": false,
+        "activity_merge": false
+      },
+      "permissions": {
+        "activities": "all",
+        "edit": false
+      }
+    },
+    "admin": {
+      "is_guest": false,
+      "user_id": "user-admin",
+      "strava_connected": true,
+      "features": {
+        "activity_gpx_export": true,
+        "activity_merge": true
+      },
+      "permissions": {
+        "activities": "all",
+        "edit": true
+      }
+    },
+    "admin_denied_edit": {
+      "is_guest": false,
+      "user_id": "user-admin-denied",
+      "strava_connected": true,
+      "features": {
+        "activity_gpx_export": true,
+        "activity_merge": true
+      },
+      "permissions": {
+        "activities": "all",
+        "edit": false
+      }
+    },
+    "admin_disconnected": {
+      "is_guest": false,
+      "user_id": "user-admin-disconnected",
+      "strava_connected": false,
+      "features": {
+        "activity_gpx_export": true,
+        "activity_merge": true
+      },
+      "permissions": null
+    }
+  },
+  "single_activity_cases": [
+    {
+      "id": "guest_cached_polyline",
+      "principal": "guest",
+      "has_polyline": true,
+      "has_sampled_summary": false,
+      "expected": {
+        "web_available": true,
+        "web_source": "polyline",
+        "ios_available": true,
+        "note": "A guest view can still download geometry already present in the retired-link projection."
+      }
+    },
+    {
+      "id": "guest_samples_only",
+      "principal": "guest",
+      "has_polyline": false,
+      "has_sampled_summary": true,
+      "expected": {
+        "web_available": false,
+        "web_source": "none",
+        "ios_available": true,
+        "note": "Sampled summaries need an authenticated cache scope on web. The native app has no guest session."
+      }
+    },
+    {
+      "id": "regular_samples_only",
+      "principal": "regular",
+      "has_polyline": false,
+      "has_sampled_summary": true,
+      "expected": {
+        "web_available": true,
+        "web_source": "sampled",
+        "ios_available": true,
+        "note": "A current paired sampled track is exportable without polyline geometry."
+      }
+    },
+    {
+      "id": "regular_denied_edit_polyline",
+      "principal": "regular_denied_edit",
+      "has_polyline": true,
+      "has_sampled_summary": false,
+      "expected": {
+        "web_available": true,
+        "web_source": "polyline",
+        "ios_available": true,
+        "note": "A denied write grant does not disable GPX export."
+      }
+    },
+    {
+      "id": "admin_polyline_and_samples",
+      "principal": "admin",
+      "has_polyline": true,
+      "has_sampled_summary": true,
+      "expected": {
+        "web_available": true,
+        "web_source": "sampled",
+        "ios_available": true,
+        "note": "The paired sampled track takes precedence over the polyline on both platforms."
+      }
+    },
+    {
+      "id": "admin_disconnected_polyline",
+      "principal": "admin_disconnected",
+      "has_polyline": true,
+      "has_sampled_summary": false,
+      "expected": {
+        "web_available": true,
+        "web_source": "polyline",
+        "ios_available": true,
+        "note": "Cached polyline geometry remains exportable while the account is disconnected."
+      }
+    },
+    {
+      "id": "admin_missing_geometry",
+      "principal": "admin",
+      "has_polyline": false,
+      "has_sampled_summary": false,
+      "expected": {
+        "web_available": false,
+        "web_source": "none",
+        "ios_available": false,
+        "note": "No polyline and no current sampled track: the action is disabled with an explanation."
+      }
+    }
+  ],
+  "archive_cases": [
+    {
+      "id": "guest_cannot_zip",
+      "principal": "guest",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": false,
+        "reason": "guest",
+        "partial": false
+      }
+    },
+    {
+      "id": "regular_feature_disabled",
+      "principal": "regular",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": false,
+        "reason": "feature_disabled",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_combine_off",
+      "principal": "admin",
+      "combine": false,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": false,
+        "reason": "combine_off",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_empty_selection",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 0,
+      "matched_count": 0,
+      "expected": {
+        "available": false,
+        "reason": "empty_selection",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_none_loaded",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 0,
+      "expected": {
+        "available": false,
+        "reason": "no_matching_activities",
+        "partial": true
+      }
+    },
+    {
+      "id": "admin_one_selected",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 1,
+      "matched_count": 1,
+      "expected": {
+        "available": true,
+        "reason": "available",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_complete",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": true,
+        "reason": "available",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_hidden_but_loaded",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": true,
+        "reason": "available",
+        "partial": false
+      },
+      "note": "Filter-hidden activities remain in the library projection, so ZIP includes them."
+    },
+    {
+      "id": "admin_partial_streaming",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 2,
+      "expected": {
+        "available": true,
+        "reason": "available",
+        "partial": true
+      },
+      "note": "Accepted gap: ZIP exports the loaded identities and silently leaves an unloaded selected ID out."
+    },
+    {
+      "id": "admin_denied_edit",
+      "principal": "admin_denied_edit",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": true,
+        "reason": "available",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_disconnected",
+      "principal": "admin_disconnected",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": false,
+        "reason": "library_unavailable",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_missing_geometry",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": true,
+        "reason": "available",
+        "partial": false
+      },
+      "note": "Availability stays true; buildActivitiesGPXArchive skips the route-less activity and reports skipped."
+    }
+  ],
+  "merge_cases": [
+    {
+      "id": "guest_cannot_merge",
+      "principal": "guest",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": false,
+        "reason": "guest",
+        "partial": false
+      }
+    },
+    {
+      "id": "regular_feature_disabled",
+      "principal": "regular",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": false,
+        "reason": "feature_disabled",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_denied_edit",
+      "principal": "admin_denied_edit",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": false,
+        "reason": "edit_unavailable",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_disconnected",
+      "principal": "admin_disconnected",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": false,
+        "reason": "edit_unavailable",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_combine_off",
+      "principal": "admin",
+      "combine": false,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": false,
+        "reason": "combine_off",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_one_selected",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 1,
+      "matched_count": 1,
+      "expected": {
+        "available": false,
+        "reason": "selection_too_small",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_two_selected",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 2,
+      "matched_count": 2,
+      "expected": {
+        "available": true,
+        "reason": "available",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_five_selected",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 5,
+      "matched_count": 5,
+      "expected": {
+        "available": true,
+        "reason": "available",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_six_selected",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 6,
+      "matched_count": 6,
+      "expected": {
+        "available": false,
+        "reason": "selection_too_large",
+        "partial": false
+      }
+    },
+    {
+      "id": "admin_partial_streaming",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 2,
+      "expected": {
+        "available": false,
+        "reason": "incomplete_selection",
+        "partial": true
+      }
+    },
+    {
+      "id": "admin_hidden_but_loaded",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": true,
+        "reason": "available",
+        "partial": false
+      },
+      "note": "Filter-hidden activities remain in the library projection, so Merge includes them."
+    },
+    {
+      "id": "admin_missing_geometry",
+      "principal": "admin",
+      "combine": true,
+      "selected_count": 2,
+      "matched_count": 2,
+      "expected": {
+        "available": true,
+        "reason": "available",
+        "partial": false
+      },
+      "note": "The button is available; planMerge then reports mixed_gps when one part has no route."
+    }
+  ]
+}

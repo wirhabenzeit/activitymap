@@ -156,7 +156,7 @@ private final class MapPhotoUITestState {
             "selection": store.selectedActivityIDs.sorted(),
             "visible": store.visibleActivityIDs.sorted(),
             "photos": store.photos.map(\.id).sorted(),
-            "tab": store.selectedTab.title.lowercased(), "inspection": store.inspectedActivityID ?? -1,
+            "tab": store.selectedTab.accessibilityID, "inspection": store.inspectedActivityID ?? -1,
             "showPhotos": store.mapContext.showPhotos,
             "pendingCamera": store.mapContext.pendingRequest != nil,
             "zoom": store.mapContext.camera.zoom,
