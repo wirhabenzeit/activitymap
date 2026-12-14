@@ -48,6 +48,36 @@ OCR. Verify three executed UI tests and zero failures/skips in the result bundle
 This simulator evidence supports #387; it does not certify live VoiceOver or
 physical-device acceptance.
 
+## Row menu UI tests
+
+`ActivityMapUITests/ActivityRowMenuUITests` exercises the production row menu
+through physical long presses on Map and List, with Combine both off and on. It
+checks Edit, Export GPX and the List-only Show on map command; that Edit opens
+the pressed row while another route stays active; and that the native GPX share
+sheet presents the pressed row's file and removes it on dismissal. After every
+step it verifies the active route, selection, inspection, map results detent,
+tab and pending camera request are unchanged, and a normal List row tap still
+inspects without changing map focus.
+
+The DEBUG-only fixture reproduces the two-activity state the retired app-hosted
+test expected and writes synthetic export/store telemetry to a unique temporary
+path. Run it like the other UI suites:
+
+```sh
+xcodebuild test -project ios/ActivityMap/ActivityMap.xcodeproj -scheme ActivityMap \
+  -configuration Debug -destination 'platform=iOS Simulator,id=<SIMULATOR_UDID>' \
+  -parallel-testing-enabled NO -only-testing:ActivityMapUITests/ActivityRowMenuUITests \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+This replaces `RenderedActivityListTests.rowContextMenuEditsAndSharesWithoutChangingFocus`,
+whose hosted accessibility traversal returned no element on iOS 27.2; its Map
+Combine case also still expected the pre-#407 "Remove … from selection" label.
+The replacement keeps the file-content, pressed-row, focus and selection checks;
+XCUI cannot invoke a VoiceOver custom action directly, so physical VoiceOver
+acceptance remains with #387. See
+[docs/validation/native-row-menu-2026-12-14.md](../../docs/validation/native-row-menu-2026-12-14.md).
+
 ## Map photo UI tests
 
 The three map-photo interaction journeys run in `ActivityMapUITests/MapPhotoUITests`

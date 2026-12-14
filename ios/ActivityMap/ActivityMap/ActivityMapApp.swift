@@ -11,6 +11,7 @@ struct ActivityMapApp: App {
     private let isMapRotationUITesting = ProcessInfo.processInfo.arguments.contains("--map-rotation-ui-testing")
     private let isMapPhotoUITesting = ProcessInfo.processInfo.arguments.contains("--map-photo-ui-testing")
     private let isListSelectionUITesting = ProcessInfo.processInfo.arguments.contains("--list-selection-ui-testing")
+    private let isRowMenuUITesting = ProcessInfo.processInfo.arguments.contains("--row-menu-ui-testing")
     private let isStatsUITesting = ProcessInfo.processInfo.arguments.contains("--stats-ui-testing")
     #endif
 
@@ -28,6 +29,7 @@ struct ActivityMapApp: App {
             || ProcessInfo.processInfo.arguments.contains("--map-rotation-ui-testing")
             || ProcessInfo.processInfo.arguments.contains("--map-photo-ui-testing")
             || ProcessInfo.processInfo.arguments.contains("--list-selection-ui-testing")
+            || ProcessInfo.processInfo.arguments.contains("--row-menu-ui-testing")
             || ProcessInfo.processInfo.arguments.contains("--stats-ui-testing") { return true }
         #endif
         return ProcessInfo.processInfo.arguments.contains("--unit-testing")
@@ -48,6 +50,8 @@ struct ActivityMapApp: App {
                 MapRotationUITestFixture(expanded: ProcessInfo.processInfo.arguments.contains("--map-rotation-expanded"))
             } else if isListSelectionUITesting {
                 ListSelectionUITestFixture(standalone: ProcessInfo.processInfo.arguments.contains("--list-standalone"))
+            } else if isRowMenuUITesting {
+                ActivityRowMenuUITestFixture()
             } else if isMapPhotoUITesting {
                 MapPhotoUITestFixture(resultsPresented: ProcessInfo.processInfo.arguments.contains("--map-photo-results"))
             } else {
