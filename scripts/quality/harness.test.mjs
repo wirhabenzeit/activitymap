@@ -115,7 +115,7 @@ test('native profiles retain all unit suites and select exactly the intended PR 
   assert.equal(pr.name, 'pr');
   assert.equal(pr.runtimeTimeoutMs, 12 * 60 * 1000);
   assert.deepEqual(full.suites, nativeSuites);
-  assert.equal(full.suites.length, 49);
+  assert.equal(full.suites.length, 50);
   assert.equal(full.name, 'full');
   assert.equal(full.runtimeTimeoutMs, 45 * 60 * 1000);
   assert.deepEqual(nativeTestProfile('full'), full);

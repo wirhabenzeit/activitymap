@@ -20,7 +20,7 @@ deployment. The Convex backend has its own checks and tests
 | `pnpm test:place-debug-ui`             | Standalone Chromium check for account-scoped place matching experiments                                                                                                         |
 | `pnpm test:library-owner`              | Isolated browser check (separate `library-owner-browser` CI job) for committed library updates, offline recovery and account cleanup                                            |
 | `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app; run all 41 selected unit/app-hosted suites and 4 focused real UI smoke methods (45 selectors) on iOS 27                                                 |
-| `pnpm test:ios`                        | Build and run the full native selection: all 41 unit/app-hosted suites and all 8 selected UI suites (49 selectors) on iOS 27                                                    |
+| `pnpm test:ios`                        | Build and run the full native selection: all 41 unit/app-hosted suites and all 9 selected UI suites (50 selectors) on iOS 27                                                    |
 | `pnpm format:check`                    | Nonmutating Prettier check of changed tracked and untracked files                                                                                                               |
 | `pnpm format:check --base origin/main` | Check committed/local changes against their merge base; use the actual base branch for stacked PRs                                                                              |
 | `pnpm format:check src/path.ts`        | Check explicit files                                                                                                                                                            |
@@ -197,17 +197,17 @@ The shared unit/app-hosted selection covers all 41 `ActivityMapTests` suites:
   availability, result navigation, continuation, gallery state and image
   request/cache behavior.
 
-The full UI selection additionally exercises every method across all 8
+The full UI selection additionally exercises every method across all 9
 `ActivityMapUITests` suites: `ActivityPlacesUITests`, `FilterPanelUITests`,
 `ActivityActionUITests`, `StatsUITests`, `MapPhotoUITests`,
-`MapRotationUITests`, `ActivityContinuationUITests` and
-`ListSelectionUITests`. It includes header-search and combined filter journeys,
+`MapRotationUITests`, `ActivityContinuationUITests`,
+`ListSelectionUITests` and `ActivityRowMenuUITests`. It includes header-search and combined filter journeys,
 places overview clustering, the seven-state activity action matrix,
 cached-elevation GPX export, compact/focused Stats and calendar panning/anchor
 retention, map/photo interactions, sheet rotation, all fifteen continuation
 journeys and List selection/Back behavior. Those additional journeys are not
 certified by a passing PR smoke run (which runs 4 PR UI methods across 45 total
-selectors, versus 49 total selectors in the full profile).
+selectors, versus 50 total selectors in the full profile).
 
 | Limit                                       | PR profile | Full profile |
 | ------------------------------------------- | ---------- | ------------ |
