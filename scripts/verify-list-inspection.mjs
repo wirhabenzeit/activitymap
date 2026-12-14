@@ -1216,6 +1216,28 @@ try {
     hidden.dataset.nonSelectableCandidate = 'hidden';
     cell.prepend(blocked, hidden);
   });
+  const candidates = await row(menuB).evaluate((element) => {
+    const blocked = element.querySelector(
+      '[data-non-selectable-candidate="user-select"]',
+    );
+    const hidden = element.querySelector(
+      '[data-non-selectable-candidate="hidden"]',
+    );
+    if (!blocked || !hidden) throw new Error('Missing regression candidates');
+    const rect = blocked.getBoundingClientRect();
+    return {
+      userSelect: getComputedStyle(blocked).userSelect,
+      width: rect.width,
+      height: rect.height,
+      hiddenClass: hidden.className,
+    };
+  });
+  assert.equal(candidates.userSelect, 'none');
+  assert(
+    candidates.width > 2 && candidates.height > 2,
+    `The nonselectable candidate must still have a visible rect: ${JSON.stringify(candidates)}`,
+  );
+  assert.match(candidates.hiddenClass, /(^| )sr-only( |$)/);
   const selection = await selectVisibleText(row(menuB));
   assert(
     selection.text.trim().length > 0,
