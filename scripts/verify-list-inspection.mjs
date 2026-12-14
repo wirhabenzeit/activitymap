@@ -38,6 +38,7 @@ try {
     serviceWorkers: 'block',
     locale: 'en-US',
     timezoneId: 'Europe/Zurich',
+    hasTouch: true,
   });
   evidence = await recordBrowserEvidence(context, { base, output });
   await context.addInitScript(() => {
@@ -907,6 +908,95 @@ try {
       document.activeElement?.getAttribute('data-activity-id'),
     );
   };
+  const settleRowMenu = async () => {
+    await rowMenu.waitFor();
+    await page.waitForFunction(() => {
+      const menu = document.querySelector('[data-testid="activity-row-menu"]');
+      return (
+        menu !== null &&
+        menu
+          .getAnimations({ subtree: true })
+          .every(
+            (animation) =>
+              animation.playState === 'finished' ||
+              animation.playState === 'idle',
+          )
+      );
+    });
+  };
+  const assertExactRowFocus = async (wanted) => {
+    await page.waitForFunction(
+      (wanted) =>
+        document.activeElement?.getAttribute('data-activity-id') === wanted,
+      wanted,
+      { timeout: 2000 },
+    );
+    assert.equal(
+      await row(wanted).evaluate(
+        (element) => element === document.activeElement,
+      ),
+      true,
+      `Focus must be the live originating row ${wanted}`,
+    );
+  };
+  const assertMenuFits = async (width, height, label) => {
+    await settleRowMenu();
+    const box = await rowMenu.boundingBox();
+    assert(
+      box &&
+        box.x >= 0 &&
+        box.y >= 0 &&
+        box.x + box.width <= width + 1 &&
+        box.y + box.height <= height + 1,
+      `${label}: row menu exceeds ${width}x${height}: ${JSON.stringify(box)}`,
+    );
+    const items = await rowMenu.getByRole('menuitem').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return {
+          label: node.textContent?.trim(),
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height,
+        };
+      }),
+    );
+    assert(items.length >= 4, `${label}: expected all row actions`);
+    for (const item of items)
+      assert(
+        item.x >= 0 &&
+          item.x + item.width <= width + 1 &&
+          item.y >= 0 &&
+          item.y + item.height <= height + 1 &&
+          item.width > 0 &&
+          item.height > 0,
+        `${label}: ${item.label} is clipped: ${JSON.stringify(item)}`,
+      );
+  };
+  // A pointer or touch event must keep the native menu for browser-owned
+  // targets inside a row: links, fields and selected text.
+  const nativeContextMenuKept = async (locator, label) => {
+    assert.equal(await rowMenu.count(), 0, `${label}: menu already open`);
+    const prevented = await locator.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const event = new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        button: 2,
+        clientX: rect.left + 2,
+        clientY: rect.top + 2,
+      });
+      element.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    assert.equal(prevented, false, `${label} must keep the browser menu`);
+    assert.equal(
+      await rowMenu.count(),
+      0,
+      `${label} must not open the row menu`,
+    );
+  };
   const combineToggle = page.getByRole('button', {
     name: 'Combine selections',
     exact: true,
@@ -960,25 +1050,30 @@ try {
       await page.keyboard.press('Escape');
       await rowMenu.waitFor({ state: 'detached' });
       assert.equal(await focusedRow(target), target);
+      await assertExactRowFocus(target);
       assert.equal(id(), null, 'A row menu must not inspect its row');
       assert.deepEqual(await selectionOf(), selection);
       assert.equal(await combineToggle.getAttribute('aria-pressed'), combine);
     }
   }
   // Keyboard invocation starts on the first item, like a native menu.
-  await row(menuB).focus();
-  await page.keyboard.press('Shift+F10');
-  await rowMenu.waitFor();
-  await page.waitForFunction(
-    () => document.activeElement?.getAttribute('role') === 'menuitem',
-  );
-  assert.match(
-    await page.evaluate(() => document.activeElement?.textContent ?? ''),
-    /^Show on map/,
-  );
-  await page.keyboard.press('Escape');
-  await rowMenu.waitFor({ state: 'detached' });
-  assert.equal(await focusedRow(menuB), menuB);
+  for (const key of ['Shift+F10', 'ContextMenu']) {
+    await row(menuB).focus();
+    await page.keyboard.press(key);
+    await rowMenu.waitFor();
+    await page.waitForFunction(
+      () => document.activeElement?.getAttribute('role') === 'menuitem',
+    );
+    assert.match(
+      await page.evaluate(() => document.activeElement?.textContent ?? ''),
+      /^Show on map/,
+      `${key} focuses the first action`,
+    );
+    await page.keyboard.press('Escape');
+    await rowMenu.waitFor({ state: 'detached' });
+    assert.equal(await focusedRow(menuB), menuB);
+    await assertExactRowFocus(menuB);
+  }
   // An open inspector stays on its activity while another row's menu is used.
   await row(menuA).click();
   await waitID(menuA);
@@ -1023,8 +1118,174 @@ try {
   await page.keyboard.press('Escape');
   await rowMenu.waitFor({ state: 'detached' });
   assert.equal(await focusedRow(noRouteID), noRouteID);
+  // Touch emulation. A short tap keeps the existing row behaviour; a browser
+  // that reports a long press as contextmenu opens the same menu. No custom
+  // long-press timer may fire without that event.
+  await row(menuB).scrollIntoViewIfNeeded();
+  const touchBox = await row(menuB).getByRole('cell').nth(1).boundingBox();
+  assert(touchBox);
+  await page.touchscreen.tap(
+    touchBox.x + touchBox.width / 2,
+    touchBox.y + touchBox.height / 2,
+  );
+  await waitID(menuB);
+  await page.keyboard.press('Escape');
+  await waitID(null);
+  const touchResult = await row(menuB).evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const event = new PointerEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      button: 2,
+      buttons: 2,
+      clientX: rect.left + 40,
+      clientY: rect.top + 20,
+      pointerType: 'touch',
+    });
+    element.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  assert.equal(touchResult, true, 'Touch contextmenu opens the row menu');
+  await settleRowMenu();
+  assert.equal(
+    await page.evaluate(
+      () => document.activeElement?.getAttribute('role') === 'menuitem',
+    ),
+    false,
+    'A touch menu does not jump focus into the first item',
+  );
+  const touchHeights = await rowMenu
+    .getByRole('menuitem')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().height),
+    );
+  assert(
+    touchHeights.every((height) => height >= 24),
+    `Touch menu actions must meet the 24px minimum: ${JSON.stringify(touchHeights)}`,
+  );
+  assert.equal(id(), null, 'Touch menu must not inspect its row');
+  await page.keyboard.press('Escape');
+  await rowMenu.waitFor({ state: 'detached' });
+  await assertExactRowFocus(menuB);
+  await row(menuB).evaluate((element) => {
+    element.dispatchEvent(new Event('touchstart', { bubbles: true }));
+    element.dispatchEvent(new Event('touchend', { bubbles: true }));
+  });
+  await page.waitForTimeout(700);
+  assert.equal(
+    await rowMenu.count(),
+    0,
+    'No custom long-press timer opens a menu without contextmenu',
+  );
+  // Links, fields and selected text inside a row keep the browser menu.
+  await row(menuB).evaluate((element) => {
+    const cell = element.querySelector('td');
+    if (!cell) throw new Error('Missing row cell');
+    const link = document.createElement('a');
+    link.href = '#native-context-link';
+    link.textContent = 'Native link';
+    link.dataset.contextProbe = 'link';
+    const field = document.createElement('input');
+    field.value = 'Editable field';
+    field.setAttribute('aria-label', 'Native field');
+    field.dataset.contextProbe = 'field';
+    cell.append(link, field);
+  });
+  await nativeContextMenuKept(
+    page.locator('[data-context-probe="link"]'),
+    'A link inside a row',
+  );
+  await nativeContextMenuKept(
+    page.locator('[data-context-probe="field"]'),
+    'A field inside a row',
+  );
+  const selectedText = await row(menuB).evaluate((element) => {
+    const text = [...element.querySelectorAll('td')]
+      .map((cell) => cell.textContent ?? '')
+      .find((value) => value.trim().length > 3);
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const node = walker.nextNode();
+    if (!node || !text) throw new Error('Missing selectable row text');
+    const range = document.createRange();
+    range.setStart(node, 0);
+    range.setEnd(node, Math.min(3, node.textContent?.length ?? 0));
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    const rect = element.getBoundingClientRect();
+    const event = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      button: 2,
+      clientX: rect.left + 30,
+      clientY: rect.top + 20,
+    });
+    element.dispatchEvent(event);
+    return { prevented: event.defaultPrevented, text: selection?.toString() };
+  });
+  assert.equal(
+    selectedText.prevented,
+    false,
+    'Selected row text keeps the browser menu',
+  );
+  assert(selectedText.text && selectedText.text.length > 0);
+  assert.equal(
+    await rowMenu.count(),
+    0,
+    'Selected text must not open the menu',
+  );
+  await page.evaluate(() => window.getSelection()?.removeAllRanges());
+  await row(menuB).evaluate((element) => {
+    element
+      .querySelectorAll('[data-context-probe]')
+      .forEach((probe) => probe.remove());
+  });
+  // The same menu at enlarged text and in RTL stays inside the viewport, keeps
+  // every action reachable and returns exact focus to its originating row.
+  for (const [width, height, scale, direction] of [
+    [1024, 768, 2, 'ltr'],
+    [390, 844, 2, 'ltr'],
+    [844, 390, 1, 'rtl'],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(
+      ({ scale, direction }) => {
+        document.documentElement.style.fontSize = `${16 * scale}px`;
+        document.documentElement.dir = direction;
+      },
+      { scale, direction },
+    );
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+    await row(menuA).scrollIntoViewIfNeeded();
+    await row(menuA).focus();
+    await page.keyboard.press('Shift+F10');
+    await assertMenuFits(
+      width,
+      height,
+      `List row menu at ${width}x${height}, ${scale}x text, ${direction}`,
+    );
+    await page.screenshot({
+      path: join(
+        output,
+        `web-list-row-menu-${width}x${height}-${scale}-${direction}.png`,
+      ),
+      animations: 'disabled',
+    });
+    await page.keyboard.press('Escape');
+    await rowMenu.waitFor({ state: 'detached' });
+    await assertExactRowFocus(menuA);
+  }
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '';
+    document.documentElement.dir = 'ltr';
+  });
   console.log(
-    'PASS row menus preserve selection, Combine and inspection and return focus',
+    'PASS row menus preserve selection, Combine and inspection; keyboard, touch, native link/field/text menus, enlarged text and RTL return exact focus',
   );
 
   // Browser Back on a push returns to the retained list even after stepping

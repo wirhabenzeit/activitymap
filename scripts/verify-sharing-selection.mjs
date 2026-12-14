@@ -2,7 +2,7 @@
 // fixture activities. Map hit results are supplied without a live map query.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import {
   cleanupBrowserFixture,
@@ -30,6 +30,7 @@ try {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
     reducedMotion: 'reduce',
+    hasTouch: true,
   });
   evidence = await recordBrowserEvidence(context, { base, output });
   const errors = [];
@@ -85,11 +86,12 @@ try {
     page
       .getByRole('button', { name: 'Close Share activities', exact: true })
       .click();
-  const scope = () =>
-    dialog
-      .getByRole('list', { name: 'Activities to share' })
-      .locator('li')
-      .allTextContents();
+  const scopeList = () =>
+    dialog.getByRole('list', { name: 'Activities to share' }).locator('li');
+  const scope = async () => {
+    await scopeList().first().waitFor();
+    return scopeList().allTextContents();
+  };
   const groupShare = () =>
     page.getByRole('button', { name: /^Share \d+ selected activit/ });
   const activityActions = () =>
@@ -100,19 +102,52 @@ try {
       .click();
   const click = (name) =>
     page.getByRole('button', { name, exact: true }).click();
-  const scopeNames = () =>
-    dialog
+  const scopeNames = async () => {
+    await scopeList().first().waitFor();
+    return dialog
       .getByRole('list', { name: 'Activities to share' })
       .locator('li > span:first-child')
       .allTextContents();
+  };
   const fixtureState = async () =>
     JSON.parse(await page.locator('[data-fixture-state]').textContent());
   const resultRow = (id) => page.locator(`main tr[data-activity-id="${id}"]`);
   const rowMenu = page.getByTestId('activity-row-menu');
   const menuItem = (name) => rowMenu.getByRole('menuitem', { name });
+  const settleRowMenu = async () => {
+    await rowMenu.waitFor();
+    await page.waitForFunction(() => {
+      const menu = document.querySelector('[data-testid="activity-row-menu"]');
+      return (
+        menu !== null &&
+        menu
+          .getAnimations({ subtree: true })
+          .every(
+            (animation) =>
+              animation.playState === 'finished' ||
+              animation.playState === 'idle',
+          )
+      );
+    });
+  };
   const openRowMenu = async (id) => {
     await resultRow(id).getByRole('cell').nth(1).click({ button: 'right' });
-    await rowMenu.waitFor();
+    await settleRowMenu();
+  };
+  const assertExactRowFocus = async (id) => {
+    await page.waitForFunction(
+      (wanted) =>
+        document.activeElement?.getAttribute('data-activity-id') === wanted,
+      String(id),
+      { timeout: 2000 },
+    );
+    assert.equal(
+      await resultRow(id).evaluate(
+        (element) => element === document.activeElement,
+      ),
+      true,
+      `Focus must be the live originating Map row ${id}`,
+    );
   };
   const closeRowMenu = async (id) => {
     await page.keyboard.press('Escape');
@@ -121,6 +156,63 @@ try {
       (id) => document.activeElement?.getAttribute('data-activity-id') === id,
       String(id),
       { timeout: 2000 },
+    );
+    await assertExactRowFocus(id);
+  };
+  const assertMenuFits = async (width, height, label) => {
+    await settleRowMenu();
+    const box = await rowMenu.boundingBox();
+    assert(
+      box &&
+        box.x >= 0 &&
+        box.y >= 0 &&
+        box.x + box.width <= width + 1 &&
+        box.y + box.height <= height + 1,
+      `${label}: row menu exceeds ${width}x${height}: ${JSON.stringify(box)}`,
+    );
+    const items = await rowMenu.getByRole('menuitem').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return {
+          label: node.textContent?.trim(),
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height,
+        };
+      }),
+    );
+    assert(items.length >= 3, `${label}: expected all Map row actions`);
+    for (const item of items)
+      assert(
+        item.x >= 0 &&
+          item.x + item.width <= width + 1 &&
+          item.y >= 0 &&
+          item.y + item.height <= height + 1 &&
+          item.width > 0 &&
+          item.height > 0,
+        `${label}: ${item.label} is clipped: ${JSON.stringify(item)}`,
+      );
+  };
+  const nativeContextMenuKept = async (locator, label) => {
+    assert.equal(await rowMenu.count(), 0, `${label}: menu already open`);
+    const prevented = await locator.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const event = new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        button: 2,
+        clientX: rect.left + 2,
+        clientY: rect.top + 2,
+      });
+      element.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    assert.equal(prevented, false, `${label} must keep the browser menu`);
+    assert.equal(
+      await rowMenu.count(),
+      0,
+      `${label} must not open the row menu`,
     );
   };
   assert.equal(
@@ -329,7 +421,12 @@ try {
       .getByRole('button', { name: 'Create link', exact: true })
       .click();
     await dialog.getByRole('heading', { name: 'Link created' }).waitFor();
-    assert.deepEqual(requests.at(-1).activityIds, ['3']);
+    assert.deepEqual(
+      requests.at(-1).activityIds,
+      ['3'],
+      'Share sends exactly the targeted activity',
+    );
+    assert.equal(requests.at(-1).activityIds.length, 1);
     await close();
     await dialog.waitFor({ state: 'detached' });
     await page.waitForFunction(
@@ -337,8 +434,183 @@ try {
       null,
       { timeout: 2000 },
     );
+    await assertExactRowFocus(3);
     assert.deepEqual(await fixtureState(), before);
   }
+  // Keyboard invocation focuses the first action and Escape returns to the
+  // exact originating Map row.
+  for (const key of ['Shift+F10', 'ContextMenu']) {
+    await resultRow(3).focus();
+    await page.keyboard.press(key);
+    await settleRowMenu();
+    await page.waitForFunction(
+      () => document.activeElement?.getAttribute('role') === 'menuitem',
+    );
+    assert.match(
+      await page.evaluate(() => document.activeElement?.textContent ?? ''),
+      /^Edit/,
+      `${key} focuses the first Map action`,
+    );
+    await page.keyboard.press('Escape');
+    await rowMenu.waitFor({ state: 'detached' });
+    await assertExactRowFocus(3);
+  }
+  // Touch emulation: a short tap keeps the existing row behaviour, and the
+  // contextmenu event a long press produces on Android Chrome opens the menu.
+  // No custom timer may open it without that event.
+  const tapBox = await resultRow(3).getByRole('cell').nth(1).boundingBox();
+  assert(tapBox);
+  await page.touchscreen.tap(
+    tapBox.x + tapBox.width / 2,
+    tapBox.y + tapBox.height / 2,
+  );
+  await page.getByRole('button', { name: 'Close map detail' }).waitFor();
+  await click('Close map detail');
+  await resultRow(3).waitFor();
+  const touchPrevented = await resultRow(3).evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const event = new PointerEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      button: 2,
+      buttons: 2,
+      clientX: rect.left + 40,
+      clientY: rect.top + 20,
+      pointerType: 'touch',
+    });
+    element.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  assert.equal(touchPrevented, true, 'Touch contextmenu opens the Map menu');
+  await assertMenuFits(1440, 1000, 'Touch Map row menu');
+  assert.equal(
+    await page.evaluate(
+      () => document.activeElement?.getAttribute('role') === 'menuitem',
+    ),
+    false,
+    'A touch Map menu does not jump focus into the first item',
+  );
+  const touchHeights = await rowMenu
+    .getByRole('menuitem')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().height),
+    );
+  assert(
+    touchHeights.every((height) => height >= 24),
+    `Touch Map menu actions must meet the 24px minimum: ${JSON.stringify(touchHeights)}`,
+  );
+  await closeRowMenu(3);
+  await resultRow(3).evaluate((element) => {
+    element.dispatchEvent(new Event('touchstart', { bubbles: true }));
+    element.dispatchEvent(new Event('touchend', { bubbles: true }));
+  });
+  await page.waitForTimeout(700);
+  assert.equal(
+    await rowMenu.count(),
+    0,
+    'No custom long-press timer opens the Map menu without contextmenu',
+  );
+  // Links, fields and selected text inside a Map row keep the browser menu.
+  await resultRow(3).evaluate((element) => {
+    const cell = element.querySelector('td');
+    if (!cell) throw new Error('Missing Map row cell');
+    const link = document.createElement('a');
+    link.href = '#native-map-context-link';
+    link.textContent = 'Native link';
+    link.dataset.contextProbe = 'link';
+    const field = document.createElement('input');
+    field.value = 'Editable field';
+    field.setAttribute('aria-label', 'Native map field');
+    field.dataset.contextProbe = 'field';
+    cell.append(link, field);
+  });
+  await nativeContextMenuKept(
+    page.locator('[data-context-probe="link"]'),
+    'A link inside a Map row',
+  );
+  await nativeContextMenuKept(
+    page.locator('[data-context-probe="field"]'),
+    'A field inside a Map row',
+  );
+  const selectedMapText = await resultRow(3).evaluate((element) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const node = walker.nextNode();
+    if (!node) throw new Error('Missing selectable Map row text');
+    const range = document.createRange();
+    range.setStart(node, 0);
+    range.setEnd(node, Math.min(3, node.textContent?.length ?? 0));
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    const rect = element.getBoundingClientRect();
+    const event = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      button: 2,
+      clientX: rect.left + 30,
+      clientY: rect.top + 20,
+    });
+    element.dispatchEvent(event);
+    return { prevented: event.defaultPrevented, text: selection?.toString() };
+  });
+  assert.equal(
+    selectedMapText.prevented,
+    false,
+    'Selected Map row text keeps the browser menu',
+  );
+  assert(selectedMapText.text && selectedMapText.text.length > 0);
+  assert.equal(await rowMenu.count(), 0);
+  await page.evaluate(() => window.getSelection()?.removeAllRanges());
+  await resultRow(3).evaluate((element) => {
+    element
+      .querySelectorAll('[data-context-probe]')
+      .forEach((probe) => probe.remove());
+  });
+  // Enlarged text and RTL keep the Map menu inside the viewport and return
+  // exact focus to the originating row.
+  for (const [width, height, scale, direction] of [
+    [1024, 768, 2, 'ltr'],
+    [390, 844, 2, 'ltr'],
+    [844, 390, 1, 'rtl'],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(
+      ({ scale, direction }) => {
+        document.documentElement.style.fontSize = `${16 * scale}px`;
+        document.documentElement.dir = direction;
+      },
+      { scale, direction },
+    );
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+    await resultRow(3).scrollIntoViewIfNeeded();
+    await resultRow(3).focus();
+    await page.keyboard.press('Shift+F10');
+    await assertMenuFits(
+      width,
+      height,
+      `Map row menu at ${width}x${height}, ${scale}x text, ${direction}`,
+    );
+    await page.screenshot({
+      path: join(
+        output,
+        `map-row-menu-${width}x${height}-${scale}-${direction}.png`,
+      ),
+      animations: 'disabled',
+    });
+    await page.keyboard.press('Escape');
+    await rowMenu.waitFor({ state: 'detached' });
+    await assertExactRowFocus(3);
+  }
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '';
+    document.documentElement.dir = 'ltr';
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await click('Enable Combine');
   // A known denied write grant disables Edit with its reason; Share and
   // Download stay available.

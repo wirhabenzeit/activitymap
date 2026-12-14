@@ -148,6 +148,24 @@ function RowMenuContent({
   );
   const noRoute = message('activity.action.noRoute');
   const keyboard = request.keyboard;
+  // Open away from the nearest viewport edge. Radix can otherwise anchor a
+  // tall menu below a row near the bottom and let it run past the viewport.
+  const viewportHeight = typeof window === 'undefined' ? 0 : window.innerHeight;
+  // A keyboard row near the bottom can report a bottom edge below the
+  // viewport. Keep the anchor itself inside so a tall menu cannot hang past it.
+  const anchorY = viewportHeight
+    ? Math.min(Math.max(request.y, 8), viewportHeight - 8)
+    : request.y;
+  const openAbove = viewportHeight > 0 && anchorY > viewportHeight / 2;
+  const availableHeight = viewportHeight
+    ? Math.max(
+        80,
+        Math.min(
+          viewportHeight - 16,
+          (openAbove ? anchorY : viewportHeight - anchorY) - 10,
+        ),
+      )
+    : undefined;
   const focusFirstItem = useCallback(
     (content: HTMLDivElement | null) => {
       if (!content || !keyboard) return;
@@ -177,16 +195,18 @@ function RowMenuContent({
             aria-hidden
             tabIndex={-1}
             className="pointer-events-none fixed size-0"
-            style={{ left: request.x, top: request.y }}
+            style={{ left: request.x, top: anchorY }}
           />
         </DropdownMenuTrigger>,
         request.origin.ownerDocument.body,
       )}
       <DropdownMenuContent
         align="start"
+        side={openAbove ? 'top' : 'bottom'}
         sideOffset={2}
         collisionPadding={8}
-        className="w-60 max-w-[calc(100vw-1rem)]"
+        style={availableHeight ? { maxHeight: availableHeight } : undefined}
+        className="w-60 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain"
         aria-label={message('activity.action.named', {
           action: 'Actions',
           name: String(activity.name),

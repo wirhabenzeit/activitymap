@@ -11,6 +11,7 @@ import {
 } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -166,8 +167,10 @@ export async function runBrowserHarness({
     'Choose accessibility, reconciliation, list, mapPace, sharing, stats, account, presentation, and/or retiredLinks',
   );
   await mkdir(output, { recursive: true });
-  await mkdir(join(root, '.quality'), { recursive: true });
-  const workspace = await mkdtemp(join(root, '.quality/browser-'));
+  // Keep the owned copy outside the checkout. Next 16's dev watcher ignores a
+  // workspace below the dot-directory `.quality`, which leaves the first route
+  // request waiting forever instead of compiling.
+  const workspace = await mkdtemp(join(tmpdir(), 'activitymap-browser-'));
   const abort = new AbortController();
   const onSignal = (signal) => {
     process.exitCode = signal === 'SIGINT' ? 130 : 143;
