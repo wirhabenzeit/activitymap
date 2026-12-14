@@ -25,6 +25,7 @@ export const browserSuites = {
   reconciliation: 'verify-react-ui-reconciliation.mjs',
   list: 'verify-list-inspection.mjs',
   mapPace: 'verify-map-pace-order.mjs',
+  routeFraming: 'verify-route-framing.mjs',
   sharing: 'verify-sharing-selection.mjs',
   stats: 'verify-stats-focus.mjs',
   account: 'verify-account-deletion.mjs',
@@ -164,7 +165,7 @@ export async function runBrowserHarness({
 }) {
   assert(
     suites.length > 0 && suites.every((suite) => browserSuites[suite]),
-    'Choose accessibility, reconciliation, list, mapPace, sharing, stats, account, presentation, and/or retiredLinks',
+    'Choose accessibility, reconciliation, list, mapPace, routeFraming, sharing, stats, account, presentation, and/or retiredLinks',
   );
   await mkdir(output, { recursive: true });
   // Keep the owned copy outside the checkout. Next 16's dev watcher ignores a

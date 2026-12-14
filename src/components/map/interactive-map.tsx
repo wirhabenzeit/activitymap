@@ -457,21 +457,71 @@ export default function InteractiveMap({
     if (!routeFitRequest || !mapLoaded || !active || activitiesPending) return;
     const map = mapRefLoc.current?.getMap();
     if (!map) return;
+    const canvas = map.getCanvasContainer();
     let frame = 0,
       lastLayout = '',
       stableSince = performance.now();
+    let finished = false,
+      animating = false,
+      pendingTarget: ViewState | null = null;
     const started = performance.now();
+    const clear = () => {
+      cancelAnimationFrame(frame);
+      canvas.removeEventListener('pointerdown', cancel);
+      map.off('moveend', onMoveEnd);
+    };
     const finish = (message?: string) => {
+      if (finished) return;
+      finished = true;
+      clear();
       if (message)
         addNotification({ type: 'info', title: 'Map camera', message });
       completeRouteFit(routeFitRequest.id);
     };
+    const stopAnimation = () => {
+      if (!animating) return;
+      animating = false;
+      map.stop();
+    };
     // A pending navigation must not override a gesture begun by the user.
     const cancel = () => {
-      cancelAnimationFrame(frame);
+      finish();
+      stopAnimation();
+    };
+    const reachedTarget = () => {
+      if (!pendingTarget) return false;
+      const actual = map.getCenter();
+      const longitudeDelta = Math.abs(
+        ((actual.lng - pendingTarget.longitude + 540) % 360) - 180,
+      );
+      return (
+        !map.isMoving() &&
+        Math.abs(map.getZoom() - pendingTarget.zoom) < 0.0001 &&
+        Math.abs(actual.lat - pendingTarget.latitude) < 0.0001 &&
+        longitudeDelta < 0.0001
+      );
+    };
+    const settle = () => {
+      if (!pendingTarget) return false;
+      const bounds = map.getBounds();
+      if (!bounds) return false;
+      const target = pendingTarget;
+      pendingTarget = null;
+      animating = false;
+      setViewport(target);
+      setPosition(target, bounds);
+      finish();
+      return true;
+    };
+    const onMoveEnd = () => {
+      animating = false;
+      if (finished) return;
+      if (reachedTarget() && settle()) return;
+      // A gesture or another camera command stopped a pending fit before it
+      // reached its destination. Consume it promptly instead of waiting for
+      // the completion-loop timeout.
       finish();
     };
-    const canvas = map.getCanvasContainer();
     canvas.addEventListener('pointerdown', cancel, { once: true });
     const fit = () => {
       const rect = map.getContainer().getBoundingClientRect();
@@ -552,11 +602,14 @@ export default function InteractiveMap({
         // applying it to the map as well would offset the routes twice.
         padding: NO_PADDING,
       };
+      pendingTarget = target;
       if (prefersReducedMotion()) {
         setViewport(target);
       } else {
         // Animate directly through the map so controlled viewport updates
-        // follow each frame instead of jumping to the final state.
+        // follow each frame instead of jumping to the final state. Listen
+        // after starting so an earlier animation's moveend cannot cancel it.
+        animating = true;
         map.easeTo({
           center: [target.longitude, target.latitude],
           zoom: target.zoom,
@@ -565,36 +618,35 @@ export default function InteractiveMap({
           duration: ROUTE_FIT_DURATION_MS,
           easing: easeOutCubic,
         });
+        map.on('moveend', onMoveEnd);
       }
       const record = () => {
-        // Controlled camera changes do not reliably emit onMoveEnd. Persist
-        // the fitted view only once the map has reached the final state.
-        const actual = map.getCenter();
-        const longitudeDelta = Math.abs(
-          ((actual.lng - target.longitude + 540) % 360) - 180,
-        );
-        const bounds = map.getBounds();
-        if (
-          bounds &&
-          Math.abs(map.getZoom() - target.zoom) < 0.0001 &&
-          Math.abs(actual.lat - target.latitude) < 0.0001 &&
-          longitudeDelta < 0.0001
-        ) {
-          setViewport(target);
-          setPosition(target, bounds);
-          finish();
+        if (finished) return;
+        // Reduced-motion controlled updates do not reliably emit moveend, so
+        // persist the fitted view once the map reaches the final state.
+        if (reachedTarget()) {
+          if (settle()) return;
         } else if (performance.now() - started > 15000) {
+          stopAnimation();
           finish(
             'The camera did not finish framing this route. Please try again.',
           );
-        } else frame = requestAnimationFrame(record);
+          return;
+        }
+        frame = requestAnimationFrame(record);
       };
       frame = requestAnimationFrame(record);
     };
     frame = requestAnimationFrame(fit);
     return () => {
+      finished = true;
       cancelAnimationFrame(frame);
       canvas.removeEventListener('pointerdown', cancel);
+      map.off('moveend', onMoveEnd);
+      if (animating) {
+        animating = false;
+        map.stop();
+      }
     };
   }, [
     routeFitRequest,
