@@ -50,6 +50,54 @@ struct SyncControllerTests {
         await controller.summarySync.stopAndWait()
     }
 
+    @Test func summary401DuringAnActivePassCannotRepublishACheckpoint() async throws {
+        let storage = try LocalStore(container: LocalStore.makeContainer(inMemory: true))
+        let streams = try JSONSerialization.jsonObject(
+            with: Data(StreamFixtures.metadataJSON(revision: "1", state: "current").utf8))
+        let dto = try Fixtures.activity(["streams": streams])
+        try await storage.apply([.upsertActivity(dto)], checkpoint: Fixtures.checkpoint, scope: Fixtures.scope)
+        let source = ReadyThenGatedChangesSource(
+            ready: SyncFixtures.changes(next: "cursor-1"),
+            gated: SyncFixtures.changes(next: "cursor-1"))
+        let probe = SummaryRejectionProbe(error: .server(
+            code: "not_authenticated", message: "Expired", status: 401,
+            requestID: "summary", retryable: false))
+        var invalidated: [String] = []
+        let controller = SyncController(
+            activities: ActivityStore(), source: { _ in source },
+            storedSummarySource: { _ in probe },
+            invalidate: { invalidated.append($0) })
+        controller.setSession(SyncFixtures.session(), storage: storage)
+        await controller.refresh()
+        #expect(controller.status == .ready)
+        await probe.waitForRequest()
+
+        // A second library pass is in flight when the summary request rejects
+        // the same token.
+        let refresh = Task { await controller.refresh() }
+        await source.waitForHold()
+        #expect(controller.status == .syncing && controller.session != nil)
+        await probe.reject()
+        let deadline = ContinuousClock.now + .seconds(5)
+        while controller.session != nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(controller.session == nil)
+
+        // The retired pass's page would complete the checkpoint if it were
+        // still allowed to write after invalidation.
+        await source.release()
+        await refresh.value
+        await controller.summarySync.stopAndWait()
+
+        #expect(invalidated == ["test-token-alice"])
+        #expect(controller.status == .expired)
+        #expect(controller.checkpoint == nil && controller.activities.activities.isEmpty)
+        let snapshot = try await storage.snapshot(scope: Fixtures.scope)
+        #expect(snapshot.checkpoint == nil && snapshot.activities.isEmpty)
+        controller.pause()
+    }
+
     @Test func deletionWaitsForCancelledSyncBeforeClearingOfflineData() async throws {
         let storage = try LocalStore(container: LocalStore.makeContainer(inMemory: true))
         let dto = try Fixtures.activity()
@@ -509,6 +557,75 @@ struct SyncControllerTests {
         #expect(controller.status == .signedOut && controller.session == nil)
         controller.pause()
         await controller.summarySync.stopAndWait()
+    }
+}
+
+/// The first delta is caught up immediately; the next one is held so a test
+/// can invalidate the session while that library pass is writing.
+actor ReadyThenGatedChangesSource: SyncPageSource {
+    let ready: ActivityMapAPI.SyncChangesPage
+    let gated: ActivityMapAPI.SyncChangesPage
+    private var calls = 0
+    private var holding = false
+    private var response: CheckedContinuation<ActivityMapAPI.SyncChangesPage, Never>?
+    private var requested: CheckedContinuation<Void, Never>?
+
+    init(ready: ActivityMapAPI.SyncChangesPage, gated: ActivityMapAPI.SyncChangesPage) {
+        self.ready = ready
+        self.gated = gated
+    }
+
+    func waitForHold() async {
+        if holding { return }
+        await withCheckedContinuation { requested = $0 }
+    }
+
+    func release() {
+        response?.resume(returning: gated)
+        response = nil
+    }
+
+    func bootstrap(resource: ActivityMapAPI.SyncResource, cursor: String?) throws -> ActivityMapAPI.SyncBootstrapPage {
+        throw ScriptedSyncSource.ScriptError.unexpectedRequest
+    }
+
+    func changes(cursor: String) async -> ActivityMapAPI.SyncChangesPage {
+        calls += 1
+        if calls == 1 { return ready }
+        return await withCheckedContinuation { continuation in
+            response = continuation
+            holding = true
+            requested?.resume()
+            requested = nil
+        }
+    }
+}
+
+/// Holds the stored-summary request, then rejects its bearer token.
+actor SummaryRejectionProbe: StoredSummarySource {
+    typealias Response = APIClient.Response<ActivityMapAPI.ActivityCompactStreamSummaries>
+    let error: APIClient.RequestError
+    private var response: CheckedContinuation<Response, Error>?
+    private var requested: CheckedContinuation<Void, Never>?
+
+    init(error: APIClient.RequestError) { self.error = error }
+
+    func storedSummaryBatch(activityIDs: [String]) async throws -> Response {
+        try await withCheckedThrowingContinuation { continuation in
+            response = continuation
+            requested?.resume()
+            requested = nil
+        }
+    }
+
+    func waitForRequest() async {
+        if response != nil { return }
+        await withCheckedContinuation { requested = $0 }
+    }
+
+    func reject() {
+        response?.resume(throwing: error)
+        response = nil
     }
 }
 

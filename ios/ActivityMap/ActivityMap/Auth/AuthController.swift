@@ -116,6 +116,10 @@ final class AuthController: NSObject {
 
     private let stravaApp: StravaAppLauncher
     private let apiSession: URLSession
+    private let persistence: AuthSessionPersistence
+    /// The `/api/v1/me` check a restore performs. Production uses `APIClient`;
+    /// tests suspend or fail it deterministically.
+    private let verifySession: (String) async throws -> ActivityMapAPI.CurrentUser
     /// How long to wait for Strava's return after the app comes back to the
     /// foreground. A return is delivered around that moment; none within the
     /// grace means the person came back without approving.
@@ -133,19 +137,26 @@ final class AuthController: NSObject {
         stravaApp: StravaAppLauncher = .system,
         session: URLSession = .shared,
         stravaReturnGrace: Duration = .seconds(2),
-        stravaReturnTimeout: Duration = .seconds(600)
+        stravaReturnTimeout: Duration = .seconds(600),
+        persistence: AuthSessionPersistence = .live,
+        verifySession: @escaping (String) async throws -> ActivityMapAPI.CurrentUser = { token in
+            try await APIClient.get(
+                "/api/v1/me", bearerToken: token, as: ActivityMapAPI.CurrentUser.self)
+        }
     ) {
         self.stravaApp = stravaApp
         self.apiSession = session
         self.stravaReturnGrace = stravaReturnGrace
         self.stravaReturnTimeout = stravaReturnTimeout
+        self.persistence = persistence
+        self.verifySession = verifySession
         super.init()
         #if DEBUG
         // The real-shell rotation fixture must not restore a device session or avatar.
         if ProcessInfo.processInfo.arguments.contains("--map-rotation-ui-testing") { return }
         #endif
-        if let token = SessionStore.load() {
-            currentUser = SessionIdentityStore.load(token: token, deployment: APIConfiguration.baseURL)
+        if let token = persistence.loadToken() {
+            currentUser = persistence.loadIdentity(token, APIConfiguration.baseURL)
             // A returning person is not asked to sign in while the stored
             // session is checked (issue #303).
             status = .restoring
@@ -153,18 +164,18 @@ final class AuthController: NSObject {
     }
 
     var syncSession: SyncSession? {
-        guard let currentUser, let token = SessionStore.load() else { return nil }
+        guard let currentUser, let token = persistence.loadToken() else { return nil }
         let verified: Bool
         if case .signedIn = status { verified = true } else { verified = false }
         return SyncSession(user: currentUser, token: token, deployment: APIConfiguration.baseURL, verified: verified)
     }
 
     func invalidateSession(token: String) {
-        guard SessionStore.load() == token else { return }
+        guard persistence.loadToken() == token else { return }
         revision += 1
         abandonPendingStravaReturn()
-        SessionStore.clear()
-        SessionIdentityStore.clear()
+        persistence.clearToken()
+        persistence.clearIdentity()
         currentUser = nil
         status = .signedOut
     }
@@ -178,10 +189,13 @@ final class AuthController: NSObject {
     /// clears the token and moves to `.signedOut` — anything else (no
     /// connectivity, a timeout, a `5xx`) leaves the token in place and moves
     /// to `.sessionRestoreFailed`, since merely launching the app during a
-    /// transient outage must not permanently sign anyone out.
+    /// transient outage must not permanently sign anyone out. A cancelled
+    /// check (the scene left the foreground) changes nothing: the last
+    /// confirmed account and status remain until a foreground refresh verifies
+    /// again.
     func restoreSession() async {
         guard !signingOut, !deletingAccount else { return }
-        guard let token = SessionStore.load() else { return }
+        guard let token = persistence.loadToken() else { return }
         guard restoringToken != token else { return }
         // Respect the server's requested wait after a rate-limited or
         // unavailable check; the failure message already names the time.
@@ -197,15 +211,25 @@ final class AuthController: NSObject {
         }
         let requestRevision = revision
         do {
-            let user = try await APIClient.get(
-                "/api/v1/me", bearerToken: token, as: ActivityMapAPI.CurrentUser.self)
-            guard requestRevision == revision, SessionStore.load() == token else { return }
-            try SessionIdentityStore.save(user, token: token, deployment: APIConfiguration.baseURL)
+            let user = try await verifySession(token)
+            // A suspended check may finish after the scene left the
+            // foreground, or after a sign-out/account replacement. Neither a
+            // cancelled caller nor a late answer may change the confirmed
+            // session.
+            guard !Task.isCancelled,
+                  requestRevision == revision, persistence.loadToken() == token else { return }
+            try persistence.saveIdentity(user, token, APIConfiguration.baseURL)
             currentUser = user
             restoreRetryAt = nil
             status = .signedIn(user)
+        } catch is CancellationError {
+            // The scene stopped waiting for `/me`; that is not a rejection,
+            // outage or failed verification. Keep the last confirmed account
+            // and status so a foreground refresh can verify again.
+            return
         } catch {
-            guard requestRevision == revision, SessionStore.load() == token else { return }
+            guard !Task.isCancelled,
+                  requestRevision == revision, persistence.loadToken() == token else { return }
             if Self.isExplicitlyUnauthenticated(error) {
                 invalidateSession(token: token)
             } else {
@@ -282,7 +306,7 @@ final class AuthController: NSObject {
                 return
             }
 
-            try SessionStore.save(exchange.sessionToken)
+            try persistence.saveToken(exchange.sessionToken)
 
             // The token is saved; from here on, any failure to confirm it is
             // restoreSession()'s classification to make, not a fresh
@@ -616,22 +640,22 @@ final class AuthController: NSObject {
         revision += 1
         abandonPendingStravaReturn()
         currentUser = nil // Hide data and stop sync as soon as sign-out starts.
-        guard let token = SessionStore.load() else {
-            SessionIdentityStore.clear()
+        guard let token = persistence.loadToken() else {
+            persistence.clearIdentity()
             status = .signedOut
             return
         }
         do {
             _ = try await APIClient.post(
                 "/api/v1/auth/logout", bearerToken: token, as: JSONValue.self)
-            SessionStore.clear()
-            SessionIdentityStore.clear()
+            persistence.clearToken()
+            persistence.clearIdentity()
             status = .signedOut
         } catch {
             if Self.isExplicitlyUnauthenticated(error) {
                 // Nothing left to revoke server-side either way.
-                SessionStore.clear()
-                SessionIdentityStore.clear()
+                persistence.clearToken()
+                persistence.clearIdentity()
                 status = .signedOut
             } else {
                 status = .signOutFailed(Self.signOutMessage(for: error))
@@ -642,7 +666,7 @@ final class AuthController: NSObject {
     /// Only a confirmed deletion clears the credential. Failures retain it so
     /// the person can retry; the server rechecks the session under its user lock.
     func deleteAccount() async throws {
-        guard !signingOut, !deletingAccount, let token = SessionStore.load() else {
+        guard !signingOut, !deletingAccount, let token = persistence.loadToken() else {
             throw APIClient.RequestError.unexpectedStatus(401)
         }
         deletingAccount = true
@@ -657,9 +681,9 @@ final class AuthController: NSObject {
         guard result.status == "deleted" else {
             throw APIClient.RequestError.decoding("Account deletion was not confirmed.")
         }
-        guard attempt == revision, SessionStore.load() == token else { return }
-        SessionStore.clear()
-        SessionIdentityStore.clear()
+        guard attempt == revision, persistence.loadToken() == token else { return }
+        persistence.clearToken()
+        persistence.clearIdentity()
         currentUser = nil
         status = .signedOut
     }

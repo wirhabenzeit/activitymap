@@ -169,7 +169,10 @@ The shared unit/app-hosted selection covers all 41 `ActivityMapTests` suites:
 - `DetailBackGestureTests`: horizontal scroll ownership and Back arbitration.
 - `APIErrorFactsTests`, `AuthRecoveryTests`, `ActivityEditingTests`,
   `ActivityRefreshTests`, `ActivitySharingTests`: structured errors, recovery
-  and activity mutations.
+  and activity mutations. `AuthRecoveryTests` also suspends the session check,
+  cancels it, and verifies that cancellation preserves the confirmed account
+  without becoming a restore error while late answers cannot revive a
+  signed-out or replaced session.
 - `SharedSyncIntegrityTests`, `SyncEngineTests`, `LocalStoreTests`,
   `SyncAPITests`: the same shared REST fixture through the native production
   HTTP client, engine and store, plus focused API/checkpoint/rollback coverage.
@@ -187,7 +190,11 @@ The shared unit/app-hosted selection covers all 41 `ActivityMapTests` suites:
   5,000-activity run repeated these same assertions without a performance bound.
 - `LibraryLifecycleTests`: the shell's session and sync lifecycle (launch,
   foreground refresh, polling, cancellation, account transitions and
-  first-summary alerts).
+  first-summary alerts). A suspended verification cancelled on backgrounding
+  keeps the account and cached library, does not restart the paused pass, and
+  revalidates once when the scene returns. `SyncControllerTests` also rejects a
+  stored-summary token during an active library pass and asserts that the
+  retired pass cannot republish a checkpoint.
 - `PresentationTests`, `DisplayPreferencesTests`, `StravaConnectTests`:
   semantic catalog, preference and connection policies.
 - `ActivityFilterTests`, `ActivityStoreSelectionTests`, `SelectionFixtureTests`:

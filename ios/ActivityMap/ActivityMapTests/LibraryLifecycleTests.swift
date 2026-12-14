@@ -240,6 +240,74 @@ struct LibraryLifecycleTests {
         await harness.stop()
     }
 
+    @Test func backgroundCancellationDuringVerificationKeepsTheLibraryAndForegroundVerifiesOnce() async throws {
+        let session = SyncFixtures.session()
+        let credentials = MemoryAuthSessions(token: session.token, identity: session.user)
+        let gate = VerificationGate(session.user)
+        let auth = AuthController(
+            persistence: credentials.persistence,
+            verifySession: { _ in try await gate.verify() })
+        await auth.restoreSession()
+        #expect(auth.status == .signedIn(session.user))
+
+        let storage = try LocalStore(container: LocalStore.makeContainer(inMemory: true))
+        let store = ActivityStore()
+        let source = LibrarySource(activities: SyncFixtures.activities([try Fixtures.activity()]),
+                                   photos: SyncFixtures.photos(),
+                                   unchanged: SyncFixtures.changes(next: "snapshot"))
+        let clock = PollClock()
+        let lifecycle = LibraryLifecycle(
+            activities: store, session: auth,
+            makeSync: { activities, invalidate in
+                SyncController(activities: activities, source: { _ in source }, invalidate: invalidate)
+            },
+            sleep: { try await clock.sleep($0) })
+        await lifecycle.start(storage: storage)
+        #expect(lifecycle.sync?.status == .ready && store.activities.count == 1)
+
+        let scene = Task { await lifecycle.run(sceneActive: true) }
+        try await eventually { clock.isSleeping }
+        let passes = await source.passes
+
+        // The next poll suspends inside `/me`; the scene then leaves the
+        // foreground and cancels that verification.
+        await gate.setHold(true)
+        clock.tick()
+        await gate.waitForRequest()
+        #expect(auth.isRestoringSession)
+        scene.cancel()
+        await lifecycle.run(sceneActive: false)
+        await gate.fail(CancellationError())
+        await scene.value
+
+        // Cancellation alone is not a restore error and must not restart the
+        // paused library sync or discard its cache.
+        #expect(auth.status == .signedIn(session.user))
+        #expect(lifecycle.sync?.status == .ready)
+        #expect(store.activities.count == 1)
+        #expect(await source.passes == passes)
+
+        // Returning to the foreground verifies again and resumes one poll.
+        await gate.setHold(false)
+        let foreground = Task { await lifecycle.run(sceneActive: true) }
+        try await eventually { clock.isSleeping }
+        #expect(auth.status == .signedIn(session.user))
+        #expect(lifecycle.sync?.status == .ready)
+        #expect(await source.passes == passes + 1)
+        let verifications = await gate.requests
+        clock.tick()
+        try await eventually {
+            let requests = await gate.requests
+            return clock.isSleeping && requests == verifications + 1
+        }
+        #expect(await gate.requests == verifications + 1)
+
+        foreground.cancel()
+        await foreground.value
+        await lifecycle.sync?.pauseAndWait()
+        await lifecycle.sync?.summarySync.stopAndWait()
+    }
+
     @Test func leavingTheForegroundClosesTheConnectionAndReturningResumes() async throws {
         let harness = try Harness(native: true)
         await harness.lifecycle.start(storage: harness.storage)
