@@ -43,7 +43,7 @@ transaction. Committed writes notify this owner; failed or aborted writes do not
 It publishes one structurally shared snapshot under `libraryQueryKeys.snapshot`
 and exposes it to the activity/photo hooks through `useSyncExternalStore`.
 Authenticated hooks neither fetch Server Action pages nor write their own caches.
-Legacy guest and development-gallery observers remain separate.
+Without a signed-in library the hooks report no data and read no storage.
 
 The snapshot distinguishes an unhydrated cache, a partial bootstrap, and a
 completed library (including a genuinely empty library). Partial cached rows are

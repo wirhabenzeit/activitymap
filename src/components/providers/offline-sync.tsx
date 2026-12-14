@@ -68,6 +68,7 @@ import {
 import { SyncApiError } from '~/lib/sync/v1-client';
 import {
   OfflineCacheUpgradeBlockedError,
+  clearRetiredGuestScopes,
   clearV1Scope,
   deleteLegacyOfflineDatabase,
 } from '~/lib/sync/v1-store';
@@ -455,6 +456,13 @@ export function OfflineSyncProvider({
       startSummarySync,
     ],
   );
+
+  // Needs no session or network: no account can read these any more.
+  useEffect(() => {
+    void clearRetiredGuestScopes().catch((error: unknown) => {
+      console.warn('Retired share cache cleanup failed; it is retried.', error);
+    });
+  }, []);
 
   useEffect(() => {
     const unregister = registerAccountDeletionCleanup(async (deletedUserId) => {

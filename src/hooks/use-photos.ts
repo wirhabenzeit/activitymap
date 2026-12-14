@@ -10,9 +10,8 @@ import { useLibrarySnapshot } from './use-library-snapshot';
 
 export function usePhotos() {
   const library = useLibrarySnapshot();
-  // Public/guest content supplies its own data. Preserve the existing disabled
-  // unauthenticated gallery observer without touching authenticated storage.
-  const guest = useQuery({
+  // Without a library there are no photos, and no storage to read.
+  const noLibrary = useQuery({
     queryKey: ['photos', null],
     queryFn: () => Promise.resolve([]),
     enabled: false,
@@ -29,6 +28,6 @@ export function usePhotos() {
     () => libraryQueryState(library.snapshot, library.sync, data?.length ?? 0),
     [library.snapshot, library.sync, data?.length],
   );
-  if (!library.scope) return guest;
+  if (!library.scope) return noLibrary;
   return { ...state, data, refetch: library.refetch };
 }

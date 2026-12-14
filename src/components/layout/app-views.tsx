@@ -1,13 +1,17 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Activity, Suspense, useEffect, useState } from 'react';
 
 import {
   type NavigationView,
   appViewForPath,
 } from '~/components/layout/nav-view';
+import {
+  LegacySharingDisabledNotice,
+  retiredShareLink,
+} from '~/components/map/legacy-sharing-disabled-notice';
 import { PersistentMap } from '~/components/map/persistent-map';
 
 const loadList = () => import('~/components/list/library-list');
@@ -26,7 +30,7 @@ const StatsTiles = dynamic(loadStats);
  * Together with `navigateToView` this makes a tab switch a local re-render
  * with no server request.
  */
-export function AppViews() {
+function ShellViews() {
   const view = appViewForPath(usePathname());
   const [visited, setVisited] = useState<ReadonlySet<NavigationView>>(
     () => new Set(view ? [view] : []),
@@ -71,4 +75,15 @@ export function AppViews() {
       )}
     </>
   );
+}
+
+/** A retired share link gets the same notice in place of all three views. It
+ * follows the URL, so in-page navigation and Back/Forward apply to it. Kept
+ * apart from `ShellViews` so that other query changes do not re-render them. */
+export function AppViews() {
+  const view = appViewForPath(usePathname());
+  const retiredLink = retiredShareLink(useSearchParams());
+  if (retiredLink && view)
+    return <LegacySharingDisabledNotice guestModeType={retiredLink} />;
+  return <ShellViews />;
 }

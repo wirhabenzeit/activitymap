@@ -10,10 +10,9 @@ import { usePlaceDebug } from './place-debug';
 
 export type InitialAuth = {
   currentUser: CurrentUserDTO | null;
+  /** Set when the page was opened from a retired `?user=`/`?activities=` link. */
   guestMode?: {
     type: 'user' | 'activities';
-    userId?: string;
-    activityIds?: number[];
   };
 };
 
@@ -25,8 +24,6 @@ export type AuthState = {
   isGuest: boolean;
   guestMode: {
     type: 'user' | 'activities' | null;
-    userId?: string;
-    activityIds?: number[];
   };
 };
 
@@ -49,8 +46,6 @@ export const createAuthSlice: StateCreator<
   isGuest: false,
   guestMode: {
     type: null,
-    userId: undefined,
-    activityIds: undefined,
   },
 
   // Actions
@@ -92,11 +87,7 @@ export const createAuthSlice: StateCreator<
       state.isGuest = Boolean(auth.guestMode);
       if (auth.guestMode) {
         state.isGuest = true;
-        state.guestMode = {
-          type: auth.guestMode.type,
-          userId: auth.guestMode.userId,
-          activityIds: auth.guestMode.activityIds,
-        };
+        state.guestMode = { type: auth.guestMode.type };
       } else {
         state.guestMode = { type: null };
         state.user = auth.currentUser ?? undefined;

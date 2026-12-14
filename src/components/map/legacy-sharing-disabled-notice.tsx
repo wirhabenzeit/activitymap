@@ -1,18 +1,23 @@
 'use client';
 
-import { LEGACY_SHARING_ISSUE_URL } from '~/lib/legacy-sharing';
+/** The kind of retired share link a URL is, if it is one. */
+export function retiredShareLink(params: Pick<URLSearchParams, 'get'>) {
+  if (params.get('user')) return 'user';
+  if (params.get('activities')) return 'activities';
+  return null;
+}
 
 /**
- * Shown instead of the map when a visitor arrives via a legacy
- * `/map?user=...`/`/map?activities=...` share link. Part of #132 - see
- * `~/lib/legacy-sharing.ts` and docs/strava-data-policy.md §5 for why these
- * links are disabled. A stale link should say plainly that access has been
- * withdrawn, not render an empty map or a generic error.
+ * Shown instead of Map, List and Stats when a visitor arrives via a retired
+ * `?user=...`/`?activities=...` share link. Those links had no expiry and could
+ * not be revoked (#132, docs/strava-data-policy.md §5). A stale link should say
+ * plainly that access has been withdrawn, not render an empty map or a generic
+ * error.
  */
 export function LegacySharingDisabledNotice({
   guestModeType,
 }: {
-  guestModeType: 'user' | 'activities' | null;
+  guestModeType: 'user' | 'activities';
 }) {
   const whatWasShared =
     guestModeType === 'user'
@@ -26,21 +31,12 @@ export function LegacySharingDisabledNotice({
           This shared link no longer works
         </h1>
         <p className="text-sm text-muted-foreground">
-          {whatWasShared} Sharing has been disabled because it granted
-          permanent, non-revocable access with no expiry, so access through this
-          link has been withdrawn.
+          {whatWasShared} It granted permanent access that could not be revoked,
+          so it has been withdrawn.
         </p>
         <p className="text-sm text-muted-foreground">
-          It is being replaced with secure, expiring private links that the
-          athlete can revoke at any time.{' '}
-          <a
-            href={LEGACY_SHARING_ISSUE_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="underline"
-          >
-            Track progress in issue #132.
-          </a>
+          Ask the athlete for a new link. Share links now expire, and the
+          athlete can revoke them at any time.
         </p>
       </div>
     </div>

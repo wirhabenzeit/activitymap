@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { prepareGallery } from '~/lib/gallery-fixture';
 import { useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
+
+import { retiredShareLink } from '~/components/map/legacy-sharing-disabled-notice';
+import { wasAccountDeleted } from '~/lib/account-deletion';
+import { prepareGallery } from '~/lib/gallery-fixture';
 import { useShallowStore } from '~/store';
 import type { InitialAuth } from '~/store/auth';
-import { wasAccountDeleted } from '~/lib/account-deletion';
 
 export function AuthProvider({
   initialAuth,
@@ -17,31 +19,22 @@ export function AuthProvider({
 }) {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const { initializeAuth, isInitialized } = useShallowStore((state) => ({
-    initializeAuth: state.initializeAuth,
-    isInitialized: state.isInitialized,
-  }));
+  const { initializeAuth, isInitialized, guestType } = useShallowStore(
+    (state) => ({
+      initializeAuth: state.initializeAuth,
+      isInitialized: state.isInitialized,
+      guestType: state.guestMode.type,
+    }),
+  );
+  // Retired `?user=` and `?activities=` share links only get a notice (#132).
+  const retiredLink = retiredShareLink(searchParams);
 
   useEffect(() => {
     if (!isInitialized) {
       if (process.env.NODE_ENV === 'development' && prepareGallery(queryClient))
         return;
-      // Handle guest mode from search params
-      const userParam = searchParams.get('user');
-      const activitiesParam = searchParams.get('activities');
-
-      if (userParam || activitiesParam) {
-        const guestMode = {
-          type: userParam ? 'user' : 'activities',
-          userId: userParam ?? undefined,
-          activityIds: activitiesParam
-            ? activitiesParam
-                .split(',')
-                .map(Number)
-                .filter((id) => !isNaN(id))
-            : undefined,
-        } as const;
-        initializeAuth({ ...initialAuth, guestMode });
+      if (retiredLink) {
+        initializeAuth({ ...initialAuth, guestMode: { type: retiredLink } });
         return;
       }
 
@@ -51,11 +44,15 @@ export function AuthProvider({
           ? { currentUser: null }
           : initialAuth,
       );
-
-      // Note: Data fetching is now handled by TanStack Query hooks (useActivities, usePhotos)
-      // in the components that need the data, rather than batched loading here.
     }
-  }, [searchParams, queryClient, initialAuth, isInitialized, initializeAuth]);
+  }, [retiredLink, queryClient, initialAuth, isInitialized, initializeAuth]);
+
+  // A tab opened on a retired link never starts the library lifecycle. Leaving
+  // the link reloads so that it starts normally: switching in place would look
+  // like an account change to offline sync.
+  useEffect(() => {
+    if (guestType && !retiredLink) window.location.reload();
+  }, [guestType, retiredLink]);
 
   return <>{children}</>;
 }
