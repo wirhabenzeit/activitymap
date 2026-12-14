@@ -21,7 +21,7 @@ struct SelectionShareButton: View {
     var onNavigationBar = false
     var body: some View {
         if store.isCombining && !store.selectedActivityIDs.isEmpty {
-            ActivityShareButton(activities: { store.activities.filter { store.selectedActivityIDs.contains($0.id) } }) {
+            ActivityShareButton(activities: { store.activitiesForGroupSharing }) {
                 Image(systemName: "square.and.arrow.up")
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
@@ -41,28 +41,45 @@ struct MapActivityShareButton: View {
     let store: ActivityStore
 
     var body: some View {
-        if !picker.activitiesToShare(in: store).isEmpty {
+        let detail = picker.sharingDetail(in: store)
+        let activities = picker.activitiesToShare(in: store)
+        if !activities.isEmpty {
             ActivityShareButton(activities: { picker.activitiesToShare(in: store) }) {
                 Image(systemName: "square.and.arrow.up")
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .foregroundStyle(AppTheme.accent)
-            .accessibilityLabel(picker.detailID == nil ? String(localized: AppMessages.sharingShareSelectedActivities(locale: locale)) : String(localized: AppMessages.actionShareActivity(locale: locale)))
-            .accessibilityHint(picker.detailID == nil ? String(localized: AppMessages.sharingShareTheSelectedGroupIncludingActivitiesHiddenBy(locale: locale)) : String(localized: AppMessages.sharingShareOnlyTheActivityWhoseDetailsAreOpen(locale: locale)))
+            .accessibilityLabel(detail == nil ? String(localized: AppMessages.sharingShareSelectedActivities(locale: locale)) : String(localized: AppMessages.actionShareActivity(locale: locale)))
+            .accessibilityHint(detail == nil ? String(localized: AppMessages.sharingShareTheSelectedGroupIncludingActivitiesHiddenBy(locale: locale)) : String(localized: AppMessages.sharingShareOnlyTheActivityWhoseDetailsAreOpen(locale: locale)))
             .accessibilityIdentifier("map-share")
         }
     }
 }
 
+extension ActivityStore {
+    /// The complete selected group, including filter-hidden members.
+    var activitiesForGroupSharing: [Activity] {
+        activities.filter { selectedActivityIDs.contains($0.id) }
+    }
+}
+
 extension RoutePicker {
+    /// The inspected activity that still narrows Map sharing to one item. A
+    /// stale detail ID belongs to no presented detail: it cannot hide the group
+    /// share or silently replace the group with an activity the header no
+    /// longer shows.
+    func sharingDetail(in store: ActivityStore) -> Activity? {
+        guard let detailID, candidateIDs.contains(detailID),
+              store.selectedActivityIDs.contains(detailID),
+              store.visibleActivityIDs.contains(detailID),
+              let activity = store.activity(id: detailID) else { return nil }
+        return activity
+    }
+
     func activitiesToShare(in store: ActivityStore) -> [Activity] {
-        if let detailID {
-            guard candidateIDs.contains(detailID), store.visibleActivityIDs.contains(detailID),
-                  let activity = store.activity(id: detailID) else { return [] }
-            return [activity]
-        }
+        if let activity = sharingDetail(in: store) { return [activity] }
         guard store.isCombining else { return [] }
-        return store.activities.filter { store.selectedActivityIDs.contains($0.id) }
+        return store.activitiesForGroupSharing
     }
 }
 

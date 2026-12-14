@@ -96,6 +96,50 @@ struct ActivitySharingTests {
         #expect(picker.detailID == 1 && picker.activitiesToShare(in: store).map(\.id) == [1])
     }
 
+    @Test func staleMapDetailCannotNarrowOrHideGroupSharing() {
+        let store = ActivityStore(activities: [
+            ActivityStoreSelectionTests.activity(1),
+            ActivityStoreSelectionTests.activity(2, sport: .ride),
+            ActivityStoreSelectionTests.activity(3),
+        ])
+        store.replaceSelection(with: [1, 2, 3])
+        store.setCombine(true)
+        let picker = RoutePicker()
+        picker.reviewSelection(store: store)
+        picker.showDetail(2, store: store)
+        #expect(picker.activitiesToShare(in: store).map(\.id) == [2])
+
+        store.activeSportTypes.remove(.ride)
+        #expect(store.selectedActivityIDs == [1, 2, 3] && store.hiddenSelectedCount == 1)
+        #expect(picker.detailID == 2, "The picker retains the ID until its own reconciliation")
+        #expect(picker.sharingDetail(in: store) == nil)
+        #expect(picker.activitiesToShare(in: store).map(\.id) == [1, 2, 3],
+                "A stale detail cannot suppress the complete group, including hidden members")
+
+        store.setCombine(false)
+        #expect(picker.activitiesToShare(in: store).isEmpty,
+                "Without Combine or a presented detail there is no valid share")
+    }
+
+    @Test func listInspectionKeepsGroupSharingWhileMapDetailSharesOneActivity() {
+        let store = ActivityStore(activities: (1...3).map { ActivityStoreSelectionTests.activity($0) })
+        store.replaceSelection(with: [1, 2, 3])
+        store.setCombine(true)
+        store.inspect(3)
+        #expect(store.activitiesForGroupSharing.map(\.id) == [1, 2, 3],
+                "An independent List inspection must not narrow the group")
+
+        let picker = RoutePicker()
+        picker.reviewSelection(store: store)
+        picker.showDetail(2, store: store)
+        #expect(picker.activitiesToShare(in: store).map(\.id) == [2],
+                "An open Map detail shares only that activity")
+        #expect(store.selectedActivityIDs == [1, 2, 3] && store.inspectedActivityID == 3)
+
+        picker.showResults()
+        #expect(picker.activitiesToShare(in: store).map(\.id) == [1, 2, 3])
+    }
+
     @Test func scopeLimitsSignInAndRateLimitKeepDraftAvailable() async throws {
         let source = ScriptedShareLinksSource(failure: .rateLimited(retryAfter: 60, requestID: nil))
         let service = service(source)
