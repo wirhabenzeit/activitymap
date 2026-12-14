@@ -58,7 +58,8 @@ struct SyncControllerTests {
         let photoRoot = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: photoRoot) }
         let activities = ActivityStore(photoImages: PhotoImageCache(bytes: PhotoByteCache(root: photoRoot)))
-        let controller = SyncController(activities: activities, source: { _ in source }, invalidate: { _ in })
+        let controller = SyncController(activities: activities, source: { _ in source },
+                                        invalidate: { _ in }, clearBasemapCache: { true })
         controller.setSession(SyncFixtures.session(), storage: storage)
         await source.waitForRequest()
         let deletion = Task { try await controller.clearAfterAccountDeletion() }
@@ -79,7 +80,8 @@ struct SyncControllerTests {
         let source = SyncFixtures.complete()
         let gate = SummaryFetchGate()
         let controller = SyncController(activities: activities, source: { _ in source },
-                                        fetchInitialSummaries: { _ in await gate.fetch() }, invalidate: { _ in })
+                                        fetchInitialSummaries: { _ in await gate.fetch() }, invalidate: { _ in },
+                                        clearBasemapCache: { true })
         controller.setSession(SyncFixtures.session(), storage: storage)
         await gate.waitForRequest()
         let deletion = Task { try await controller.clearAfterAccountDeletion() }
@@ -448,6 +450,65 @@ struct SyncControllerTests {
         await controller.refresh()
         #expect(controller.status == .offline && controller.activities.activities.isEmpty)
         #expect(controller.checkpoint?.changesCursor == "deleted" && !invalidated)
+    }
+
+    @Test func confirmedDeletionClearsThePublicBasemapCacheWithTheOfflineData() async throws {
+        let storage = try LocalStore(container: LocalStore.makeContainer(inMemory: true))
+        let dto = try Fixtures.activity()
+        try await storage.apply([.upsertActivity(dto)], scope: Fixtures.scope)
+        let source = ScriptedSyncSource([])
+        let activities = ActivityStore()
+        var cacheClears = 0
+        let controller = SyncController(activities: activities, source: { _ in source },
+                                        invalidate: { _ in },
+                                        clearBasemapCache: { cacheClears += 1; return true })
+        controller.setSession(SyncFixtures.session(), storage: storage)
+        try await controller.clearAfterAccountDeletion()
+        #expect(cacheClears == 1)
+        #expect(controller.session == nil && controller.status == .signedOut)
+        #expect(activities.activities.isEmpty && controller.photos.isEmpty)
+        #expect(try await storage.snapshot(scope: Fixtures.scope).activities.isEmpty)
+        #expect(try await storage.snapshot(scope: Fixtures.scope).checkpoint == nil)
+        controller.pause()
+        await controller.summarySync.stopAndWait()
+    }
+
+    @Test func basemapCacheFailureDoesNotUndoTheConfirmedDeletion() async throws {
+        let storage = try LocalStore(container: LocalStore.makeContainer(inMemory: true))
+        let dto = try Fixtures.activity()
+        try await storage.apply([.upsertActivity(dto)], scope: Fixtures.scope)
+        let activities = ActivityStore()
+        var cacheClears = 0
+        let controller = SyncController(activities: activities, source: { _ in ScriptedSyncSource([]) },
+                                        invalidate: { _ in },
+                                        clearBasemapCache: { cacheClears += 1; return false })
+        controller.setSession(SyncFixtures.session(), storage: storage)
+        // A cache failure is best effort: the deletion and local cleanup stand.
+        try await controller.clearAfterAccountDeletion()
+        #expect(cacheClears == 1)
+        #expect(controller.session == nil && controller.status == .signedOut)
+        #expect(activities.activities.isEmpty)
+        #expect(try await storage.snapshot(scope: Fixtures.scope).activities.isEmpty)
+        #expect(try await storage.snapshot(scope: Fixtures.scope).checkpoint == nil)
+        controller.pause()
+        await controller.summarySync.stopAndWait()
+    }
+
+    @Test func ordinarySignOutKeepsThePublicBasemapCacheForOfflineUse() async throws {
+        let storage = try LocalStore(container: LocalStore.makeContainer(inMemory: true))
+        let source = SyncFixtures.complete()
+        var cacheClears = 0
+        let controller = SyncController(activities: ActivityStore(), source: { _ in source },
+                                        invalidate: { _ in },
+                                        clearBasemapCache: { cacheClears += 1; return true })
+        controller.setSession(SyncFixtures.session(), storage: storage)
+        await controller.refresh()
+        controller.setSession(nil, storage: storage)
+        await controller.refresh()
+        #expect(cacheClears == 0)
+        #expect(controller.status == .signedOut && controller.session == nil)
+        controller.pause()
+        await controller.summarySync.stopAndWait()
     }
 }
 

@@ -243,22 +243,21 @@ struct AccountSheet: View {
 
     private func deleteAccountAndData() async {
         deletionError = nil
-        if !accountDeleted {
-            do {
-                try await auth.deleteAccount()
-                accountDeleted = true
-            } catch {
-                deletionError = .localized(AppMessages.accountNativeCouldnTConfirmAccountDeletionCheckYourConnection(locale: locale))
-                return
-            }
-        }
-        clearingDeletedData = true
-        defer { clearingDeletedData = false }
+        let deletion = AccountDeletion(
+            deleteAccount: { try await auth.deleteAccount() },
+            clearLocalData: {
+                clearingDeletedData = true
+                defer { clearingDeletedData = false }
+                try await sync?.clearAfterAccountDeletion()
+            },
+            deletionConfirmed: { accountDeleted = true })
         do {
-            try await sync?.clearAfterAccountDeletion()
+            try await deletion.run(alreadyDeleted: accountDeleted)
             dismiss()
         } catch {
-            deletionError = .localized(AppMessages.accountNativeYourAccountWasDeletedButLocalDataCould(locale: locale))
+            deletionError = accountDeleted
+                ? .localized(AppMessages.accountNativeYourAccountWasDeletedButLocalDataCould(locale: locale))
+                : .localized(AppMessages.accountNativeCouldnTConfirmAccountDeletionCheckYourConnection(locale: locale))
         }
     }
 
