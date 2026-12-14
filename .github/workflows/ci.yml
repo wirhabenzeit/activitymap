@@ -61,6 +61,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - run: node --test scripts/library-release.test.mjs
       - name: Check formatting of this change only
         env:
           FORMAT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

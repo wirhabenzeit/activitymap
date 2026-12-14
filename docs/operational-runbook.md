@@ -82,3 +82,35 @@ Investigate when many clients start receiving 409s together or one client gets
 another 409 immediately after a successful bootstrap. Use request IDs to check
 for a recent retention/configuration change, backend restore, stale cursor
 reuse, or a server regression.
+
+## Production library releases
+
+A green PR checks the candidate code. Production Convex deploy runs after merge
+and uses the Production environment. Keep its approval requirement while main
+allows direct pushes. Review the [deployment queue](https://github.com/wirhabenzeit/activitymap/actions/workflows/convex-production.yml)
+after merging. Cancel an obsolete waiting run, then approve the newest main
+revision. GitHub can replace pending runs while an older approval blocks the
+queue. A stale approval now fails before the deploy command.
+
+The independent Production Convex monitor checks completed runs and runs on a
+ten-minute schedule. It fails and creates or updates one GitHub issue on a
+failed latest run or an outstanding run aged at least 15 minutes. Scheduled
+runs can be delayed. Watch repository Issues or Actions for notifications.
+A successful latest run closes the bot issue. Verify the web deployment
+separately.
+
+Vercel production builds call the anonymous library:capabilities query before
+building. The same check runs after Convex deployment. It verifies support for
+library owner v1 without accessing account records. Keep Vercel system variables
+enabled and ACTIVITYMAP_CONVEX_URL set to the production Convex URL. Deploy
+the probe before the first gated web release. If the web build times out,
+approve the latest backend, verify its smoke check, then redeploy the latest
+main revision on Vercel. Preview and local builds skip the production check.
+For future incompatible changes, add a new capability alongside existing
+ones, test the corresponding queries and require it in the web build before
+using it. Preserve support for older clients during rollout.
+
+Confirm a signed-in browser completes Sync now and shows a known library.
+If live sync falls back, check Settings → Sync & data for the REST error.
+HTTP 200 alone does not establish successful JSON decoding, schema validation
+or IndexedDB commit. Keep the local cache and never bypass account checks.

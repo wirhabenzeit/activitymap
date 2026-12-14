@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import test, { after, mock } from 'node:test';
 
 import { convexTest } from 'convex-test';
-import test, { after, mock } from 'node:test';
 
 import { activityPlacesResponseSchema } from '../../src/contracts/activity-places';
 import { activityDTOSchema } from '../../src/contracts/v1/activity';
@@ -970,5 +970,12 @@ void test('live library queries expose owner identity and bind libraryVersion to
   assert.deepEqual(photosA.owner, {
     userId: scope.userId,
     athleteId: scope.athleteId,
+  });
+});
+
+void test('release probe works anonymously without disclosing library data', async () => {
+  const convex = convexTest({ schema, modules });
+  assert.deepEqual(await convex.query(api.library.capabilities, {}), {
+    libraryOwner: 1,
   });
 });

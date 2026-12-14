@@ -1,0 +1,29 @@
+name: Production Convex monitor
+on:
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Production Convex deploy]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+concurrency: production-convex-monitor
+
+jobs:
+  monitor:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: node scripts/monitor-convex.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

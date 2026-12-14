@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "icons:generate": "python3 scripts/generate-app-icons.py",
-    "build": "next build",
+    "build": "node scripts/check-library-release.mjs && next build",
     "dev": "next dev --turbo",
     "lint": "eslint .",
     "start": "next start",

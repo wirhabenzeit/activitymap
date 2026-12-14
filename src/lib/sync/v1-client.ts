@@ -200,8 +200,14 @@ export async function fetchSyncBootstrapPage(
   );
   if (status < 200 || status >= 300) throwForErrorBody(status, body);
 
-  const envelope = responseEnvelope(syncBootstrapPageDTOSchema).parse(body);
-  return envelope.data;
+  const envelope = responseEnvelope(syncBootstrapPageDTOSchema).safeParse(body);
+  if (!envelope.success)
+    throw new SyncApiError('Invalid bootstrap response.', {
+      status,
+      code: body === null ? 'unreadable_response' : 'invalid_sync_page',
+      requestId: null,
+    });
+  return envelope.data.data;
 }
 
 export type FetchChangesPageParams = {
@@ -239,8 +245,14 @@ export async function fetchSyncChangesPage(
   );
   if (status < 200 || status >= 300) throwForErrorBody(status, body);
 
-  const envelope = responseEnvelope(syncChangesPageDTOSchema).parse(body);
-  return envelope.data;
+  const envelope = responseEnvelope(syncChangesPageDTOSchema).safeParse(body);
+  if (!envelope.success)
+    throw new SyncApiError('Invalid changes response.', {
+      status,
+      code: body === null ? 'unreadable_response' : 'invalid_sync_page',
+      requestId: null,
+    });
+  return envelope.data.data;
 }
 
 /**
