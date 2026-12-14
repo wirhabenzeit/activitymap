@@ -21,10 +21,37 @@
       "detailID": 20279947341
     },
     {
+      "id": "map-second",
+      "title": "Map \u00b7 second of four selected routes",
+      "webPath": "/map",
+      "selectedIDs": [20279947341, 20270725942, 20244330171, 20265394210],
+      "detailID": 20270725942,
+      "elevation": {
+        "distance": [
+          0, 3000, 6000, 9000, 12000, 15000, 18000, 21000, 24000, 25700
+        ],
+        "altitude": [520, 540, 610, 585, 470, 505, 620, 575, 500, 520]
+      }
+    },
+    {
       "id": "list",
       "title": "List \u00b7 two selected activities",
       "webPath": "/list",
       "selectedIDs": [20279947341, 20270725942]
+    },
+    {
+      "id": "list-step",
+      "title": "List \u00b7 inspected detail after Next",
+      "webPath": "/list",
+      "selectedIDs": [],
+      "fromID": 20279947341,
+      "detailID": 20270725942,
+      "elevation": {
+        "distance": [
+          0, 3000, 6000, 9000, 12000, 15000, 18000, 21000, 24000, 25700
+        ],
+        "altitude": [520, 540, 610, 585, 470, 505, 620, 575, 500, 520]
+      }
     },
     {
       "id": "list-detail",
@@ -47,11 +74,19 @@
       "detailID": 19161544374
     },
     {
+      "id": "share",
+      "title": "Sharing \u00b7 single activity link",
+      "webPath": "/list",
+      "selectedIDs": [],
+      "detailID": 20279947341
+    },
+    {
       "id": "filters",
       "title": "Filters \u00b7 search for ride",
       "webPath": "/list",
       "selectedIDs": [],
-      "search": "ride"
+      "search": "ride",
+      "journey": "header-search"
     },
     {
       "id": "stats",
@@ -66,9 +101,53 @@
       "selectedIDs": []
     },
     {
+      "id": "stats-populated",
+      "title": "Stats \u00b7 populated dashboard",
+      "webPath": "/stats/tiles",
+      "selectedIDs": [],
+      "day": "2026-09-23"
+    },
+    {
+      "id": "stats-drilldown",
+      "title": "Stats \u00b7 activity drilldown from Training volume",
+      "webPath": "/stats/tiles",
+      "selectedIDs": [],
+      "detailID": 20279947341,
+      "day": "2026-09-23",
+      "journey": "weekly-volume",
+      "elevation": {
+        "distance": [
+          0, 2000, 4500, 7600, 9900, 12400, 14900, 18800, 22100, 24900
+        ],
+        "altitude": [426, 415, 470, 459, 543, 684, 805, 689, 546, 426]
+      }
+    },
+    {
+      "id": "stats-return",
+      "title": "Stats \u00b7 Training volume after returning from activity",
+      "webPath": "/stats/tiles",
+      "selectedIDs": [],
+      "activityID": 20279947341,
+      "day": "2026-09-23",
+      "journey": "weekly-volume-return",
+      "elevation": {
+        "distance": [
+          0, 2000, 4500, 7600, 9900, 12400, 14900, 18800, 22100, 24900
+        ],
+        "altitude": [426, 415, 470, 459, 543, 684, 805, 689, 546, 426]
+      }
+    },
+    {
       "id": "settings",
       "title": "Settings \u00b7 signed out",
       "selectedIDs": []
+    },
+    {
+      "id": "settings-display",
+      "title": "Settings \u00b7 display preferences",
+      "webPath": "/list",
+      "selectedIDs": [],
+      "journey": "settings-display"
     }
   ],
   "variants": [

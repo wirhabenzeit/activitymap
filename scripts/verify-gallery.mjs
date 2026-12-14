@@ -88,6 +88,11 @@ for (const id of run.scenarios) {
         web.elevationState ?? null,
         `Elevation state mismatch between iOS (${ios.elevationState ?? 'none'}) and web (${web.elevationState ?? 'none'}) for ${id}--${name}`,
       );
+      assert.equal(
+        ios.day ?? null,
+        web.day ?? null,
+        `Reporting day mismatch between iOS (${ios.day ?? 'none'}) and web (${web.day ?? 'none'}) for ${id}--${name}`,
+      );
     }
   }
 }
