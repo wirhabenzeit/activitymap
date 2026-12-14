@@ -14,11 +14,11 @@ import { useShallowStore } from '~/store';
 
 /**
  * The real replacement for the retired legacy sharing flow (issue #132; see
- * `~/lib/legacy-sharing.ts` and docs/strava-data-policy.md §5): athlete-
- * created, scoped, expiring, revocable private links for an explicit
- * activity subset. There is no "share entire profile" mode any more - the
- * old `/map?user=...`/`/map?activities=...` identifiers are retired
- * entirely; the client projection contains no legacy capability token.
+ * docs/strava-data-policy.md §5): athlete-created, scoped, expiring, revocable
+ * private links for an explicit activity subset. There is no "share entire
+ * profile" mode any more - the old `/map?user=...`/`/map?activities=...`
+ * identifiers are retired entirely; the client projection contains no legacy
+ * capability token.
  *
  * The dialog has two views: creating a new link (`CreateShareDialog`,
  * which itself has its own configure/create -> created-link-shown-once

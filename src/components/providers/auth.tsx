@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 
+import { retiredShareLink } from '~/components/map/legacy-sharing-disabled-notice';
 import { wasAccountDeleted } from '~/lib/account-deletion';
 import { prepareGallery } from '~/lib/gallery-fixture';
 import { useShallowStore } from '~/store';
@@ -18,21 +19,20 @@ export function AuthProvider({
 }) {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const { initializeAuth, isInitialized } = useShallowStore((state) => ({
-    initializeAuth: state.initializeAuth,
-    isInitialized: state.isInitialized,
-  }));
+  const { initializeAuth, isInitialized, guestType } = useShallowStore(
+    (state) => ({
+      initializeAuth: state.initializeAuth,
+      isInitialized: state.isInitialized,
+      guestType: state.guestMode.type,
+    }),
+  );
+  // Retired `?user=` and `?activities=` share links only get a notice (#132).
+  const retiredLink = retiredShareLink(searchParams);
 
   useEffect(() => {
     if (!isInitialized) {
       if (process.env.NODE_ENV === 'development' && prepareGallery(queryClient))
         return;
-      // Retired `?user=` and `?activities=` share links only get a notice (#132).
-      const retiredLink = searchParams.get('user')
-        ? 'user'
-        : searchParams.get('activities')
-          ? 'activities'
-          : null;
       if (retiredLink) {
         initializeAuth({ ...initialAuth, guestMode: { type: retiredLink } });
         return;
@@ -45,7 +45,14 @@ export function AuthProvider({
           : initialAuth,
       );
     }
-  }, [searchParams, queryClient, initialAuth, isInitialized, initializeAuth]);
+  }, [retiredLink, queryClient, initialAuth, isInitialized, initializeAuth]);
+
+  // A tab opened on a retired link never starts the library lifecycle. Leaving
+  // the link reloads so that it starts normally: switching in place would look
+  // like an account change to offline sync.
+  useEffect(() => {
+    if (guestType && !retiredLink) window.location.reload();
+  }, [guestType, retiredLink]);
 
   return <>{children}</>;
 }

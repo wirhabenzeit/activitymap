@@ -89,6 +89,11 @@ async function open(name, config) {
 
 const proof = (page) =>
   page.evaluate(() => window.__retiredLinkProof.snapshot());
+// What the main navigation does between shell views.
+const visit = (page, path) =>
+  page.evaluate((path) => window.history.pushState(null, '', path), path);
+const notice = (page) =>
+  page.getByRole('heading', { name: 'This shared link no longer works' });
 
 try {
   await waitForFixtureRoute(new URL('/retired-link-test', base), 300000);
@@ -103,13 +108,8 @@ try {
     );
     try {
       for (const view of order) {
-        await page.evaluate(
-          (path) => window.history.pushState(null, '', path),
-          views[view] + links[link].query,
-        );
-        await page
-          .getByRole('heading', { name: 'This shared link no longer works' })
-          .waitFor();
+        await visit(page, views[view] + links[link].query);
+        await notice(page).waitFor();
         await page.getByText(links[link].text).waitFor();
         const body = await page.locator('body').innerText();
         assert(
@@ -129,6 +129,16 @@ try {
       const after = await proof(page);
       assert.deepEqual(after.scopes, ['auth:alice']);
       assert.deepEqual(after.alice, after.seeded);
+      // Leaving the link loads a new document, which starts the normal way.
+      await page.route(
+        (url) => url.pathname === views.list && !url.search,
+        (route) =>
+          route.request().resourceType() === 'document'
+            ? route.fulfill({ contentType: 'text/html', body: '<h1>New</h1>' })
+            : route.fallback(),
+      );
+      await visit(page, views.list);
+      await page.getByRole('heading', { name: 'New' }).waitFor();
       assert.deepEqual(accountRequests, [], `${name}: account requests`);
       assert.deepEqual(errors, []);
       await evidence.finish();
@@ -155,12 +165,22 @@ try {
     assert(
       (await page.evaluate(() => window.__scopeReads)).includes('auth:alice'),
     );
-    assert.equal(
-      await page
-        .getByRole('heading', { name: 'This shared link no longer works' })
-        .count(),
-      0,
-    );
+    assert.equal(await notice(page).count(), 0);
+    // A retired link reached in this tab, as through Back or Forward, shows the
+    // notice without touching the signed-in library.
+    const library = page.getByText('Retained ride').first();
+    await visit(page, views.list + links.user.query);
+    await notice(page).waitFor();
+    await page.goBack();
+    await library.waitFor();
+    assert.equal(await notice(page).count(), 0);
+    await page.goForward();
+    await notice(page).waitFor();
+    await page.goBack();
+    await library.waitFor();
+    const after = await proof(page);
+    assert(after.scopes.includes('auth:alice'));
+    assert.deepEqual(after.alice, after.seeded);
     assert.deepEqual(errors, []);
     await evidence.finish();
   } catch (error) {
@@ -170,7 +190,7 @@ try {
     await context.close();
   }
   console.log(
-    'PASS: retired user/activities links show the notice on Map, List and Stats, signed in and out; no account requests or library reads; guest:* deleted, auth:* unchanged.',
+    'PASS: retired user/activities links show the notice on Map, List and Stats, signed in and out; no account requests or library reads; guest:* deleted, auth:* unchanged; leaving reloads; Back/Forward follow the URL.',
   );
 } catch (error) {
   failure = error;

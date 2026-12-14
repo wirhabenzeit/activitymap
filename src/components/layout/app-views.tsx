@@ -1,16 +1,18 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Activity, Suspense, useEffect, useState } from 'react';
 
 import {
   type NavigationView,
   appViewForPath,
 } from '~/components/layout/nav-view';
-import { LegacySharingDisabledNotice } from '~/components/map/legacy-sharing-disabled-notice';
+import {
+  LegacySharingDisabledNotice,
+  retiredShareLink,
+} from '~/components/map/legacy-sharing-disabled-notice';
 import { PersistentMap } from '~/components/map/persistent-map';
-import { useShallowStore } from '~/store';
 
 const loadList = () => import('~/components/list/library-list');
 const loadStats = () => import('~/components/stats/tiles');
@@ -27,12 +29,9 @@ const StatsTiles = dynamic(loadStats);
  *   returning does not re-render a few thousand rows.
  * Together with `navigateToView` this makes a tab switch a local re-render
  * with no server request.
- *
- * A visit from a retired share link gets the same notice in place of all three.
  */
-export function AppViews() {
+function ShellViews() {
   const view = appViewForPath(usePathname());
-  const retiredLink = useShallowStore((state) => state.guestMode.type);
   const [visited, setVisited] = useState<ReadonlySet<NavigationView>>(
     () => new Set(view ? [view] : []),
   );
@@ -53,9 +52,6 @@ export function AppViews() {
     const handle = setTimeout(preload, 2000);
     return () => clearTimeout(handle);
   }, []);
-
-  if (retiredLink && view)
-    return <LegacySharingDisabledNotice guestModeType={retiredLink} />;
 
   return (
     <>
@@ -79,4 +75,15 @@ export function AppViews() {
       )}
     </>
   );
+}
+
+/** A retired share link gets the same notice in place of all three views. It
+ * follows the URL, so in-page navigation and Back/Forward apply to it. Kept
+ * apart from `ShellViews` so that other query changes do not re-render them. */
+export function AppViews() {
+  const view = appViewForPath(usePathname());
+  const retiredLink = retiredShareLink(useSearchParams());
+  if (retiredLink && view)
+    return <LegacySharingDisabledNotice guestModeType={retiredLink} />;
+  return <ShellViews />;
 }
