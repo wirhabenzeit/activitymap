@@ -1,4 +1,28 @@
-# Offline Implementation Plan
+# Offline Implementation Plan (superseded)
+
+> **Superseded 14 December 2026.** This is the original web offline design and
+> is historical only. It references `src/lib/offline/db.ts`, which no longer
+> exists, and must not be used for implementation or acceptance.
+>
+> Current web offline storage is the scoped `activitymap-sync-v1` IndexedDB
+> store in [v1-store.ts](../src/lib/sync/v1-store.ts), driven by the ordered
+> writer in [v1-sync.ts](../src/lib/sync/v1-sync.ts) and
+> [offline-sync.tsx](../src/components/providers/offline-sync.tsx). See:
+>
+> - [Summary sync](summary-sync.md) for revision ordering, cached summaries and
+>   the web live-to-REST fallback.
+> - [ADR 0001: Sync owner identity](adr/0001-sync-owner-identity.md) for account
+>   scoping and session fencing.
+> - [ADR 0002: Cross-tab library writer](adr/0002-cross-tab-library-writer.md)
+>   for the one-writer-per-library lease.
+> - [Quality checks](quality-checks.md) for the shared sync-integrity vectors
+>   and browser sync coverage.
+> - [Strava data policy](strava-data-policy.md) for retention, deletion and
+>   offline-cache rules.
+>
+> Superseded by [#668](https://github.com/wirhabenzeit/activitymap/issues/668),
+> part of the consolidation tracked in
+> [#636](https://github.com/wirhabenzeit/activitymap/issues/636).
 
 ## Goal
 
@@ -65,3 +89,30 @@ Make the web app offline-usable with an **offline read-first** approach:
 
 - v1 intentionally does **not** queue local writes while offline.
 - Offline edits should fail fast with explicit UI feedback.
+
+## Retirement status (14 December 2026)
+
+Retired in [#668](https://github.com/wirhabenzeit/activitymap/issues/668):
+
+- The gallery seed and the `retiredLinks`/`account` browser fixtures now commit
+  activities and their checkpoint through `applyV1SyncPage` instead of calling
+  `setV1SyncState` or deleting rows directly. The summary-sync browser proof
+  also uses a page commit for its tombstone case.
+- `setV1SyncState`, `deleteActivityDTOsByIds` and
+  `deletePhotoDTOsByActivityIds` were removed from the store's public surface.
+  `applyV1SyncPage` remains the only page/checkpoint commit API, and
+  `upsertActivityDTOs` remains for static fixture scripts that only write rows.
+
+Deferred:
+
+- **Legacy `/api/v1/sync/changes` fallback.** The handler still has a
+  repository-based branch for when `changesPage` is not injected.
+  **Responsible area:** web sync/API (`src/app/api/v1/sync/changes/handler.ts`).
+  **Why deferred:** every current route injects `library.changesPage` from
+  `convexAppAdapter`, but no deployment inventory proves an older server build
+  without it cannot still be serving. Removing it without that evidence would
+  turn a mixed-version rollout into a 500.
+  **Prerequisite:** confirm no supported deployment lacks `changesPage`, or
+  add a version gate. Then delete the fallback, `resolveChangeItems`, the
+  repository dependencies and handler tests that exist only for it, and update
+  this section with the evidence.

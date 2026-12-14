@@ -216,7 +216,7 @@ If the process dies mid-page, nothing commits and the next run replays the same
 cursor. The protocol is explicitly designed for that replay to be harmless.
 
 Note the activity-delete branch deletes the activity's photos too. The web
-client does the same (`deletePhotoDTOsByActivityIds` in `v1-sync.ts`), because a
+client does the same inside `applyV1SyncPage` in `v1-store.ts`, because a
 cascade delete on the server does not necessarily emit a separate tombstone per
 photo. Omitting it leaves orphaned photo rows.
 

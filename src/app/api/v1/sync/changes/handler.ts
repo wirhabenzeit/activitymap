@@ -48,7 +48,13 @@ export interface SyncChangesHandlerDependencies {
   };
   cursorBackend?: string;
   itemByteBudget?: number;
-  /** Atomic backend read; null selects the legacy path during a mixed-version rollout. */
+  /**
+   * Atomic backend read; null selects the legacy path during a mixed-version
+   * rollout. #668 keeps this fallback: every current route injects
+   * `library.changesPage`, but no deployment inventory proves an older build
+   * without it cannot still be serving. See the deferral in
+   * `docs/offline-implementation-plan.md`.
+   */
   changesPage?: (
     actor: Actor,
     args: { after: number; limit: number },

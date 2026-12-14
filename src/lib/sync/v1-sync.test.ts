@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import { createSyncBootstrapHandler } from '~/app/api/v1/sync/bootstrap/handler.ts';
@@ -228,7 +227,7 @@ function createFakeStore() {
 
   const legacy = {
     getV1SyncState: async (scope: string) => states.get(scope) ?? null,
-    setV1SyncState: async (state: V1SyncState) => {
+    writeState: async (state: V1SyncState) => {
       states.set(state.scope, state);
     },
     upsertActivityDTOs: async (scope: string, items: ActivityDTO[]) => {
@@ -239,14 +238,11 @@ function createFakeStore() {
       const m = forPhotos(scope);
       for (const item of items) m.set(item.unique_id, item);
     },
-    deleteActivityDTOsByIds: async (scope: string, ids: string[]) => {
+    removeActivities: async (scope: string, ids: string[]) => {
       const m = forActivities(scope);
       for (const id of ids) m.delete(id);
     },
-    deletePhotoDTOsByActivityIds: async (
-      scope: string,
-      activityIds: string[],
-    ) => {
+    removePhotosForActivities: async (scope: string, activityIds: string[]) => {
       const m = forPhotos(scope);
       const idSet = new Set(activityIds);
       for (const [key, photo] of m) {
@@ -280,15 +276,15 @@ function createFakeStore() {
           if (item.operation === 'upsert')
             await legacy.upsertActivityDTOs(scope, [item.activity!]);
           else {
-            await legacy.deleteActivityDTOsByIds(scope, [item.id]);
-            await legacy.deletePhotoDTOsByActivityIds(scope, [item.id]);
+            await legacy.removeActivities(scope, [item.id]);
+            await legacy.removePhotosForActivities(scope, [item.id]);
           }
         } else if (item.operation === 'upsert')
           await legacy.upsertPhotoDTOs(scope, [item.photo!]);
         else await legacy.deletePhotoDTOsByIds(scope, [item.id]);
       }
       const committed = { ...state, revision: `r${++revisions}` };
-      await legacy.setV1SyncState(committed);
+      await legacy.writeState(committed);
       return checkpointToken(committed);
     },
   } satisfies V1SyncStoreDeps & typeof legacy;
@@ -423,7 +419,7 @@ void test('runV1Sync atomically replaces local state after re-bootstrap on 409 s
   // Seed a sync state whose cursor the server will reject (sequence far
   // beyond the feed's current high-water mark), simulating retention
   // expiry or a corrupted local cursor.
-  await deps.setV1SyncState({
+  await deps.writeState({
     scope: SCOPE,
     bootstrapCursor: 'stale',
     bootstrapComplete: true,
@@ -524,7 +520,7 @@ void test('runV1Sync reports a cursor-expiry replacement as changes instead of r
   const server = new FakeServer();
   server.upsertActivity(buildActivity({ id: 1 }));
   const { deps } = createFakeStore();
-  await deps.setV1SyncState({
+  await deps.writeState({
     scope: SCOPE,
     bootstrapCursor: 'stale',
     bootstrapComplete: true,
@@ -567,7 +563,7 @@ void test('real filtered change pages cannot hide later tombstones', async () =>
     athleteId: ACTOR.athleteId,
     issuedAt: NOW,
   });
-  await deps.setV1SyncState({
+  await deps.writeState({
     scope: SCOPE,
     bootstrapCursor: cursor,
     bootstrapComplete: true,

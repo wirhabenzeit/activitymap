@@ -915,27 +915,6 @@ export async function commitActivityResponse(
   }
 }
 
-export const deleteActivityDTOsByIds = async (
-  scope: string,
-  ids: string[],
-): Promise<void> => {
-  if (ids.length === 0) return;
-  const db = await openDatabase();
-  if (!db) return;
-
-  const tx = db.transaction(
-    [ACTIVITIES_STORE, STREAM_SUMMARIES_STORE],
-    'readwrite',
-  );
-  const store = tx.objectStore(ACTIVITIES_STORE);
-  for (const id of ids) {
-    store.delete(buildPk(scope, id));
-    tx.objectStore(STREAM_SUMMARIES_STORE).delete(buildPk(scope, id));
-  }
-  await txToPromise(tx);
-  publishLibraryCommit(scope, 'write');
-};
-
 export const getCachedPhotoDTOs = async (
   scope: string,
 ): Promise<PhotoDTO[]> => {
@@ -996,29 +975,6 @@ export const deletePhotoDTOsByIds = async (
   publishLibraryCommit(scope, 'write');
 };
 
-export const deletePhotoDTOsByActivityIds = async (
-  scope: string,
-  activityIds: string[],
-): Promise<void> => {
-  if (activityIds.length === 0) return;
-  const db = await openDatabase();
-  if (!db) return;
-
-  const tx = db.transaction(PHOTOS_STORE, 'readwrite');
-  const store = tx.objectStore(PHOTOS_STORE);
-  const rows = (await requestToPromise(
-    store.index('by_scope').getAll(scope),
-  )) as PhotoRecord[];
-  const activityIdSet = new Set(activityIds);
-  for (const row of rows) {
-    if (activityIdSet.has(row.data.activity_id)) {
-      store.delete(row.pk);
-    }
-  }
-  await txToPromise(tx);
-  publishLibraryCommit(scope, 'write');
-};
-
 export const getV1SyncState = async (
   scope: string,
 ): Promise<V1SyncState | null> => {
@@ -1031,16 +987,6 @@ export const getV1SyncState = async (
   )) as V1SyncState | undefined;
   await txToPromise(tx);
   return state ?? null;
-};
-
-export const setV1SyncState = async (state: V1SyncState): Promise<void> => {
-  const db = await openDatabase();
-  if (!db) return;
-
-  const tx = db.transaction(SYNC_STATE_STORE, 'readwrite');
-  tx.objectStore(SYNC_STATE_STORE).put(state);
-  await txToPromise(tx);
-  publishLibraryCommit(state.scope, 'write');
 };
 
 export const clearV1Scope = async (scope: string): Promise<void> => {

@@ -146,19 +146,24 @@ import { SidebarProvider } from '~/components/ui/sidebar';
 import { BrowsingProvider } from '~/hooks/use-browsing-library';
 import { QueryProvider } from '~/providers/query-provider';
 import { activityDTOSchema } from '~/contracts/v1/activity';
-import { listV1LibraryScopes, readV1LibrarySnapshot, setV1SyncState, upsertActivityDTOs } from '~/lib/sync/v1-store';
+import { applyV1SyncPage, listV1LibraryScopes, readV1LibrarySnapshot } from '~/lib/sync/v1-store';
 import type { InitialAuth } from '~/store/auth';
 import fixture from '../../../ios/ActivityMap/ActivityMapTests/Gallery/gallery-activities.json';
 const defaults = Object.fromEntries(Object.keys(activityDTOSchema.shape).filter(key => key !== 'streams').map(key => [key, null]));
+// React StrictMode replays mount effects in development. Seed once so the
+// second replay cannot clear __scopeReads after the app has read its library.
+let seeding = false;
 async function seed(scope: string, name: string) {
-  await upsertActivityDTOs(scope, [activityDTOSchema.parse({ ...defaults, ...fixture.activities[0], name })]);
-  await setV1SyncState({ scope, bootstrapCursor: 'fixture', bootstrapComplete: true, changesCursor: 'fixture', lastSyncAt: '2026-09-22T12:00:00.000Z', updatedAt: '2026-09-22T12:00:00.000Z' });
+  const activity = activityDTOSchema.parse({ ...defaults, ...fixture.activities[0], name });
+  await applyV1SyncPage(scope, [{ sequence: 'fixture', entityType: 'activity', operation: 'upsert', id: activity.id, activity }], { scope, bootstrapCursor: 'fixture', bootstrapComplete: true, changesCursor: 'fixture', lastSyncAt: '2026-09-22T12:00:00.000Z', updatedAt: '2026-09-22T12:00:00.000Z' }, { reset: true });
 }
 function Shell() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const [seeded, setSeeded] = useState<{ initialAuth: InitialAuth; location: string }>();
   useEffect(() => {
+    if (seeding) return;
+    seeding = true;
     void (async () => {
       const config = (window as any).__RETIRED_LINK__ as { signedIn: boolean; path: string };
       await seed('auth:alice', 'Retained ride');
@@ -199,7 +204,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SettingsDialog } from '~/components/settings/settings-dialog';
 import { OfflineSyncProvider } from '~/components/providers/offline-sync';
 import { useShallowStore } from '~/store';
-import { upsertActivityDTOs, getCachedActivityDTOs, setV1SyncState } from '~/lib/sync/v1-store';
+import { applyV1SyncPage, getCachedActivityDTOs } from '~/lib/sync/v1-store';
 import { activityDTOSchema } from '~/contracts/v1/activity';
 import fixture from '../../../ios/ActivityMap/ActivityMapTests/Gallery/gallery-activities.json';
 export default function Review() {
@@ -210,8 +215,7 @@ export default function Review() {
     void (async () => {
       const defaults = Object.fromEntries(Object.keys(activityDTOSchema.shape).filter(key => key !== 'streams').map(key => [key, null]));
       const activity = activityDTOSchema.parse({...defaults, ...fixture.activities[0]});
-      await upsertActivityDTOs('auth:deletion-fixture', [activity]);
-      await setV1SyncState({scope:'auth:deletion-fixture',bootstrapCursor:'fixture',bootstrapComplete:true,changesCursor:'fixture',lastSyncAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+      await applyV1SyncPage('auth:deletion-fixture', [{sequence:'fixture',entityType:'activity',operation:'upsert',id:activity.id,activity}], {scope:'auth:deletion-fixture',bootstrapCursor:'fixture',bootstrapComplete:true,changesCursor:'fixture',lastSyncAt:new Date().toISOString(),updatedAt:new Date().toISOString()}, {reset:true});
       useShallowStore.getState().initializeAuth({currentUser:{id:'deletion-fixture',name:'Deletion fixture',email:null,image:null,athlete_id:42,stravaConnected:true}} as never);
       (window as any).__deletionProof = { cached: () => getCachedActivityDTOs('auth:deletion-fixture'), user: () => useShallowStore.getState().user };
       setReady(true);
