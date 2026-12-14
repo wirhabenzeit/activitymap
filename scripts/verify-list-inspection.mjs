@@ -1200,10 +1200,36 @@ try {
     page.locator('[data-context-probe="field"]'),
     'A field inside a row',
   );
+  // A visible rect alone is not enough: a control or hidden copy can look
+  // selectable. Put nonselectable candidates first and require the probe to
+  // keep walking to real row text.
+  await row(menuB).evaluate((element) => {
+    const cell = element.querySelector('td');
+    if (!cell) throw new Error('Missing row cell');
+    const blocked = document.createElement('span');
+    blocked.textContent = 'Nonselectable control text';
+    blocked.style.userSelect = 'none';
+    blocked.dataset.nonSelectableCandidate = 'user-select';
+    const hidden = document.createElement('span');
+    hidden.className = 'sr-only';
+    hidden.textContent = 'Hidden candidate text';
+    hidden.dataset.nonSelectableCandidate = 'hidden';
+    cell.prepend(blocked, hidden);
+  });
   const selection = await selectVisibleText(row(menuB));
   assert(
     selection.text.trim().length > 0,
     `Selected row text must be nonempty before dispatch: ${JSON.stringify(selection)}`,
+  );
+  assert.notEqual(
+    selection.text.trim(),
+    'Non',
+    'The probe must skip a user-select:none candidate',
+  );
+  assert.notEqual(
+    selection.text.trim(),
+    'Hid',
+    'The probe must skip hidden screen-reader text',
   );
   const selectedText = await row(menuB).evaluate((element, at) => {
     const event = new MouseEvent('contextmenu', {
@@ -1233,7 +1259,7 @@ try {
   await page.evaluate(() => window.getSelection()?.removeAllRanges());
   await row(menuB).evaluate((element) => {
     element
-      .querySelectorAll('[data-context-probe]')
+      .querySelectorAll('[data-context-probe], [data-non-selectable-candidate]')
       .forEach((probe) => probe.remove());
   });
   // The same menu at enlarged text and in RTL stays inside the viewport, keeps

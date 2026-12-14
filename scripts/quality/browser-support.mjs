@@ -36,15 +36,43 @@ export async function waitForFixtureRoute(
 
 /**
  * Select visible, non-whitespace row text and return the selection plus a
- * viewport point inside it. Whitespace-only text nodes are common in table
- * markup and produce an empty selection, so skip them before dispatching.
+ * viewport point inside it. Whitespace-only text, controls, hidden content and
+ * `user-select: none` candidates can have visible rects but no real text
+ * selection, so skip them and keep looking. Throw with diagnostics only after
+ * every candidate is exhausted.
  */
 export async function selectVisibleText(locator) {
   return locator.evaluate((element) => {
+    const rejected = [];
+    const reject = (node, details) =>
+      rejected.push({
+        text: (node.textContent ?? '').trim().slice(0, 40),
+        tag: node.parentElement?.tagName,
+        className:
+          typeof node.parentElement?.className === 'string'
+            ? node.parentElement.className
+            : node.parentElement?.getAttribute('class'),
+        ...details,
+      });
+    const nonselectable = (node) => {
+      for (
+        let current = node.parentElement;
+        current && current !== element.parentElement;
+        current = current.parentElement
+      ) {
+        const style = getComputedStyle(current);
+        if (style.userSelect === 'none' || style.webkitUserSelect === 'none')
+          return `user-select:none on ${current.tagName}`;
+        if (style.visibility === 'hidden' || style.display === 'none')
+          return `${style.visibility}/${style.display} on ${current.tagName}`;
+      }
+      return null;
+    };
     const walker = element.ownerDocument.createTreeWalker(
       element,
       NodeFilter.SHOW_TEXT,
     );
+    const selection = element.ownerDocument.getSelection();
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const value = node.textContent ?? '';
       const start = value.search(/\S/);
@@ -52,40 +80,54 @@ export async function selectVisibleText(locator) {
       if (start < 0 || !parent) continue;
       if (
         parent.closest(
-          '[aria-hidden="true"], a, input, select, textarea, [data-context-probe]',
+          '[aria-hidden="true"], [hidden], [inert], .sr-only, a, button, input, select, textarea, [contenteditable="true"], [role="button"], [role="checkbox"], [role="switch"], [role="menuitem"], [data-context-probe]',
         )
-      )
+      ) {
+        reject(node, { reason: 'hidden content or control' });
         continue;
-      if (
-        getComputedStyle(parent).visibility === 'hidden' ||
-        getComputedStyle(parent).display === 'none'
-      )
+      }
+      const selectableReason = nonselectable(node);
+      if (selectableReason) {
+        reject(node, { reason: selectableReason });
         continue;
+      }
       const range = element.ownerDocument.createRange();
       range.setStart(node, start);
       range.setEnd(node, Math.min(value.length, start + 3));
       const rect = [...range.getClientRects()].find(
         (candidate) =>
-          candidate.width > 0 &&
-          candidate.height > 0 &&
+          candidate.width > 2 &&
+          candidate.height > 2 &&
           candidate.bottom > 0 &&
           candidate.right > 0 &&
           candidate.top < window.innerHeight &&
           candidate.left < window.innerWidth,
       );
-      if (!rect) continue;
-      const selection = element.ownerDocument.getSelection();
+      if (!rect) {
+        reject(node, { reason: 'no on-screen rect larger than 2px' });
+        continue;
+      }
       selection?.removeAllRanges();
       selection?.addRange(range);
       const text = selection?.toString() ?? '';
-      if (!text.trim()) throw new Error('Selected row text is empty');
-      return {
-        text,
-        clientX: rect.left + Math.min(rect.width / 2, 2),
-        clientY: rect.top + Math.min(rect.height / 2, 2),
-      };
+      if (text.trim())
+        return {
+          text,
+          clientX: rect.left + Math.min(rect.width / 2, 2),
+          clientY: rect.top + Math.min(rect.height / 2, 2),
+        };
+      reject(node, {
+        reason: 'empty selection after addRange',
+        rangeCount: selection?.rangeCount,
+        collapsed: selection?.isCollapsed,
+      });
     }
-    throw new Error('No visible non-whitespace text in row');
+    selection?.removeAllRanges();
+    throw new Error(
+      `No selectable row text; rejected candidates: ${JSON.stringify(
+        rejected.slice(0, 10),
+      )}`,
+    );
   });
 }
 

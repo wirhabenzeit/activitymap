@@ -32,7 +32,7 @@ Share from a row menu contains exactly the targeted ID. The fixture asserts `act
 
 ### Browser-owned targets inside a row
 
-The row handler must not replace the browser menu for a link, an input/select/textarea or selected text. The browser suites add a link and a text field to a real fixture row and dispatch `contextmenu`; both keep their default action and open no row menu. For selected text, the probe skips whitespace-only, hidden, link/field and off-screen text nodes, then asserts a non-empty selection before dispatching. A non-collapsed text selection inside the row keeps the browser menu. A plain row target still suppresses the browser menu and opens the application menu. This verifies the guard in [data-table.tsx](../../src/components/list/data-table.tsx#L700) without changing product code.
+The row handler must not replace the browser menu for a link, an input/select/textarea or selected text. The browser suites add a link and a text field to a real fixture row and dispatch `contextmenu`; both keep their default action and open no row menu. For selected text, the probe walks past whitespace-only, hidden, link/field, off-screen and nonselectable (`user-select: none`) candidates, then asserts a non-empty selection before dispatching. A regression prepends a `user-select: none` span and `.sr-only` text to the row, so a visible rect alone cannot satisfy the probe. A non-collapsed text selection inside the row keeps the browser menu. A plain row target still suppresses the browser menu and opens the application menu. This verifies the guard in [data-table.tsx](../../src/components/list/data-table.tsx#L700) without changing product code.
 
 ### Enlarged text, narrow width and RTL
 
