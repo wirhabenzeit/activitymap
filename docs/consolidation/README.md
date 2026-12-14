@@ -10,6 +10,8 @@ See the [codebase audit](codebase-audit.md) for ranked data-ownership, Map/List 
 
 See the [matched web, iPhone and iPad comparison](matched.md) for seven scenes using the same 20 activities, including the remaining Map and detail checks.
 
+See the [Phase 4 matched journeys](phase4-journeys.md) for multi-route Map inspection, List stepping, populated Stats drilldown and return, filters, search, sharing and display settings at 64d0f067. Photos and app-level offline states are recorded as explicit gaps.
+
 ## How to record work
 
 Keep dated findings, evidence and the proposed sequence here. Use stable IDs in issues and pull requests. A finding records what was observed, who is affected, what remains uncertain and a repeatable acceptance check. Append a new dated checkpoint when evidence changes.
