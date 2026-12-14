@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { resolve, dirname, join } from 'node:path';
+import { arch, cpus, platform } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { platform, arch, cpus } from 'node:os';
+
 // Browser integration against production persistence/coordinator modules.
 // No Next server, authentication, production data, or Strava requests are used.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,7 +24,12 @@ import { compactStreamCorpus } from '${root}/scripts/fixtures/compact-stream-cor
 import { encodeStreamSummary } from '${root}/src/lib/streams/compact-summary.ts';
 const metadata = {generation:'00000000-0000-4000-8000-000000000001',revision:'1',state:'current',fetch_status:'success',available_types:['distance','altitude'],fetched_at:'2026-10-10T00:00:00.000Z',expires_at:null};
 const corpus = compactStreamCorpus().map(v=>encodeStreamSummary(v.summary));
-window.harness = {store,sync,summary,metadata,corpus, activity:(id='1',streams=metadata)=>({id,streams,start_date:'2026-10-10T00:00:00.000Z'}), record:(id='1',streams=metadata)=>({data:{activity_id:id,metadata:streams,summary:corpus[0],last_error:null,next_retry_at:null},requestedAgainst:streams})};
+const removeActivity = async (id='1') => {
+  const scope='auth:review';
+  const state=(await store.getV1SyncState(scope)) ?? {scope,bootstrapCursor:null,bootstrapComplete:false,changesCursor:null,lastSyncAt:null,updatedAt:new Date().toISOString()};
+  await store.applyV1SyncPage(scope,[{sequence:'1',entityType:'activity',operation:'delete',id}],{...state,scope,updatedAt:new Date().toISOString()});
+};
+window.harness = {store,sync,summary,metadata,corpus,removeActivity, activity:(id='1',streams=metadata)=>({id,streams,start_date:'2026-10-10T00:00:00.000Z'}), record:(id='1',streams=metadata)=>({data:{activity_id:id,metadata:streams,summary:corpus[0],last_error:null,next_retry_at:null},requestedAgainst:streams})};
 `,
     resolveDir: root,
     loader: 'ts',
@@ -140,7 +146,7 @@ try {
   assert.equal(
     await page.evaluate(async () => {
       const h = window.harness;
-      await h.store.deleteActivityDTOsByIds('auth:review', ['1']);
+      await h.removeActivity('1');
       await h.store.putCachedStreamSummaries(
         'auth:review',
         [h.record()],
@@ -188,7 +194,7 @@ try {
   await tab.waitForFunction(() => !!window.harness);
   await tab.evaluate(async () => {
     const h = window.harness;
-    await h.store.deleteActivityDTOsByIds('auth:review', ['1']);
+    await h.removeActivity('1');
   });
   assert.equal(
     await page.evaluate(async () => {

@@ -16,12 +16,7 @@ import {
   authenticatedLibraryScope,
   getLibraryOwner,
 } from '~/lib/sync/library-owner';
-import {
-  clearV1Scope,
-  putCachedStreamSummaries,
-  setV1SyncState,
-  upsertActivityDTOs,
-} from '~/lib/sync/v1-store';
+import { applyV1SyncPage, putCachedStreamSummaries } from '~/lib/sync/v1-store';
 import type { CurrentUserDTO } from '~/server/auth/current-user';
 import { store } from '~/store';
 
@@ -104,16 +99,27 @@ async function seedGalleryLibrary(
   );
 
   const scope = authenticatedLibraryScope(GALLERY_USER_ID);
-  await clearV1Scope(scope);
-  await upsertActivityDTOs(scope, activityDTOs);
-  await setV1SyncState({
+  // Seed through the same page/checkpoint commit the sync writer uses, so a
+  // fixture never advances sync state outside the canonical transaction.
+  await applyV1SyncPage(
     scope,
-    bootstrapCursor: 'gallery-fixture',
-    bootstrapComplete: true,
-    changesCursor: 'gallery-fixture',
-    lastSyncAt: GALLERY_SYNCED_AT,
-    updatedAt: GALLERY_SYNCED_AT,
-  });
+    activityDTOs.map((activity, index) => ({
+      sequence: String(index + 1),
+      entityType: 'activity' as const,
+      operation: 'upsert' as const,
+      id: activity.id,
+      activity,
+    })),
+    {
+      scope,
+      bootstrapCursor: 'gallery-fixture',
+      bootstrapComplete: true,
+      changesCursor: 'gallery-fixture',
+      lastSyncAt: GALLERY_SYNCED_AT,
+      updatedAt: GALLERY_SYNCED_AT,
+    },
+    { reset: true },
+  );
 
   const elevationById = new Map<string, GalleryElevation | null>();
   for (const [id, samples] of Object.entries(fixture.elevationById ?? {})) {
