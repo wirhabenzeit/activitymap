@@ -102,6 +102,45 @@ export default function Review() {
 }
 `,
   },
+  routeFraming: {
+    route: 'route-framing-test',
+    source: `
+'use client';
+import dynamic from 'next/dynamic';
+import { useEffect, useState } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowsingProvider } from '~/hooks/use-browsing-library';
+import { prepareGalleryReady } from '~/lib/gallery-fixture';
+import { store } from '~/store';
+const Map = dynamic(() => import('~/components/map/interactive-map'), { ssr: false });
+export default function Review() {
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } }));
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let current = true;
+    void prepareGalleryReady(client).then((fixtureReady) => {
+      if (!current || !fixtureReady) return;
+      (window as any).__ROUTE_FRAMING_TEST__ = {
+        snapshot: () => {
+          const state = store.getState();
+          return {
+            selected: state.selected,
+            highlighted: state.highlighted,
+            routeFitRequest: state.routeFitRequest,
+            position: state.position,
+          };
+        },
+        requestFit: (activityIDs: number[]) => store.getState().requestRouteFit(activityIDs),
+        setHighlighted: (id: number) => store.getState().setHighlighted(id),
+      };
+      setReady(true);
+    });
+    return () => { current = false; };
+  }, [client]);
+  return <QueryClientProvider client={client}>{ready && <BrowsingProvider><main className="h-dvh w-full"><Map /></main></BrowsingProvider>}</QueryClientProvider>;
+}
+`,
+  },
   stats: {
     route: 'stats-focus-test',
     source: `

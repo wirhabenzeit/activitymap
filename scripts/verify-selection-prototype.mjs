@@ -106,11 +106,13 @@ try {
   await panel
     .getByRole('button', { name: 'Back to selected activities' })
     .click();
-  await panel
-    .getByRole('button', { name: 'Fit selection', exact: true })
-    .waitFor();
+  // The inspected route stays active after Back, so the header keeps targeting
+  // that route even while the full results list is visible.
+  await panel.getByRole('button', { name: 'Fit route', exact: true }).waitFor();
   assert.equal(
-    await panel.getByRole('button', { name: 'Fit route', exact: true }).count(),
+    await panel
+      .getByRole('button', { name: 'Fit selection', exact: true })
+      .count(),
     0,
   );
   await page.screenshot({ path: resolve(output, 'map-mobile.png') });

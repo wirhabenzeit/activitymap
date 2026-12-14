@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import polyline from '@mapbox/polyline';
-import test from 'node:test';
 
 import {
   canFrameRoute,
   routeBounds,
   routeCoordinates,
   routeFitPadding,
+  routeFitTarget,
 } from './route-framing';
 
 void test('date-line routes use the short arc regardless of coordinate order', () => {
@@ -137,6 +138,31 @@ void test('a short landscape recipient map fits above its scrollable card', () =
   assert.ok(padding);
   assert.ok(map.bottom - padding.bottom < card.top);
   assert.ok(map.bottom - padding.top - padding.bottom >= 80);
+});
+
+void test('fit targets the active highlighted route before the whole selection', () => {
+  assert.deepEqual(routeFitTarget([1, 2, 3]), {
+    activityIDs: [1, 2, 3],
+    label: 'Fit selection',
+  });
+  assert.deepEqual(routeFitTarget([1, 2, 3], { activeID: 2 }), {
+    activityIDs: [2],
+    label: 'Fit route',
+  });
+  assert.deepEqual(routeFitTarget([1, 2, 3], { detailID: 3, activeID: 2 }), {
+    activityIDs: [3],
+    label: 'Fit route',
+  });
+  // Hidden or stale IDs do not remove the fallback to the visible selection.
+  assert.deepEqual(routeFitTarget([1, 2, 3], { detailID: 9, activeID: 8 }), {
+    activityIDs: [1, 2, 3],
+    label: 'Fit selection',
+  });
+  // An invalid detail falls through to the still-valid active route.
+  assert.deepEqual(routeFitTarget([1, 2, 3], { detailID: 9, activeID: 2 }), {
+    activityIDs: [2],
+    label: 'Fit route',
+  });
 });
 
 void test('route availability requires at least two valid vertices (#196 C11)', () => {

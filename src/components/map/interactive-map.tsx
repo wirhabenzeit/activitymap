@@ -63,6 +63,7 @@ import {
   routeBounds,
   routeCoordinates,
   routeFitPadding,
+  routeFitTarget,
   routeFramingPolicy,
 } from '~/lib/route-framing';
 import { speedDisplayForSports } from '~/lib/speed-display';
@@ -88,6 +89,12 @@ type OverlayMapId = keyof typeof overlayMaps;
 const MAP_3D_PITCH = 50;
 /** Any tilt above this counts as a 3D view, however the user reached it. */
 const MAP_3D_PITCH_THRESHOLD = 1;
+/** Explicit route fits ease over 500 ms with an ease-out curve, like iOS. */
+const ROUTE_FIT_DURATION_MS = 500;
+const easeOutCubic = (progress: number) => 1 - (1 - progress) ** 3;
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const isDefaultViewState = (viewState: ViewState): boolean => {
   return (
@@ -450,21 +457,71 @@ export default function InteractiveMap({
     if (!routeFitRequest || !mapLoaded || !active || activitiesPending) return;
     const map = mapRefLoc.current?.getMap();
     if (!map) return;
+    const canvas = map.getCanvasContainer();
     let frame = 0,
       lastLayout = '',
       stableSince = performance.now();
+    let finished = false,
+      animating = false,
+      pendingTarget: ViewState | null = null;
     const started = performance.now();
+    const clear = () => {
+      cancelAnimationFrame(frame);
+      canvas.removeEventListener('pointerdown', cancel);
+      map.off('moveend', onMoveEnd);
+    };
     const finish = (message?: string) => {
+      if (finished) return;
+      finished = true;
+      clear();
       if (message)
         addNotification({ type: 'info', title: 'Map camera', message });
       completeRouteFit(routeFitRequest.id);
     };
+    const stopAnimation = () => {
+      if (!animating) return;
+      animating = false;
+      map.stop();
+    };
     // A pending navigation must not override a gesture begun by the user.
     const cancel = () => {
-      cancelAnimationFrame(frame);
+      finish();
+      stopAnimation();
+    };
+    const reachedTarget = () => {
+      if (!pendingTarget) return false;
+      const actual = map.getCenter();
+      const longitudeDelta = Math.abs(
+        ((actual.lng - pendingTarget.longitude + 540) % 360) - 180,
+      );
+      return (
+        !map.isMoving() &&
+        Math.abs(map.getZoom() - pendingTarget.zoom) < 0.0001 &&
+        Math.abs(actual.lat - pendingTarget.latitude) < 0.0001 &&
+        longitudeDelta < 0.0001
+      );
+    };
+    const settle = () => {
+      if (!pendingTarget) return false;
+      const bounds = map.getBounds();
+      if (!bounds) return false;
+      const target = pendingTarget;
+      pendingTarget = null;
+      animating = false;
+      setViewport(target);
+      setPosition(target, bounds);
+      finish();
+      return true;
+    };
+    const onMoveEnd = () => {
+      animating = false;
+      if (finished) return;
+      if (reachedTarget() && settle()) return;
+      // A gesture or another camera command stopped a pending fit before it
+      // reached its destination. Consume it promptly instead of waiting for
+      // the completion-loop timeout.
       finish();
     };
-    const canvas = map.getCanvasContainer();
     canvas.addEventListener('pointerdown', cancel, { once: true });
     const fit = () => {
       const rect = map.getContainer().getBoundingClientRect();
@@ -545,35 +602,51 @@ export default function InteractiveMap({
         // applying it to the map as well would offset the routes twice.
         padding: NO_PADDING,
       };
-      setViewport(target);
+      pendingTarget = target;
+      if (prefersReducedMotion()) {
+        setViewport(target);
+      } else {
+        // Animate directly through the map so controlled viewport updates
+        // follow each frame instead of jumping to the final state. Listen
+        // after starting so an earlier animation's moveend cannot cancel it.
+        animating = true;
+        map.easeTo({
+          center: [target.longitude, target.latitude],
+          zoom: target.zoom,
+          bearing: target.bearing ?? map.getBearing(),
+          pitch: target.pitch ?? map.getPitch(),
+          duration: ROUTE_FIT_DURATION_MS,
+          easing: easeOutCubic,
+        });
+        map.on('moveend', onMoveEnd);
+      }
       const record = () => {
-        // Controlled camera changes do not reliably emit onMoveEnd. Persist
-        // the fitted view only once React has applied it to the actual map.
-        const actual = map.getCenter();
-        const longitudeDelta = Math.abs(
-          ((actual.lng - target.longitude + 540) % 360) - 180,
-        );
-        const bounds = map.getBounds();
-        if (
-          bounds &&
-          Math.abs(map.getZoom() - target.zoom) < 0.0001 &&
-          Math.abs(actual.lat - target.latitude) < 0.0001 &&
-          longitudeDelta < 0.0001
-        ) {
-          setPosition(target, bounds);
-          finish();
+        if (finished) return;
+        // Reduced-motion controlled updates do not reliably emit moveend, so
+        // persist the fitted view once the map reaches the final state.
+        if (reachedTarget()) {
+          if (settle()) return;
         } else if (performance.now() - started > 15000) {
+          stopAnimation();
           finish(
             'The camera did not finish framing this route. Please try again.',
           );
-        } else frame = requestAnimationFrame(record);
+          return;
+        }
+        frame = requestAnimationFrame(record);
       };
       frame = requestAnimationFrame(record);
     };
     frame = requestAnimationFrame(fit);
     return () => {
+      finished = true;
       cancelAnimationFrame(frame);
       canvas.removeEventListener('pointerdown', cancel);
+      map.off('moveend', onMoveEnd);
+      if (animating) {
+        animating = false;
+        map.stop();
+      }
     };
   }, [
     routeFitRequest,
@@ -747,6 +820,10 @@ export default function InteractiveMap({
     ).map((row) => row.id);
   }, [rows, filterIDSet, compactList.sorting]);
   const detailIndex = resultIds.indexOf(detailId);
+  const fitTarget = routeFitTarget(resultIds, {
+    detailID: detailId,
+    activeID: highlighted,
+  });
   const openDetail = (id: number) => {
     setHighlighted(id);
     setDetailId(id);
@@ -966,10 +1043,7 @@ export default function InteractiveMap({
               }
               controls={
                 selected.length > 0
-                  ? panelControls(
-                      detailId > 0 ? [detailId] : resultIds,
-                      detailId > 0 ? 'Fit route' : 'Fit selection',
-                    )
+                  ? panelControls(fitTarget.activityIDs, fitTarget.label)
                   : undefined
               }
             />
