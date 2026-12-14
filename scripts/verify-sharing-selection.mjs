@@ -11,6 +11,7 @@ import {
 import {
   launchBrowser,
   recordBrowserEvidence,
+  selectVisibleText,
   waitForFixtureRoute,
 } from './quality/browser-support.mjs';
 
@@ -532,33 +533,31 @@ try {
     page.locator('[data-context-probe="field"]'),
     'A field inside a Map row',
   );
-  const selectedMapText = await resultRow(3).evaluate((element) => {
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    const node = walker.nextNode();
-    if (!node) throw new Error('Missing selectable Map row text');
-    const range = document.createRange();
-    range.setStart(node, 0);
-    range.setEnd(node, Math.min(3, node.textContent?.length ?? 0));
-    const selection = window.getSelection();
-    selection?.removeAllRanges();
-    selection?.addRange(range);
-    const rect = element.getBoundingClientRect();
+  const mapSelection = await selectVisibleText(resultRow(3));
+  assert(
+    mapSelection.text.trim().length > 0,
+    `Selected Map row text must be nonempty before dispatch: ${JSON.stringify(mapSelection)}`,
+  );
+  const selectedMapText = await resultRow(3).evaluate((element, at) => {
     const event = new MouseEvent('contextmenu', {
       bubbles: true,
       cancelable: true,
       button: 2,
-      clientX: rect.left + 30,
-      clientY: rect.top + 20,
+      clientX: at.clientX,
+      clientY: at.clientY,
     });
     element.dispatchEvent(event);
-    return { prevented: event.defaultPrevented, text: selection?.toString() };
-  });
+    return {
+      prevented: event.defaultPrevented,
+      text: window.getSelection()?.toString() ?? '',
+    };
+  }, mapSelection);
   assert.equal(
     selectedMapText.prevented,
     false,
     'Selected Map row text keeps the browser menu',
   );
-  assert(selectedMapText.text && selectedMapText.text.length > 0);
+  assert.equal(selectedMapText.text.trim(), mapSelection.text.trim());
   assert.equal(await rowMenu.count(), 0);
   await page.evaluate(() => window.getSelection()?.removeAllRanges());
   await resultRow(3).evaluate((element) => {

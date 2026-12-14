@@ -34,6 +34,61 @@ export async function waitForFixtureRoute(
   }
 }
 
+/**
+ * Select visible, non-whitespace row text and return the selection plus a
+ * viewport point inside it. Whitespace-only text nodes are common in table
+ * markup and produce an empty selection, so skip them before dispatching.
+ */
+export async function selectVisibleText(locator) {
+  return locator.evaluate((element) => {
+    const walker = element.ownerDocument.createTreeWalker(
+      element,
+      NodeFilter.SHOW_TEXT,
+    );
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const value = node.textContent ?? '';
+      const start = value.search(/\S/);
+      const parent = node.parentElement;
+      if (start < 0 || !parent) continue;
+      if (
+        parent.closest(
+          '[aria-hidden="true"], a, input, select, textarea, [data-context-probe]',
+        )
+      )
+        continue;
+      if (
+        getComputedStyle(parent).visibility === 'hidden' ||
+        getComputedStyle(parent).display === 'none'
+      )
+        continue;
+      const range = element.ownerDocument.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, Math.min(value.length, start + 3));
+      const rect = [...range.getClientRects()].find(
+        (candidate) =>
+          candidate.width > 0 &&
+          candidate.height > 0 &&
+          candidate.bottom > 0 &&
+          candidate.right > 0 &&
+          candidate.top < window.innerHeight &&
+          candidate.left < window.innerWidth,
+      );
+      if (!rect) continue;
+      const selection = element.ownerDocument.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      const text = selection?.toString() ?? '';
+      if (!text.trim()) throw new Error('Selected row text is empty');
+      return {
+        text,
+        clientX: rect.left + Math.min(rect.width / 2, 2),
+        clientY: rect.top + Math.min(rect.height / 2, 2),
+      };
+    }
+    throw new Error('No visible non-whitespace text in row');
+  });
+}
+
 // Register before scenario-specific routes: Playwright gives later fixture
 // handlers precedence. Unmocked APIs/actions and remote hosts never reach a server.
 export async function recordBrowserEvidence(context, { base, output }) {
