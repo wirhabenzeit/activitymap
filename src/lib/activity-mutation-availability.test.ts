@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import {
   activityMutationAvailability,
+  activityRefreshAvailable,
   assertActivityMutationAvailable,
 } from './activity-mutation-availability';
 import type { StravaPermissions } from './strava-permissions';
@@ -51,6 +51,24 @@ void test('guest and disconnected accounts cannot submit either mutation', () =>
     assert.equal(activityMutationAvailability(auth).canRefresh, false);
     assert.throws(() => assertActivityMutationAvailable(auth, 'edit'));
     assert.throws(() => assertActivityMutationAvailable(auth, 'refresh'));
+  }
+});
+
+void test('card refresh visibility follows the shared gate and read-only state', () => {
+  for (const auth of [
+    connected({ activities: 'public', edit: false }),
+    connected(),
+  ]) {
+    assert.equal(activityRefreshAvailable(auth), true);
+    assert.equal(activityRefreshAvailable(auth, true), false);
+  }
+  for (const auth of [
+    { isGuest: true, user: connected().user },
+    { isGuest: false, user: { stravaConnected: false } },
+    { isGuest: false },
+  ]) {
+    assert.equal(activityRefreshAvailable(auth), false);
+    assert.equal(activityRefreshAvailable(auth, true), false);
   }
 });
 

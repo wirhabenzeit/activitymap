@@ -22,7 +22,10 @@ import type {
 import { useToast } from '~/hooks/use-toast';
 import { type Activity } from '~/lib/activity';
 import { isSilentActivityCommandError } from '~/lib/activity-command-session';
-import { activityMutationAvailability } from '~/lib/activity-mutation-availability';
+import {
+  activityMutationAvailability,
+  activityRefreshAvailable,
+} from '~/lib/activity-mutation-availability';
 import {
   mutationFailureNotice,
   mutationNotice,
@@ -107,14 +110,15 @@ export function ActivityCardContent({
   const boundCommands = useActivityMutations(activity.id);
   const commands = suppliedCommands ?? boundCommands;
   const loading = commands.isPending;
-  const { isGuest, stravaConnected, storedLibraryAccess, userId } =
-    useShallowStore((state) => ({
-      isGuest: state.isGuest,
-      stravaConnected: state.user?.stravaConnected ?? false,
-      storedLibraryAccess: hasStoredLibraryAccess(state.user),
-      userId: state.user?.id,
-    }));
-  const { canEdit, editReason } = useShallowStore(activityMutationAvailability);
+  const { isGuest, storedLibraryAccess, userId } = useShallowStore((state) => ({
+    isGuest: state.isGuest,
+    storedLibraryAccess: hasStoredLibraryAccess(state.user),
+    userId: state.user?.id,
+  }));
+  const { canEdit, editReason, canRefresh } = useShallowStore((state) => ({
+    ...activityMutationAvailability(state),
+    canRefresh: activityRefreshAvailable(state, readOnly),
+  }));
   const { data: allPhotos = [] } = usePhotos();
   const { toast } = useToast();
   const [cardRef, { width: cardWidth }] = useElementSize();
@@ -212,7 +216,7 @@ export function ActivityCardContent({
                   labelled={labelled}
                 />
               )}
-              {!isGuest && !readOnly && stravaConnected && (
+              {canRefresh && (
                 <Button
                   type="button"
                   variant="ghost"

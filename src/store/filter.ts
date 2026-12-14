@@ -248,6 +248,25 @@ export const initializeSportGroup = (): Record<
   CategoryGroupState
 > => deriveSportGroups(initializeSportType());
 
+/** Restore the individual sport toggles from saved state. The group view is
+ * always derived, so a legacy persisted `sportGroup` cannot contradict them. */
+export const restorePersistedSportSelection = (
+  persisted: unknown,
+  fallback: Record<SportType, boolean>,
+): {
+  sportType: Record<SportType, boolean>;
+  sportGroup: Record<CategoryGroup, CategoryGroupState>;
+} => {
+  const sportType = { ...fallback };
+  if (isRecord(persisted) && isRecord(persisted.sportType)) {
+    for (const key of Object.keys(sportType) as SportType[]) {
+      const candidate = persisted.sportType[key];
+      if (typeof candidate === 'boolean') sportType[key] = candidate;
+    }
+  }
+  return { sportType, sportGroup: deriveSportGroups(sportType) };
+};
+
 export const initializeValues = (): Record<
   ValueColumn,
   ValueFilter | undefined
