@@ -7,88 +7,12 @@ import Vision
 @testable import ActivityMap
 
 extension RenderedRoutePickingTests {
-    @Test(arguments: ["map", "list"], [false, true])
-    func rowContextMenuEditsAndSharesWithoutChangingFocus(surface: String, combining: Bool) async throws {
-        let overMap = surface == "map"
-        let store = ActivityStore(activities: (1...2).map { ActivityStoreSelectionTests.activity($0) })
-        store.selectedTab = overMap ? .map : .list
-        store.activityEditing = ActivityEditingService()
-        store.replaceSelection(with: [1, 2])
-        store.activate(2)
-        store.setCombine(combining)
-        let picker = RoutePicker()
-        let host = try ListHarness(root: Group {
-            if overMap {
-                MapResultsContainer(picker: picker, store: store,
-                    size: CGSize(width: 390, height: 844), topInset: 0, bottomInset: 34, largeText: false)
-            } else {
-                NavigationStack { ListScreen(store: store) }
-            }
-        },
-            size: CGSize(width: 390, height: 844))
-        host.host.view.backgroundColor = .systemTeal
-        defer { host.host.dismiss(animated: false); host.close() }
-        picker.reviewSelection(store: store)
-        picker.showResults()
-        if overMap { try await listWait { host.host.presentedViewController?.sheetPresentationController != nil } }
-        let panel = overMap ? try #require(host.host.presentedViewController) : host.host
-        try await listWait { panel.transitionCoordinator == nil }
-        let label = overMap && combining ? "Remove Activity 1 from selection" : "Details for Activity 1"
-        try await listWait { host.accessibilityElement(label: label, includingSheets: true)?.accessibilityCustomActions?.contains { $0.name == "Edit" } == true }
-
-        // Real long-press/release review complements the custom-action checks.
-        if !combining, ProcessInfo.processInfo.environment["ACTIVITYMAP_ROW_CONTEXT_REVIEW"] == surface {
-            try await Task.sleep(for: .seconds(90))
-        }
-
-        let row = try #require(host.accessibilityElement(label: label, includingSheets: true))
-        let actionNames = Set(row.accessibilityCustomActions?.map(\.name) ?? [])
-        #expect(actionNames.contains("Edit") && actionNames.contains("Export GPX"))
-        #expect(!actionNames.contains("Details"))
-        #expect(actionNames.contains("Show on map") == !overMap)
-        let edit = try #require(row.accessibilityCustomActions?.first { $0.name == "Edit" })
-        #expect(edit.actionHandler?(edit) == true)
-        try await listWait { panel.presentedViewController != nil }
-        let editor = try #require(panel.presentedViewController)
-        try await listWait { editor.transitionCoordinator == nil }
-        try await listWait { host.accessibilityElement(label: "Name", value: "Activity 1", root: editor.view) != nil }
-        let field = try #require(host.accessibilityElement(label: "Name", value: "Activity 1", root: editor.view))
-        #expect(field.accessibilityValue == "Activity 1", "Edit must open the pressed row, even when another route is active")
-        #expect(store.activeActivityID == 2 && picker.detailID == nil && store.selectedActivityIDs == [1, 2])
-        #expect(store.inspectedActivityID == nil && store.selectedTab == (overMap ? .map : .list))
-        let cancel = try #require(host.accessibilityElement(label: "Cancel", root: editor.view))
-        #expect(cancel.accessibilityActivate())
-        try await listWait { panel.presentedViewController == nil }
-
-        func exportDirectories() throws -> Set<URL> {
-            Set(try FileManager.default.contentsOfDirectory(at: FileManager.default.temporaryDirectory,
-                includingPropertiesForKeys: nil).filter { $0.lastPathComponent.hasPrefix("activitymap-gpx-") })
-        }
-        let before = try exportDirectories()
-        let freshRow = try #require(host.accessibilityElement(label: label, includingSheets: true))
-        let share = try #require(freshRow.accessibilityCustomActions?.first { $0.name == "Export GPX" })
-        #expect(share.actionHandler?(share) == true)
-        try await listWait { panel.presentedViewController is UIActivityViewController }
-        let shareController = try #require(panel.presentedViewController as? UIActivityViewController)
-        let directory = try #require(try exportDirectories().subtracting(before).first)
-        let url = directory.appendingPathComponent("Activity-1.gpx")
-        #expect(try String(contentsOf: url, encoding: .utf8).contains("<name>Activity 1</name>"))
-        #expect(store.activeActivityID == 2 && picker.detailID == nil && store.selectedActivityIDs == [1, 2])
-        #expect(store.mapContext.pendingRequest == nil && picker.detent == .medium)
-        let completion = shareController.completionWithItemsHandler
-        await withCheckedContinuation { continuation in
-            shareController.dismiss(animated: false) { continuation.resume() }
-        }
-        completion?(nil, false, nil, nil)
-        try await listWait { (try? exportDirectories()) == before }
-        if !overMap {
-            let details = try #require(host.accessibilityElement(label: label))
-            #expect(details.accessibilityActivate())
-            try await listWait { store.inspectedActivityID == 1 }
-            #expect(store.activeActivityID == 2 && store.selectedActivityIDs == [1, 2],
-                    "A normal List row tap must still inspect without changing map focus")
-        }
-    }
+    // The hosted SwiftUI accessibility traversal cannot see this surface on
+    // iOS 27: even with visible rows it exposes no element or custom action.
+    // ActivityMapUITests/ActivityRowMenuUITests now owns the real long-press
+    // Edit and Export GPX journeys on both surfaces and Combine modes,
+    // including the pressed row, active route, selection and cleanup checks.
+    // See docs/validation/native-row-menu-2026-12-14.md.
 
     @Test(arguments: ["light", "dark"])
     func nativeMapSheetShowsColorsBehindItsBackground(appearance: String) async throws {

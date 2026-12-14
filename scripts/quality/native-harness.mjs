@@ -88,6 +88,7 @@ export const nativeSuites = [
   'ActivityMapUITests/MapRotationUITests',
   'ActivityMapUITests/ActivityContinuationUITests',
   'ActivityMapUITests/ListSelectionUITests',
+  'ActivityMapUITests/ActivityRowMenuUITests',
 ];
 
 // Four fast journeys that each cover a different surface (map and selection,
