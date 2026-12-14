@@ -57,6 +57,14 @@ Touch keeps every visible action: the row's map button and detail actions are un
 
 **GPX follow-up** — [Web](../../src/lib/activity-gpx.ts) bases export eligibility on the activity's route polylines. [Native](../../ios/ActivityMap/ActivityMap/List/ActivityGPXExportController.swift) can also use a current sampled track. Compare an activity with only cached GPS samples and one with both sources before changing export policy. The controls pass leaves file content unchanged.
 
+## Native Map and List sharing · 14 December 2026 · [#667](https://github.com/wirhabenzeit/activitymap/issues/667)
+
+Native group sharing uses one predicate for both surfaces: the Map results header and the List footer send the complete selected set, including members hidden by filters. Map exposes group sharing only in Results while Combine is on. An open Map detail shares that one activity alone; an independently opened List detail does not narrow the group. Share remains signed-in and connected-session gated: when the session cannot create a link, the sheet explains why and disables **Create link**.
+
+The Map header now follows the detail it actually presents. A stale detail identifier left by a filter or selection change is ignored instead of suppressing Share or narrowing the group to an activity the header no longer shows. With Combine off and no presented detail, there is no Map share action. [`ActivitySharingTests`](../../ios/ActivityMap/ActivityMapTests/ActivitySharingTests.swift) covers a stale detail, hidden selections, independent List inspection, single-activity narrowing and the Combine-off case. The hosted rendering suite does not add an accessibility assertion here because the iOS 27.2 harness exposes an empty tree; the existing simulator UI journeys continue to own real control discovery.
+
+**Intentional row-menu difference** — Web List and Map row menus offer Share activity below a separator for non-guests (#641). Native long-press and accessibility menus keep Edit, Export GPX and, in List only, Show on map; they do not add Share. Native Share stays in the activity detail and the Map/List selection controls, where the dedicated expiry and scope sheet is presented. This is deliberate: the native row menu remains a short list of immediate row actions and does not become another link-creation entry point. Web Map also omits Show on map because its routes are already on the map; native follows that same surface rule.
+
 ## Remaining visual checks
 
 1. Compare Map Layers, Fit and detail Back on a matching phone and tablet library. Include a long title, hidden selections and empty layers.
