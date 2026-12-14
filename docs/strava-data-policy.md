@@ -62,8 +62,11 @@ backend or Strava accounts.
   photos, streams, share links, ingestion/sync state, webhook records and associated
   verification records. It does not delete original activities on Strava. A later
   sign-in creates a fresh ActivityMap account and import.
-- The initiating client clears its offline data before finishing. Web also clears
-  the service-worker shell/static caches and notifies other open tabs. Other
+- The initiating client clears its offline data before finishing. The native
+  app also clears its ambient cache of public base-map tiles; that cache holds
+  no Strava data, so a failed clear is best-effort and never reverses or blocks
+  the already-confirmed account deletion. Web also clears the
+  service-worker shell/static caches and notifies other open tabs. Other
   devices learn of revoked sessions when they next contact the server; an offline
   device cannot receive the deletion immediately. In-flight imports recheck the
   original account identity before committing, so a fresh signup cannot receive
@@ -80,6 +83,10 @@ backend or Strava accounts.
   representation.
 - Offline clients store only the authenticated athlete's scoped data and clear
   it on logout, account change, deauthorization, or server tombstones.
+- Native clients keep a bounded ambient cache of public base-map tiles so
+  recently viewed areas remain usable offline. It is account-agnostic and
+  contains no Strava-derived data, so ordinary sign-out keeps it. Confirmed
+  account deletion clears it together with the scoped data.
 - Logs and analytics must redact credentials, private share tokens, and other
   secrets.
 

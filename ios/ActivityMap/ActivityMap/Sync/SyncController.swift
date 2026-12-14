@@ -103,6 +103,10 @@ final class SyncController {
     private let invalidate: (String) -> Void
     private let refreshSource: (SyncSession) -> any ActivityRefreshSource
     private let editSource: (SyncSession) -> any ActivityEditSource
+    /// Public base-map tiles are not scoped to an account, so ordinary
+    /// sign-out keeps them for offline use. Only a confirmed account deletion
+    /// clears them.
+    private let clearBasemapCache: () async -> Bool
 
     init(
         activities: ActivityStore,
@@ -122,7 +126,8 @@ final class SyncController {
         editSource: @escaping (SyncSession) -> any ActivityEditSource = {
             ActivityEditsAPI(baseURL: $0.deployment, token: $0.token)
         },
-        invalidate: @escaping (String) -> Void
+        invalidate: @escaping (String) -> Void,
+        clearBasemapCache: @escaping () async -> Bool = { await MapTileCache.clearAmbientCache() }
     ) {
         self.summaries = StreamSummaryLoader(source: summarySource, invalidate: invalidate)
         self.places = ActivityPlacesLoader()
@@ -137,6 +142,7 @@ final class SyncController {
         self.invalidate = invalidate
         self.editSource = editSource
         self.refreshSource = refreshSource
+        self.clearBasemapCache = clearBasemapCache
         editing.coordinator = self
         activities.activityEditing = editing
         sharing.session = { [weak self] in self?.session }
@@ -331,6 +337,11 @@ final class SyncController {
         if let deletedScope { activities.forgetBrowsingPreferences(scope: deletedScope) }
         await work?.value
         await summarySync.stopAndWait()
+        // The public base-map cache is not scoped to the account, but it still
+        // reveals which areas were viewed. Clear it only here, after the
+        // server has confirmed the deletion. Its failure is best effort: the
+        // account is already gone, so it must not undo or mask that result.
+        _ = await clearBasemapCache()
         try await storage.clearExcept(scope: nil)
         try await activities.photoImages.configure(scope: nil, photos: [])
     }

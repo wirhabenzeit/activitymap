@@ -19,8 +19,8 @@ deployment. The Convex backend has its own checks and tests
 | `pnpm test:place-search-ui`            | Standalone Chromium check for local place autocomplete, filters and details                                                                                                     |
 | `pnpm test:place-debug-ui`             | Standalone Chromium check for account-scoped place matching experiments                                                                                                         |
 | `pnpm test:library-owner`              | Isolated browser check (separate `library-owner-browser` CI job) for committed library updates, offline recovery and account cleanup                                            |
-| `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app; run all 40 selected unit/app-hosted suites and 4 focused real UI smoke methods (44 selectors) on iOS 27                                                 |
-| `pnpm test:ios`                        | Build and run the full native selection: all 40 unit/app-hosted suites and all 8 selected UI suites (48 selectors) on iOS 27                                                    |
+| `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app; run all 41 selected unit/app-hosted suites and 4 focused real UI smoke methods (45 selectors) on iOS 27                                                 |
+| `pnpm test:ios`                        | Build and run the full native selection: all 41 unit/app-hosted suites and all 8 selected UI suites (49 selectors) on iOS 27                                                    |
 | `pnpm format:check`                    | Nonmutating Prettier check of changed tracked and untracked files                                                                                                               |
 | `pnpm format:check --base origin/main` | Check committed/local changes against their merge base; use the actual base branch for stacked PRs                                                                              |
 | `pnpm format:check src/path.ts`        | Check explicit files                                                                                                                                                            |
@@ -157,7 +157,7 @@ IOS_TEST_PROFILE=pr pnpm test:ios
 IOS_TEST_PROFILE=full pnpm test:ios
 ```
 
-The shared unit/app-hosted selection covers all 40 `ActivityMapTests` suites:
+The shared unit/app-hosted selection covers all 41 `ActivityMapTests` suites:
 
 - `AdaptiveInspectionTests`, `BrowsingPreferencesTests`,
   `BrowsingReconciliationTests`: native push/panel retention, browsing
@@ -175,6 +175,9 @@ The shared unit/app-hosted selection covers all 40 `ActivityMapTests` suites:
   HTTP client, engine and store, plus focused API/checkpoint/rollback coverage.
   The shared native test requires and prints a nonzero executed round count.
   It does not certify live transport or account/transport lifecycle behavior.
+- `AccountDeletionTests`: the confirmed-deletion gate between the server
+  request and local cleanup, including retry after a confirmed deletion and a
+  cleanup failure that must not present the deletion as failed.
 - `SyncControllerTests`, `NativeSyncTests`, `IngestionStatusTests`,
   `StreamsAPITests`, `ActivityPlacesTests`, `PlaceLibraryTests`,
   `StreamSummaryLoaderTests`, `StreamSummarySyncTests`, `SpeedDisplayTests`:
@@ -203,8 +206,8 @@ places overview clustering, the seven-state activity action matrix,
 cached-elevation GPX export, compact/focused Stats and calendar panning/anchor
 retention, map/photo interactions, sheet rotation, all fifteen continuation
 journeys and List selection/Back behavior. Those additional journeys are not
-certified by a passing PR smoke run (which runs 4 PR UI methods across 44 total
-selectors, versus 48 total selectors in the full profile).
+certified by a passing PR smoke run (which runs 4 PR UI methods across 45 total
+selectors, versus 49 total selectors in the full profile).
 
 | Limit                                       | PR profile | Full profile |
 | ------------------------------------------- | ---------- | ------------ |
@@ -212,7 +215,7 @@ selectors, versus 48 total selectors in the full profile).
 | `test-without-building`                     | 12 minutes | 45 minutes   |
 | CI job, including setup and artifact upload | 50 minutes | 75 minutes   |
 
-The PR profile retains four UI journeys and all 40 selected app-hosted suites.
+The PR profile retains four UI journeys and all 41 selected app-hosted suites.
 It previously ran twelve; on November 16 those took about 11 of the 14 test
 minutes (35-99 seconds each) and runs reached their deadline on slow hosted
 runners. The eight journeys moved to the full profile are the two header-search
