@@ -13,7 +13,7 @@ nonisolated struct SyncSession: Equatable, Sendable {
 
 @MainActor
 @Observable
-final class SyncController {
+final class SyncController: StreamSummarySessionRejectionHandling {
     private static let syncLog = Logger(subsystem: "cc.activitymap", category: "Sync")
     enum Status: Equatable {
         case signedOut, syncing, ready, offline, expired, disconnected, paused
@@ -146,6 +146,7 @@ final class SyncController {
         editing.coordinator = self
         activities.activityEditing = editing
         sharing.session = { [weak self] in self?.session }
+        summarySync.sessionRejectionHandler = self
     }
 
     /// Cancellation and a generation check protect both disk and visible state.
@@ -328,6 +329,25 @@ final class SyncController {
             }
             throw error
         }
+    }
+
+    /// A stored-summary request rejected the bearer token. Cancel and await any
+    /// library pass for the same token before clearing its scope, so a page or
+    /// completed checkpoint from that pass cannot be republished afterwards.
+    /// A newer session is untouched.
+    func summarySessionWasRejected(_ token: String) async {
+        guard let session, session.token == token else {
+            invalidate(token)
+            return
+        }
+        status = .expired
+        invalidate(token)
+        guard let storage else {
+            clearVisible()
+            return
+        }
+        setSession(nil, storage: storage)
+        await work?.value
     }
 
     func clearAfterAccountDeletion() async throws {

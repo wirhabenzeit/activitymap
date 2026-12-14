@@ -93,7 +93,7 @@ final class LibraryLifecycle {
     }
 
     private func refreshSession(syncLibrary: Bool) async {
-        guard let storage else { return }
+        guard !Task.isCancelled, let storage else { return }
         if let sync, let retry = sync.retryNotBefore, retry > Date() {
             // The controller still applies expiry/disconnection cleanup during
             // a server wait, without issuing another session/sync request.
@@ -101,6 +101,10 @@ final class LibraryLifecycle {
             return
         }
         await session.restoreSession()
+        // The scene can leave the foreground while `/me` is suspended. The
+        // cancelled refresh must not hand a late verification to the
+        // controller or start a library pass after `pauseAndWait()`.
+        guard !Task.isCancelled else { return }
         sync?.setSession(session.syncSession, storage: storage)
         if syncLibrary { await sync?.refresh() }
     }

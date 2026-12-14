@@ -6,6 +6,14 @@ nonisolated protocol StoredSummarySource: Sendable {
 }
 nonisolated extension StreamsAPI: StoredSummarySource {}
 
+/// Serializes a summary 401 with the library sync that may still be writing
+/// the same scope. Without this the store is cleared outside `SyncController`
+/// while an in-flight pass can publish a later page and checkpoint.
+@MainActor
+protocol StreamSummarySessionRejectionHandling: AnyObject {
+    func summarySessionWasRejected(_ token: String) async
+}
+
 private actor StoredSummaryWorker {
     let source: any StoredSummarySource
     init(source: any StoredSummarySource) { self.source = source }
@@ -31,6 +39,9 @@ final class StreamSummarySync {
     private let now: () -> Date
     private let source: (SyncSession) -> any StoredSummarySource
     private let invalidate: (String) -> Void
+    /// Set by `SyncController` so a rejected summary session cancels and
+    /// awaits the library writer before clearing the scope.
+    weak var sessionRejectionHandler: (any StreamSummarySessionRejectionHandling)?
 
     init(now: @escaping () -> Date = Date.init,
          source: @escaping (SyncSession) -> any StoredSummarySource = {
@@ -141,8 +152,12 @@ final class StreamSummarySync {
             guard valid(current) else { return }
             if AuthController.isExplicitlyUnauthenticated(error) {
                 pause()
-                invalidate(session.token)
-                try? await storage.clear(scope: session.scope)
+                if let sessionRejectionHandler {
+                    await sessionRejectionHandler.summarySessionWasRejected(session.token)
+                } else {
+                    invalidate(session.token)
+                    try? await storage.clear(scope: session.scope)
+                }
                 return
             }
             // Keep metadata sync successful and retry opportunistically on a

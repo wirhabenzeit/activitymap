@@ -471,7 +471,7 @@ export async function runNativeHarness({
       'ONLY_ACTIVE_ARCH=YES',
       'COMPILER_INDEX_STORE_ENABLE=NO',
       'CODE_SIGNING_ALLOWED=NO',
-      'ACTIVITYMAP_API_BASE_URL=http:$(SLASH)$(SLASH)127.0.0.1:1',
+      'ACTIVITYMAP_API_BASE_URL=http:$(SLASH)$(SLASH)localhost:1',
     ];
     // Cold compilation took 11-19 minutes on hosted runners, and one run was
     // killed at 18 minutes while still compiling test files. Give it its own
