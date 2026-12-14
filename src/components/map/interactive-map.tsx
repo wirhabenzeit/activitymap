@@ -63,6 +63,7 @@ import {
   routeBounds,
   routeCoordinates,
   routeFitPadding,
+  routeFitTarget,
   routeFramingPolicy,
 } from '~/lib/route-framing';
 import { speedDisplayForSports } from '~/lib/speed-display';
@@ -88,6 +89,12 @@ type OverlayMapId = keyof typeof overlayMaps;
 const MAP_3D_PITCH = 50;
 /** Any tilt above this counts as a 3D view, however the user reached it. */
 const MAP_3D_PITCH_THRESHOLD = 1;
+/** Explicit route fits ease over 500 ms with an ease-out curve, like iOS. */
+const ROUTE_FIT_DURATION_MS = 500;
+const easeOutCubic = (progress: number) => 1 - (1 - progress) ** 3;
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const isDefaultViewState = (viewState: ViewState): boolean => {
   return (
@@ -545,10 +552,23 @@ export default function InteractiveMap({
         // applying it to the map as well would offset the routes twice.
         padding: NO_PADDING,
       };
-      setViewport(target);
+      if (prefersReducedMotion()) {
+        setViewport(target);
+      } else {
+        // Animate directly through the map so controlled viewport updates
+        // follow each frame instead of jumping to the final state.
+        map.easeTo({
+          center: [target.longitude, target.latitude],
+          zoom: target.zoom,
+          bearing: target.bearing ?? map.getBearing(),
+          pitch: target.pitch ?? map.getPitch(),
+          duration: ROUTE_FIT_DURATION_MS,
+          easing: easeOutCubic,
+        });
+      }
       const record = () => {
         // Controlled camera changes do not reliably emit onMoveEnd. Persist
-        // the fitted view only once React has applied it to the actual map.
+        // the fitted view only once the map has reached the final state.
         const actual = map.getCenter();
         const longitudeDelta = Math.abs(
           ((actual.lng - target.longitude + 540) % 360) - 180,
@@ -560,6 +580,7 @@ export default function InteractiveMap({
           Math.abs(actual.lat - target.latitude) < 0.0001 &&
           longitudeDelta < 0.0001
         ) {
+          setViewport(target);
           setPosition(target, bounds);
           finish();
         } else if (performance.now() - started > 15000) {
@@ -747,6 +768,10 @@ export default function InteractiveMap({
     ).map((row) => row.id);
   }, [rows, filterIDSet, compactList.sorting]);
   const detailIndex = resultIds.indexOf(detailId);
+  const fitTarget = routeFitTarget(resultIds, {
+    detailID: detailId,
+    activeID: highlighted,
+  });
   const openDetail = (id: number) => {
     setHighlighted(id);
     setDetailId(id);
@@ -966,10 +991,7 @@ export default function InteractiveMap({
               }
               controls={
                 selected.length > 0
-                  ? panelControls(
-                      detailId > 0 ? [detailId] : resultIds,
-                      detailId > 0 ? 'Fit route' : 'Fit selection',
-                    )
+                  ? panelControls(fitTarget.activityIDs, fitTarget.label)
                   : undefined
               }
             />

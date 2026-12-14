@@ -86,6 +86,29 @@ export function routeBounds(
   ];
 }
 
+export type RouteFitTarget = {
+  activityIDs: number[];
+  label: 'Fit route' | 'Fit selection';
+};
+
+/**
+ * Fit targets an opened or active (highlighted) route when there is one and
+ * otherwise the whole visible selected group, matching the native Map header.
+ */
+export function routeFitTarget(
+  candidateIDs: readonly number[],
+  { detailID = 0, activeID = 0 }: { detailID?: number; activeID?: number } = {},
+): RouteFitTarget {
+  const detail =
+    detailID > 0 && candidateIDs.includes(detailID) ? detailID : null;
+  const active =
+    activeID > 0 && candidateIDs.includes(activeID) ? activeID : null;
+  const target = detail ?? active;
+  return target !== null
+    ? { activityIDs: [target], label: 'Fit route' }
+    : { activityIDs: [...candidateIDs], label: 'Fit selection' };
+}
+
 /** Choose the larger usable rectangle above or beside a bottom results panel. */
 export function routeFitPadding(map: Rect, panel?: Rect | null) {
   const width = map.right - map.left,
