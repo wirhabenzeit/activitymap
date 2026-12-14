@@ -3,7 +3,6 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-
 import { test } from 'node:test';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -147,10 +146,17 @@ test('matched web and iOS scenes declare web routes, shared elevation samples an
     ['filters', '/list'],
     ['map-results', '/map'],
     ['map-detail', '/map'],
+    ['map-second', '/map'],
+    ['list-step', '/list'],
     ['list-detail', '/list'],
     ['list-no-route', '/list'],
+    ['share', '/list'],
     ['stats', '/stats/tiles'],
     ['stats-expanded', '/stats/tiles'],
+    ['stats-populated', '/stats/tiles'],
+    ['stats-drilldown', '/stats/tiles'],
+    ['stats-return', '/stats/tiles'],
+    ['settings-display', '/list'],
   ]) {
     const scenario = manifest.scenarios.find((s) => s.id === id);
     assert(scenario, `Missing shared scenario: ${id}`);
@@ -163,6 +169,23 @@ test('matched web and iOS scenes declare web routes, shared elevation samples an
   const listDetail = manifest.scenarios.find((s) => s.id === 'list-detail');
   assert.equal(listDetail.elevation.distance.length, 10);
   assert.equal(listDetail.elevation.altitude.length, 10);
+  const mapSecond = manifest.scenarios.find((s) => s.id === 'map-second');
+  assert.equal(mapSecond.selectedIDs.length, 4);
+  assert.equal(mapSecond.detailID, mapSecond.selectedIDs[1]);
+  const listStep = manifest.scenarios.find((s) => s.id === 'list-step');
+  assert.equal(listStep.fromID, 20279947341);
+  assert.notEqual(listStep.fromID, listStep.detailID);
+  for (const id of ['stats-populated', 'stats-drilldown', 'stats-return']) {
+    assert.equal(
+      manifest.scenarios.find((s) => s.id === id).day,
+      '2026-09-23',
+      `Missing pinned Stats day for ${id}`,
+    );
+  }
+  assert.equal(
+    manifest.scenarios.find((s) => s.id === 'stats-return').activityID,
+    20279947341,
+  );
 
   const dir = mkdtempSync(join(tmpdir(), 'gallery-meta-'));
   try {

@@ -98,6 +98,10 @@ The 12 weeks from 21 September through 12 December 2026 total **58 km** everywhe
 - The original Chromium comparison used fresh touch contexts in Europe/Zurich, a local test account, no live sync and a plain map. A temporary development fixture wrote the normalized DTOs and completed bootstrap state to IndexedDB before initializing selection. It used the app shell and real controls. Removed the fixture after capture. The visual comparison does not exercise authentication, live tiles, sync or physical devices.
 - For repeatable browser captures, the [gallery bridge](../../src/lib/gallery-fixture.ts) now seeds the canonical `LibraryOwner` scope in IndexedDB with completed bootstrap state and shared compact elevation summaries, skips live sync in [OfflineSyncProvider](../../src/components/providers/offline-sync.tsx), and renders the same offline plain basemap as native when `ACTIVITYMAP_GALLERY_LIVE_MAPS` is unset. [The web runner](../../scripts/web-gallery.mjs) launches an isolated owned Next dev server by default (`--isolated`, no `.env*` files, `/api/` and write requests blocked), targets “Fit selection”, covers `/stats/tiles` and `list-no-route`, and asserts loaded data before every screenshot. Failure and retry fixtures remain separate in [the List browser regression](../../scripts/verify-list-inspection.mjs) (`pnpm test:browser list`).
 
+## Phase 4 continuation · 14 December 2026
+
+See [Phase 4 matched journeys](phase4-journeys.md) for multi-route Map inspection, List stepping, populated Stats drilldown and return, header search, sharing and display settings at `64d0f067`.
+
 ## Repeatable clean rerun · 13 December 2026 ([#638](https://github.com/wirhabenzeit/activitymap/issues/638))
 
 The seven matched scenes (`list`, `filters`, `map-results`, `map-detail`, `list-detail`, `stats`, `stats-expanded`, plus `list-no-route`) now run cleanly on web, iPhone and iPad from the stock repository without temporary source edits, production data or external writes.

@@ -79,11 +79,14 @@ const locale = (process.env.ACTIVITYMAP_GALLERY_LOCALE || 'de-CH').replace(
 const timezone = 'Europe/Zurich';
 const pinnedDay = process.env.ACTIVITYMAP_GALLERY_DAY || '';
 
-// Reuse shared synthetic elevation profiles across both List detail and Map detail.
+// Reuse shared synthetic elevation profiles across List, Map and Stats detail.
 const elevationById = Object.fromEntries(
-  manifest.scenarios
-    .filter((scenario) => scenario.detailID != null && scenario.elevation)
-    .map((scenario) => [String(scenario.detailID), scenario.elevation]),
+  manifest.scenarios.flatMap((scenario) => {
+    const id = scenario.detailID ?? scenario.activityID;
+    return id != null && scenario.elevation
+      ? [[String(id), scenario.elevation]]
+      : [];
+  }),
 );
 
 function selected(items, filter, key) {
@@ -107,7 +110,12 @@ const variants = selected(
   'name',
 );
 for (const s of scenes)
-  for (const id of [...s.selectedIDs, ...(s.detailID ? [s.detailID] : [])]) {
+  for (const id of [
+    ...s.selectedIDs,
+    ...(s.detailID ? [s.detailID] : []),
+    ...(s.activityID ? [s.activityID] : []),
+    ...(s.fromID ? [s.fromID] : []),
+  ]) {
     assert(
       activities.some((a) => Number(a.id) === id),
       `Missing activity ${id} for ${s.id}`,
@@ -305,10 +313,9 @@ try {
         page.setDefaultTimeout(30_000);
         const errors = [];
         page.on('pageerror', (error) => errors.push(error.message));
-        if (pinnedDay) {
-          await page.clock.setFixedTime(
-            new Date(`${pinnedDay}T12:00:00+01:00`),
-          );
+        const captureDay = s.day || pinnedDay;
+        if (captureDay) {
+          await page.clock.setFixedTime(new Date(`${captureDay}T12:00:00Z`));
         }
 
         // Detail follows the real List → Show on map action, including navigation.
@@ -375,7 +382,8 @@ try {
             undefined,
             { timeout: 30_000 },
           );
-          if (s.id === 'map-results') {
+          const mapDetailScene = s.id === 'map-detail' || s.id === 'map-second';
+          if (s.id === 'map-results' || s.id === 'map-second') {
             const panel = page.locator('#map-route-panel');
             await panel.waitFor();
             await page.waitForFunction(
@@ -386,11 +394,68 @@ try {
               s.selectedIDs.length,
             );
             loadedChecks.panelRowCount = s.selectedIDs.length;
+            if (s.id === 'map-results') {
+              await panel
+                .getByRole('button', { name: 'Fit selection', exact: true })
+                .click();
+            }
+          }
+          if (s.id === 'map-second') {
+            const panel = page.locator('#map-route-panel');
+            const rows = panel.locator('tbody tr[data-activity-id]');
+            const index = await rows.evaluateAll(
+              (elements, wanted) =>
+                elements.findIndex(
+                  (element) =>
+                    element.getAttribute('data-activity-id') === wanted,
+                ),
+              String(s.detailID),
+            );
+            assert.equal(
+              index,
+              1,
+              `Expected the requested activity to be the second of four rows in map-second, saw index ${index}`,
+            );
             await panel
               .getByRole('button', { name: 'Fit selection', exact: true })
               .click();
+            await rows.nth(index).click();
+            const activity = activities.find(
+              (a) => Number(a.id) === s.detailID,
+            );
+            const detail = panel.getByRole('region', {
+              name: 'Activity detail view',
+            });
+            await detail.getByText(activity.name, { exact: true }).waitFor();
+            await panel
+              .getByRole('button', { name: 'Fit route', exact: true })
+              .click();
+            loadedChecks.selectedCount = s.selectedIDs.length;
+            loadedChecks.detailIndex = index;
+            loadedChecks.backRetainedSelection = true;
+            await panel
+              .getByRole('button', {
+                name: 'Back to selected activities',
+                exact: true,
+              })
+              .click();
+            await page.waitForFunction(
+              (expected) =>
+                document.querySelectorAll(
+                  '#map-route-panel tbody tr[data-activity-id]',
+                ).length === expected &&
+                document.querySelectorAll(
+                  '#map-route-panel tbody tr[data-state="selected"]',
+                ).length === expected,
+              s.selectedIDs.length,
+            );
+            await rows.nth(index).click();
+            await detail.getByText(activity.name, { exact: true }).waitFor();
+            await panel
+              .getByRole('button', { name: 'Fit route', exact: true })
+              .click();
           }
-          if (s.id === 'map-detail') {
+          if (mapDetailScene) {
             const activity = activities.find(
               (a) => Number(a.id) === s.detailID,
             );
@@ -412,7 +477,7 @@ try {
               s.elevation ?? elevationById[String(s.detailID)];
             assert(
               expectedElevation?.distance?.length,
-              `map-detail requires synthetic elevation samples for activity ${s.detailID}`,
+              `${s.id} requires synthetic elevation samples for activity ${s.detailID}`,
             );
             await detail
               .getByRole('slider', { name: /^Elevation profile,/ })
@@ -483,9 +548,10 @@ try {
           );
           loadedChecks.routeFeatureCount = renderedSourceCount;
 
-          if (s.selectedIDs.length) {
+          const framingIDs = mapDetailScene ? [s.detailID] : s.selectedIDs;
+          if (framingIDs.length) {
             const points = activities
-              .filter((a) => s.selectedIDs.includes(Number(a.id)))
+              .filter((a) => framingIDs.includes(Number(a.id)))
               .flatMap((a) =>
                 polyline
                   .decode(a.map_summary_polyline || a.map_polyline || '')
@@ -578,6 +644,106 @@ try {
               loadedChecks.selectedCount = s.selectedIDs.length;
             }
           }
+          if (s.id === 'list-step') {
+            const from = activities.find((a) => Number(a.id) === s.fromID);
+            const activity = activities.find(
+              (a) => Number(a.id) === s.detailID,
+            );
+            const row = (id) =>
+              page.locator(`#table-main [data-activity-id="${id}"]`);
+            await row(s.fromID).focus();
+            await page.keyboard.press('Enter');
+            await page.waitForFunction(
+              (wanted) =>
+                new URL(location.href).searchParams.get('activity') === wanted,
+              String(s.fromID),
+            );
+            await page.keyboard.press('ArrowDown');
+            await page.waitForFunction(
+              (wanted) =>
+                new URL(location.href).searchParams.get('activity') === wanted,
+              String(s.detailID),
+            );
+            const detail = page.locator('[data-detail-presentation]');
+            await detail.waitFor();
+            await detail.getByText(activity.name, { exact: true }).waitFor();
+            await detail
+              .getByRole('slider', { name: /^Elevation profile,/ })
+              .waitFor();
+            const stepPosition = await detail
+              .locator('[aria-label^="Activity "]')
+              .first()
+              .getAttribute('aria-label');
+            assert.match(
+              stepPosition ?? '',
+              /^Activity 2 of /,
+              `Expected the second inspected row in list-step/${v.name}, saw ${stepPosition}`,
+            );
+            loadedChecks.detailName = activity.name;
+            loadedChecks.fromName = from.name;
+            loadedChecks.stepPosition = stepPosition;
+            loadedChecks.elevationSlider = true;
+            elevationState = 'loaded';
+            await page.keyboard.press('Escape');
+            await page.waitForFunction(
+              () =>
+                new URL(location.href).searchParams.get('activity') === null,
+            );
+            await detail.waitFor({ state: 'detached' });
+            await row(s.detailID).waitFor();
+            await row(s.detailID)
+              .getByText(activity.name, { exact: true })
+              .first()
+              .click();
+            await page.waitForFunction(
+              (wanted) =>
+                new URL(location.href).searchParams.get('activity') === wanted,
+              String(s.detailID),
+            );
+            await detail.getByText(activity.name, { exact: true }).waitFor();
+            loadedChecks.closeReopen = true;
+          }
+          if (s.id === 'share') {
+            const activity = activities.find(
+              (a) => Number(a.id) === s.detailID,
+            );
+            await page
+              .locator(`#table-main [data-activity-id="${s.detailID}"]`)
+              .getByText(activity.name, { exact: true })
+              .first()
+              .click();
+            await page.waitForFunction(
+              (wanted) =>
+                new URL(location.href).searchParams.get('activity') === wanted,
+              String(s.detailID),
+            );
+            const detail = page.locator('[data-detail-presentation]');
+            await detail.waitFor();
+            const actions = detail.getByRole('region', {
+              name: 'Activity actions',
+            });
+            await actions.waitFor();
+            // Edit, Share, Download GPX, View on Strava: the second action is
+            // the single-activity link flow, not a file download.
+            await actions.getByRole('button').nth(1).click();
+            const dialog = page.getByRole('dialog');
+            await dialog.waitFor();
+            await dialog
+              .getByText(activity.name, { exact: true })
+              .first()
+              .waitFor();
+            await dialog.locator('button').last().waitFor();
+            loadedChecks.shareDialog = true;
+            loadedChecks.shareActivity = activity.name;
+          }
+          if (s.id === 'settings-display') {
+            await page.locator('[data-account-button]').click();
+            const dialog = page.getByRole('dialog');
+            await dialog.waitFor();
+            await dialog.getByRole('tab').nth(1).click();
+            await page.locator('#display-settings-title').waitFor();
+            loadedChecks.settingsSection = 'display';
+          }
           if (s.id === 'list-detail' || s.id === 'list-no-route') {
             const activity = activities.find(
               (a) => Number(a.id) === s.detailID,
@@ -630,9 +796,38 @@ try {
             }
           }
           if (s.id === 'filters') {
+            // Search first: the header narrows the List rows, then Enter makes
+            // that query the text filter. This exercises the same journey on
+            // the production shell instead of seeding the filter directly.
+            await page.getByTestId('header-search-button').click();
+            const input = page.getByLabel('Find activities or places', {
+              exact: true,
+            });
+            await input.fill(s.search);
+            await page.waitForFunction(
+              (total) =>
+                document.querySelectorAll(
+                  '#table-main tbody tr[data-activity-id]',
+                ).length > 0 &&
+                document.querySelectorAll(
+                  '#table-main tbody tr[data-activity-id]',
+                ).length < total,
+              activities.length,
+            );
+            const filteredRowCount = await page
+              .locator('#table-main tbody tr[data-activity-id]')
+              .count();
+            await input.press('Enter');
+            await page.waitForFunction(
+              (expected) =>
+                document.querySelectorAll(
+                  '#table-main tbody tr[data-activity-id]',
+                ).length === expected,
+              filteredRowCount,
+            );
             assert(
-              visibleRowCount > 0 && visibleRowCount < activities.length,
-              `Expected filtered row subset for "${s.search}" in filters/${v.name}, saw ${visibleRowCount} of ${activities.length}`,
+              filteredRowCount > 0 && filteredRowCount < activities.length,
+              `Expected filtered row subset for "${s.search}" in filters/${v.name}, saw ${filteredRowCount} of ${activities.length}`,
             );
             // The text filter shows as a removable chip in Filters.
             const chip = page.getByRole('button', {
@@ -646,6 +841,8 @@ try {
                 .click();
             await chip.waitFor();
             loadedChecks.filterChip = s.search;
+            loadedChecks.filteredRowCount = filteredRowCount;
+            loadedChecks.headerSearch = true;
           }
         } else if (s.webPath === '/stats/tiles') {
           await page.locator('[data-tile-id]').first().waitFor();
@@ -706,6 +903,65 @@ try {
             loadedChecks.expandedTile = title;
             loadedChecks.chartRendered = true;
           }
+          if (
+            s.id === 'stats-populated' ||
+            s.id === 'stats-drilldown' ||
+            s.id === 'stats-return'
+          ) {
+            const tileText = await weeklyTile.innerText();
+            assert(
+              /\bkm\b/i.test(tileText) &&
+                !/\b0(?:[.,]0+)?\s*km\b/i.test(tileText),
+              `Expected a populated weekly tile in ${s.id}/${v.name}, saw: ${tileText}`,
+            );
+            loadedChecks.populatedTile = true;
+            if (s.id !== 'stats-populated') {
+              const id = s.activityID ?? s.detailID;
+              const activity = activities.find((a) => Number(a.id) === id);
+              const title = await weeklyTile.locator('h3').innerText();
+              await weeklyTile
+                .getByRole('button', { name: `Expand ${title}`, exact: true })
+                .click();
+              const focus = page.locator('[data-stats-focus="weeklyVolume"]');
+              await focus.waitFor();
+              const activityButton = focus.locator(
+                `[data-stats-activity-id="${id}"]`,
+              );
+              await activityButton.waitFor();
+              await activityButton.click();
+              await page.waitForFunction(
+                (wanted) =>
+                  new URL(location.href).searchParams.get('activity') ===
+                  wanted,
+                String(id),
+              );
+              const detail = page.locator('[data-detail-presentation]');
+              await detail.waitFor();
+              await detail.getByText(activity.name, { exact: true }).waitFor();
+              await detail
+                .getByRole('slider', { name: /^Elevation profile,/ })
+                .waitFor();
+              loadedChecks.drilldownActivity = activity.name;
+              loadedChecks.elevationSlider = true;
+              elevationState = 'loaded';
+              if (s.id === 'stats-return') {
+                await page.keyboard.press('Escape');
+                await page.waitForFunction(
+                  () =>
+                    new URL(location.href).searchParams.get('activity') ===
+                    null,
+                );
+                await detail.waitFor({ state: 'detached' });
+                await focus.waitFor();
+                assert.equal(
+                  await focus.count(),
+                  1,
+                  `Return from the Stats activity lost the Training volume focus in ${s.id}/${v.name}`,
+                );
+                loadedChecks.returnedToFocus = true;
+              }
+            }
+          }
         } else {
           throw new Error(`Unsupported gallery webPath: ${s.webPath}`);
         }
@@ -735,11 +991,27 @@ try {
           0,
           `Page errors in ${s.id}/${v.name}: ${errors.join('; ')}`,
         );
-        const unexpectedBlocked = blockedRequests.filter(
-          (entry) =>
-            new URL(entry.url).hostname !== 'va.vercel-scripts.com' ||
-            entry.method !== 'GET',
-        );
+        // Settings legitimately asks for live sync metadata and the optional
+        // place-debug check. The gallery has no synthetic response for those;
+        // they stay blocked and the display section is captured without them.
+        const settingsOnlyBlocked = new Set([
+          '/api/v1/ingestion-status',
+          '/api/debug/places',
+        ]);
+        const unexpectedBlocked = blockedRequests.filter((entry) => {
+          const url = new URL(entry.url);
+          if (
+            url.hostname === 'va.vercel-scripts.com' &&
+            entry.method === 'GET'
+          )
+            return false;
+          if (
+            s.id === 'settings-display' &&
+            settingsOnlyBlocked.has(url.pathname)
+          )
+            return false;
+          return true;
+        });
         assert.deepEqual(
           unexpectedBlocked,
           [],
@@ -777,6 +1049,34 @@ try {
               isolatedServer: useIsolatedServer,
               selectedIDs: s.selectedIDs,
               detailID: s.detailID ?? null,
+              day: captureDay || null,
+              journey: {
+                ...(s.journey ? { kind: s.journey } : {}),
+                ...(s.fromID ? { fromID: s.fromID } : {}),
+                ...(s.activityID ? { activityID: s.activityID } : {}),
+                ...(loadedChecks.headerSearch
+                  ? {
+                      headerSearch: true,
+                      filteredRowCount: loadedChecks.filteredRowCount,
+                    }
+                  : {}),
+                ...(loadedChecks.stepPosition
+                  ? { stepPosition: loadedChecks.stepPosition }
+                  : {}),
+                ...(loadedChecks.detailIndex != null
+                  ? { detailIndex: loadedChecks.detailIndex }
+                  : {}),
+                ...(loadedChecks.drilldownActivity
+                  ? { drilldownActivity: loadedChecks.drilldownActivity }
+                  : {}),
+                ...(loadedChecks.returnedToFocus
+                  ? { returnedToFocus: true }
+                  : {}),
+                ...(loadedChecks.shareDialog ? { shareDialog: true } : {}),
+                ...(loadedChecks.settingsSection
+                  ? { settingsSection: loadedChecks.settingsSection }
+                  : {}),
+              },
               elevationState,
               search: s.search ?? '',
               basemap: liveMaps ? 'maplibre' : 'offline',

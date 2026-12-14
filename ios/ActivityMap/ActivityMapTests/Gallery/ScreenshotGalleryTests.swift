@@ -36,7 +36,12 @@ struct ScreenshotGalleryTests {
                     window.revealActivityActions()
                     try await Task.sleep(for: .milliseconds(300))
                 }
-                try window.save(scene: scene, variant: variant, library: library.source, scenario: scenario, elevationState: staged.elevationState)
+                if staged.revealBottom {
+                    window.revealActivityActions()
+                    try await Task.sleep(for: .milliseconds(300))
+                }
+                try window.save(scene: scene, variant: variant, library: library.source, scenario: scenario,
+                                 elevationState: staged.elevationState, journey: staged.journey)
             }
         } catch {
             // Never leave the shared simulator rotated for later scenes or runs.
@@ -74,9 +79,12 @@ struct GalleryVariant {
 }
 
 enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
-    case map, mapResults = "map-results", mapDetail = "map-detail", list, listDetail = "list-detail"
-    case listNoRoute = "list-no-route"
-    case filters, stats, statsExpanded = "stats-expanded", settings
+    case map, mapResults = "map-results", mapDetail = "map-detail", mapSecond = "map-second"
+    case list, listStep = "list-step", listDetail = "list-detail"
+    case listNoRoute = "list-no-route", share
+    case filters, stats, statsExpanded = "stats-expanded", statsPopulated = "stats-populated"
+    case statsDrilldown = "stats-drilldown", statsReturn = "stats-return"
+    case settings, settingsDisplay = "settings-display"
 
     var testDescription: String { rawValue }
 
@@ -91,11 +99,18 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
         var elevationState: String? = nil
         var coordinates: [CLLocationCoordinate2D] = []
         var navigationError: @MainActor () -> String? = { nil }
+        var revealBottom = false
+        var journey: [String: Any] = [:]
     }
 
     @MainActor func stage(_ library: GalleryLibrary.Loaded, scenario: GalleryManifest.Scenario, manifest: GalleryManifest) async throws -> Staged {
         let activities = library.activities
         let store = ActivityStore(activities: activities, listPresentation: ActivityListPresentation(defaults: nil))
+        // Stats fixture dates are fixed; pin the reporting day so a populated
+        // period does not depend on when the gallery runs.
+        if let day = scenario.day {
+            store.stats.refreshToday(now: StatsDates.date(StatsDates.day(day)), timeZone: .gmt)
+        }
         // Review the active selection control on both blue and neutral surfaces.
         store.setCombine(GalleryEnvironment.values["ACTIVITYMAP_GALLERY_COMBINE"] == "1")
         // Optional native list variants share the normal activity fixture.
@@ -153,6 +168,47 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
             }, elevationState: elevationState,
                 coordinates: activities.filter { $0.id == id }.flatMap(\.coordinates),
                 navigationError: { store.mapContext.navigationError })
+        case .mapSecond:
+            let ids = scenario.selectedIDs
+            let id = try #require(scenario.detailID)
+            let samples = try #require(
+                scenario.elevation ?? manifest.elevation(for: id),
+                "Missing synthetic elevation samples for map-second activity \(id)",
+            )
+            store.streamSummaries = try await GalleryManifest.Elevation.loader(for: String(id), samples: samples)
+            return Staged(root: shell(.map), usesMap: true, reveal: { picker.detent = .medium }, prepare: {
+                store.replaceSelection(with: ids)
+                picker.reviewSelection(store: store)
+                picker.showDetail(id, store: store)
+                store.mapContext.request(.activity(id))
+            }, ready: {
+                store.mapContext.pendingRequest == nil && picker.detailID == id
+            }, verifyLoaded: {
+                try #require(store.selectedActivityIDs == Set(ids), "Multi-route selection did not survive inspection")
+                try #require(picker.candidateIDs.count == ids.count, "Map results did not keep all selected routes")
+                try #require(picker.detailID == id, "Map detail did not open the requested route")
+                let sequence = ActivityDetailSequence(ids: picker.candidateIDs, currentID: id)
+                try #require(sequence.previousID != nil && sequence.nextID != nil && sequence.position != nil,
+                             "The second of four routes did not expose both stepping directions")
+                let summary = try #require(store.streamSummaries?.currentSummary(for: String(id)),
+                                           "Expected loaded elevation summary for map-second")
+                let profile = try #require(ElevationProfile.decode(summary))
+                try #require(profile.points.map(\.distance) == samples.distance
+                             && profile.points.map(\.altitude) == samples.altitude,
+                             "Map-second elevation profile samples did not match the shared manifest")
+                picker.showResults()
+                try #require(picker.detailID == nil, "Back did not return to the selected-route list")
+                try #require(store.selectedActivityIDs == Set(ids), "Back changed the multi-route selection")
+                picker.showDetail(id, store: store)
+                try #require(picker.detailID == id, "Reopening the second route failed")
+            }, elevationState: "loaded",
+                coordinates: activities.filter { $0.id == id }.flatMap(\.coordinates),
+                navigationError: { store.mapContext.navigationError },
+                journey: [
+                    "selectedCount": ids.count,
+                    "detailIndex": 1,
+                    "backRetainedSelection": true,
+                ])
         case .list:
             store.replaceSelection(with: scenario.selectedIDs)
             if GalleryEnvironment.values["ACTIVITYMAP_GALLERY_LIST_OPTIONS"] == "1" {
@@ -160,6 +216,57 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
                 return Staged(root: AnyView(NavigationStack { ListScreen(store: store) }))
             }
             return Staged(root: shell(.list))
+        case .listStep:
+            let id = try #require(scenario.detailID)
+            let from = try #require(scenario.fromID)
+            let samples = try #require(scenario.elevation ?? manifest.elevation(for: id))
+            store.streamSummaries = try await GalleryManifest.Elevation.loader(for: String(id), samples: samples)
+            return Staged(root: shell(.list), prepare: {
+                store.inspect(from)
+                // Same visible sequence and destination as the Next action.
+                let sequence = ActivityDetailSequence(ids: store.listedActivities.map(\.id), currentID: from)
+                if let next = sequence.nextID { store.inspect(next) }
+            }, ready: { store.inspectedActivityID == id }, verifyLoaded: {
+                try #require(store.inspectedActivityID == id, "Next did not inspect the following activity")
+                let sequence = ActivityDetailSequence(ids: store.listedActivities.map(\.id), currentID: id)
+                try #require(sequence.previousID == from, "Previous did not return to the starting activity")
+                try #require(sequence.nextID != nil && sequence.position != nil,
+                             "Stepped detail did not expose its position and remaining direction")
+                let summary = try #require(store.streamSummaries?.currentSummary(for: String(id)),
+                                           "Expected loaded elevation summary for list-step")
+                let profile = try #require(ElevationProfile.decode(summary))
+                try #require(profile.points.map(\.distance) == samples.distance
+                             && profile.points.map(\.altitude) == samples.altitude)
+                store.dismissInspection()
+                try #require(store.inspectedActivityID == nil, "Closing the stepped detail failed")
+                store.inspect(id)
+                try #require(store.inspectedActivityID == id, "Reopening the stepped detail failed")
+            }, elevationState: "loaded",
+                journey: ["fromID": from, "stepped": "next", "closeReopen": true])
+        case .share:
+            let id = try #require(scenario.detailID)
+            let activity = try #require(activities.first { $0.id == id })
+            let model = ActivityShareModel(activities: [activity])
+            // Configure, never create: the form compares with the web dialog
+            // without a live session or a network write.
+            let service = ActivitySharingService()
+            service.session = {
+                SyncSession(
+                    user: ActivityMapAPI.CurrentUser(
+                        id: "gallery-fixture", name: "Gallery fixture", email: nil, image: nil,
+                        athleteID: "gallery-athlete", stravaConnected: true, stravaPermissions: nil,
+                        authentication: .init(method: .cookie, sessionExpiresAt: .distantFuture)),
+                    token: "gallery-fixture", deployment: URL(string: "https://gallery.invalid")!, verified: true)
+            }
+            return Staged(root: AnyView(ActivityShareView(model: model)
+                .environment(\.activitySharing, service)), verifyLoaded: {
+                try #require(model.activities.map(\.id) == [id])
+                guard case .configure = model.step else {
+                    Issue.record("Sharing capture must start in the configure step")
+                    return
+                }
+                try #require(model.expiresInHours == 7 * 24)
+            }, journey: ["activityID": id, "expiryHours": model.expiresInHours])
         case .listDetail, .listNoRoute:
             let id = try #require(scenario.detailID)
             if self == .listNoRoute {
@@ -193,18 +300,65 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
             let sheets = BrowseSheetPresentation()
             return Staged(root: AnyView(AppShell(store: store, sheets: sheets).galleryMapStyle()),
                           prepare: { sheets.showsFilters = true })
-        case .stats, .statsExpanded:
+        case .stats, .statsExpanded, .statsPopulated, .statsDrilldown, .statsReturn:
             let dashboard = StatsDashboardState()
             store.selectedTab = .stats
             let root = AppShell(store: store, mapPicker: picker, statsContent: .init { store, _ in
                 AnyView(StatsScreen(store: store, dashboard: dashboard))
             })
-            guard self == .statsExpanded else { return Staged(root: AnyView(root.galleryMapStyle())) }
-            // Review other expandable tiles with ACTIVITYMAP_GALLERY_STATS_TILE.
-            let tile = GalleryEnvironment.values["ACTIVITYMAP_GALLERY_STATS_TILE"].flatMap(StatsTileID.init(rawValue:)) ?? .weeklyVolume
-            return Staged(root: AnyView(root.galleryMapStyle()), prepare: { dashboard.toggleExpansion(tile) })
+            var staged = Staged(root: AnyView(root.galleryMapStyle()))
+            // A populated capture must not include a tile still calculating.
+            staged.ready = { dashboard.completedTiles.count == StatsDashboard.ids.count }
+            if self == .statsExpanded {
+                // Review other expandable tiles with ACTIVITYMAP_GALLERY_STATS_TILE.
+                let tile = GalleryEnvironment.values["ACTIVITYMAP_GALLERY_STATS_TILE"].flatMap(StatsTileID.init(rawValue:)) ?? .weeklyVolume
+                staged.prepare = { dashboard.toggleExpansion(tile) }
+                return staged
+            }
+            guard self == .statsDrilldown || self == .statsReturn else {
+                staged.journey = ["day": scenario.day ?? ""]
+                return staged
+            }
+            let id = try #require(scenario.activityID ?? scenario.detailID)
+            let samples = try #require(scenario.elevation ?? manifest.elevation(for: id),
+                                       "Missing synthetic elevation samples for Stats activity \(id)")
+            store.streamSummaries = try await GalleryManifest.Elevation.loader(for: String(id), samples: samples)
+            staged.prepare = {
+                dashboard.toggleExpansion(.weeklyVolume)
+                dashboard.inspectedActivityID = id
+            }
+            staged.ready = {
+                dashboard.completedTiles.count == StatsDashboard.ids.count
+                    && dashboard.expandedTile == .weeklyVolume
+                    && dashboard.inspectedActivityID == id
+                    && dashboard.result(.weeklyVolume, source: StatsDashboardSource(store)) != nil
+            }
+            staged.verifyLoaded = {
+                let summary = try #require(store.streamSummaries?.currentSummary(for: String(id)),
+                                           "Expected loaded elevation summary for Stats drilldown")
+                let profile = try #require(ElevationProfile.decode(summary))
+                try #require(profile.points.map(\.distance) == samples.distance
+                             && profile.points.map(\.altitude) == samples.altitude)
+                if self == .statsReturn {
+                    dashboard.inspectedActivityID = nil
+                    try #require(dashboard.inspectedActivityID == nil, "Return from the Stats activity did not close it")
+                    try #require(dashboard.expandedTile == .weeklyVolume,
+                                 "Return from the Stats activity lost the expanded Training volume tile")
+                }
+            }
+            staged.elevationState = "loaded"
+            staged.journey = [
+                "day": scenario.day ?? "",
+                "tile": "weeklyVolume",
+                "activityID": id,
+                "returned": self == .statsReturn,
+            ]
+            return staged
         case .settings:
             return Staged(root: AnyView(AccountSheet(destination: .settings, auth: AuthController())))
+        case .settingsDisplay:
+            return Staged(root: AnyView(AccountSheet(destination: .settings, auth: AuthController())),
+                          revealBottom: true, journey: ["section": "display"])
         }
     }
 
@@ -294,8 +448,12 @@ private final class GalleryWindow {
         try await Task.sleep(for: .milliseconds(400))
         guard staged.usesMap else {
             staged.prepare()
+            try await wait(seconds: 20, phase: "content readiness", staged.ready)
             try await Task.sleep(for: .milliseconds(900))
             try staged.verifyLoaded()
+            // A return journey may dismiss a panel in verifyLoaded; let the
+            // production transition settle before the capture.
+            try await Task.sleep(for: .milliseconds(400))
             return
         }
         try await wait(seconds: 15) { self.mapView(in: self.host.view)?.renderer.isStyleLoaded == true }
@@ -394,7 +552,8 @@ private final class GalleryWindow {
             .intersection(map.bounds.insetBy(dx: 16, dy: 16))
     }
 
-    func save(scene: GalleryScene, variant: GalleryVariant, library: String, scenario: GalleryManifest.Scenario, elevationState: String? = nil) throws {
+    func save(scene: GalleryScene, variant: GalleryVariant, library: String, scenario: GalleryManifest.Scenario,
+              elevationState: String? = nil, journey: [String: Any] = [:]) throws {
         host.view.layoutIfNeeded()
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
@@ -413,6 +572,8 @@ private final class GalleryWindow {
             "listMetrics": GalleryEnvironment.values["ACTIVITYMAP_GALLERY_LIST_METRICS"] ?? "distance,elapsedTime,elevationGain",
             "listOptions": GalleryEnvironment.values["ACTIVITYMAP_GALLERY_LIST_OPTIONS"] == "1",
             "selectedIDs": scenario.selectedIDs, "search": scenario.search ?? "", "detailID": scenario.detailID as Any? ?? NSNull(),
+            "day": scenario.day as Any? ?? NSNull(),
+            "journey": journey,
             "elevationState": elevationState as Any? ?? NSNull(),
             "fixtureHash": GalleryEnvironment.values["ACTIVITYMAP_GALLERY_FIXTURE_HASH"] ?? "unknown",
             "commit": GalleryEnvironment.values["ACTIVITYMAP_GALLERY_COMMIT"] ?? "unknown", "order": GalleryScene.allCases.firstIndex(of: scene) ?? 0,
@@ -491,6 +652,9 @@ struct GalleryManifest: Decodable {
         let selectedIDs: [Int]
         let detailID: Int?
         let search: String?
+        let day: String?
+        let fromID: Int?
+        let activityID: Int?
     }
     struct Variant: Decodable {
         let name: String
