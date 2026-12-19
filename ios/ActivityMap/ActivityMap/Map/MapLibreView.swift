@@ -200,7 +200,8 @@ struct MapLibreView: UIViewRepresentable {
             if let camera = controller?.cameraState { parent.cameraMoved(camera) }
         }
         func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
-            if reason.contains(.gesturePan) || reason.contains(.gesturePinch) || reason.contains(.gestureRotate) || reason.contains(.gestureTilt) || reason.contains(.gestureZoomIn) || reason.contains(.gestureZoomOut) || reason.contains(.gestureOneFingerZoom) {
+            // Tapping the compass counts too: it takes the bearing from Locate me.
+            if reason.contains(.gesturePan) || reason.contains(.resetNorth) || reason.contains(.gesturePinch) || reason.contains(.gestureRotate) || reason.contains(.gestureTilt) || reason.contains(.gestureZoomIn) || reason.contains(.gestureZoomOut) || reason.contains(.gestureOneFingerZoom) {
                 parent.gestureStarted()
             }
         }

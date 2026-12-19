@@ -5,21 +5,73 @@ import Testing
 
 @MainActor
 struct MapToolsTests {
-    @Test func foregroundPermissionAndOneShotFix() {
+    @Test func foregroundPermissionThenLiveUpdates() {
         let provider = LocationProviderStub()
-        let location = MapLocationController(provider: provider)
-        var coordinates: [CLLocationCoordinate2D] = []
-        location.locate { coordinates.append($0) }
-        #expect(location.isRequesting && provider.permissionRequests == 1 && provider.fixRequests == 0)
+        let location = MapLocationController(provider: provider, headingAvailable: true)
+        var updates: [MapLocationController.Update] = []
+        location.locate { updates.append($0) }
+        #expect(location.isRequesting && provider.permissionRequests == 1 && provider.starts == 0)
         provider.authorizationStatus = .authorizedWhenInUse
         location.authorizationChanged()
         location.authorizationChanged()
-        #expect(provider.fixRequests == 1)
+        #expect(provider.starts == 1 && provider.headingStarts == 1)
         location.receive([CLLocation(latitude: 47.4, longitude: 8.5)])
-        location.receive([CLLocation(latitude: 0, longitude: 0)])
-        #expect(!location.isRequesting && coordinates.count == 1)
-        #expect(coordinates.first?.latitude == 47.4 && coordinates.first?.longitude == 8.5)
-        #expect(location.errorMessage == nil && provider.stops == 1)
+        #expect(!location.isRequesting && location.isTracking && location.followMode == .follow)
+        location.receive([CLLocation(latitude: 47.41, longitude: 8.51)])
+        location.receive(heading: 90)
+        #expect(location.heading == 90 && provider.stops == 0)
+        guard updates.count == 3,
+              case let .firstFix(first) = updates[0], case let .fix(next) = updates[1],
+              case let .heading(heading) = updates[2] else {
+            Issue.record("Unexpected updates \(updates)"); return
+        }
+        #expect(first.latitude == 47.4 && next.latitude == 47.41 && heading == 90)
+        // A transient failure keeps tracking.
+        location.receive(CLError(.locationUnknown))
+        #expect(location.isTracking && location.errorMessage == nil)
+        location.stop()
+        #expect(!location.isTracking && provider.stops == 1 && provider.headingStops == 1)
+    }
+
+    @Test func locateCyclesFollowModesAndGesturesStopFollowing() {
+        let provider = LocationProviderStub()
+        provider.authorizationStatus = .authorizedWhenInUse
+        let location = MapLocationController(provider: provider, headingAvailable: true)
+        location.locate { _ in }
+        location.receive([CLLocation(latitude: 47, longitude: 8)])
+        #expect(location.followMode == .follow)
+        location.locate { _ in }
+        #expect(location.followMode == .heading)
+        location.locate { _ in }
+        #expect(location.followMode == .follow, "Heading mode returns to plain following")
+        location.stopFollowing()
+        #expect(location.followMode == .off && location.isTracking, "A gesture stops following, not tracking")
+        location.locate { _ in }
+        #expect(location.followMode == .follow)
+        #expect(provider.starts == 1, "Cycling modes never restarts the hardware")
+
+        let noCompass = MapLocationController(provider: LocationProviderStub(status: .authorizedWhenInUse), headingAvailable: false)
+        noCompass.locate { _ in }
+        noCompass.receive([CLLocation(latitude: 47, longitude: 8)])
+        noCompass.locate { _ in }
+        #expect(noCompass.followMode == .follow)
+    }
+
+    @Test func hiddenMapPausesAndResumesTracking() {
+        let provider = LocationProviderStub(status: .authorizedWhenInUse)
+        let location = MapLocationController(provider: provider, headingAvailable: true)
+        var firstFixes = 0
+        location.locate { if case .firstFix = $0 { firstFixes += 1 } }
+        location.receive([CLLocation(latitude: 47, longitude: 8)])
+        location.stopFollowing()
+        location.pause()
+        #expect(!location.isTracking && provider.stops == 1 && location.heading == nil)
+        location.resume()
+        #expect(location.isRequesting && provider.starts == 2 && location.followMode == .off)
+        location.receive([CLLocation(latitude: 47, longitude: 8)])
+        #expect(location.isTracking && firstFixes == 2)
+        location.resume()
+        #expect(provider.starts == 2, "Resume only restarts paused tracking")
     }
 
     @Test(arguments: [CLAuthorizationStatus.denied, .restricted])
@@ -31,7 +83,7 @@ struct MapToolsTests {
         location.locate { _ in calls += 1 }
         #expect(!location.isRequesting && location.errorMessage != nil)
         #expect(location.offersSettings == (status == .denied))
-        #expect(provider.fixRequests == 0 && calls == 0)
+        #expect(provider.starts == 0 && calls == 0)
     }
 
     @Test func invalidStaleAndCancelledFixesDoNotMoveMap() {
@@ -48,6 +100,7 @@ struct MapToolsTests {
         #expect(calls == 0 && location.isRequesting)
         location.cancel()
         location.receive([CLLocation(latitude: 47, longitude: 8)])
+        location.receive(heading: 10)
         location.receive(CLError(.locationUnknown))
         #expect(calls == 0 && !location.isRequesting && location.errorMessage == nil)
     }
@@ -60,8 +113,9 @@ struct MapToolsTests {
         location.receive(CLError(.locationUnknown))
         #expect(!location.isRequesting && location.errorMessage != nil)
         location.locate { _ in Issue.record("A timeout must not navigate") }
-        try await Task.sleep(for: .milliseconds(80))
-        #expect(!location.isRequesting && location.errorMessage != nil && provider.fixRequests == 2)
+        // Poll rather than sleep a fixed time: a loaded main actor delays the timeout.
+        for _ in 0..<100 where location.isRequesting { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(!location.isRequesting && location.errorMessage != nil && provider.starts == 2)
         var success = false
         location.locate { _ in success = true }
         #expect(location.errorMessage == nil)
@@ -113,11 +167,16 @@ struct MapToolsTests {
 @MainActor
 private final class LocationProviderStub: ForegroundLocationProvider {
     weak var delegate: CLLocationManagerDelegate?
-    var authorizationStatus = CLAuthorizationStatus.notDetermined
+    var authorizationStatus: CLAuthorizationStatus
     var permissionRequests = 0
-    var fixRequests = 0
+    var starts = 0
     var stops = 0
+    var headingStarts = 0
+    var headingStops = 0
+    init(status: CLAuthorizationStatus = .notDetermined) { authorizationStatus = status }
     func requestWhenInUseAuthorization() { permissionRequests += 1 }
-    func requestLocation() { fixRequests += 1 }
+    func startUpdatingLocation() { starts += 1 }
     func stopUpdatingLocation() { stops += 1 }
+    func startUpdatingHeading() { headingStarts += 1 }
+    func stopUpdatingHeading() { headingStops += 1 }
 }

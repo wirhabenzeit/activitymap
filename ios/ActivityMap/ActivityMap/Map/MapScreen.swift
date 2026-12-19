@@ -122,9 +122,11 @@ struct MapScreen: View {
         .onChange(of: store.selectedTab) { _, tab in
             if tab != .map {
                 cameraTransitionID = nil
-                location.cancel()
+                location.pause()
                 context.cancelLocationRequest()
                 picker.invalidateQuery()
+            } else {
+                location.resume()
             }
         }
         .onChange(of: store.isCombining) { _, _ in picker.invalidateQuery() }
@@ -146,15 +148,17 @@ struct MapScreen: View {
             lastPhotoAction = nil
             placeGroups = []; placeModels = [:]; openPlaceGroupID = nil; lastPlaceAction = nil
             proxy.map?.move(to: context.camera, duration: 0)
-            location.cancel()
+            location.stop()
         }
         .onChange(of: scenePhase) { _, phase in
             // A permission prompt can make the scene inactive. Only leaving
             // the foreground cancels the request that caused that prompt.
             if phase == .background {
                 context.saveCamera?()
-                location.cancel()
+                location.pause()
                 context.cancelLocationRequest()
+            } else if phase == .active, store.selectedTab == .map {
+                location.resume()
             }
         }
         .task(id: PlacesDemand(ids: store.visibleSelectedActivityIDs, overview: context.showPlaces ? store.visibleActivityIDs : [], priority: store.activeActivityID, session: store.activityPlaces?.sessionRevision, visible: store.selectedTab == .map)) {
@@ -166,7 +170,7 @@ struct MapScreen: View {
         .onDisappear { store.activityPlaces?.release(placesOwner) }
         .onDisappear {
             cameraTransitionID = nil
-            location.cancel()
+            location.stop()
             context.cancelLocationRequest()
             picker.invalidateQuery()
         }
@@ -206,7 +210,7 @@ struct MapScreen: View {
                 applyNavigation(proxy: proxy, geometry: geometry)
             }, gestureStarted: {
                 cameraTransitionID = nil
-                location.cancel()
+                location.stopFollowing()
                 context.cancelLocationRequest()
                 picker.invalidateQuery()
             }, tap: { point in
@@ -237,7 +241,10 @@ struct MapScreen: View {
             refreshPositions(proxy: proxy)
         }
         .onChange(of: context.pendingRequest?.id, initial: true) { _, _ in
-            location.cancel()
+            // Any other navigation takes the camera away from Locate me.
+            if let action = context.pendingRequest?.action {
+                if case .locate = action {} else { location.stopFollowing() }
+            }
             scheduleNavigation(proxy: proxy)
         }
         .onChange(of: picker.detent) { _, _ in scheduleNavigation(proxy: proxy) }
@@ -275,9 +282,73 @@ struct MapScreen: View {
         }
     }
 
+    private var locateIcon: String {
+        switch location.followMode {
+        case .heading where location.isTracking: "location.north.line.fill"
+        case .follow where location.isTracking: "location.fill"
+        default: "location"
+        }
+    }
+
+    private var locateAccessibilityValue: String {
+        if location.isRequesting { return "Finding your location" }
+        guard location.isTracking else { return "" }
+        switch location.followMode {
+        case .off: return "Showing your location"
+        case .follow: return "Following your location"
+        case .heading: return "Following your location and heading"
+        }
+    }
+
+    /// Off → follow → follow with heading → follow, as in the system Maps app.
+    private func locateTapped() {
+        let wasTracking = location.isTracking, previous = location.followMode
+        location.locate { update in locationUpdated(update) }
+        guard wasTracking, let coordinate = location.lastCoordinate else { return }
+        switch (previous, location.followMode) {
+        case (.off, _):
+            // Recentre with the same zoom-in as the first fix.
+            location.holdCamera(for: 0.6)
+            context.request(.locate(latitude: coordinate.latitude, longitude: coordinate.longitude))
+        case (.heading, .follow):
+            followLocation(bearing: 0)
+        default:
+            followLocation()
+        }
+    }
+
+    private func locationUpdated(_ update: MapLocationController.Update) {
+        switch update {
+        case let .firstFix(coordinate):
+            context.recordLocatedPosition(coordinate)
+            // A fix resumed after the map was hidden keeps a camera the person moved.
+            guard location.followMode != .off else { return }
+            location.holdCamera(for: 0.6)
+            context.request(.locate(latitude: coordinate.latitude, longitude: coordinate.longitude))
+        case let .fix(coordinate):
+            context.recordLocatedPosition(coordinate)
+            followLocation()
+        case .heading:
+            refreshPositions(proxy: proxy)
+            if location.followMode == .heading { followLocation() }
+        }
+    }
+
+    /// Keeps the live position centred, turning with the compass in heading mode.
+    private func followLocation(bearing: Double? = nil) {
+        guard location.followMode != .off, !location.cameraIsHeld(), store.selectedTab == .map,
+              let map = proxy.map, map.isStyleLoaded, let coordinate = context.locatedPosition else { return }
+        var camera = map.cameraState
+        camera.center = coordinate
+        if let bearing { camera.bearing = bearing }
+        else if location.followMode == .heading, let heading = location.heading { camera.bearing = heading }
+        map.move(to: camera, duration: 0.3)
+    }
+
     private func refreshPositions(proxy: MapProxy) {
         guard let map = proxy.map else { return }
         positions.update(map: map, located: context.locatedPosition,
+            heading: location.isTracking ? location.heading : nil,
             route: picker.isPresented && picker.detailID == store.activeActivityID ? store.elevationCoordinate : nil)
     }
 
@@ -596,19 +667,16 @@ struct MapScreen: View {
 
             Divider().frame(width: 24, height: 1)
 
-            Button {
-                location.locate { coordinate in
-                    context.request(.locate(latitude: coordinate.latitude, longitude: coordinate.longitude))
-                }
-            } label: {
+            Button(action: locateTapped) {
                 ZStack {
-                    BrowseIconLabel(systemImage: "location.fill").opacity(location.isRequesting ? 0 : 1)
+                    BrowseIconLabel(systemImage: locateIcon, isSelected: location.followMode != .off && location.isTracking)
+                        .opacity(location.isRequesting ? 0 : 1)
                     if location.isRequesting { ProgressView().controlSize(.small) }
                 }.frame(width: 44, height: 48)
             }
             .disabled(location.isRequesting)
             .accessibilityLabel("Locate me")
-            .accessibilityValue(location.isRequesting ? "Finding your location" : "")
+            .accessibilityValue(locateAccessibilityValue)
             .accessibilityIdentifier("map-locate-me")
         }
         .buttonStyle(.plain)
