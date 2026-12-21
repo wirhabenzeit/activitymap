@@ -60,8 +60,22 @@ jobs:
       # The backend bundles files from src/, which resolve the app's packages.
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir backend install --frozen-lockfile
+      - name: Reject outdated approvals before deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_SHA" != "$latest" ]]; then
+            echo "::error::This approval is stale. Approve the newest main deployment instead."
+            exit 1
+          fi
       - name: Deploy
         working-directory: backend
         run: >-
           pnpm exec convex deploy --typecheck enable -y
           --message "${GITHUB_SHA::8} (${GITHUB_EVENT_NAME})"
+      - name: Verify deployed library contract without credentials
+        env:
+          CONVEX_DEPLOY_KEY: ''
+          CONVEX_PRODUCTION_SMOKE: '1'
+        run: node scripts/check-library-release.mjs

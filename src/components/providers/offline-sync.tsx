@@ -438,7 +438,16 @@ export function OfflineSyncProvider({
                 ? error.message
                 : error instanceof SyncApiError && error.status === 401
                   ? 'Sign in again to download ActivityMap changes.'
-                  : 'Could not download ActivityMap changes. Your cached data remains available; retry when connected.',
+                  : error instanceof SyncApiError &&
+                      error.code === 'unreadable_response'
+                    ? 'The library download was unreadable. Retry Sync now. Your cached data is preserved.'
+                    : error instanceof SyncApiError &&
+                        error.code === 'invalid_sync_page'
+                      ? 'The server returned an incompatible library update. Reload ActivityMap and retry Sync now.'
+                      : error instanceof DOMException &&
+                          error.name === 'QuotaExceededError'
+                        ? 'Browser storage is full. Free space on this device and retry Sync now.'
+                        : 'Could not download ActivityMap changes. Your cached data remains available; retry when connected.',
             retryAt: error instanceof SyncApiError ? error.retryAt : null,
           });
           if (error instanceof SyncApiError && error.status === 401)

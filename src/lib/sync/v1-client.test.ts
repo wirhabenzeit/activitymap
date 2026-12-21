@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import { createSyncBootstrapHandler } from '~/app/api/v1/sync/bootstrap/handler.ts';
@@ -331,4 +330,25 @@ void test('drainSyncChanges stops at an empty non-advancing page, returning the 
   );
   assert.equal(second.pagesApplied, 0);
   assert.equal(second.nextCursor, nextCursor);
+});
+
+void test('successful HTTP status still rejects truncated or incompatible sync pages without leaking data', async () => {
+  for (const [body, code] of [
+    ['{"private":', 'unreadable_response'],
+    ['{"private":42}', 'invalid_sync_page'],
+  ] as const) {
+    const fetchImpl = async () => new Response(body);
+    for (const promise of [
+      () => fetchSyncBootstrapPage({}, { fetchImpl }),
+      () => fetchSyncChangesPage({ cursor: 'next' }, { fetchImpl }),
+    ])
+      await assert.rejects(
+        promise,
+        (error: unknown) =>
+          error instanceof SyncApiError &&
+          error.status === 200 &&
+          error.code === code &&
+          !error.message.includes('private'),
+      );
+  }
 });

@@ -784,6 +784,15 @@ function FilterSummaryContent() {
   const active = useActiveFilterCount();
   const resetFilters = useResetFilters();
   if (!result) return null;
+  if (result.failed)
+    return (
+      <p
+        role="status"
+        className="px-2 py-1 text-sm group-data-[collapsible=icon]:hidden"
+      >
+        Library unavailable. Open Settings → Sync &amp; data to retry.
+      </p>
+    );
   return (
     <div
       data-filter-summary
