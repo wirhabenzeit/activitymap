@@ -11,6 +11,8 @@ export const presentation = {
       "sports": [
         "BackcountrySki",
         "NordicSki",
+        "SkateNordicSki",
+        "ClassicNordicSki",
         "RollerSki"
       ]
     },

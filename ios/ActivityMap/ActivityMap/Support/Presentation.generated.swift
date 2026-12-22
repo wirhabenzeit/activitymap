@@ -1670,6 +1670,8 @@ nonisolated enum SportPresentation {
     static let categoryIDs: [String: String] = [
         "BackcountrySki": "bcXcSki",
         "NordicSki": "bcXcSki",
+        "SkateNordicSki": "bcXcSki",
+        "ClassicNordicSki": "bcXcSki",
         "RollerSki": "bcXcSki",
         "Hike": "trailHike",
         "TrailRun": "trailHike",

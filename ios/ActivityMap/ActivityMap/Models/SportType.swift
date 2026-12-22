@@ -24,6 +24,8 @@ nonisolated enum ActivityCategory: String, CaseIterable, Identifiable, Sendable 
 nonisolated enum SportType: String, Codable, CaseIterable, Identifiable, Sendable {
     case backcountrySki = "BackcountrySki"
     case nordicSki = "NordicSki"
+    case skateNordicSki = "SkateNordicSki"
+    case classicNordicSki = "ClassicNordicSki"
     case rollerSki = "RollerSki"
 
     case hike = "Hike"

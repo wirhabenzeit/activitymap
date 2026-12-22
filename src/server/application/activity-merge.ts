@@ -25,6 +25,7 @@ import { getAccountInternal } from '~/server/auth/users';
 import { logger } from '~/server/logging/logger';
 import { StravaClient, type StravaUpload } from '~/server/strava/client';
 import { StravaPersistenceError } from '~/server/strava/service';
+import { sportOf } from '~/server/strava/transforms';
 import type { StravaActivity } from '~/server/strava/types';
 import {
   type ConvexActivityCommands,
@@ -92,7 +93,7 @@ function candidate(activity: StravaActivity): MergeCandidate & {
     id: String(activity.id),
     name: activity.name,
     description: activity.description ?? null,
-    sport_type: activity.sport_type,
+    sport_type: sportOf(activity),
     start_date: new Date(activity.start_date),
     elapsed_time: activity.elapsed_time,
     manual: activity.manual,

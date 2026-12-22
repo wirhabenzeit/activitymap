@@ -72,6 +72,11 @@ nonisolated enum APIConfiguration {
         try validateBaseURL(requiredValue(for: InfoKey.baseURL), key: InfoKey.baseURL)
     }
 
+    /// The sport types this app knows (`SPORT_TYPES_VERSION` in
+    /// `src/contracts/sport.ts`). Without it the server answers in the older
+    /// ones, because `SportType` refuses a value it was built without.
+    static let sportTypesVersion = "2"
+
     /// Where the mobile auth flow redirects with its one-time code. The server
     /// rejects any redirect target missing from `MOBILE_AUTH_REDIRECT_ALLOWLIST`,
     /// matching protocol, host, and path prefix exactly.

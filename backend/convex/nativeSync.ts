@@ -1,5 +1,9 @@
 import { ConvexError, v } from 'convex/values';
 
+import {
+  SPORT_TYPES_VERSION,
+  withEarlierSportTypes,
+} from '../../src/contracts/sport';
 import type { ActivityDTO } from '../../src/contracts/v1/activity';
 import {
   SYNC_RETENTION_DAYS,
@@ -100,8 +104,16 @@ export const read = query({
       v.literal('changes'),
     ),
     cursor: v.union(v.string(), v.null()),
+    /** The sport types the app knows (`SPORT_TYPES_VERSION`). */
+    sportTypes: v.optional(v.string()),
   },
-  handler: async (ctx, { resource, cursor }) => {
+  handler: async (ctx, { resource, cursor, sportTypes }) => {
+    const serialize = (page: unknown) => {
+      const json = JSON.stringify(page);
+      return sportTypes === SPORT_TYPES_VERSION
+        ? json
+        : withEarlierSportTypes(json);
+    };
     const owner = await requireViewer(ctx);
     const head = await requireHead(ctx, owner._id);
     const identity = datasetVersion(owner);
@@ -140,7 +152,7 @@ export const read = query({
       );
       const nextIssuedAt =
         page.lastSequence === position.sequence ? issuedAt : Date.now();
-      return JSON.stringify({
+      return serialize({
         items: page.items.map((item) =>
           item.activity
             ? { ...item, activity: activity(item.activity, owner) }
@@ -180,7 +192,7 @@ export const read = query({
           })();
     const last = page.items.at(-1);
     const next = last && ('id' in last ? last.id : last.unique_id);
-    return JSON.stringify({
+    return serialize({
       resource,
       items:
         resource === 'activities'

@@ -46,6 +46,14 @@ error codes is non-breaking. For responses, optional-to-required and
 nullable-to-non-null are also non-breaking because they strengthen what the
 server guarantees.
 
+Installed iOS versions decode `sport_type` as a closed enum, so a new sport
+would break their sync. The app names the sports it knows
+(`X-ActivityMap-Sport-Types`, or `sportTypes` in `nativeSync:read`); without
+that, the server answers with the sport it was before (`src/contracts/sport.ts`).
+Extend that mapping whenever a sport is added. Imports never depend on it: a
+sport the app does not know is stored as Strava's coarser `type`, and logged as
+`[Strava] Unknown sport type`.
+
 ## Deprecation and CI
 
 Mark deprecated operations or fields in OpenAPI, document the replacement,

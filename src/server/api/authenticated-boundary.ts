@@ -7,6 +7,7 @@ import {
   type RateLimitBoundaryOptions,
   withApiV1RateLimit,
 } from './rate-limit-boundary';
+import { compatibleSportTypes } from './sport-types';
 import { type ApiCachePolicy, privateApiResponse } from './transport';
 
 type Session = Awaited<ReturnType<typeof auth.api.getSession>>;
@@ -55,7 +56,10 @@ export function withAuthenticatedApiV1(
   );
   // Cover limit and unexpected-error responses as well as handler responses.
   return async (request: Request) => {
-    const response = await observed(request);
+    const response = await compatibleSportTypes(
+      request,
+      await observed(request),
+    );
     return policy.cache === 'passthrough'
       ? response
       : privateApiResponse(response, policy.cache);

@@ -138,7 +138,7 @@ final class ConvexSyncConnection: NativeLibraryConnection {
         guard !closed, let client else { throw ConnectionError.closed }
         do {
             return try await Self.first(client.subscribe(to: "nativeSync:read",
-                with: ["resource": resource, "cursor": cursor], yielding: String.self), subscriptions: subscriptions)
+                with: ["resource": resource, "cursor": cursor, "sportTypes": APIConfiguration.sportTypesVersion], yielding: String.self), subscriptions: subscriptions)
         } catch ClientError.ConvexError(let data) where data == "\"sync_rebootstrap_required\"" {
             throw APIClient.RequestError.server(code: "sync_rebootstrap_required", message: "Reload the library.",
                 status: 409, requestID: nil, retryable: true)

@@ -576,6 +576,45 @@ void test('stored photos are counted, listed and announced in the feed', async (
   assert.deepEqual(await paged(), before);
 });
 
+void test('native reads name the newer sport types only to an app that knows them', async () => {
+  const convex = await setup(1);
+  const client = convex.withIdentity(identity);
+  const { snapshotCursor } = JSON.parse(
+    await client.query(api.nativeSync.read, {
+      resource: 'activities',
+      cursor: null,
+    }),
+  );
+  await convex.run(async (ctx) => {
+    const owner = (await ctx.db.query('owners').first())!;
+    const row = (await ctx.db.query('activities').first())!;
+    await ctx.db.patch('activities', row._id, {
+      dto: { ...row.dto!, sport_type: 'SkateNordicSki' },
+    });
+    const { publishChange } = await import('../convex/activityWrites');
+    await publishChange(ctx, owner, row.dto!.id, 'upsert');
+  });
+  const sports = async (sportTypes?: string) => {
+    const read = async (
+      resource: 'activities' | 'changes',
+      cursor: string | null,
+    ) =>
+      JSON.parse(
+        await client.query(api.nativeSync.read, {
+          resource,
+          cursor,
+          sportTypes,
+        }),
+      ).items[0];
+    return [
+      (await read('activities', null)).sport_type,
+      (await read('changes', snapshotCursor)).activity.sport_type,
+    ];
+  };
+  assert.deepEqual(await sports(), ['NordicSki', 'NordicSki']);
+  assert.deepEqual(await sports('2'), ['SkateNordicSki', 'SkateNordicSki']);
+});
+
 void test('native bootstrap and deltas carry full DTOs, photo tombstones and transport-scoped cursors', async () => {
   const convex = await setup(3);
   const client = convex.withIdentity(identity);

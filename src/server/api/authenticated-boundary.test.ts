@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import type { ErrorEnvelope } from '~/contracts/v1/error';
@@ -326,4 +325,45 @@ void test('one exported boundary keeps concurrent requests isolated and round-tr
   assert.ok(error.requestId);
   assert.equal(unauthorized.headers.get('x-request-id'), error.requestId);
   assert.equal(calls, 3);
+});
+
+void test('only an app that names the newer sport types receives them', async () => {
+  const handler = withAuthenticatedApiV1(
+    async () =>
+      Response.json({
+        name: '"sport_type":"SkateNordicSki"',
+        sport_type: 'SkateNordicSki',
+      }),
+    policy,
+    {
+      authentication: {
+        resolveSession: async () => null,
+        resolveActor: async () => null,
+      },
+      rateLimit: {
+        repo: {
+          async incrementAndGet() {
+            return 1;
+          },
+        },
+      },
+    },
+  );
+  const sportFor = async (headers: Record<string, string>) => {
+    const response = await handler(
+      new Request('https://app.test', { headers }),
+    );
+    const body = (await response.json()) as Record<string, string>;
+    assert.equal(body.name, '"sport_type":"SkateNordicSki"');
+    return body.sport_type;
+  };
+  assert.equal(await sportFor({ authorization: 'Bearer a' }), 'NordicSki');
+  assert.equal(
+    await sportFor({
+      authorization: 'Bearer a',
+      'x-activitymap-sport-types': '2',
+    }),
+    'SkateNordicSki',
+  );
+  assert.equal(await sportFor({ cookie: 'session=a' }), 'SkateNordicSki');
 });
