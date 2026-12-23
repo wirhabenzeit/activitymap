@@ -7,7 +7,13 @@
       "message": "category.bcXcSki",
       "color": "#1982C4",
       "artwork": "Sport-bcXcSki",
-      "sports": ["BackcountrySki", "NordicSki", "RollerSki"]
+      "sports": [
+        "BackcountrySki",
+        "NordicSki",
+        "SkateNordicSki",
+        "ClassicNordicSki",
+        "RollerSki"
+      ]
     },
     {
       "id": "trailHike",

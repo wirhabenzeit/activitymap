@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
+import test, { afterEach, beforeEach, mock } from 'node:test';
 
 import { convexTest } from 'convex-test';
-import test, { afterEach, beforeEach, mock } from 'node:test';
 
 import { createProviderGatewayHandler } from '../../src/app/api/internal/provider/v1/handler';
 import {
@@ -487,6 +487,25 @@ void test('an activity typed in by hand is stored although the provider leaves f
   assert.deepEqual(
     jobs.map((job) => [job.status, job.error]),
     [['idle', undefined]],
+  );
+});
+
+void test('a sport the app does not know is stored as the coarser one', async () => {
+  const provider = fakeProvider();
+  const convex = await owner();
+  const cases = [
+    ['7', { sport_type: 'SkateNordicSki', type: 'NordicSki' }],
+    ['8', { sport_type: 'MoonSki', type: 'NordicSki' }],
+    ['9', { sport_type: 'MoonSki', type: 'MoonSki' }],
+  ] as const;
+  for (const [id, sport] of cases) {
+    provider.set(detail(Number(id), 'Evening ski', sport));
+    await ingest(convex, id);
+  }
+  const { activities } = await state(convex);
+  assert.deepEqual(
+    activities.map((row) => row.dto?.sport_type),
+    ['SkateNordicSki', 'NordicSki', 'Workout'],
   );
 });
 

@@ -167,6 +167,7 @@ nonisolated enum APIClient {
 
     private static func applyCommonHeaders(_ request: inout URLRequest, bearerToken: String?) {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(APIConfiguration.sportTypesVersion, forHTTPHeaderField: "X-ActivityMap-Sport-Types")
         if let bearerToken {
             request.httpShouldHandleCookies = false
             request.setValue("Bearer \(bearerToken)", forHTTPHeaderField: "Authorization")

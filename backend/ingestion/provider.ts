@@ -46,6 +46,21 @@ export class ForeignProviderActivity extends Error {
 
 export type ActivitySource = Omit<ActivityDTO, 'streams' | 'placeMatches'>;
 
+/** Callers report a refused payload without detail, so the refused fields are
+ * logged here: their names and the reason, never their values. */
+function parsed<T>(parse: () => T): T {
+  try {
+    return parse();
+  } catch (error) {
+    if (error instanceof z.ZodError)
+      console.warn(
+        '[Ingestion] Provider activity refused',
+        error.issues.map(({ path, code }) => `${path.join('.')}: ${code}`),
+      );
+    throw error;
+  }
+}
+
 /**
  * A converted provider activity as a stored one. The provider leaves out
  * what does not apply to an activity (elevation and power of one typed in by
@@ -63,7 +78,7 @@ function stored(
     ]),
   ) as unknown as Parameters<typeof toActivityDTO>[0];
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { streams, placeMatches, ...dto } = toActivityDTO(known);
+  const { streams, placeMatches, ...dto } = parsed(() => toActivityDTO(known));
   return dto;
 }
 

@@ -1,8 +1,19 @@
 import polyline from '@mapbox/polyline';
 
+import { type SportType, isSportType } from '~/contracts/sport';
+import { logger } from '~/server/logging/logger';
 import type { Activity, Photo } from '~/server/records';
 
 import type { StravaActivity, StravaPhoto } from './types';
+
+/** The activity's sport. One that is not known here must not keep the
+ * activity out of the library: the coarser `type` stands in for it. */
+export function sportOf({ sport_type, type }: StravaActivity): SportType {
+  if (isSportType(sport_type)) return sport_type;
+  const fallback = isSportType(type) ? type : 'Workout';
+  logger.warn('[Strava] Unknown sport type', { sport_type, type, fallback });
+  return fallback;
+}
 
 export function transformStravaActivity(
   activity: StravaActivity,
@@ -59,7 +70,7 @@ export function transformStravaActivity(
     moving_time: activity.moving_time ?? null,
     elapsed_time: activity.elapsed_time ?? null,
     total_elevation_gain: activity.total_elevation_gain ?? null,
-    sport_type: activity.sport_type,
+    sport_type: sportOf(activity),
     start_date,
     start_date_local: local_date,
     timezone: activity.timezone,

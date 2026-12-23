@@ -1,4 +1,3 @@
-import type { SportType } from '~/contracts/sport';
 import type { Activity } from '~/server/records';
 
 export { sportTypes, type SportType } from '~/contracts/sport';
@@ -40,7 +39,10 @@ export interface StravaActivity {
   total_elevation_gain: number;
   elev_high: number | null;
   elev_low: number | null;
-  sport_type: SportType;
+  /** Strava adds sports without notice, before it documents them. */
+  sport_type: string;
+  /** The older, coarser sport; deprecated but still sent. */
+  type?: string;
   start_date: string;
   start_date_local: string;
   timezone: string;

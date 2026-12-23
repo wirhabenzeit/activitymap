@@ -186,6 +186,18 @@ void test('legacy persisted sport groups cannot override the individual toggles'
   assert.deepEqual(restored.sportGroup, deriveSportGroups(restored.sportType));
 });
 
+void test('sports split from cross-country skiing follow its saved toggle', () => {
+  const restore = (sportType: Record<string, boolean>) =>
+    restorePersistedSportSelection({ sportType }, initializeSportType())
+      .sportType;
+  assert.equal(restore({ NordicSki: false }).SkateNordicSki, false);
+  assert.equal(restore({ NordicSki: true }).ClassicNordicSki, true);
+  assert.equal(
+    restore({ NordicSki: false, SkateNordicSki: true }).SkateNordicSki,
+    true,
+  );
+});
+
 void test('numeric input accepts only finite plain decimals', () => {
   assert.deepEqual(
     parseValueFilterInput('   ', '>=', (value) => value),

@@ -30,6 +30,8 @@ const SPORTS: Partial<Record<SportType, FitSport>> = {
   AlpineSki: { sport: 'alpineSkiing', subSport: 'generic' },
   BackcountrySki: { sport: 'alpineSkiing', subSport: 'backcountry' },
   NordicSki: { sport: 'crossCountrySkiing', subSport: 'generic' },
+  SkateNordicSki: { sport: 'crossCountrySkiing', subSport: 'skateSkiing' },
+  ClassicNordicSki: { sport: 'crossCountrySkiing', subSport: 'generic' },
   RollerSki: { sport: 'crossCountrySkiing', subSport: 'generic' },
   Snowboard: { sport: 'snowboarding', subSport: 'generic' },
   Snowshoe: { sport: 'snowshoeing', subSport: 'generic' },

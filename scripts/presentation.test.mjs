@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-
 import test from 'node:test';
 
 import { generatedFiles, validateCatalog } from './generate-presentation.mjs';
@@ -18,7 +17,7 @@ const mutate = (change) => {
 };
 
 test('sport membership is unique, exhaustive and protocol-stable on both clients', () => {
-  assert.equal(validateCatalog(catalog).size, 50);
+  assert.equal(validateCatalog(catalog).size, 52);
   const source = readFileSync(
     new URL('../src/contracts/sport.ts', import.meta.url),
     'utf8',

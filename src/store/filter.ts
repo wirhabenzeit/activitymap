@@ -263,6 +263,10 @@ export const restorePersistedSportSelection = (
       const candidate = persisted.sportType[key];
       if (typeof candidate === 'boolean') sportType[key] = candidate;
     }
+    // Saved before these were split from it: they follow what was chosen.
+    for (const key of ['SkateNordicSki', 'ClassicNordicSki'] as const)
+      if (typeof persisted.sportType[key] !== 'boolean')
+        sportType[key] = sportType.NordicSki;
   }
   return { sportType, sportGroup: deriveSportGroups(sportType) };
 };
