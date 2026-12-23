@@ -121,9 +121,39 @@ nonisolated enum APIClient {
         bearerToken: String? = nil,
         baseURL: URL = APIConfiguration.baseURL,
         session: URLSession = .shared,
+        timeout: TimeInterval = 30,
         as payloadType: Payload.Type
     ) async throws -> Payload {
-        var request = URLRequest(url: baseURL.appending(path: path), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+        let request = try postRequest(path, body: body, bearerToken: bearerToken, baseURL: baseURL, timeout: timeout)
+        return try await perform(request, session: session, as: payloadType)
+    }
+
+    /// A `POST` answered with a file instead of an envelope. Errors still use
+    /// the shared envelope and mapping.
+    static func postFile<Body: Encodable>(
+        _ path: String,
+        body: Body,
+        bearerToken: String,
+        baseURL: URL,
+        session: URLSession = .shared,
+        timeout: TimeInterval = 30
+    ) async throws -> File {
+        let request = try postRequest(path, body: body, bearerToken: bearerToken, baseURL: baseURL, timeout: timeout)
+        let (data, response) = try await load(request, session: session)
+        if let failure = failure(data: data, httpResponse: response) { throw failure }
+        return File(data: data, suggestedName: response.suggestedFilename)
+    }
+
+    struct File: Sendable {
+        let data: Data
+        /// From `Content-Disposition`; not yet safe to use as a path component.
+        let suggestedName: String?
+    }
+
+    private static func postRequest<Body: Encodable>(
+        _ path: String, body: Body, bearerToken: String?, baseURL: URL, timeout: TimeInterval
+    ) throws -> URLRequest {
+        var request = URLRequest(url: baseURL.appending(path: path), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         request.httpMethod = "POST"
         applyCommonHeaders(&request, bearerToken: bearerToken)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -132,7 +162,7 @@ nonisolated enum APIClient {
         } catch {
             throw RequestError.encoding(String(describing: error))
         }
-        return try await perform(request, session: session, as: payloadType)
+        return request
     }
 
     /// A body-less `POST`, e.g. `/api/v1/auth/logout`.
@@ -188,6 +218,12 @@ nonisolated enum APIClient {
         session: URLSession,
         as payloadType: Payload.Type, unwrapped: Bool = false
     ) async throws -> Response<Payload> {
+        let (data, httpResponse) = try await load(request, session: session)
+        return try decodeResponse(data: data, httpResponse: httpResponse, as: payloadType, unwrapped: unwrapped)
+    }
+
+    @concurrent
+    private static func load(_ request: URLRequest, session: URLSession) async throws -> (Data, HTTPURLResponse) {
         let data: Data
         let response: URLResponse
         do {
@@ -203,7 +239,7 @@ nonisolated enum APIClient {
         guard let httpResponse = response as? HTTPURLResponse else {
             throw RequestError.unexpectedStatus(-1)
         }
-        return try decodeResponse(data: data, httpResponse: httpResponse, as: payloadType, unwrapped: unwrapped)
+        return (data, httpResponse)
     }
 
     /// The decode/error-mapping half of `perform`, split out and left
@@ -228,29 +264,7 @@ nonisolated enum APIClient {
         let decoder = ActivityMapAPI.makeDecoder()
         let retryAfter = parseRetryAfter(httpResponse)
         let requestID = httpResponse.value(forHTTPHeaderField: "X-Request-Id")
-
-        if httpResponse.statusCode == 429 {
-            let failure = try? decoder.decode(ActivityMapAPI.ErrorEnvelope.self, from: data)
-            throw RequestError.rateLimited(
-                retryAfter: retryAfter ?? 60, requestID: requestID ?? failure?.error.requestID)
-        }
-
-        guard (200..<300).contains(httpResponse.statusCode) else {
-            if let failure = try? decoder.decode(ActivityMapAPI.ErrorEnvelope.self, from: data) {
-                throw RequestError.server(
-                    code: failure.error.code,
-                    message: failure.error.message,
-                    status: httpResponse.statusCode,
-                    requestID: requestID ?? failure.error.requestID,
-                    retryable: failure.error.retryable,
-                    retryAfter: retryAfter
-                )
-            }
-            if httpResponse.statusCode == 503 {
-                throw RequestError.serviceUnavailable(retryAfter: retryAfter, requestID: requestID)
-            }
-            throw RequestError.unexpectedStatus(httpResponse.statusCode)
-        }
+        if let failure = failure(data: data, httpResponse: httpResponse) { throw failure }
 
         if unwrapped {
             do {
@@ -279,6 +293,30 @@ nonisolated enum APIClient {
         return Response(
             payload: envelope.data, statusCode: httpResponse.statusCode,
             retryAfter: retryAfter, requestID: requestID, body: data)
+    }
+
+    /// The mapped error of an unsuccessful response, or nil for any 2xx.
+    private static func failure(data: Data, httpResponse: HTTPURLResponse) -> RequestError? {
+        guard !(200..<300).contains(httpResponse.statusCode) else { return nil }
+        let envelope = try? ActivityMapAPI.makeDecoder().decode(ActivityMapAPI.ErrorEnvelope.self, from: data)
+        let retryAfter = parseRetryAfter(httpResponse)
+        let requestID = httpResponse.value(forHTTPHeaderField: "X-Request-Id") ?? envelope?.error.requestID
+        if httpResponse.statusCode == 429 {
+            return .rateLimited(retryAfter: retryAfter ?? 60, requestID: requestID)
+        }
+        if let envelope {
+            return .server(
+                code: envelope.error.code,
+                message: envelope.error.message,
+                status: httpResponse.statusCode,
+                requestID: requestID,
+                retryable: envelope.error.retryable,
+                retryAfter: retryAfter)
+        }
+        if httpResponse.statusCode == 503 {
+            return .serviceUnavailable(retryAfter: retryAfter, requestID: requestID)
+        }
+        return .unexpectedStatus(httpResponse.statusCode)
     }
 
     /// Parses `Retry-After` as delta-seconds or an HTTP date. Never below one

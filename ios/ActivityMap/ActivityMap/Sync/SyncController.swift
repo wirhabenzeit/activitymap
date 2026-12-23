@@ -42,6 +42,7 @@ final class SyncController: StreamSummarySessionRejectionHandling {
     let summarySync: StreamSummarySync
     let editing = ActivityEditingService()
     let sharing = ActivitySharingService()
+    let merging = ActivityMergeService()
     private(set) var editingInProgress = false
     let activities: ActivityStore
     private(set) var status: Status = .signedOut
@@ -146,6 +147,12 @@ final class SyncController: StreamSummarySessionRejectionHandling {
         editing.coordinator = self
         activities.activityEditing = editing
         sharing.session = { [weak self] in self?.session }
+        merging.session = { [weak self] in self?.session }
+        merging.obstacle = { [weak editing] in
+            guard let editing else { return .connection }
+            if editing.editPermissionDenied { return .permission }
+            return editing.unavailableReason == nil ? nil : .connection
+        }
         summarySync.sessionRejectionHandler = self
     }
 

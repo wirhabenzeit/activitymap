@@ -49,7 +49,8 @@ The screenshots show a synthetic sample library, not a real account.
 
 - Route, elevation profile with a position scrubber, and full metrics for every activity
 - Edit an activity's name, sport or description and write the change back to Strava
-- Export a route as GPX on iOS
+- Export a route as GPX, or several selected routes as one ZIP archive
+- Merge two to five consecutive activities into one new Strava activity
 - Share selected tracks by a private, expiring link. The link discloses only a fixed set of track fields, hides the first and last 200 m of each route by default, and can be revoked at any time
 
 ### Sync and privacy

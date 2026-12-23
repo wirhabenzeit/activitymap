@@ -7,6 +7,8 @@ struct AppShell: View {
     @State private var lifecycle: LibraryLifecycle
     @Environment(\.localStore) private var localStore
     @Environment(\.locale) private var locale
+    /// Offline fixtures have no sync controller to take the service from.
+    @Environment(\.activityMerging) private var providedMerging
     @Environment(\.scenePhase) private var scenePhase
     @State private var sheets: BrowseSheetPresentation
     @State private var statsNavigation = StatsShellNavigation()
@@ -42,6 +44,7 @@ struct AppShell: View {
     }
 
     private var sync: SyncController? { lifecycle.sync }
+    private var merging: ActivityMergeService? { sync?.merging ?? providedMerging }
 
     private var usesStatsNavigation: Bool {
         guard statsContent != nil else { return false }
@@ -80,6 +83,8 @@ struct AppShell: View {
         .environment(\.appToolbarLayout, toolbarLayout)
         .environment(\.listShellNavigation, listNavigation)
         .environment(\.activitySharing, sync?.sharing)
+        .environment(\.activityMerging, merging)
+        .environment(\.beginActivityMerge, beginMerge)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { old, new in
             shellSize = new
             // A resize that switches between sheet and sidebar closes the old
@@ -157,6 +162,8 @@ struct AppShell: View {
             }
         }
         .onChange(of: store.mapContext.scopeRevision) { _, _ in
+            sheets.merge?.cancel()
+            sheets.merge = nil
             statsNavigation.dashboard?.resetInspection()
         }
     }
@@ -227,6 +234,7 @@ struct AppShell: View {
                             .environment(\.stackedShellSheet, StackedShellSheet(
                                 request: Binding(get: { shellRequest(sidebarAvailable: sidebarAvailable) },
                                                  set: { if $0 == nil { clearShellRequest() } }),
+                                retainsResults: sheets.merge != nil && sheets.mapResultsPresented,
                                 content: { AnyView(shellSheet($0)) }))
                     }
                 }
@@ -323,7 +331,13 @@ struct AppShell: View {
     }
 
     private func shellRequest(sidebarAvailable: Bool) -> ShellSheet? {
-        sheets.showsFilters && !sidebarAvailable ? .filters : sheets.accountDestination.map(ShellSheet.account)
+        if let merge = sheets.merge { return .merge(merge) }
+        return sheets.showsFilters && !sidebarAvailable ? .filters : sheets.accountDestination.map(ShellSheet.account)
+    }
+
+    private func beginMerge(_ parts: [Activity]) {
+        guard sheets.merge == nil else { return }
+        sheets.merge = ActivityMergeModel(parts: parts, library: store.activities)
     }
 
     private var filterSidebarAvailable: Bool { filterSidebarAvailable(width: shellSize.width) }
@@ -364,6 +378,8 @@ struct AppShell: View {
     }
 
     private func clearShellRequest() {
+        // Only the merge closes itself; it opened over whatever else was up.
+        guard sheets.merge == nil else { sheets.merge = nil; return }
         sheets.showsFilters = false
         sheets.accountDestination = nil
     }
@@ -374,6 +390,9 @@ struct AppShell: View {
             FilterSheet(store: store, scope: filterScope) { sheets.showsFilters = false }
         case .account(let account):
             AccountSheet(destination: account, auth: auth, sync: sync, refresh: refresh)
+        case .merge(let model):
+            // Outside the shell's environment when stacked over map results.
+            ActivityMergeView(model: model, store: store, service: merging)
         }
     }
 
@@ -589,10 +608,12 @@ enum AccountDestination: String, Identifiable {
 enum ShellSheet: Identifiable {
     case filters
     case account(AccountDestination)
+    case merge(ActivityMergeModel)
     var id: String {
         switch self {
         case .filters: "filters"
         case .account(let destination): "account-\(destination.rawValue)"
+        case .merge(let model): "merge-\(model.id)"
         }
     }
 }
@@ -622,6 +643,9 @@ final class BrowseSheetPresentation {
     /// Filters are open: the sheet on narrow windows, the overlay sidebar on wide ones.
     var showsFilters = false
     var accountDestination: AccountDestination?
+    /// An open merge. It holds its own parts and progress, so it survives the
+    /// selection, its toolbar and the map results changing underneath.
+    var merge: ActivityMergeModel?
     var mapResultsPresented = false
     var shellSheetPresented = false
 }

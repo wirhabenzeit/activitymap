@@ -235,7 +235,6 @@ Low impact. Do these when the surrounding code is touched anyway.
 
 All of these are already documented.
 
-- Merge and ZIP are web-only admin tools (A02).
 - GPX is a download on web and a share sheet on iOS (A03).
 - Row menus open by right-click or keyboard on web and by long press on iOS (#641).
 - Paged "Select this page" on web versus continuous "All filtered" on iOS (parity contract).

@@ -36,6 +36,15 @@ export const STRICT_IP_RATE_LIMIT: RateLimitRule = {
   windowMs: 5 * 60 * 1000,
 };
 
+/** Building a merged file reads every part's streams from Strava, and an upload
+ * is polled until Strava processed it. Both draw on the request budget that all
+ * athletes share, so one athlete may only start a few per window. Continuing an
+ * upload that is already processing is not counted. */
+export const ACTIVITY_MERGE_RATE_LIMIT = {
+  name: 'activity-merge',
+  rule: { limit: 10, windowMs: 15 * 60 * 1000 },
+} satisfies { name: string; rule: RateLimitRule };
+
 export interface RateLimitBoundaryOptions {
   /** A human-readable `"METHOD /path"` label, used only for logging. */
   route: string;
@@ -46,6 +55,9 @@ export interface RateLimitBoundaryOptions {
   ipRule?: RateLimitRule;
   /** An additional IP bucket shared only by routes with the same group name. */
   ipGroup?: { name: string; rule: RateLimitRule };
+  /** An additional per-user bucket shared only by routes with the same group
+   * name. Needs `resolveUserId`. */
+  userGroup?: { name: string; rule: RateLimitRule };
   /** Resolve an authenticated user for routes that have one; omit on pre-auth routes. */
   resolveUserId?: (request: Request) => Promise<string | null>;
   onLimited?: (info: {
@@ -68,7 +80,8 @@ export interface RateLimitBoundaryOptions {
  *   token or session cookie) - see `sessionKeyFor`.
  * - **Per-user**: keyed by a hash of the authenticated user id and shared by
  *   all of that user's sessions/devices. Routes opt into this check by
- *   providing `resolveUserId`; genuinely pre-auth routes omit it.
+ *   providing `resolveUserId`; genuinely pre-auth routes omit it. Routes that
+ *   spend a scarce shared resource can add a stricter per-user group.
  * - **Per-IP**: a floor that also covers requests with no credential yet.
  *   Higher-risk routes can add a stricter shared IP group without letting
  *   ordinary sync traffic consume that group's allowance.
@@ -177,6 +190,15 @@ export function withApiV1RateLimit(
       if (userKey) {
         const limitedResponse = await enforce('user', userKey, userRule);
         if (limitedResponse) return limitedResponse;
+        if (options.userGroup) {
+          const { name, rule } = options.userGroup;
+          const groupResponse = await enforce(
+            'user',
+            `${userKey}:group:${name}`,
+            rule,
+          );
+          if (groupResponse) return groupResponse;
+        }
       }
     }
 

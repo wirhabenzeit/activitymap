@@ -192,6 +192,7 @@ struct SelectionBar: View {
             }
             if showsClear && !store.selectedActivityIDs.isEmpty {
                 SelectionShareButton(store: store, onNavigationBar: onNavigationBar)
+                SelectionActionsMenu(store: store, onNavigationBar: onNavigationBar)
                 Button { store.clearSelection() } label: { Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle()) }
                     .accessibilityLabel("Clear selection").accessibilityIdentifier("clear-selection")
             }

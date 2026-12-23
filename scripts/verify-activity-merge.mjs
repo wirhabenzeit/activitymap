@@ -1,5 +1,5 @@
 // Fixture-only regression: exercises simulated merge cleanup (disappearing
-// source rows, toolbar removal, explicit dismissal and client admin gating)
+// source rows, toolbar removal, explicit dismissal and the client guest gate)
 // with mocked permissions and mocked upload responses. No account, network,
 // server authorization proof, or live Strava writes.
 import assert from 'node:assert/strict';
@@ -41,9 +41,9 @@ const result = await build({
 import {MergeActivitiesProvider,SelectionMergeButton} from './src/components/merge/merge-activities-dialog';
 import {update,current,useStateSnapshot} from '~/store';
 const part=(id,minute)=>({id,name:'Part '+id,description:'',sport_type:'Ride',start_date:new Date('2026-11-01T10:0'+minute+':00Z'),start_date_local:new Date('2026-11-01T10:0'+minute+':00Z'),elapsed_time:60,moving_time:60,distance:100,total_elevation_gain:10,manual:false,trainer:false,map_summary_polyline:'abc',private:false});
-update({user:{id:'u1',features:{activityMerge:true}},isGuest:false,selected:[1,2],combineSelections:true,library:[part(1,0),part(2,2)]});
+update({user:{id:'u1'},isGuest:false,selected:[1,2],combineSelections:true,library:[part(1,0),part(2,2)]});
 window.deleteOriginal=id=>{const s=current();update({...s,selected:s.selected.filter(x=>x!==id),library:s.library.filter(x=>x.id!==id)});};
-window.setAdmin=enabled=>{const s=current();update({...s,user:{...s.user,features:{activityMerge:enabled}}});};
+window.setGuest=isGuest=>update({...current(),isGuest});
 function Toolbar(){const s=useStateSnapshot();return s.library.length>0?<SelectionMergeButton activities={s.library}/>:null;}
 createRoot(document.getElementById('root')).render(<MergeActivitiesProvider><Toolbar/></MergeActivitiesProvider>);`,
     resolveDir: process.cwd(),
@@ -98,14 +98,14 @@ try {
   await page
     .getByRole('button', { name: 'Merge 2 selected activities', exact: true })
     .waitFor();
-  await page.evaluate(() => window.setAdmin(false));
+  await page.evaluate(() => window.setGuest(true));
   assert.equal(
     await page
       .getByRole('button', { name: 'Merge 2 selected activities', exact: true })
       .count(),
     0,
   );
-  await page.evaluate(() => window.setAdmin(true));
+  await page.evaluate(() => window.setGuest(false));
   await page
     .getByRole('button', { name: 'Merge 2 selected activities', exact: true })
     .click();

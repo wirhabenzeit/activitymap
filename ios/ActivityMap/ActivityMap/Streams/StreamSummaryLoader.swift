@@ -50,6 +50,17 @@ final class StreamSummaryLoader {
               let cached = cachedSummaries[activityID], cached.isCurrent else { return nil }
         return cached
     }
+    /// The saved current summary, also when no detail has loaded it into memory
+    /// yet. Reads the device only; never requests anything from the server.
+    func storedSummary(for activityID: String) async -> CachedStreamSummary? {
+        if let cached = currentSummary(for: activityID) { return cached }
+        guard let session, let storage, session.user.stravaConnected,
+              session.user.authentication.sessionExpiresAt > now() else { return nil }
+        let current = epoch
+        let cached = try? await storage.cachedStreamSummary(activityID: activityID, scope: session.scope)
+        guard current == epoch, let cached, cached.isCurrent else { return nil }
+        return cached
+    }
     private(set) var sessionRevision = 0
     var isOffline: Bool { session?.verified == false }
     private var session: SyncSession?

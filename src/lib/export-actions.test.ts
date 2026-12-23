@@ -16,10 +16,6 @@ type Principal = {
   is_guest: boolean;
   user_id: string | null;
   strava_connected: boolean;
-  features: {
-    activity_gpx_export: boolean;
-    activity_merge: boolean;
-  };
   permissions: StravaPermissions | null;
 };
 
@@ -65,7 +61,7 @@ type ExportActionFixture = {
 
 const fixture = JSON.parse(
   readFileSync(
-    new URL('../../shared/parity/export-actions.v1.json', import.meta.url),
+    new URL('../../shared/parity/export-actions.v2.json', import.meta.url),
     'utf8',
   ),
 ) as ExportActionFixture;
@@ -83,7 +79,7 @@ function auth(principal: Principal) {
 }
 
 void test('shared export-action role and state matrix (A02, #196)', () => {
-  assert.equal(fixture.version, 1);
+  assert.equal(fixture.version, 2);
   assert.ok(fixture.single_activity_cases.length >= 6);
   assert.ok(fixture.archive_cases.length >= 10);
   assert.ok(fixture.merge_cases.length >= 10);
@@ -120,7 +116,6 @@ void test('shared export-action role and state matrix (A02, #196)', () => {
     assert.ok(principal, `${entry.id}: known principal`);
     const availability = selectionArchiveAvailability({
       isGuest: principal.is_guest,
-      featureEnabled: principal.features.activity_gpx_export,
       storedLibraryAccess: hasStoredLibraryAccess(auth(principal).user),
       userId: principal.user_id ?? undefined,
       combine: entry.combine,
@@ -149,7 +144,6 @@ void test('shared export-action role and state matrix (A02, #196)', () => {
     assert.ok(principal, `${entry.id}: known principal`);
     const availability = selectionMergeAvailability({
       isGuest: principal.is_guest,
-      featureEnabled: principal.features.activity_merge,
       canEdit: activityMutationAvailability(auth(principal)).canEdit,
       combine: entry.combine,
       selectedCount: entry.selected_count,

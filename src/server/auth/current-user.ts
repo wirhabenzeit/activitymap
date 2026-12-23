@@ -19,8 +19,6 @@ export type CurrentUserDTO = {
   convexLive?: { url: string };
   /** What the approved Strava scopes allow; `null` when not yet known. */
   stravaPermissions: StravaPermissions | null;
-  /** Web features currently limited to admin athletes. */
-  features?: { activityMerge?: boolean; activityGPXExport?: boolean };
 };
 
 export function toCurrentUserDTO(

@@ -281,8 +281,7 @@ export function buildOpenApiDocument() {
       '/api/v1/activity-merges': {
         post: {
           operationId: 'mergeActivities',
-          summary:
-            'Merge consecutive activities into one new Strava activity (rollout-gated)',
+          summary: 'Merge consecutive activities into one new Strava activity',
           description:
             'Rebuilds one recording from the activities’ streams, uploads it to Strava and applies the metadata once Strava created it. The originals are not deleted: Strava’s API cannot delete activities. Answers `processing` when Strava is slow; continue with /api/v1/activity-merges/uploads/{id}. 404 for athletes the feature is not rolled out to.',
           security,
@@ -302,9 +301,7 @@ export function buildOpenApiDocument() {
             '400': errorResponse('Invalid selection or metadata'),
             '401': errorResponse('Authentication required'),
             '403': errorResponse('Origin denied'),
-            '404': errorResponse(
-              'Not rolled out, or an activity is unavailable',
-            ),
+            '404': errorResponse('An activity is unavailable'),
             '409': errorResponse('Strava not connected'),
             '422': errorResponse('The activities cannot be merged'),
             '429': errorResponse('Rate limited'),
@@ -315,7 +312,7 @@ export function buildOpenApiDocument() {
       '/api/v1/activity-merges/file': {
         post: {
           operationId: 'mergedActivityFile',
-          summary: 'The merged FIT file, without uploading it (rollout-gated)',
+          summary: 'The merged FIT file, without uploading it',
           security,
           requestBody: {
             required: true,
@@ -335,9 +332,7 @@ export function buildOpenApiDocument() {
             '400': errorResponse('Invalid selection'),
             '401': errorResponse('Authentication required'),
             '403': errorResponse('Origin denied'),
-            '404': errorResponse(
-              'Not rolled out, or an activity is unavailable',
-            ),
+            '404': errorResponse('An activity is unavailable'),
             '409': errorResponse('Strava not connected'),
             '422': errorResponse('The activities cannot be merged'),
             '429': errorResponse('Rate limited'),
@@ -375,7 +370,7 @@ export function buildOpenApiDocument() {
             '400': errorResponse('Invalid upload ID or metadata'),
             '401': errorResponse('Authentication required'),
             '403': errorResponse('Origin denied'),
-            '404': errorResponse('Not rolled out, or upload unknown'),
+            '404': errorResponse('Upload unknown'),
             '409': errorResponse('Strava not connected'),
             '429': errorResponse('Rate limited'),
             '503': errorResponse('Strava unavailable'),

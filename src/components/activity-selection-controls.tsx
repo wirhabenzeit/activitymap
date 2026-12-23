@@ -130,12 +130,11 @@ export function SelectionDownloadButton({
   activities: readonly Activity[];
 }) {
   const { toast } = useToast();
-  const { isGuest, userId, authSession, enabled, stored, selected, combine } =
+  const { isGuest, userId, authSession, stored, selected, combine } =
     useShallowStore((state) => ({
       isGuest: state.isGuest,
       userId: state.user?.id,
       authSession: state.authSession,
-      enabled: state.user?.features?.activityGPXExport === true,
       stored: hasStoredLibraryAccess(state.user),
       selected: state.selected,
       combine: state.combineSelections,
@@ -149,7 +148,6 @@ export function SelectionDownloadButton({
   );
   const availability = selectionArchiveAvailability({
     isGuest,
-    featureEnabled: enabled,
     storedLibraryAccess: stored,
     userId,
     combine,

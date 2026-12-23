@@ -45,6 +45,12 @@ import {
   photosStateSchema,
 } from '../src/contracts/v1/activity';
 import {
+  mergeActivitiesRequestSchema,
+  mergeFileRequestSchema,
+  mergeUploadStateSchema,
+  mergedActivityMetadataSchema,
+} from '../src/contracts/v1/activity-merge';
+import {
   activityRefreshResultSchema,
   updateActivityRequestSchema,
 } from '../src/contracts/v1/activity-mutations';
@@ -173,6 +179,10 @@ const registeredSchemas: [string, z.ZodType][] = [
   ['Activity', activityDTOSchema],
   ['UpdateActivityRequest', updateActivityRequestSchema],
   ['ActivityRefreshResult', activityRefreshResultSchema],
+  ['MergedActivityMetadata', mergedActivityMetadataSchema],
+  ['MergeActivitiesRequest', mergeActivitiesRequestSchema],
+  ['MergeFileRequest', mergeFileRequestSchema],
+  ['MergeUploadState', mergeUploadStateSchema],
   ['Photo', photoDTOSchema],
   ['SyncRetentionMeta', syncRetentionMetaSchema],
   ['SyncFreshnessMeta', syncFreshnessMetaSchema],
@@ -230,6 +240,7 @@ const inlineEnumNames = new Map<string, string>([
     'ActivityPlacesStatus',
   ],
   [enumKey(['active', 'expired', 'revoked']), 'ShareLinkStatus'],
+  [enumKey(['processing', 'ready', 'failed']), 'MergeUploadStatus'],
   [enumKey(['activity', 'photo']), 'EntityType'],
   [enumKey(['upsert', 'delete']), 'ChangeOperation'],
   [enumKey(['cookie', 'bearer']), 'AuthenticationMethod'],

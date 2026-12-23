@@ -264,8 +264,6 @@ try {
   const actions = bar.getByRole('button', {
     name: /^(Merge|Download|Share) [0-9]+ selected/,
   });
-  assert.equal(await actions.count(), 1);
-  await click('Enable admin tools');
   const checkActions = async () => {
     await bar
       .getByRole('button', { name: 'Merge 4 selected activities' })
