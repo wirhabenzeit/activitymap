@@ -253,7 +253,7 @@ export function TotalsCard({ recap, units, paused }: RecapCardProps) {
   );
 }
 
-export function RhythmCard({ recap, paused }: RecapCardProps) {
+export function RhythmCard({ recap }: RecapCardProps) {
   const streak = recap.longestStreak;
   const sports = sportOrder.filter((sport) =>
     [...recap.days.values()].some((day) => day.sport === sport),
@@ -273,7 +273,6 @@ export function RhythmCard({ recap, paused }: RecapCardProps) {
         <div
           aria-hidden="true"
           className="mt-7 grid grid-cols-[1.25rem_repeat(31,minmax(0,1fr))] items-center gap-[clamp(1.5px,0.5cqw,4px)] short:mt-0 short:w-[105svh] short:shrink-0"
-          style={{ '--recap-play': paused ? 'paused' : 'running' } as never}
         >
           {Array.from({ length: 12 }, (_, monthIndex) => {
             const start = monthStart(recap.year, monthIndex);

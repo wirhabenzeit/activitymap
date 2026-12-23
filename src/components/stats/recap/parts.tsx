@@ -1,6 +1,5 @@
 'use client';
 
-import { motion, useReducedMotion } from 'motion/react';
 import { type ReactNode, useState } from 'react';
 
 import { statsFormat } from '~/components/stats/tiles/format';
@@ -16,6 +15,7 @@ import {
 import { type RecapRouteMap } from '~/lib/stats/recap-routes';
 import { dateOfDay } from '~/lib/stats/tile-series';
 import { type UnitSystem } from '~/lib/units';
+import { cn } from '~/lib/utils';
 import { type StatsMetric } from '~/settings/stats-tiles.generated';
 
 import { useTimeline } from './timeline';
@@ -48,6 +48,7 @@ export const dayMonth = (day: number) =>
 export const plural = (count: number, one: string, other: string) =>
   `${count.toLocaleString('en')} ${count === 1 ? one : other}`;
 
+/** Slides in after `delay` seconds; pauses and Reduce Motion are in the CSS. */
 export function Rise({
   delay = 0,
   className,
@@ -57,17 +58,13 @@ export function Rise({
   className?: string;
   children: ReactNode;
 }) {
-  // Nothing arrives late with Reduce Motion.
-  const reduced = useReducedMotion();
   return (
-    <motion.div
-      initial={reduced ? false : { opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: 0.6, ease: [0.22, 0.75, 0.25, 1] }}
-      className={className}
+    <div
+      className={cn('recap-rise', className)}
+      style={{ animationDelay: `${delay}s` }}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 

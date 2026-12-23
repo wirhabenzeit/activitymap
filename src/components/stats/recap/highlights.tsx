@@ -1,8 +1,7 @@
 'use client';
 
 import { ChevronRight } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
-import { type CSSProperties, type ReactNode, useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 
 import { statsFormat } from '~/components/stats/tiles/format';
 import { PLACE_SYMBOLS, type PlaceKind } from '~/lib/place-symbols';
@@ -27,10 +26,8 @@ import {
 import { useTimeline } from './timeline';
 
 const accent = '#FFCA3A';
-const playState = (paused: boolean) =>
-  ({ '--recap-play': paused ? 'paused' : 'running' }) as CSSProperties;
 
-export function SportsCard({ recap, sports, units, paused }: RecapCardProps) {
+export function SportsCard({ recap, sports, units }: RecapCardProps) {
   const { formatWithUnit } = statsFormat(units);
   const [top] = sports;
   if (!top) return null;
@@ -55,7 +52,6 @@ export function SportsCard({ recap, sports, units, paused }: RecapCardProps) {
         <div
           aria-hidden="true"
           className="mt-8 flex h-[clamp(7rem,20svh,12rem)] gap-[1.2cqw] short:mt-4 short:h-[8.5rem]"
-          style={playState(paused)}
         >
           {monthTotals.map((total, index) => (
             <div key={index} className="flex min-w-0 flex-1 flex-col">
@@ -263,7 +259,6 @@ function RouteThumbnail({
   activity: StoryActivity;
   delay: number;
 }) {
-  const reduced = useReducedMotion();
   const path = recapRoutePath(activity.polyline);
   const Icon = categorySettings[activity.sport].icon;
   const color = recapColor(activity.sport);
@@ -274,16 +269,16 @@ function RouteThumbnail({
     >
       {path ? (
         <svg viewBox="0 0 100 100" className="size-[86%]">
-          <motion.path
+          <path
             d={path}
             fill="none"
             stroke={color}
             strokeWidth={3.5}
             strokeLinejoin="round"
             strokeLinecap="round"
-            initial={reduced ? false : { pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ delay, duration: 1.8, ease: 'easeInOut' }}
+            pathLength={1}
+            className="recap-draw"
+            style={{ animationDelay: `${delay}s` }}
           />
         </svg>
       ) : (
@@ -389,7 +384,7 @@ function kindCounts({ places }: RecapPlaces) {
 }
 
 /** The year's highest places as one ridge, tallest in the middle. */
-function Ridge({ places, paused }: { places: RecapPlaces; paused: boolean }) {
+function Ridge({ places }: { places: RecapPlaces }) {
   const top = places.places.filter(({ elevationM }) => elevationM).slice(0, 9);
   if (top.length < 3) return null;
   const heights = top.map(({ elevationM }) => elevationM!);
@@ -402,7 +397,6 @@ function Ridge({ places, paused }: { places: RecapPlaces; paused: boolean }) {
       aria-hidden="true"
       viewBox="0 0 600 200"
       className="mt-6 block w-full short:mt-0 short:w-2/5"
-      style={playState(paused)}
     >
       {top
         .map((place, rank) => ({
@@ -481,7 +475,7 @@ export function PlacesCard({ places, units, paused }: RecapCardProps) {
           `${plural(firstVisits, 'place', 'places')} for the first time on record.`}
       </Rise>
       <div className="short:mt-3 short:flex short:items-center short:gap-10">
-        <Ridge places={places} paused={paused} />
+        <Ridge places={places} />
         <ol className="mt-6 space-y-3 short:mt-0 short:flex-1 short:space-y-1.5">
           {places.places.slice(0, 4).map((place, index) => (
             <li key={place.id}>

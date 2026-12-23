@@ -291,6 +291,35 @@
   border-left-color: hsl(var(--popover));
 }
 
+/* Yearly recap: `--recap-play` on the card pauses everything in it. */
+@keyframes recap-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.recap-rise {
+  animation: recap-rise 600ms cubic-bezier(0.22, 0.75, 0.25, 1) both;
+  animation-play-state: var(--recap-play, running);
+}
+@keyframes recap-draw {
+  from {
+    stroke-dashoffset: 1.05;
+  }
+}
+.recap-draw {
+  /* The longer gap keeps the round cap out of sight before it starts. */
+  stroke-dasharray: 1 1.2;
+  animation: recap-draw 1800ms ease-in-out both;
+  animation-play-state: var(--recap-play, running);
+}
+@media (prefers-reduced-motion: reduce) {
+  .recap-rise,
+  .recap-draw {
+    animation: none;
+  }
+}
+
 /* Yearly recap: active days fill in one after another. */
 @keyframes recap-day {
   from {

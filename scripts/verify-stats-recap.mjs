@@ -149,6 +149,76 @@ const scenarios = {
     await card(page, 'places').waitFor();
     assert.equal(search(page).get('activity'), null);
   },
+  async hold(page) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(new URL(`${path}?recap=2026`, base).href);
+    await card(page, 'opening').waitFor();
+    const client = await page.context().newCDPSession(page);
+    const touch = (type, x, y) =>
+      client.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+      });
+    const progress = () =>
+      page.evaluate(
+        () => document.querySelector('[data-recap-progress]').style.transform,
+      );
+    const close = page.getByRole('button', { name: 'Close recap' });
+    const controlsOpacity = async (value) =>
+      page.waitForFunction(
+        ([element, wanted]) =>
+          getComputedStyle(element.parentElement.parentElement).opacity ===
+          wanted,
+        [await close.elementHandle(), value],
+        { timeout: 5000 },
+      );
+    // A resting finger drifts; that must not end the hold or turn the card.
+    const hold = async (x, y, check) => {
+      await touch('touchStart', x, y);
+      await controlsOpacity('0');
+      const before = await progress();
+      for (let step = 1; step <= 12; step++) {
+        await touch('touchMove', x + step * 5, y + step * 6);
+        await page.waitForTimeout(50);
+      }
+      assert.equal(await progress(), before, 'a held card keeps playing');
+      await check?.();
+      await touch('touchEnd');
+      await controlsOpacity('1');
+      await page.waitForFunction(
+        (held) =>
+          document.querySelector('[data-recap-progress]').style.transform !==
+          held,
+        before,
+        { timeout: 5000 },
+      );
+    };
+    await hold(200, 300, async () => {
+      const moving = await card(page, 'opening').evaluate((element) =>
+        element
+          .getAnimations({ subtree: true })
+          .some(
+            (animation) =>
+              animation instanceof CSSAnimation &&
+              animation.playState === 'running',
+          ),
+      );
+      assert.equal(moving, false, 'a held card still has moving parts');
+    });
+    await card(page, 'opening').waitFor();
+
+    await goTo(page, 'standouts');
+    const row = card(page, 'standouts').getByRole('button').first();
+    await row.click({ trial: true });
+    const box = await row.boundingBox();
+    await hold(box.x + 60, box.y + 20);
+    await card(page, 'standouts').waitFor();
+    assert.equal(search(page).get('activity'), null);
+    // The same place still works as an ordinary tap.
+    await touch('touchStart', box.x + 60, box.y + 20);
+    await touch('touchEnd');
+    await page.waitForFunction(() => location.search.includes('activity='));
+  },
   async reducedMotion(page) {
     await page.goto(new URL(`${path}?recap=2026`, base).href);
     await card(page, 'opening').waitFor();
@@ -210,6 +280,7 @@ try {
       viewport: { width: 1280, height: 850 },
       serviceWorkers: 'block',
       locale: 'en-US',
+      hasTouch: name === 'hold',
       reducedMotion:
         name === 'reducedMotion' || name.startsWith('layout')
           ? 'reduce'

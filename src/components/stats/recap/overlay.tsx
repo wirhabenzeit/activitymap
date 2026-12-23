@@ -266,16 +266,23 @@ function Frame({
   picker,
   progress,
   controls,
+  quiet = false,
   children,
 }: {
   picker: ReactNode;
   progress?: ReactNode;
   controls?: ReactNode;
+  /** Fades everything around the card while it is held. */
+  quiet?: boolean;
   children: ReactNode;
 }) {
+  const chrome = cn(
+    'relative z-10 px-4 transition-opacity duration-200',
+    quiet && 'opacity-0',
+  );
   return (
     <div className="@container relative mx-auto flex h-full max-w-2xl flex-col pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] short:max-w-4xl">
-      <div className="relative z-10 px-4">
+      <div className={chrome}>
         {progress}
         <div className="mt-1 flex items-center justify-between">
           <div className="-ml-2">{picker}</div>
@@ -288,7 +295,7 @@ function Frame({
         </div>
       </div>
       {children}
-      {controls}
+      {controls && <div className={chrome}>{controls}</div>}
     </div>
   );
 }
@@ -350,11 +357,17 @@ function Story({
   // Restarting the same card needs a new identity for its animations.
   const [run, setRun] = useState(0);
   const [pausedByUser, setPausedByUser] = useState(false);
+  // Playback stops on touch; the controls fade once it is clearly a hold.
+  const [pressing, setPressing] = useState(false);
   const [holding, setHolding] = useState(false);
-  const press = useRef<{ x: number; y: number; at: number } | null>(null);
-  // A swipe that starts on a button must not also press it.
-  const swiped = useRef(false);
-  const paused = pausedByUser || holding;
+  const press = useRef<{ x: number; y: number } | null>(null);
+  // Set once the finger has rested: letting go then only resumes.
+  const held = useRef(false);
+  const holdTimer = useRef<number | undefined>(undefined);
+  // A swipe or hold that starts on a button must not also press it.
+  const suppressClick = useRef(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const paused = pausedByUser || pressing;
   const last = index === cards.length - 1;
   const { id, title, duration, Card } = cards[index]!;
 
@@ -397,18 +410,42 @@ function Story({
     window.addEventListener('keydown', listener);
     return () => window.removeEventListener('keydown', listener);
   }, []);
+  const release = () => {
+    window.clearTimeout(holdTimer.current);
+    press.current = null;
+    held.current = false;
+    setPressing(false);
+    setHolding(false);
+  };
+  useEffect(() => () => window.clearTimeout(holdTimer.current), []);
+  // Without this a finger that drifts while holding becomes a scroll, and the
+  // browser cancels the press. React's own touch listeners are passive.
+  useEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+    const keepPress = (event: TouchEvent) => {
+      const card = (event.target as Element).closest('[data-recap-card]');
+      const scrolls = card && card.scrollHeight > card.clientHeight;
+      if (event.cancelable && (held.current || !scrolls))
+        event.preventDefault();
+    };
+    element.addEventListener('touchmove', keepPress, { passive: false });
+    return () => element.removeEventListener('touchmove', keepPress);
+  }, []);
   const onPointerUp = (event: PointerEvent) => {
     const start = press.current;
-    press.current = null;
-    setHolding(false);
-    if (!start) return;
+    const wasHeld = held.current;
+    if (!start || !event.isPrimary) return;
+    release();
+    suppressClick.current = wasHeld;
+    if (wasHeld) return;
     const x = event.clientX - start.x;
     const y = event.clientY - start.y;
     if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(y)) {
-      swiped.current = true;
+      suppressClick.current = true;
       show(index + (x < 0 ? 1 : -1));
     } else if ((event.target as Element).closest('button')) return;
-    else if (Math.hypot(x, y) < 10 && event.timeStamp - start.at < 300) {
+    else if (Math.hypot(x, y) < 10) {
       const box = event.currentTarget.getBoundingClientRect();
       show(index + (event.clientX - box.left < box.width / 3 ? -1 : 1));
     }
@@ -417,6 +454,7 @@ function Story({
   return (
     <Frame
       picker={picker}
+      quiet={holding}
       progress={
         <div aria-hidden="true" className="flex gap-1.5">
           {cards.map((card, position) => (
@@ -439,7 +477,7 @@ function Story({
         </div>
       }
       controls={
-        <div className="relative z-10 flex items-center justify-center gap-2 px-4">
+        <div className="flex items-center justify-center gap-2">
           <button
             type="button"
             aria-label="Previous card"
@@ -490,34 +528,40 @@ function Story({
         {title}, card {index + 1} of {cards.length}
       </p>
       <div
-        className="relative min-h-0 flex-1 touch-pan-y select-none"
+        ref={stage}
+        className="relative min-h-0 flex-1 touch-pan-y select-none [-webkit-touch-callout:none]"
         onPointerDown={(event) => {
-          if (event.button !== 0) return;
-          press.current = {
-            x: event.clientX,
-            y: event.clientY,
-            at: event.timeStamp,
-          };
-          swiped.current = false;
+          if (event.button !== 0 || !event.isPrimary) return;
+          press.current = { x: event.clientX, y: event.clientY };
+          held.current = false;
+          suppressClick.current = false;
           // Capturing would take the click away from a button.
           if (!(event.target as Element).closest('button'))
             event.currentTarget.setPointerCapture(event.pointerId);
-          setHolding(true);
+          setPressing(true);
+          window.clearTimeout(holdTimer.current);
+          holdTimer.current = window.setTimeout(() => {
+            held.current = true;
+            setHolding(true);
+          }, 250);
+        }}
+        onPointerMove={(event) => {
+          const start = press.current;
+          if (!start || held.current || !event.isPrimary) return;
+          // Moving off before the hold begins is a swipe, not a hold.
+          if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10)
+            window.clearTimeout(holdTimer.current);
         }}
         onPointerUp={onPointerUp}
-        onPointerLeave={() => {
-          press.current = null;
-          setHolding(false);
-        }}
+        onPointerLeave={release}
+        onPointerCancel={release}
         onClickCapture={(event) => {
-          if (swiped.current) event.stopPropagation();
-          swiped.current = false;
+          // Keyboard clicks have no detail and are never part of a press.
+          if (suppressClick.current && event.detail > 0)
+            event.stopPropagation();
+          suppressClick.current = false;
         }}
-        onPointerCancel={() => {
-          press.current = null;
-          setHolding(false);
-        }}
-        onContextMenu={(event) => holding && event.preventDefault()}
+        onContextMenu={(event) => pressing && event.preventDefault()}
       >
         <AnimatePresence initial={false}>
           <motion.section
@@ -525,6 +569,7 @@ function Story({
             data-recap-card={id}
             aria-label={title}
             className="absolute inset-0 flex flex-col overflow-x-hidden overflow-y-auto px-6 py-4 short:py-0"
+            style={{ '--recap-play': paused ? 'paused' : 'running' } as never}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
