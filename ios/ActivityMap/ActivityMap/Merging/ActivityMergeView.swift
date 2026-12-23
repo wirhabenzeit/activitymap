@@ -90,7 +90,7 @@ struct ActivityMergeView: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("merge-progress")
-            } footer: { Text(AppMessages.mergeKeepOpen(locale: locale)) }
+            } footer: { Text(AppMessages.mergeKeepOpen(locale: locale)).foregroundStyle(.secondary) }
         }
         if let error = model.errorText {
             Section {
@@ -116,7 +116,7 @@ struct ActivityMergeView: View {
                 partRow(part)
             }
         } header: { Text(AppMessages.mergeParts(locale: locale)) }
-        footer: { Text(AppMessages.mergeIntro(locale: locale)) }
+        footer: { Text(AppMessages.mergeIntro(locale: locale)).foregroundStyle(.secondary) }
         if !plan.warnings.isEmpty {
             Section {
                 ForEach(plan.warnings, id: \.self) { warning in
@@ -161,7 +161,7 @@ struct ActivityMergeView: View {
         } header: { Text(AppMessages.activityEditDescription(locale: locale)) }
         footer: {
             if let message = model.validationMessage(locale: locale) { Text(message).foregroundStyle(.red) }
-            else { Text(AppMessages.mergeRebuilt(locale: locale)) }
+            else { Text(AppMessages.mergeRebuilt(locale: locale)).foregroundStyle(.secondary) }
         }
     }
 
@@ -215,7 +215,7 @@ struct ActivityMergeView: View {
             .background(ActivityGPXSharePresenter(file: $model.file, onError: model.reportFileError))
             .accessibilityIdentifier("merge-share-file")
             if let error = model.fileError { Text(verbatim: error.string(locale: locale)).foregroundStyle(.red) }
-        } footer: { Text(AppMessages.mergeShareFileHint(locale: locale)) }
+        } footer: { Text(AppMessages.mergeShareFileHint(locale: locale)).foregroundStyle(.secondary) }
     }
 
     // MARK: Result
@@ -247,7 +247,7 @@ struct ActivityMergeView: View {
                         Label { Text(AppMessages.mergeFailedUploadPage(locale: locale)) } icon: { Image(systemName: "arrow.up.right.square") }
                     }
                     .foregroundStyle(AppTheme.accent)
-                } footer: { Text(AppMessages.mergeFailedDuplicate(locale: locale)) }
+                } footer: { Text(AppMessages.mergeFailedDuplicate(locale: locale)).foregroundStyle(.secondary) }
             }
         }
         fileSection(enabled: true)
@@ -292,6 +292,8 @@ struct ActivityMergeView: View {
                             .font(.caption).foregroundStyle(.green)
                     }
                     .accessibilityElement(children: .combine)
+                    // The trailing label would otherwise set where the separator starts.
+                    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
                 }
             }
             Text(remaining == 0 ? AppMessages.mergeCleanupDone(locale: locale)
@@ -299,7 +301,7 @@ struct ActivityMergeView: View {
                 .font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("merge-cleanup-status")
         } header: { Text(AppMessages.mergeCleanupTitle(locale: locale)) }
-        footer: { Text(AppMessages.mergeCleanupMessage(locale: locale)) }
+        footer: { Text(AppMessages.mergeCleanupMessage(locale: locale)).foregroundStyle(.secondary) }
     }
 
     @ViewBuilder private var photos: some View {
@@ -319,7 +321,7 @@ struct ActivityMergeView: View {
                     }
                 }
             } header: { Text(AppMessages.mergePhotosTitle(locale: locale)) }
-            footer: { Text(AppMessages.mergePhotosMessage(locale: locale)) }
+            footer: { Text(AppMessages.mergePhotosMessage(locale: locale)).foregroundStyle(.secondary) }
         }
     }
 
