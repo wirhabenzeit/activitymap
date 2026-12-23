@@ -120,6 +120,8 @@ private struct StatsDashboardGrid: View, Equatable {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.statsFocusZoom) private var focusZoom
+    @State private var recap = RecapPresenter()
+    @Namespace private var recapZoom
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.store === rhs.store && lhs.dashboard === rhs.dashboard && lhs.sync === rhs.sync
@@ -144,11 +146,19 @@ private struct StatsDashboardGrid: View, Equatable {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("stats-history-status")
                     }
+                    // The recap covers every sport, so it stays when the Stats filter matches nothing.
+                    RecapBanner(store: store, presenter: recap, zoom: recapZoom)
                     if presentation.hasContent {
                         ForEach(StatsTileGroup.allCases, id: \.self) { group in
                             VStack(alignment: .leading, spacing: AppTheme.Spacing.small) {
-                                Text(group.titleResource(locale: locale)).font(.title2.weight(.semibold))
-                                    .accessibilityAddTraits(.isHeader)
+                                HStack {
+                                    Text(group.titleResource(locale: locale)).font(.title2.weight(.semibold))
+                                        .accessibilityAddTraits(.isHeader)
+                                    if group == .thisYear {
+                                        Spacer()
+                                        RecapButton(store: store, presenter: recap, zoom: recapZoom)
+                                    }
+                                }
                                 let columns = !typeSize.isAccessibilitySize
                                     && width >= (detailLimit != nil ? 640 : 760) ? 2 : 1
                                 StatsAnimatedSection(tiles: StatsDashboard.tiles.filter { $0.group == group },
@@ -177,6 +187,9 @@ private struct StatsDashboardGrid: View, Equatable {
                     proxy.scrollTo(id, anchor: .top)
                 }
             }
+        }
+        .background {
+            RecapHost(store: store, sync: sync, preparing: hasLocalStore && sync == nil, presenter: recap, zoom: recapZoom)
         }
         .background(AppTheme.contentBackground)
         .accessibilityIdentifier("stats-dashboard")
