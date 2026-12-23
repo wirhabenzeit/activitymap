@@ -97,6 +97,8 @@ Opening the first List or Stats activity pushes **one** browser history entry at
 
 The yearly recap (web, `?recap=<year>`) is a full-screen dialog over Stats. Opening it pushes one entry; choosing another year replaces that entry. An activity opened from a recap card pushes its own entry and is shown in place of the recap; closing it returns to the same card.
 
+On iOS the recap is a full-screen cover over Stats that zooms out of the banner or button that opened it and back into it. Close and a pull down both dismiss the whole recap; choosing another year restarts the story in place. A card scrolled away from its top scrolls back before a pull can close the recap. An activity opened from a card is a sheet over the paused story, and closing it returns to the same card; **Show on map** dismisses the sheet and the recap first.
+
 A Stats activity returns to its focused chart, or the dashboard when opened there. Even the chart header's Back must dismiss a nested activity first and name that immediate destination. A direct nested activity link closes the activity before closing its focus page.
 
 ## Dismissal and filters
