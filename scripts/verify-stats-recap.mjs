@@ -1,0 +1,249 @@
+// The yearly recap over synthetic years: story controls, URL/history, the
+// round trip to an activity, Reduce Motion and layouts.
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+
+import {
+  cleanupBrowserFixture,
+  prepareBrowserFixture,
+} from './quality/browser-fixtures.mjs';
+import {
+  launchBrowser,
+  recordBrowserEvidence,
+  waitForFixtureRoute,
+} from './quality/browser-support.mjs';
+
+const base = new URL(process.argv[2] || 'http://127.0.0.1:3000');
+assert(
+  ['localhost', '127.0.0.1'].includes(base.hostname),
+  'Use a local dev server',
+);
+const output = resolve(process.argv[3] || '/tmp/activitymap-stats-recap');
+const fixtureRoot = resolve(import.meta.dirname, '..');
+const path = '/stats-recap-test';
+const cardIDs = [
+  'opening',
+  'totals',
+  'rhythm',
+  'sports',
+  'peak',
+  'standouts',
+  'places',
+  'summary',
+];
+
+const search = (page) => new URL(page.url()).searchParams;
+const card = (page, id) => page.locator(`[data-recap-card="${id}"]`).last();
+const settled = (page) =>
+  page.waitForFunction(
+    () => document.querySelectorAll('[data-recap-card]').length === 1,
+  );
+async function goTo(page, id) {
+  for (const next of cardIDs.slice(1, cardIDs.indexOf(id) + 1)) {
+    await page.keyboard.press('ArrowRight');
+    await card(page, next).waitFor();
+  }
+  await settled(page);
+}
+
+const scenarios = {
+  async navigation(page) {
+    await page.goto(new URL(path, base).href);
+    const dialog = page.getByRole('dialog', { name: /recap/ });
+    const entry = page.getByRole('button', { name: '2026 recap', exact: true });
+    const closed = () => dialog.waitFor({ state: 'detached' });
+    const focused = async (locator) =>
+      page.waitForFunction(
+        (element) => element === document.activeElement,
+        await locator.elementHandle(),
+        { timeout: 5000 },
+      );
+
+    await entry.click();
+    await card(page, 'opening').waitFor();
+    assert.equal(search(page).get('recap'), '2026');
+    await page.keyboard.press('Space');
+    await page.getByRole('button', { name: 'Play recap' }).waitFor();
+    await settled(page);
+    const box = await card(page, 'opening').boundingBox();
+    await page.mouse.click(box.x + box.width * 0.8, box.y + 150);
+    await card(page, 'totals').waitFor();
+    await settled(page);
+    await page.mouse.click(box.x + box.width * 0.1, box.y + 150);
+    await card(page, 'opening').waitFor();
+
+    // Another year replaces the entry, so one Back leaves the recap.
+    await page.getByLabel('Recap year').selectOption('2025');
+    await page.waitForFunction(() => location.search.includes('recap=2025'));
+    await page.goBack();
+    await closed();
+    assert.equal(search(page).get('recap'), null);
+    await page.goForward();
+    await dialog.waitFor();
+    await page.keyboard.press('Escape');
+    await closed();
+
+    // An activity opens in the recap's place and closes back to its card.
+    await entry.click();
+    await card(page, 'opening').waitFor();
+    await goTo(page, 'standouts');
+    await card(page, 'standouts').getByRole('button').first().click();
+    await closed();
+    assert.match(search(page).get('activity'), /^\d+$/);
+    const back = page.getByRole('button', { name: 'Close activity details' });
+    await focused(back);
+    await back.click();
+    await card(page, 'standouts').waitFor();
+    assert.equal(search(page).get('activity'), null);
+    await page.getByRole('button', { name: 'Close recap' }).click();
+    await closed();
+    await focused(entry);
+    await entry.click();
+    await card(page, 'opening').waitFor();
+    await page.keyboard.press('Escape');
+    await closed();
+
+    // A direct link has no in-app origin and closes locally.
+    await page.goto(new URL(`${path}?recap=1999`, base).href);
+    await page.getByText('No activities in 1999').waitFor();
+    await page.getByRole('button', { name: 'Close recap' }).click();
+    await closed();
+    assert.equal(new URL(page.url()).pathname, path);
+
+    const hide = page.getByRole('button', {
+      name: 'Hide the 2026 recap banner',
+    });
+    await hide.click();
+    await page.reload();
+    await entry.waitFor();
+    assert.equal(await hide.count(), 0);
+  },
+  async playback(page) {
+    await page.goto(new URL(`${path}?recap=2026`, base).href);
+    await card(page, 'opening').waitFor();
+    await page.waitForFunction(() => {
+      const bar = document.querySelector('[data-recap-progress]');
+      const part =
+        bar.getBoundingClientRect().width /
+        bar.parentElement.getBoundingClientRect().width;
+      return part > 0.1 && part < 0.9;
+    });
+    await card(page, 'totals').waitFor();
+    // Pausing holds the card past its duration (8 seconds).
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(8500);
+    assert.equal(await card(page, 'rhythm').count(), 0);
+  },
+  async swipe(page) {
+    await page.goto(new URL(`${path}?recap=2026`, base).href);
+    await card(page, 'opening').waitFor();
+    await goTo(page, 'standouts');
+    const row = card(page, 'standouts').getByRole('button').first();
+    await row.click({ trial: true });
+    const box = await row.boundingBox();
+    await page.mouse.move(box.x + 250, box.y + 30);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, box.y + 30, { steps: 5 });
+    await page.mouse.up();
+    await card(page, 'places').waitFor();
+    assert.equal(search(page).get('activity'), null);
+  },
+  async reducedMotion(page) {
+    await page.goto(new URL(`${path}?recap=2026`, base).href);
+    await card(page, 'opening').waitFor();
+    assert.equal(
+      await page.getByRole('button', { name: 'Pause recap' }).count(),
+      0,
+    );
+    // The opening card would otherwise advance after 9 seconds.
+    await page.waitForTimeout(9500);
+    await settled(page);
+    await card(page, 'opening').waitFor();
+  },
+};
+// Every card fits these viewports without scrolling.
+for (const [name, width, height] of [
+  ['phone', 390, 844],
+  ['landscape', 844, 390],
+  ['desktop', 1280, 850],
+])
+  scenarios[`layout-${name}`] = async (page, directory) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(new URL(`${path}?recap=2026`, base).href);
+    for (const [index, id] of cardIDs.entries()) {
+      if (index) await page.keyboard.press('ArrowRight');
+      await card(page, id).waitFor();
+      await settled(page);
+      // Reduce Motion shows late content (streaks, best 30 days) at once.
+      const text = card(page, id).locator('div, p, span, dt, dd, li');
+      const hidden = await text.evaluateAll(
+        (elements) =>
+          elements.filter(
+            (element) =>
+              !element.closest('[aria-hidden="true"]') &&
+              getComputedStyle(element).opacity !== '1',
+          ).length,
+      );
+      assert.equal(hidden, 0, `${id} still has hidden content`);
+      const overflow = await card(page, id).evaluate((element) => [
+        element.scrollWidth - element.clientWidth,
+        element.scrollHeight - element.clientHeight,
+      ]);
+      assert.ok(
+        overflow.every((value) => value <= 0),
+        `${id} overflows at ${width}×${height}: ${overflow.join(', ')}`,
+      );
+      await page.screenshot({ path: join(directory, `${id}.png`) });
+    }
+  };
+
+await prepareBrowserFixture(fixtureRoot, 'recap');
+await mkdir(output, { recursive: true });
+let browser;
+try {
+  await waitForFixtureRoute(new URL(path, base));
+  browser = await launchBrowser();
+  const run = async ([name, scenario]) => {
+    const directory = join(output, name);
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 850 },
+      serviceWorkers: 'block',
+      locale: 'en-US',
+      reducedMotion:
+        name === 'reducedMotion' || name.startsWith('layout')
+          ? 'reduce'
+          : 'no-preference',
+    });
+    const evidence = await recordBrowserEvidence(context, {
+      base,
+      output: directory,
+    });
+    let failure;
+    try {
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.setDefaultTimeout(20000);
+      await scenario(page, directory);
+      assert.deepEqual(errors, []);
+      console.log(`Recap ${name} passes`);
+    } catch (error) {
+      failure = error;
+      throw new Error(`Recap ${name} failed`, { cause: error });
+    } finally {
+      await evidence.finish(failure);
+      await context.close();
+    }
+  };
+  // Separate contexts share nothing but the server.
+  const results = await Promise.allSettled(Object.entries(scenarios).map(run));
+  const failures = results.flatMap((result) =>
+    result.status === 'rejected' ? [result.reason] : [],
+  );
+  if (failures.length)
+    throw new AggregateError(failures, 'Recap checks failed');
+} finally {
+  await browser?.close();
+  await cleanupBrowserFixture(fixtureRoot, 'recap');
+}

@@ -1,0 +1,544 @@
+'use client';
+
+// The recap's full-screen story: one dialog, a progress bar per card, and the
+// same moves on every input (tap or arrow keys to step, hold or Space to
+// pause, swipe on touch). The URL owns which year is open.
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  RotateCcw,
+  X,
+} from 'lucide-react';
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+} from 'motion/react';
+import {
+  type ComponentType,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
+import { inspectedActivity } from '~/components/list/inspection';
+import { useBrowsingState } from '~/hooks/use-browsing-context';
+import { useDisplayUnits } from '~/hooks/use-display-preferences';
+import { type Activity } from '~/lib/activity';
+import { closeRecap, openRecap } from '~/lib/browsing-history';
+import { effectiveActivityPlaces } from '~/lib/place-library';
+import {
+  recapPeak,
+  recapPlaces,
+  recapSports,
+  recapStandouts,
+  recapYears,
+  yearRecap,
+} from '~/lib/stats/recap';
+import { recapRouteMap } from '~/lib/stats/recap-routes';
+import { dayOf } from '~/lib/stats/tile-data';
+import { localToday, toStatsActivity } from '~/lib/stats/tile-series';
+import { cn } from '~/lib/utils';
+
+import { OpeningCard, RhythmCard, TotalsCard } from './cards';
+import {
+  PeakCard,
+  PlacesCard,
+  SportsCard,
+  StandoutsCard,
+  SummaryCard,
+} from './highlights';
+import { type RecapStatus } from './host';
+import { type RecapCardProps, type RecapStory } from './parts';
+import { useTimeline } from './timeline';
+
+type RecapCard = {
+  id: string;
+  title: string;
+  duration: number;
+  Card: ComponentType<RecapCardProps>;
+  // Cards without enough to tell are left out.
+  when?: (story: RecapStory) => boolean;
+};
+const allCards: RecapCard[] = [
+  { id: 'opening', title: 'Your routes', duration: 9000, Card: OpeningCard },
+  { id: 'totals', title: 'Totals', duration: 8000, Card: TotalsCard },
+  { id: 'rhythm', title: 'Active days', duration: 9000, Card: RhythmCard },
+  {
+    id: 'sports',
+    title: 'Sports',
+    duration: 8500,
+    Card: SportsCard,
+    when: ({ sports }) => sports.length > 0,
+  },
+  {
+    id: 'peak',
+    title: 'Biggest month and best 30 days',
+    duration: 9000,
+    Card: PeakCard,
+    // Early in January every month is the biggest one.
+    when: ({ peak }) => Boolean(peak?.best30Days),
+  },
+  {
+    id: 'standouts',
+    title: 'Standout activities',
+    duration: 10000,
+    Card: StandoutsCard,
+    when: ({ standouts }) => standouts.length > 0,
+  },
+  {
+    id: 'places',
+    title: 'Places',
+    duration: 9000,
+    Card: PlacesCard,
+    when: ({ places }) => places !== null,
+  },
+  { id: 'summary', title: 'Summary', duration: 6000, Card: SummaryCard },
+];
+
+const controlStyle =
+  'flex size-11 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-30';
+
+export default function RecapOverlay({
+  year,
+  activities,
+  status,
+  onRetry,
+  reportingDay,
+  onOpenActivity,
+}: {
+  year: number;
+  activities: readonly Activity[] | undefined;
+  status: RecapStatus;
+  onRetry?: () => void;
+  reportingDay?: number;
+  onOpenActivity?: (id: number) => void;
+}) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const [localDay] = useState(localToday);
+  const today = reportingDay ?? localDay;
+  const stats = useMemo(
+    () =>
+      (activities ?? []).map((activity) => ({
+        ...toStatsActivity(activity),
+        kudos: activity.kudos_count,
+        polyline: activity.map_summary_polyline ?? activity.map_polyline,
+      })),
+    [activities],
+  );
+  const years = useMemo(() => recapYears(stats, today), [stats, today]);
+  const recap = useMemo(
+    () => yearRecap(stats, year, today),
+    [stats, year, today],
+  );
+  const story: RecapStory = useMemo(
+    () => ({
+      recap,
+      routes: recapRouteMap(
+        stats
+          .map(({ sport, polyline, start_date_local }) => ({
+            day: dayOf(start_date_local),
+            sport,
+            polyline,
+          }))
+          .filter(({ day }) => day >= recap.first && day <= recap.last),
+      ),
+      sports: recapSports(stats, recap),
+      peak: recapPeak(stats, recap),
+      standouts: recapStandouts(stats, recap),
+      places: recapPlaces(
+        (activities ?? []).flatMap((activity, index) => {
+          const { polyline, start_date_local } = stats[index]!;
+          if (!polyline) return [];
+          const status = activity.placeMatches?.status;
+          return {
+            day: dayOf(start_date_local),
+            places:
+              status === 'complete' || status === 'uncovered'
+                ? effectiveActivityPlaces(activity)
+                : null,
+          };
+        }),
+        recap,
+      ),
+    }),
+    [activities, stats, recap],
+  );
+  // Never play a half-loaded library: its totals would be wrong.
+  const playable = status === 'ready' && recap.totals.count > 0;
+  const picker = (
+    <select
+      aria-label="Recap year"
+      value={year}
+      onChange={(event) => openRecap(Number(event.target.value))}
+      className="h-11 rounded-full bg-transparent px-2 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-hidden"
+    >
+      {[...new Set([year, ...years])]
+        .sort((a, b) => b - a)
+        .map((option) => (
+          <option key={option} value={option} className="text-black">
+            {option}
+          </option>
+        ))}
+    </select>
+  );
+
+  return (
+    <DialogPrimitive.Root open onOpenChange={(open) => !open && closeRecap()}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content
+          ref={contentRef}
+          tabIndex={-1}
+          aria-describedby={undefined}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            if (document.activeElement instanceof HTMLElement)
+              returnFocus.current = document.activeElement;
+            contentRef.current?.focus({ preventScroll: true });
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            // An activity opened from a card takes the focus itself.
+            if (inspectedActivity(window.location.search)) return;
+            const origin = returnFocus.current;
+            origin?.focus({ preventScroll: true });
+            // The origin can be gone, or be a detail panel that is closing.
+            if (document.activeElement !== origin || origin === document.body)
+              document
+                .querySelector<HTMLElement>('[data-recap-button]')
+                ?.focus({ preventScroll: true });
+          }}
+          className="fixed inset-0 z-[70] bg-[#0b1016] text-white outline-hidden duration-300 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none"
+        >
+          <DialogPrimitive.Title className="sr-only">
+            {year} recap
+          </DialogPrimitive.Title>
+          <MotionConfig reducedMotion="user">
+            {playable ? (
+              <Story
+                key={year}
+                story={story}
+                picker={picker}
+                onOpenActivity={onOpenActivity}
+              />
+            ) : (
+              <Frame picker={picker}>
+                <div className="relative m-auto text-center">
+                  {status === 'loading' ? (
+                    <p role="status">Loading your whole year…</p>
+                  ) : status === 'error' ? (
+                    <div role="alert">
+                      <p>Could not load your activity history.</p>
+                      <button
+                        type="button"
+                        onClick={onRetry}
+                        className="mt-3 min-h-11 px-3 underline"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  ) : (
+                    <p>
+                      No activities in {year}.
+                      {years.length > 0 && ' Pick another year above.'}
+                    </p>
+                  )}
+                </div>
+              </Frame>
+            )}
+          </MotionConfig>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
+
+function Frame({
+  picker,
+  progress,
+  controls,
+  children,
+}: {
+  picker: ReactNode;
+  progress?: ReactNode;
+  controls?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="@container relative mx-auto flex h-full max-w-2xl flex-col pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] short:max-w-4xl">
+      <div className="relative z-10 px-4">
+        {progress}
+        <div className="mt-1 flex items-center justify-between">
+          <div className="-ml-2">{picker}</div>
+          <DialogPrimitive.Close
+            aria-label="Close recap"
+            className={cn(controlStyle, '-mr-2')}
+          >
+            <X aria-hidden="true" className="size-5" />
+          </DialogPrimitive.Close>
+        </div>
+      </div>
+      {children}
+      {controls}
+    </div>
+  );
+}
+
+function CurrentProgress({
+  duration,
+  paused,
+  onDone,
+}: {
+  duration: number;
+  paused: boolean;
+  onDone: () => void;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const reduced = useReducedMotion();
+  useTimeline(duration, paused, (progress) => {
+    if (ref.current) ref.current.style.transform = `scaleX(${progress})`;
+    // With Reduce Motion nothing advances by itself.
+    if (progress === 1 && !reduced) onDone();
+  });
+  return (
+    <span
+      ref={ref}
+      data-recap-progress
+      className="block h-full origin-left rounded-full bg-white"
+      style={{ transform: 'scaleX(0)' }}
+    />
+  );
+}
+
+function Story({
+  story,
+  picker,
+  onOpenActivity,
+}: {
+  story: RecapStory;
+  picker: ReactNode;
+  onOpenActivity?: (id: number) => void;
+}) {
+  const units = useDisplayUnits();
+  const reduced = useReducedMotion();
+  const { year } = story.recap;
+  const cards = useMemo(
+    () => allCards.filter(({ when }) => when?.(story) ?? true),
+    [story],
+  );
+  // Closing an activity opened from a card returns to that card.
+  const [returnTo, setReturnTo] = useBrowsingState('stats:recapCard', null);
+  const [wanted, setIndex] = useState(() =>
+    returnTo?.year === year
+      ? Math.max(
+          cards.findIndex(({ id }) => id === returnTo.card),
+          0,
+        )
+      : 0,
+  );
+  // A library update can drop a card while the story is open.
+  const index = Math.min(wanted, cards.length - 1);
+  // Restarting the same card needs a new identity for its animations.
+  const [run, setRun] = useState(0);
+  const [pausedByUser, setPausedByUser] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const press = useRef<{ x: number; y: number; at: number } | null>(null);
+  // A swipe that starts on a button must not also press it.
+  const swiped = useRef(false);
+  const paused = pausedByUser || holding;
+  const last = index === cards.length - 1;
+  const { id, title, duration, Card } = cards[index]!;
+
+  const show = (next: number) => {
+    if (next >= cards.length) return;
+    if (returnTo) setReturnTo(null);
+    setIndex(Math.max(next, 0));
+    setRun((value) => value + 1);
+  };
+  const openActivity =
+    onOpenActivity &&
+    ((activityId: number) => {
+      setReturnTo({ year, card: id });
+      onOpenActivity(activityId);
+    });
+  const replay = () => {
+    setPausedByUser(false);
+    show(0);
+  };
+
+  // The dialog itself holds focus, above this component.
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return;
+    if ((event.target as Element).closest('select')) return;
+    if (event.key === 'ArrowRight') show(index + 1);
+    else if (event.key === 'ArrowLeft') show(index - 1);
+    else if (event.key === ' ' && !(event.target as Element).closest('button'))
+      setPausedByUser((value) => !value);
+    else return;
+    event.preventDefault();
+  });
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => onKeyDown(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
+  const onPointerUp = (event: PointerEvent) => {
+    const start = press.current;
+    press.current = null;
+    setHolding(false);
+    if (!start) return;
+    const x = event.clientX - start.x;
+    const y = event.clientY - start.y;
+    if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(y)) {
+      swiped.current = true;
+      show(index + (x < 0 ? 1 : -1));
+    } else if ((event.target as Element).closest('button')) return;
+    else if (Math.hypot(x, y) < 10 && event.timeStamp - start.at < 300) {
+      const box = event.currentTarget.getBoundingClientRect();
+      show(index + (event.clientX - box.left < box.width / 3 ? -1 : 1));
+    }
+  };
+
+  return (
+    <Frame
+      picker={picker}
+      progress={
+        <div aria-hidden="true" className="flex gap-1.5">
+          {cards.map((card, position) => (
+            <span
+              key={card.id}
+              className="h-1 flex-1 overflow-hidden rounded-full bg-white/25"
+            >
+              {position < index ? (
+                <span className="block h-full bg-white" />
+              ) : position === index ? (
+                <CurrentProgress
+                  key={run}
+                  duration={duration}
+                  paused={paused}
+                  onDone={() => show(index + 1)}
+                />
+              ) : null}
+            </span>
+          ))}
+        </div>
+      }
+      controls={
+        <div className="relative z-10 flex items-center justify-center gap-2 px-4">
+          <button
+            type="button"
+            aria-label="Previous card"
+            disabled={index === 0}
+            onClick={() => show(index - 1)}
+            className={controlStyle}
+          >
+            <ChevronLeft aria-hidden="true" className="size-5" />
+          </button>
+          {last ? (
+            <button
+              type="button"
+              aria-label="Replay recap"
+              onClick={replay}
+              className={controlStyle}
+            >
+              <RotateCcw aria-hidden="true" className="size-4.5" />
+            </button>
+          ) : (
+            !reduced && (
+              <button
+                type="button"
+                aria-label={pausedByUser ? 'Play recap' : 'Pause recap'}
+                onClick={() => setPausedByUser((value) => !value)}
+                className={controlStyle}
+              >
+                {pausedByUser ? (
+                  <Play aria-hidden="true" className="size-4.5 fill-current" />
+                ) : (
+                  <Pause aria-hidden="true" className="size-4.5 fill-current" />
+                )}
+              </button>
+            )
+          )}
+          <button
+            type="button"
+            aria-label="Next card"
+            disabled={last}
+            onClick={() => show(index + 1)}
+            className={controlStyle}
+          >
+            <ChevronRight aria-hidden="true" className="size-5" />
+          </button>
+        </div>
+      }
+    >
+      <p aria-live="polite" className="sr-only">
+        {title}, card {index + 1} of {cards.length}
+      </p>
+      <div
+        className="relative min-h-0 flex-1 touch-pan-y select-none"
+        onPointerDown={(event) => {
+          if (event.button !== 0) return;
+          press.current = {
+            x: event.clientX,
+            y: event.clientY,
+            at: event.timeStamp,
+          };
+          swiped.current = false;
+          // Capturing would take the click away from a button.
+          if (!(event.target as Element).closest('button'))
+            event.currentTarget.setPointerCapture(event.pointerId);
+          setHolding(true);
+        }}
+        onPointerUp={onPointerUp}
+        onPointerLeave={() => {
+          press.current = null;
+          setHolding(false);
+        }}
+        onClickCapture={(event) => {
+          if (swiped.current) event.stopPropagation();
+          swiped.current = false;
+        }}
+        onPointerCancel={() => {
+          press.current = null;
+          setHolding(false);
+        }}
+        onContextMenu={(event) => holding && event.preventDefault()}
+      >
+        <AnimatePresence initial={false}>
+          <motion.section
+            key={`${id}-${run}`}
+            data-recap-card={id}
+            aria-label={title}
+            className="absolute inset-0 flex flex-col overflow-x-hidden overflow-y-auto px-6 py-4 short:py-0"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.35 }}
+          >
+            <Card
+              {...story}
+              units={units}
+              paused={paused}
+              onOpenActivity={openActivity}
+            />
+          </motion.section>
+        </AnimatePresence>
+      </div>
+    </Frame>
+  );
+}

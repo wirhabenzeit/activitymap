@@ -34,6 +34,7 @@ import {
   useDisplayUnits,
 } from '~/hooks/use-display-preferences';
 import { useStatsFocus } from '~/hooks/use-stats-focus';
+import { openActivityInspection } from '~/lib/browsing-history';
 import { bentoRowMinimums, placeBento } from '~/lib/stats/bento';
 import { isStatsHistoryLoading } from '~/lib/stats/loading';
 import { type StatsActivity } from '~/lib/stats/tile-data';
@@ -48,6 +49,8 @@ import {
   statsTiles,
 } from '~/settings/stats-tiles.generated';
 
+import { type RecapEntry, useRecapEntry } from '../recap/entry';
+import { StatsRecap } from '../recap/host';
 import { StatsActivityInspector } from './activity-inspector';
 import { Measure } from './charts';
 import { StatsChoices } from './choices';
@@ -86,8 +89,11 @@ type TileOptions = Partial<Record<StatsTileID, string>>;
 const optionOf = (options: TileOptions, tile: StatsTile) =>
   options[tile.id] ?? toggleOf(tile)?.options[0];
 
+const openStatsActivity = (id: number) => openActivityInspection('stats', id);
+
 export default function StatsTiles() {
   const { query, activities, singleSport } = useStatsActivities();
+  const recap = useRecapEntry(query.data);
   const empty = activities.length === 0;
   const loading = isStatsHistoryLoading(query, empty);
   return (
@@ -131,6 +137,7 @@ export default function StatsTiles() {
                   singleSport={singleSport}
                   onOpenActivity={open}
                   detailsOpen={detailsOpen}
+                  recap={recap}
                   {...inspection}
                 />
               )}
@@ -138,6 +145,18 @@ export default function StatsTiles() {
           </div>
         </>
       )}
+      <StatsRecap
+        activities={query.data}
+        status={
+          query.isError
+            ? 'error'
+            : loading || query.hasNextPage
+              ? 'loading'
+              : 'ready'
+        }
+        onRetry={() => void query.refetch().catch(() => undefined)}
+        onOpenActivity={empty ? undefined : openStatsActivity}
+      />
     </div>
   );
 }
@@ -150,6 +169,7 @@ export function StatsTileGrid({
   availableWidth,
   selectedActivityId,
   reportingDay,
+  recap,
 }: {
   activities: StatsActivity[];
   singleSport?: boolean;
@@ -159,6 +179,7 @@ export function StatsTileGrid({
   selectedActivityId?: number | null;
   // Fixed reporting date for the development gallery; normal dashboards roll over daily.
   reportingDay?: number;
+  recap?: RecapEntry | null;
 }) {
   const { resolvedTheme } = useTheme();
   const [today, setToday] = useState(localToday);
@@ -280,10 +301,14 @@ export function StatsTileGrid({
                 const padding = width < 520 ? 12 : 16;
                 return (
                   <div className="flex flex-col gap-5" style={{ padding }}>
+                    {recap?.banner}
                     {statsTileGroups.map((group) => (
                       <BentoGroup
                         key={group.id}
                         title={group.title}
+                        action={
+                          group.id === 'thisYear' ? recap?.button : undefined
+                        }
                         tiles={groupTiles.get(group.id) ?? []}
                         width={width - 2 * padding}
                         context={tileContext}
@@ -377,6 +402,7 @@ const TileFocusSurface = memo(function TileFocusSurface({
 
 const BentoGroup = memo(function BentoGroup({
   title,
+  action,
   tiles,
   width,
   context,
@@ -386,6 +412,7 @@ const BentoGroup = memo(function BentoGroup({
   onExpand,
 }: {
   title: string;
+  action?: ReactNode;
   tiles: ShownTile[];
   width: number;
   context: TileContext;
@@ -424,9 +451,12 @@ const BentoGroup = memo(function BentoGroup({
   if (tiles.length === 0) return null;
   return (
     <section aria-label={title}>
-      <h2 className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        {title}
-      </h2>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          {title}
+        </h2>
+        {action}
+      </div>
       <div
         className="grid"
         style={{

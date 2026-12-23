@@ -141,6 +141,10 @@ export default function Review() {
 }
 `,
   },
+  recap: {
+    route: 'stats-recap-test',
+    source: "export { default } from '../stats-recap-preview/preview';\n",
+  },
   stats: {
     route: 'stats-focus-test',
     source: `

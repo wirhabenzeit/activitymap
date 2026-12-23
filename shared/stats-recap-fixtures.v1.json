@@ -1,0 +1,311 @@
+{
+  "version": 1,
+  "activities": [
+    {
+      "id": 1,
+      "sport": "ride",
+      "startDateLocal": "2024-12-31T10:00:00",
+      "distance": 30000,
+      "movingTime": 3600,
+      "elevationGain": 300,
+      "kudos": 0
+    },
+    {
+      "id": 2,
+      "sport": "run",
+      "startDateLocal": "2025-01-01T09:00:00",
+      "distance": 10000,
+      "movingTime": 3600,
+      "elevationGain": 100,
+      "kudos": 3
+    },
+    {
+      "id": 3,
+      "sport": "run",
+      "startDateLocal": "2025-03-10T23:59:59",
+      "distance": 10000,
+      "movingTime": 3600,
+      "elevationGain": null,
+      "kudos": null
+    },
+    {
+      "id": 4,
+      "sport": "ride",
+      "startDateLocal": "2025-03-11T00:00:00",
+      "distance": 50000,
+      "movingTime": 7200,
+      "elevationGain": 500,
+      "kudos": null
+    },
+    {
+      "id": 5,
+      "sport": "ride",
+      "startDateLocal": "2025-12-31T12:00:00",
+      "distance": 20000,
+      "movingTime": 3600,
+      "elevationGain": 200,
+      "kudos": null
+    },
+    {
+      "id": 6,
+      "sport": "trailHike",
+      "startDateLocal": "2026-01-01T12:00:00",
+      "distance": 5000,
+      "movingTime": 3600,
+      "elevationGain": 400,
+      "kudos": null
+    },
+    {
+      "id": 7,
+      "sport": "run",
+      "startDateLocal": "2026-01-01T18:00:00",
+      "distance": 8000,
+      "movingTime": 3600,
+      "elevationGain": 50,
+      "kudos": null
+    },
+    {
+      "id": 8,
+      "sport": "ride",
+      "startDateLocal": "2026-01-02T12:00:00",
+      "distance": 40000,
+      "movingTime": 5400,
+      "elevationGain": 400,
+      "kudos": 5
+    },
+    {
+      "id": 9,
+      "sport": "misc",
+      "startDateLocal": "2026-03-09T12:00:00",
+      "distance": null,
+      "movingTime": 1800,
+      "elevationGain": null,
+      "kudos": null
+    },
+    {
+      "id": 10,
+      "sport": "run",
+      "startDateLocal": "2026-03-10T12:00:00",
+      "distance": 12000,
+      "movingTime": 3600,
+      "elevationGain": 120,
+      "kudos": 12
+    },
+    {
+      "id": 11,
+      "sport": "run",
+      "startDateLocal": "2026-03-11T12:00:00",
+      "distance": 99000,
+      "movingTime": 9000,
+      "elevationGain": 900,
+      "kudos": null
+    }
+  ],
+  "cases": [
+    {
+      "description": "Running year: future activities are excluded, tied day sport follows the Sports order, tied streak keeps the earlier run",
+      "year": 2026,
+      "today": "2026-03-10",
+      "expected": {
+        "complete": false,
+        "last": "2026-03-10",
+        "totals": {
+          "count": 5,
+          "distance": 65,
+          "elevation": 970,
+          "time": 5
+        },
+        "previous": {
+          "count": 2,
+          "distance": 20,
+          "elevation": 100,
+          "time": 2
+        },
+        "days": {
+          "2026-01-01": "trailHike",
+          "2026-01-02": "ride",
+          "2026-03-09": "misc",
+          "2026-03-10": "run"
+        },
+        "longestStreak": {
+          "days": 2,
+          "start": "2026-01-01",
+          "end": "2026-01-02"
+        },
+        "sports": [
+          {
+            "sport": "run",
+            "share": 0.4,
+            "time": 2,
+            "count": 2
+          },
+          {
+            "sport": "ride",
+            "share": 0.3,
+            "time": 1.5,
+            "count": 1
+          },
+          {
+            "sport": "trailHike",
+            "share": 0.2,
+            "time": 1,
+            "count": 1
+          },
+          {
+            "sport": "misc",
+            "share": 0.1,
+            "time": 0.5,
+            "count": 1
+          }
+        ],
+        "biggestMonth": {
+          "month": 1,
+          "time": 3.5,
+          "count": 3
+        },
+        "best30Days": {
+          "start": "2026-01-01",
+          "end": "2026-01-30",
+          "time": 3.5
+        },
+        "standouts": {
+          "distance": 8,
+          "elevation": 6,
+          "time": 8,
+          "kudos": 10
+        }
+      }
+    },
+    {
+      "description": "Finished year: compares with the whole previous year",
+      "year": 2025,
+      "today": "2026-01-01",
+      "expected": {
+        "complete": true,
+        "last": "2025-12-31",
+        "totals": {
+          "count": 4,
+          "distance": 90,
+          "elevation": 800,
+          "time": 5
+        },
+        "previous": {
+          "count": 1,
+          "distance": 30,
+          "elevation": 300,
+          "time": 1
+        },
+        "days": {
+          "2025-01-01": "run",
+          "2025-03-10": "run",
+          "2025-03-11": "ride",
+          "2025-12-31": "ride"
+        },
+        "longestStreak": {
+          "days": 2,
+          "start": "2025-03-10",
+          "end": "2025-03-11"
+        },
+        "sports": [
+          {
+            "sport": "ride",
+            "share": 0.6,
+            "time": 3,
+            "count": 2
+          },
+          {
+            "sport": "run",
+            "share": 0.4,
+            "time": 2,
+            "count": 2
+          }
+        ],
+        "biggestMonth": {
+          "month": 3,
+          "time": 3,
+          "count": 2
+        },
+        "best30Days": {
+          "start": "2025-02-10",
+          "end": "2025-03-11",
+          "time": 3
+        },
+        "standouts": {
+          "distance": 4,
+          "elevation": 4,
+          "time": 4,
+          "kudos": 2
+        }
+      }
+    },
+    {
+      "description": "31 December is not complete yet, and the first year has no comparison",
+      "year": 2024,
+      "today": "2024-12-31",
+      "expected": {
+        "complete": false,
+        "last": "2024-12-31",
+        "totals": {
+          "count": 1,
+          "distance": 30,
+          "elevation": 300,
+          "time": 1
+        },
+        "previous": null,
+        "days": {
+          "2024-12-31": "ride"
+        },
+        "longestStreak": {
+          "days": 1,
+          "start": "2024-12-31",
+          "end": "2024-12-31"
+        },
+        "sports": [
+          {
+            "sport": "ride",
+            "share": 1,
+            "time": 1,
+            "count": 1
+          }
+        ],
+        "biggestMonth": {
+          "month": 12,
+          "time": 1,
+          "count": 1
+        },
+        "best30Days": {
+          "start": "2024-12-02",
+          "end": "2024-12-31",
+          "time": 1
+        },
+        "standouts": {
+          "distance": 1,
+          "elevation": 1,
+          "time": 1
+        }
+      }
+    }
+  ],
+  "seasons": [
+    {
+      "today": "2026-12-14",
+      "year": 2026,
+      "promoted": false
+    },
+    {
+      "today": "2026-12-15",
+      "year": 2026,
+      "promoted": true
+    },
+    {
+      "today": "2027-01-31",
+      "year": 2026,
+      "promoted": true
+    },
+    {
+      "today": "2027-02-01",
+      "year": 2027,
+      "promoted": false
+    }
+  ]
+}

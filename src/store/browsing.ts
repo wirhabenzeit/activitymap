@@ -18,6 +18,8 @@ export type BrowsingValues = {
   'stats:hillinessMonth': number | null;
   'stats:comparison:year': number;
   'stats:comparison:month': number;
+  // The recap card an activity was opened from, to return to it.
+  'stats:recapCard': { year: number; card: string } | null;
 };
 export type BrowsingKey = keyof BrowsingValues;
 export type BrowsingScrollKey =
