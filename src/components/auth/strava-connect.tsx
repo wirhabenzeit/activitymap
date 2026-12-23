@@ -7,8 +7,9 @@ import * as React from 'react';
 
 import { AppDialogContent } from '~/components/app-dialog';
 import { PoweredByStrava } from '~/components/powered-by-strava';
+import { Button } from '~/components/ui/button';
 import { DialogDescription, DialogTitle } from '~/components/ui/dialog';
-import { signIn } from '~/lib/auth-client';
+import { authClient, signIn } from '~/lib/auth-client';
 import {
   type ConnectFailure,
   connectFailure,
@@ -33,6 +34,8 @@ const FAILURE_MESSAGES: Record<ConnectFailure, string> = {
 };
 
 type StravaConnect = {
+  /** A Preview deployment, which signs into seeded data without Strava. */
+  previewSignIn: boolean;
   connect: () => void;
   pending: boolean;
   failure: ConnectFailure | null;
@@ -48,8 +51,10 @@ const StravaConnectContext = React.createContext<StravaConnect | null>(null);
  */
 export function StravaConnectProvider({
   children,
+  previewSignIn = false,
 }: {
   children: React.ReactNode;
+  previewSignIn?: boolean;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -76,6 +81,22 @@ export function StravaConnectProvider({
 
   const connect = React.useCallback(() => {
     if (pending) return;
+    if (previewSignIn) {
+      setPending(true);
+      setAttemptFailure(null);
+      const failed = () => {
+        setPending(false);
+        setAttemptFailure('failed');
+      };
+      void authClient
+        .$fetch('/preview/sign-in', { method: 'POST', body: {} })
+        .then((result) => {
+          if (result.error) failed();
+          else window.location.reload();
+        })
+        .catch(failed);
+      return;
+    }
     const query = searchParams.toString();
     const returnPath = safeReturnPath(`${pathname}${query ? `?${query}` : ''}`);
     setPending(true);
@@ -98,11 +119,11 @@ export function StravaConnectProvider({
         setPending(false);
         setAttemptFailure('failed');
       });
-  }, [pending, pathname, searchParams, reconnecting]);
+  }, [pending, pathname, searchParams, reconnecting, previewSignIn]);
 
   const value = React.useMemo(
-    () => ({ connect, pending, failure }),
-    [connect, pending, failure],
+    () => ({ previewSignIn, connect, pending, failure }),
+    [previewSignIn, connect, pending, failure],
   );
   return (
     <StravaConnectContext.Provider value={value}>
@@ -125,7 +146,19 @@ export function useStravaConnect(): StravaConnect {
  * redirect only disables the button so a second click cannot start another.
  */
 export function StravaConnectButton({ className }: { className?: string }) {
-  const { connect, pending } = useStravaConnect();
+  const { previewSignIn, connect, pending } = useStravaConnect();
+  if (previewSignIn)
+    return (
+      <Button
+        type="button"
+        onClick={connect}
+        disabled={pending}
+        aria-busy={pending}
+        className={cn('flex w-fit self-start', className)}
+      >
+        Open my library
+      </Button>
+    );
   return (
     <button
       type="button"
@@ -151,7 +184,7 @@ export function StravaConnectButton({ className }: { className?: string }) {
 }
 
 export function StravaConnectFailure({ className }: { className?: string }) {
-  const { failure } = useStravaConnect();
+  const { previewSignIn, failure } = useStravaConnect();
   if (!failure) return null;
   return (
     <p
@@ -162,7 +195,9 @@ export function StravaConnectFailure({ className }: { className?: string }) {
         className,
       )}
     >
-      {FAILURE_MESSAGES[failure]}
+      {previewSignIn
+        ? 'Sign-in failed. The preview database may need `pnpm preview:seed`.'
+        : FAILURE_MESSAGES[failure]}
     </p>
   );
 }
@@ -173,6 +208,7 @@ export function StravaConnectFailure({ className }: { className?: string }) {
  * button starts the Strava authorization; the app stays visible behind it.
  */
 export function SignedOutConnectPanel() {
+  const { previewSignIn } = useStravaConnect();
   const signedOut = useShallowStore(
     (state) => state.isInitialized && !state.user && !state.isGuest,
   );
@@ -199,17 +235,21 @@ export function SignedOutConnectPanel() {
       >
         <div className="space-y-2">
           <DialogTitle className="text-lg leading-tight font-semibold">
-            {message('connect.title')}
+            {previewSignIn ? 'Preview deployment' : message('connect.title')}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
-            {STRAVA_CONNECT_PURPOSE}
+            {previewSignIn
+              ? 'Shows a copy of production data. Strava is not connected, so nothing here changes your activities there.'
+              : STRAVA_CONNECT_PURPOSE}
           </DialogDescription>
         </div>
         <StravaConnectButton />
         <StravaConnectFailure />
-        <p className="text-xs text-muted-foreground">
-          {STRAVA_CONNECT_PERMISSIONS}
-        </p>
+        {!previewSignIn && (
+          <p className="text-xs text-muted-foreground">
+            {STRAVA_CONNECT_PERMISSIONS}
+          </p>
+        )}
         <PoweredByStrava />
       </AppDialogContent>
     </DialogPrimitive.Root>

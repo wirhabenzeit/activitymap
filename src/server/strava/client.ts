@@ -5,7 +5,7 @@ import {
   type MergeStreams,
   mergeStreamsSchema,
 } from '~/server/activity-merge/streams';
-import { requireStravaAccessEnabled } from '~/server/config/external-effects';
+import { requireExternalEffectsEnabled } from '~/server/config/external-effects';
 import { logger } from '~/server/logging/logger';
 
 import type { StravaRequestBudget } from './request-budget';
@@ -211,7 +211,7 @@ export class StravaClient {
     signal?: AbortSignal;
     beforeRequest?: () => Promise<void>;
   }) {
-    requireStravaAccessEnabled();
+    requireExternalEffectsEnabled();
 
     this.requestBudget = requestBudget;
     this.signal = signal;

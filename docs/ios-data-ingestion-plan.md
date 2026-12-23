@@ -62,16 +62,14 @@ backend deployment key, or a Strava token. It talks only to the ActivityMap API.
 "Dev versus prod" on iOS therefore means _which deployment the app points at_;
 the data follows from that deployment's own configuration:
 
-| iOS build configuration | API base URL            | Resulting data                                           | Native sign-in                                                                                          |
-| ----------------------- | ----------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Debug (local)           | `http://localhost:3000` | The Convex deployment the local server is configured for | Yes, once external effects and Strava credentials are configured                                        |
-| Debug (preview)         | The Vercel preview URL  | The preview's Convex deployment                          | Yes, after [Preview Strava setup](preview-strava-login.md) and mobile redirect allow-list configuration |
-| Release                 | The production URL      | The production Convex deployment                         | Yes                                                                                                     |
+| iOS build configuration | API base URL            | Resulting data                                           | Native sign-in                                                              |
+| ----------------------- | ----------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Debug (local)           | `http://localhost:3000` | The Convex deployment the local server is configured for | Yes, once external effects and Strava credentials are configured            |
+| Debug (preview)         | The Vercel preview URL  | The preview's Convex deployment                          | No: Previews have no Strava sign-in ([Preview sign-in](preview-sign-in.md)) |
+| Release                 | The production URL      | The production Convex deployment                         | Yes                                                                         |
 
-Preview deployments support Strava sign-in and interactive API requests by
-default after [Preview Strava setup](preview-strava-login.md). Native sign-in
-also needs its redirect URI on the Preview allow-list. Webhooks and cron remain
-disabled.
+Preview deployments never call Strava. The web signs into seeded data there
+([Preview sign-in](preview-sign-in.md)); native apps cannot.
 
 Local sign-in needs more than the redirect allow-list. It also needs
 `ACTIVITYMAP_EXTERNAL_EFFECTS=enabled` plus `AUTH_STRAVA_ID`,

@@ -37,8 +37,7 @@ export const GET = withApiV1Observability(
             ...(forceConsent ? { additionalParams: STRAVA_FORCE_CONSENT } : {}),
           },
           headers,
-          // The OAuth proxy inspects request.url. Headers alone make it
-          // fall back to VERCEL_URL, even for production-domain sign-ins.
+          // The redirect URI follows the host this request arrived on.
           request,
           asResponse: true,
         });

@@ -19,7 +19,13 @@ import { BrowsingProvider } from '~/hooks/use-browsing-library';
 import { auth } from '~/lib/auth';
 import { QueryProvider } from '~/providers/query-provider';
 import { toCurrentUserDTO } from '~/server/auth/current-user';
-import { getAccountInternal, getUserInternal } from '~/server/auth/users';
+import {
+  findStravaAccountInternal,
+  getAccountInternal,
+  getUserInternal,
+} from '~/server/auth/users';
+import { externalEffectsEnabled } from '~/server/config/external-effects';
+import { previewSignInAthleteId } from '~/server/config/preview-sign-in';
 import { convexLiveUrlFor } from '~/server/library/live-configuration';
 import type { InitialAuth } from '~/store/auth';
 
@@ -40,6 +46,7 @@ export default async function AppShellLayout({
   const session = await auth.api.getSession({
     headers: await headers(),
   });
+  const previewSignIn = previewSignInAthleteId() !== null;
   const initialAuth: InitialAuth = {
     currentUser: null,
   };
@@ -50,7 +57,15 @@ export default async function AppShellLayout({
   // issue #116.
   if (session?.user?.id) {
     const user = await getUserInternal(session.user.id);
-    const account = user ? await getAccountInternal({ userId: user.id }) : null;
+    // Refreshing tokens calls Strava, so only look the account up where
+    // Strava is unreachable.
+    const account = user
+      ? await (
+          externalEffectsEnabled()
+            ? getAccountInternal
+            : findStravaAccountInternal
+        )({ userId: user.id })
+      : null;
     const liveUrl = user ? await convexLiveUrlFor(user) : null;
     initialAuth.currentUser = user
       ? {
@@ -69,7 +84,7 @@ export default async function AppShellLayout({
         <AuthProvider initialAuth={initialAuth}>
           <BrowsingProvider>
             <MergeActivitiesProvider>
-              <StravaConnectProvider>
+              <StravaConnectProvider previewSignIn={previewSignIn}>
                 <SidebarProvider
                   className="flex h-dvh flex-col"
                   style={{ height: '100dvh' }}

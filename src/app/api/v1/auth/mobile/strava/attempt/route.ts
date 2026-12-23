@@ -8,7 +8,7 @@ import {
   startStravaAppAttempt,
   stravaAppAuthorizationConfig,
 } from '~/server/auth/strava-app-attempt';
-import { stravaAccessEnabled } from '~/server/config/external-effects';
+import { externalEffectsEnabled } from '~/server/config/external-effects';
 import { logger } from '~/server/logging/logger';
 
 import { createStravaAppAttemptHandler } from './handler';
@@ -19,7 +19,7 @@ export const POST = withApiV1Observability(
   withApiV1RateLimit(
     createStravaAppAttemptHandler({
       loadConfig: () =>
-        stravaAccessEnabled() ? stravaAppAuthorizationConfig() : null,
+        externalEffectsEnabled() ? stravaAppAuthorizationConfig() : null,
       startAttempt: startStravaAppAttempt,
       buildAuthorizationUrl: buildStravaAppAuthorizationUrl,
       onError: (error, requestId) => {

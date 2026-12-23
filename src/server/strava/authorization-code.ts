@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { requireStravaAccessEnabled } from '~/server/config/external-effects';
+import { requireExternalEffectsEnabled } from '~/server/config/external-effects';
 
 const STRAVA_TOKEN_URL = 'https://www.strava.com/api/v3/oauth/token';
 
@@ -49,7 +49,7 @@ export async function exchangeStravaAuthorizationCode(
     fetchImpl?: typeof fetch;
   } = {},
 ): Promise<StravaAuthorizationTokens> {
-  requireStravaAccessEnabled(environment);
+  requireExternalEffectsEnabled(environment);
   const clientId = environment.AUTH_STRAVA_ID;
   const clientSecret = environment.AUTH_STRAVA_SECRET;
   if (!clientId || !clientSecret) {

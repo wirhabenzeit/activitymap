@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import {
@@ -77,18 +76,10 @@ void test('no scope parameter leaves the stored grant untouched', () => {
   assert.equal(grantedStravaScope(['read']), null);
 });
 
-void test('direct and proxied Strava callbacks both count as sign-in', () => {
+void test('a Strava callback counts as sign-in', () => {
   const strava = { id: 'strava' };
   assert.equal(isStravaSignInCallback('/callback/:id', strava), true);
-  assert.equal(
-    isStravaSignInCallback('/callback/:id/oauth-proxy', strava),
-    true,
-  );
   assert.equal(isStravaSignInCallback('/callback/strava', undefined), true);
-  assert.equal(
-    isStravaSignInCallback('/callback/strava/oauth-proxy', undefined),
-    true,
-  );
   assert.equal(
     isStravaSignInCallback('/callback/:id', { id: 'google' }),
     false,

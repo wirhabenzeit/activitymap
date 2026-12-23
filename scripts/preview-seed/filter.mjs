@@ -1,6 +1,6 @@
 // Filters an extracted Convex snapshot down to what a Preview deployment may
 // hold: the libraries of chosen athletes, the shared place catalogue, and
-// sign-in identities without credentials. See docs/preview-strava-login.md.
+// sign-in identities without credentials. See docs/preview-sign-in.md.
 import { createReadStream, createWriteStream } from 'node:fs';
 import { readFile, readdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';

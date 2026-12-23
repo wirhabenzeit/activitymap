@@ -1,6 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
-import { bearer, jwt, oAuthProxy } from 'better-auth/plugins';
+import { bearer, jwt } from 'better-auth/plugins';
 import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 
 import { convexJwtOptions } from '~/lib/auth-jwt';
@@ -11,10 +11,11 @@ import {
   isStravaSignInCallback,
 } from '~/lib/strava-permissions';
 import { convexAuthAdapter } from '~/server/auth/convex-adapter';
+import { previewSignInPlugins } from '~/server/auth/preview-sign-in';
 import { stravaAppSignIn } from '~/server/auth/strava-app-sign-in';
 import { fetchStravaUserInfo } from '~/server/auth/strava-profile';
 import { finishStravaSignIn } from '~/server/auth/strava-sign-in';
-import { stravaAccessEnabled } from '~/server/config/external-effects';
+import { externalEffectsEnabled } from '~/server/config/external-effects';
 import { logger } from '~/server/logging/logger';
 import { exchangeStravaAuthorizationCode } from '~/server/strava/authorization-code';
 
@@ -45,7 +46,7 @@ export const auth = betterAuth({
   // (`backend/convex/authStore.ts`).
   database: convexAuthAdapter(),
   plugins: [
-    ...(stravaAccessEnabled()
+    ...(externalEffectsEnabled()
       ? [
           genericOAuth({
             config: [
@@ -71,7 +72,7 @@ export const auth = betterAuth({
       : []),
     // Completes a sign-in that began in the installed Strava app. Registered
     // wherever the Strava provider is; it is not reachable over HTTP.
-    ...(stravaAccessEnabled()
+    ...(externalEffectsEnabled()
       ? [
           stravaAppSignIn({
             exchangeCode: exchangeStravaAuthorizationCode,
@@ -80,14 +81,8 @@ export const auth = betterAuth({
           }),
         ]
       : []),
-    ...(process.env.OAUTH_PROXY_PRODUCTION_URL && process.env.OAUTH_PROXY_SECRET
-      ? [
-          oAuthProxy({
-            productionURL: process.env.OAUTH_PROXY_PRODUCTION_URL,
-            secret: process.env.OAUTH_PROXY_SECRET,
-          }),
-        ]
-      : []),
+    // Previews have no Strava sign-in; see docs/preview-sign-in.md.
+    ...previewSignInPlugins(),
     // Accepts an `Authorization: Bearer <signed-session-token>` header as
     // an alternative to the secure cookie, so non-browser clients (e.g. a
     // future mobile app) can authenticate through the same safe
@@ -108,8 +103,7 @@ export const auth = betterAuth({
   // Hook to update athlete_id after OAuth sign-in
   hooks: {
     after: createAuthMiddleware(async (ctx) => {
-      // Both the direct (Production) and proxied (Preview) Strava callbacks
-      // create a local session; link its athlete in either case.
+      // A Strava callback creates a local session; link its athlete.
       if (isStravaSignInCallback(ctx.path, ctx.params)) {
         const userId = getSessionUserId(ctx.context.newSession);
         if (userId) {

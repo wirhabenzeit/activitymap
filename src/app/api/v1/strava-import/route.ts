@@ -4,7 +4,7 @@ import {
   startConvexImport,
 } from '~/server/application/convex-import';
 import type { Actor } from '~/server/auth/actor';
-import { stravaAccessEnabled } from '~/server/config/external-effects';
+import { externalEffectsEnabled } from '~/server/config/external-effects';
 import { logger } from '~/server/logging/logger';
 
 import { createStravaImportHandler } from './handler';
@@ -13,8 +13,8 @@ export const maxDuration = 60;
 // "Check Strava for missing activities" is the library's reconciliation sweep
 // (src/server/application/convex-import.ts); it runs in the backend.
 const dependencies = {
-  read: (actor: Actor) => readConvexImport(actor, stravaAccessEnabled()),
-  start: (actor: Actor) => startConvexImport(actor, stravaAccessEnabled()),
+  read: (actor: Actor) => readConvexImport(actor, externalEffectsEnabled()),
+  start: (actor: Actor) => startConvexImport(actor, externalEffectsEnabled()),
   onError: (error: unknown, requestId: string) =>
     logger.error('Strava import failed', { error, requestId }),
 };

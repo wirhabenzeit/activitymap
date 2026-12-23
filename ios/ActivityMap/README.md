@@ -246,7 +246,7 @@ Run the `ActivityMap` scheme on the connected iPhone in Xcode. The app target ha
 
 Production moved to `https://activitymap.cc`. Builds using this default treat it as a new cache scope, so the first launch needs a network connection to verify the existing session and download activities again. The Keychain token is retained and can be restored against the same production database; an expired session still requires sign-in. An explicit `Local.xcconfig` override takes precedence over the new default. Keep the old host's API available for installed builds until those clients have migrated.
 
-The production Vercel project's **Production** environment must set `MOBILE_AUTH_REDIRECT_ALLOWLIST=https://activitymap.cc/auth/callback,activitymap://auth/callback,activitymap-dev://auth/callback` (the https link is what current device builds use; the custom schemes serve builds already installed and the Dev build), have Strava sign-in enabled, and serve `/api/v1` on that HTTPS host. This Vercel setting is not stored in Git; after adding or changing it, redeploy Production for the server to read it. If sign-in fails with `redirect_not_allowed`, check this setting first. Vercel Preview also supports Strava after the [Preview Strava setup](../../docs/preview-strava-login.md).
+The production Vercel project's **Production** environment must set `MOBILE_AUTH_REDIRECT_ALLOWLIST=https://activitymap.cc/auth/callback,activitymap://auth/callback,activitymap-dev://auth/callback` (the https link is what current device builds use; the custom schemes serve builds already installed and the Dev build), have Strava sign-in enabled, and serve `/api/v1` on that HTTPS host. This Vercel setting is not stored in Git; after adding or changing it, redeploy Production for the server to read it. If sign-in fails with `redirect_not_allowed`, check this setting first. Vercel Preview has no Strava sign-in ([Preview sign-in](../../docs/preview-sign-in.md)).
 
 To test the Mac's local backend from an iPhone instead, use an HTTPS tunnel with a stable hostname and override the device setting in the ignored `Config/Local.xcconfig`. Add the tunnel host to Better Auth's `allowedHosts` in `src/lib/auth.ts`, set `BETTER_AUTH_URL` consistently, and register the tunnel callback host in the Strava OAuth application. The local server also needs the variables under **Local sign-in setup** below. Direct `http://<Mac LAN IP>:3000` does not work with this client: `APIConfiguration` rejects non-local HTTP and the app's transport policy only excepts `localhost`.
 
@@ -267,7 +267,7 @@ Use the intended simulator's UDID instead of `booted` when more than one simulat
 
 ## Local sign-in setup
 
-Native sign-in works against an explicitly configured local server. Preview sign-in requires the [Preview Strava setup](../../docs/preview-strava-login.md). Native Preview sign-in additionally needs `MOBILE_AUTH_REDIRECT_ALLOWLIST` in the Preview environment.
+Native sign-in works against an explicitly configured local server. It does not work against a Vercel Preview, which has no Strava sign-in ([Preview sign-in](../../docs/preview-sign-in.md)).
 
 Set these in the repository's `.env` or `.env.local`. `.env.example` is documentation only, so uncommenting a line there configures nothing:
 

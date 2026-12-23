@@ -13,8 +13,9 @@ export const env = createEnv({
     BETTER_AUTH_SECRET: z.string().optional(),
     AUTH_STRAVA_ID: z.string().optional(),
     AUTH_STRAVA_SECRET: z.string().optional(),
-    OAUTH_PROXY_SECRET: z.string().optional(),
-    OAUTH_PROXY_PRODUCTION_URL: z.string().url().optional(),
+    // Who may open the admin dashboard; on Preview also who "Open my library"
+    // signs in as.
+    ACTIVITYMAP_ADMIN_ATHLETE_IDS: z.string().optional(),
     STRAVA_WEBHOOK_VERIFY_TOKEN: z.string().optional(),
     // Path segment of the Strava webhook callback URL; the only proof a
     // delivery came from Strava. See src/server/strava/webhook-callback.ts.
@@ -58,8 +59,7 @@ export const env = createEnv({
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     AUTH_STRAVA_ID: process.env.AUTH_STRAVA_ID,
     AUTH_STRAVA_SECRET: process.env.AUTH_STRAVA_SECRET,
-    OAUTH_PROXY_SECRET: process.env.OAUTH_PROXY_SECRET,
-    OAUTH_PROXY_PRODUCTION_URL: process.env.OAUTH_PROXY_PRODUCTION_URL,
+    ACTIVITYMAP_ADMIN_ATHLETE_IDS: process.env.ACTIVITYMAP_ADMIN_ATHLETE_IDS,
     PUBLIC_URL: process.env.PUBLIC_URL,
     NEXT_PUBLIC_MAPTILER_KEY: process.env.NEXT_PUBLIC_MAPTILER_KEY,
     NEXT_PUBLIC_ENV: process.env.NEXT_PUBLIC_ENV,
@@ -90,50 +90,18 @@ export const env = createEnv({
       }
 
       if (values.VERCEL_ENV === 'preview') {
-        const previewAuthVariables = {
-          BETTER_AUTH_SECRET: values.BETTER_AUTH_SECRET,
-          AUTH_STRAVA_ID: values.AUTH_STRAVA_ID,
-          AUTH_STRAVA_SECRET: values.AUTH_STRAVA_SECRET,
-          OAUTH_PROXY_SECRET: values.OAUTH_PROXY_SECRET,
-          OAUTH_PROXY_PRODUCTION_URL: values.OAUTH_PROXY_PRODUCTION_URL,
-        };
-
-        for (const [variable, value] of Object.entries(previewAuthVariables)) {
-          if (!value) {
-            context.addIssue({
-              code: 'custom',
-              path: [variable],
-              message: `${variable} is required for Preview Strava access`,
-            });
-          }
-        }
-      }
-
-      if (values.VERCEL_ENV === 'production') {
         for (const [variable, value] of Object.entries({
-          OAUTH_PROXY_SECRET: values.OAUTH_PROXY_SECRET,
-          OAUTH_PROXY_PRODUCTION_URL: values.OAUTH_PROXY_PRODUCTION_URL,
+          BETTER_AUTH_SECRET: values.BETTER_AUTH_SECRET,
+          ACTIVITYMAP_ADMIN_ATHLETE_IDS: values.ACTIVITYMAP_ADMIN_ATHLETE_IDS,
         })) {
           if (!value) {
             context.addIssue({
               code: 'custom',
               path: [variable],
-              message: `${variable} is required for Preview OAuth callbacks`,
+              message: `${variable} is required for Preview sign-in`,
             });
           }
         }
-      }
-
-      if (
-        Boolean(values.OAUTH_PROXY_SECRET) !==
-        Boolean(values.OAUTH_PROXY_PRODUCTION_URL)
-      ) {
-        context.addIssue({
-          code: 'custom',
-          path: ['OAUTH_PROXY_SECRET'],
-          message:
-            'OAUTH_PROXY_SECRET and OAUTH_PROXY_PRODUCTION_URL must be configured together',
-        });
       }
     }),
   /**
