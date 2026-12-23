@@ -83,6 +83,20 @@ nonisolated enum RecapText {
         return (counts[0].kind, counts[0].count, detail.joined(separator: " "))
     }
 
+    static func placeNoun(_ kind: ActivityMapAPI.PlaceKind, _ count: Int, locale: Locale = .current) -> String {
+        let resource = switch (kind, count == 1) {
+        case (.peak, true): AppMessages.statsRecapNounPeak(locale: locale)
+        case (.peak, false): AppMessages.statsRecapNounPeakPlural(locale: locale)
+        case (.pass, true): AppMessages.statsRecapNounPass(locale: locale)
+        case (.pass, false): AppMessages.statsRecapNounPassPlural(locale: locale)
+        case (.hut, true): AppMessages.statsRecapNounHut(locale: locale)
+        case (.hut, false): AppMessages.statsRecapNounHutPlural(locale: locale)
+        }
+        return String(localized: resource)
+    }
+
+    static func share(_ share: Double) -> String { share < 0.01 ? "<1%" : "\(Int((share * 100).rounded()))%" }
+
     /// The noun after a number that counts up by itself.
     static func activitiesNoun(_ count: Double, locale: Locale = .current) -> String {
         String(localized: count == 1 ? AppMessages.statsRecapNounActivity(locale: locale)

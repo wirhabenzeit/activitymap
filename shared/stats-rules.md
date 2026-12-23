@@ -81,7 +81,7 @@ On the web, Typical week remains a standalone textual summary. Best 30 days is s
 
 ## Yearly recap
 
-The recap tells one calendar year as a story. It ignores every Stats filter and always covers all sports. [stats-recap-fixtures.v1.json](stats-recap-fixtures.v1.json) pins these rules. Web and iOS calculate all of them; iOS does not show the sports, peak, standouts, places and summary cards yet.
+The recap tells one calendar year as a story. It ignores every Stats filter and always covers all sports. [stats-recap-fixtures.v1.json](stats-recap-fixtures.v1.json) pins these rules. Web and iOS show the same cards.
 
 - **Year window**: 1 January through 31 December, or through today while the year is running. The year is `complete` from 1 January of the next year; until then clients say "so far".
 - **previous**: the previous year from 1 January through the same calendar date as the window's last day (28 February for 29 February). Without any activity in that window there is no comparison.

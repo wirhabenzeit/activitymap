@@ -165,6 +165,14 @@ nonisolated struct RecapPlaces: Sendable {
         let day: Int
         /// Nil while the activity's route has not been fully matched.
         let places: [ActivityMapAPI.MatchedPlace]?
+
+        init(day: Int, places: [ActivityMapAPI.MatchedPlace]?) { self.day = day; self.places = places }
+        /// Finished matches count even when there is no route to draw. Without
+        /// either, the activity cannot hide a visit and is no source.
+        init?(day: Int, hasRoute: Bool, matched: [ActivityMapAPI.MatchedPlace]?) {
+            guard hasRoute || matched != nil else { return nil }
+            self.init(day: day, places: matched)
+        }
     }
     struct Place: Identifiable, Sendable {
         let id: String
@@ -181,8 +189,8 @@ nonisolated struct RecapPlaces: Sendable {
     /// First recorded visits, or nil when too much earlier history is unmatched.
     let firstVisits: Int?
 
-    /// Distinct places of the year. `sources` holds every activity with a
-    /// route, from all years, so that first visits can be told from returns.
+    /// Distinct places of the year. `sources` comes from all years, so
+    /// that first visits can be told from returns.
     init?(_ sources: [Source], in recap: YearRecap) {
         var seenBefore = Set<String>(), found: [String: Place] = [:], earlier = 0, unmatched = 0
         for source in sources where source.day <= recap.last {

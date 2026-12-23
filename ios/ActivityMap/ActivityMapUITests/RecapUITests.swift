@@ -9,14 +9,15 @@ final class RecapUITests: XCTestCase {
         continueAfterFailure = false
         let app = openRecap()
         defer { app.terminate() }
-        let opening = card("opening", app), totals = card("totals", app), rhythm = card("rhythm", app)
+        let opening = card("opening", app), totals = card("totals", app), rhythm = card("rhythm", app), sports = card("sports", app)
         XCTAssertTrue(opening.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertFalse(app.buttons["recap-previous"].isEnabled)
 
         // A right-hand tap goes on, a left-hand tap goes back.
         point(app, 0.8, 0.5).tap()
         XCTAssertTrue(totals.waitForExistence(timeout: 3), "A tap on the right shows the next card")
-        point(app, 0.1, 0.5).tap()
+        // Inside the story on iPad too, where it is centred.
+        point(app, 0.3, 0.5).tap()
         XCTAssertTrue(opening.waitForExistence(timeout: 3), "A tap on the left shows the previous card")
 
         // Longer than the opening card plays: only a held card is still there.
@@ -34,6 +35,11 @@ final class RecapUITests: XCTestCase {
         capture("Recap totals")
         app.buttons["recap-next"].tap()
         XCTAssertTrue(rhythm.waitForExistence(timeout: 3))
+        XCTAssertTrue(sports.waitForExistence(timeout: 16), "Stepping from a paused card plays the next one")
+        for id in Self.cards.drop(while: { $0 != "sports" }).dropFirst() {
+            app.buttons["recap-next"].tap()
+            XCTAssertTrue(card(id, app).waitForExistence(timeout: 3), id)
+        }
         XCTAssertFalse(app.buttons["recap-next"].isEnabled, "The last card is the end")
         app.buttons["recap-replay"].tap()
         XCTAssertTrue(opening.waitForExistence(timeout: 3), "Replay starts over")
@@ -41,6 +47,80 @@ final class RecapUITests: XCTestCase {
         drag(app, from: (0.5, 0.35), to: (0.5, 0.85))
         XCTAssertTrue(opening.waitForNonExistence(timeout: 5), "Pulling down closes the recap")
         XCTAssertTrue(app.scrollViews["stats-dashboard"].isHittable, "Closing returns to the dashboard")
+    }
+
+    func testStandoutOpensItsActivityAndReturns() throws {
+        continueAfterFailure = false
+        let app = openRecap()
+        defer { app.terminate() }
+        XCTAssertTrue(card("opening", app).waitForExistence(timeout: 15), app.debugDescription)
+        step(app, to: "standouts")
+        let standouts = card("standouts", app), row = app.buttons.matching(identifier: "recap-standout").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+
+        row.press(forDuration: 1)
+        XCTAssertTrue(standouts.exists, "Holding on an activity only pauses")
+        XCTAssertFalse(app.buttons["recap-activity-close"].exists)
+
+        row.tap()
+        let close = app.buttons["recap-activity-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), app.debugDescription)
+        // Longer than the card plays: the story waits underneath.
+        Thread.sleep(forTimeInterval: 10)
+        capture("Recap activity")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(standouts.exists, "Closing the activity returns to its card")
+    }
+
+    func testStandoutShowsOnTheMapWithoutTheRecap() throws {
+        continueAfterFailure = false
+        let app = openRecap()
+        defer { app.terminate() }
+        XCTAssertTrue(card("opening", app).waitForExistence(timeout: 15), app.debugDescription)
+        step(app, to: "standouts")
+        let row = app.buttons.matching(identifier: "recap-standout").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        row.tap()
+        let map = app.buttons["activity-show-on-map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 5), app.debugDescription)
+        for _ in 0..<4 where !map.isHittable { app.swipeUp() }
+        map.tap()
+        XCTAssertTrue(card("standouts", app).waitForNonExistence(timeout: 8), "The map is not covered by the recap")
+        XCTAssertFalse(app.buttons["recap-activity-close"].exists)
+        // Stats stays loaded behind the map.
+        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == false"), object: app.scrollViews["stats-dashboard"])
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 8), .completed, "The Map tab is shown")
+        capture("Recap to map")
+    }
+
+    func testScrolledCardIsNotPulledClosed() throws {
+        continueAfterFailure = false
+        let app = openRecap(textSize: "UICTContentSizeCategoryAccessibilityXL")
+        defer { app.terminate() }
+        XCTAssertTrue(card("opening", app).waitForExistence(timeout: 15), app.debugDescription)
+        step(app, to: "sports")
+        let sports = card("sports", app)
+        app.buttons["recap-pause"].tap()
+        drag(app, from: (0.5, 0.75), to: (0.5, 0.35))
+        Thread.sleep(forTimeInterval: 1.5)
+        capture("Recap scrolled")
+        drag(app, from: (0.5, 0.35), to: (0.5, 0.85))
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(sports.exists, "Pulling down scrolls back to the top first")
+        drag(app, from: (0.5, 0.35), to: (0.5, 0.85))
+        XCTAssertTrue(sports.waitForNonExistence(timeout: 5), "Pulling down at the top closes the recap")
+    }
+
+    func testRecapOpensWhenTheFilterMatchesNothing() throws {
+        continueAfterFailure = false
+        let app = openRecap("recap-empty-filter")
+        defer { app.terminate() }
+        XCTAssertTrue(card("opening", app).waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["recap-next"].tap()
+        XCTAssertTrue(card("totals", app).waitForExistence(timeout: 3))
     }
 
     func testStoryAdvancesByItselfAndCloses() throws {
@@ -54,32 +134,46 @@ final class RecapUITests: XCTestCase {
         XCTAssertTrue(app.scrollViews["stats-dashboard"].isHittable)
     }
 
-    func testCardsKeepTheirControlsInLandscapeAndLargeText() throws {
+    func testCardsKeepTheirControlsInLandscape() throws { try checkCards("recap-card", .landscapeLeft) }
+    func testCardsKeepTheirControlsInLargeText() throws { try checkCards("recap-card-large-text", .portrait) }
+
+    private func checkCards(_ scenario: String, _ orientation: UIDeviceOrientation) throws {
         continueAfterFailure = false
         defer { XCUIDevice.shared.orientation = .portrait }
-        for (scenario, orientation) in [("recap-card", UIDeviceOrientation.landscapeLeft), ("recap-card-large-text", .portrait)] {
-            let app = XCUIApplication()
-            app.launchArguments = ["--stats-ui-testing", "--stats-ui-scenario=\(scenario)"]
-            XCUIDevice.shared.orientation = orientation
-            app.launch()
-            XCTAssertTrue(card("opening", app).waitForExistence(timeout: 15), app.debugDescription)
-            for id in ["opening", "totals", "rhythm"] {
-                if id != "opening" { app.buttons["recap-next"].tap() }
-                XCTAssertTrue(card(id, app).waitForExistence(timeout: 3))
-                // The streak is the last thing to appear.
-                Thread.sleep(forTimeInterval: id == "rhythm" ? 6 : 3)
-                capture("\(scenario) \(id)")
-                for control in ["recap-previous", "recap-next", "recap-close", "recap-year"] {
-                    XCTAssertTrue(app.frame.contains(app.buttons[control].frame), "\(control) stays on screen: \(scenario) \(id)")
-                }
+        let app = XCUIApplication()
+        app.launchArguments = ["--stats-ui-testing", "--stats-ui-scenario=\(scenario)"]
+        XCUIDevice.shared.orientation = orientation
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(card("opening", app).waitForExistence(timeout: 15), app.debugDescription)
+        for id in Self.cards {
+            if id != "opening" { app.buttons["recap-next"].tap() }
+            XCTAssertTrue(card(id, app).waitForExistence(timeout: 3), id)
+            // Long enough for the last thing on each card to appear.
+            Thread.sleep(forTimeInterval: ["rhythm": 6, "standouts": 4, "peak": 4][id] ?? 3)
+            // The checks below must not race the story to the next card.
+            if id != Self.cards.last { app.buttons["recap-pause"].tap() }
+            XCTAssertTrue(card(id, app).exists, id)
+            capture("\(scenario) \(id)")
+            for control in ["recap-previous", "recap-next", "recap-close", "recap-year"] {
+                XCTAssertTrue(app.frame.contains(app.buttons[control].frame), "\(control) stays on screen: \(scenario) \(id)")
             }
-            app.terminate()
         }
     }
 
-    private func openRecap() -> XCUIApplication {
+    private static let cards = ["opening", "totals", "rhythm", "sports", "peak", "standouts", "places", "summary"]
+    private func step(_ app: XCUIApplication, to target: String) {
+        for id in Self.cards.dropFirst() {
+            app.buttons["recap-next"].tap()
+            XCTAssertTrue(card(id, app).waitForExistence(timeout: 3), id)
+            if id == target { return }
+        }
+    }
+    private func openRecap(_ scenario: String = "recap", textSize: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--stats-ui-testing", "--stats-ui-scenario=recap"]
+        app.launchArguments = ["--stats-ui-testing", "--stats-ui-scenario=\(scenario)"]
+        // The recap is presented on its own, so it takes the system's size, not the fixture's.
+        if let textSize { app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize] }
         app.launch()
         let dashboard = app.scrollViews["stats-dashboard"], button = app.buttons["recap-button"]
         XCTAssertTrue(dashboard.waitForExistence(timeout: 15), app.debugDescription)

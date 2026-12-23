@@ -7,11 +7,25 @@ nonisolated struct RecapStory: Sendable {
     struct Source: Sendable {
         let activity: RecapActivity
         let coordinates: [CLLocationCoordinate2D]
+        /// The activity has a route, even one that cannot be drawn.
+        let hasRoute: Bool
+        /// Nil until its matching is finished.
         let places: [ActivityMapAPI.MatchedPlace]?
     }
+    struct Standout: Identifiable, Sendable {
+        let leader: RecapStandout
+        let shape: RecapRouteShape?
+        var id: Int { leader.activity.stats.id ?? 0 }
+    }
 
+    /// Changes with every load, so drawings made from an older library are replaced.
+    let id = UUID()
     let recap: YearRecap
     let routes: RecapRouteMap?
+    let sports: [RecapSport]
+    let peak: RecapPeak?
+    let standouts: [Standout]
+    let places: RecapPlaces?
     /// Years the recap can show, newest first.
     let years: [Int]
     /// In the shared order.
@@ -19,17 +33,31 @@ nonisolated struct RecapStory: Sendable {
 
     init(_ sources: [Source], year: Int, today: Int) {
         let activities = sources.map(\.activity.stats)
-        let recap = YearRecap(engine: StatsEngine(activities: activities), year: year, today: today)
+        let engine = StatsEngine(activities: activities)
+        let recap = YearRecap(engine: engine, year: year, today: today)
         self.recap = recap
         years = YearRecap.years(activities, today: today)
         routes = RecapRouteMap(sources.filter { recap.contains($0.activity.stats.day) }.map {
             .init(day: $0.activity.stats.day, sport: $0.activity.stats.sport, coordinates: $0.coordinates)
         })
+        let sports = RecapSport.ranked(activities, in: recap), peak = RecapPeak(engine: engine, recap: recap)
+        let standouts = RecapStandout.top(sources.map(\.activity), in: recap).map { leader in
+            Standout(leader: leader, shape: sources.first { $0.activity.stats.id == leader.activity.stats.id }
+                .flatMap { RecapRouteShape($0.coordinates) })
+        }
+        let places = RecapPlaces(sources.compactMap {
+            .init(day: $0.activity.stats.day, hasRoute: $0.hasRoute, matched: $0.places)
+        }, in: recap)
+        (self.sports, self.peak, self.standouts, self.places) = (sports, peak, standouts, places)
+        // Cards without enough to tell are left out.
         cards = RecapCardID.allCases.filter {
             switch $0 {
-            case .opening, .totals, .rhythm: true
-            // Their numbers exist (YearRecap.swift); the cards come next.
-            case .sports, .peak, .standouts, .places, .summary: false
+            case .opening, .totals, .rhythm, .summary: true
+            case .sports: !sports.isEmpty
+            // Early in January every month is the biggest one.
+            case .peak: peak?.best30Days != nil
+            case .standouts: !standouts.isEmpty
+            case .places: places != nil
             }
         }
     }
@@ -46,6 +74,7 @@ nonisolated struct RecapStory: Sendable {
                                          elevation: activity.totalElevationGain),
                     kudos: activity.kudosCount),
                 coordinates: activity.coordinates,
+                hasRoute: !activity.coordinates.isEmpty || activity.hasInvalidGeometry,
                 places: matched ? PlaceLibrary.effectivePlaces(activity) : nil)
         }
     }

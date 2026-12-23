@@ -3,31 +3,38 @@ import SwiftUI
 struct RecapCard: View {
     let id: RecapCardID
     let story: RecapStory
+    let openActivity: (Int) -> Void
     var body: some View {
         switch id {
         case .opening: RecapOpeningCard(story: story)
         case .totals: RecapTotalsCard(recap: story.recap)
         case .rhythm: RecapRhythmCard(recap: story.recap)
-        // RecapStory.cards leaves these out until they exist.
-        case .sports, .peak, .standouts, .places, .summary: EmptyView()
+        case .sports: RecapSportsCard(story: story)
+        case .peak: if let peak = story.peak { RecapPeakCard(recap: story.recap, peak: peak) }
+        case .standouts: RecapStandoutsCard(standouts: story.standouts, open: openActivity)
+        case .places: if let places = story.places { RecapPlacesCard(places: places) }
+        case .summary: RecapSummaryCard(story: story)
         }
     }
 }
 
 /// Centres a card, and lets large text scroll instead of being cut off.
-private struct RecapCardLayout<Content: View>: View {
+struct RecapCardLayout<Content: View>: View {
+    var alignment = Alignment.leading
     @ViewBuilder var content: Content
+    @Environment(\.recapScrolled) private var scrolled
     var body: some View {
         ViewThatFits(in: .vertical) {
-            content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
             ScrollView { content.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8) }
                 .scrollIndicators(.visible)
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 1 } action: { scrolled($1) }
         }
         .padding(.horizontal, 24)
     }
 }
 
-private extension CGSize {
+extension CGSize {
     /// iPhone landscape: cards spread sideways instead of down.
     var isShort: Bool { height < 420 }
 }
@@ -77,7 +84,7 @@ struct RecapOpeningCard: View {
         .padding(.horizontal, 24).padding(.bottom, 8)
         .background {
             if let routes = story.routes {
-                RecapRouteCanvas(recap: story.recap, map: routes)
+                RecapRouteCanvas(recap: story.recap, map: routes).id(story.id)
                     .overlay {
                         LinearGradient(stops: [.init(color: RecapStyle.stage, location: 0),
                                                .init(color: .clear, location: 0.16),

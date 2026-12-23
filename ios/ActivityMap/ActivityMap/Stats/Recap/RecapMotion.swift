@@ -21,6 +21,9 @@ extension EnvironmentValues {
     /// Seconds since the card appeared. The default shows the finished card,
     /// which is also what Reduce Motion gets.
     @Entry var recapTime: TimeInterval = .infinity
+    /// Reports whether a card that scrolls is away from its top, where a pull
+    /// down scrolls back instead of closing the recap.
+    @Entry var recapScrolled: (Bool) -> Void = { _ in }
     /// The size a card can use, for its display type and landscape layout.
     @Entry var recapSize = CGSize(width: 390, height: 640)
 }
@@ -31,6 +34,7 @@ nonisolated enum RecapCurve {
         min(1, max(0, (time - delay) / duration))
     }
     static func easeOut(_ value: Double) -> Double { 1 - pow(1 - value, 4) }
+    static func easeInOut(_ value: Double) -> Double { value * value * (3 - 2 * value) }
     static func spring(_ time: TimeInterval, delay: Double = 0, duration: Double = 0.7, bounce: Double = 0.2) -> Double {
         let elapsed = time - delay
         guard elapsed > 0 else { return 0 }
@@ -58,6 +62,8 @@ extension View {
 struct RecapCountUp: View {
     let value: Double
     let metric: StatsMetric
+    /// Text that wraps together with the number.
+    var suffix = ""
     @Environment(\.recapTime) private var time
     @Environment(\.locale) private var locale
     @Environment(DisplayPreferences.self) private var preferences
@@ -68,15 +74,16 @@ struct RecapCountUp: View {
         return StatsDisplay.value(shown, metric: metric, units: preferences.units, locale: locale)
     }
     var body: some View {
-        Text(verbatim: text(value * RecapCurve.easeOut(RecapCurve.linear(time, duration: 1.8))))
+        Text(verbatim: text(value * RecapCurve.easeOut(RecapCurve.linear(time, duration: 1.8))) + suffix)
             .monospacedDigit()
-            .accessibilityLabel(text(value))
+            .accessibilityLabel(text(value) + suffix)
     }
 }
 
 enum RecapStyle {
     static let stage = Color(hex: SharedStatsRecap.stageColor)
     static let accent = Color(hex: SharedStatsRecap.accentColor)
+    static let ridge = Color(hex: SharedStatsRecap.ridgeColor)
     static let secondary = Color.white.opacity(0.7)
 
     /// The app's sport colors, with dark ones lifted for the dark stage.
@@ -85,6 +92,10 @@ enum RecapStyle {
     }
     static func month(_ day: Int, _ width: Date.FormatStyle.Symbol.Month = .wide, locale: Locale) -> String {
         StatsDates.date(day).formatted(Date.FormatStyle(locale: locale, calendar: StatsDates.calendar, timeZone: .gmt).month(width))
+    }
+    /// A no-break space keeps the unit on the number's line.
+    static func height(_ metres: Double, units: UnitSystem, locale: Locale) -> String {
+        StatsDisplay.measurement(metres, metric: .elevation, units: units, locale: locale).replacing(" ", with: "\u{a0}")
     }
     static func dayMonth(_ day: Int, locale: Locale) -> String {
         StatsDates.date(day).formatted(Date.FormatStyle(locale: locale, calendar: StatsDates.calendar, timeZone: .gmt).month(.wide).day())

@@ -156,4 +156,32 @@ import Testing
         }
         #expect(RecapRouteMap([]) == nil)
     }
+
+    @Test func everyRouteIsCompleteWhenTheOpeningEnds() {
+        // Every length of a year so far, where the last day is the risky one.
+        for last in 0...365 {
+            #expect(RecapRouteMap.part(day: last, first: 0, last: last, progress: 1) == 1)
+        }
+        #expect(RecapRouteMap.part(day: 0, first: 0, last: 364, progress: 0) == 0)
+        #expect(RecapRouteMap.part(day: 364, first: 0, last: 364, progress: 0.79) == 0)
+    }
+
+    @Test func placeHistoryDoesNotNeedADrawableRoute() throws {
+        let summit = ActivityMapAPI.MatchedPlace(id: "1", name: "Summit", kinds: [.peak], longitude: 0, latitude: 0, elevationM: 2000, visits: [])
+        #expect(RecapPlaces.Source(day: 1, hasRoute: false, matched: nil) == nil)
+        #expect(try #require(RecapPlaces.Source(day: 1, hasRoute: true, matched: nil)).places == nil)
+        let (recap, _) = try Self.recap(2025, today: "2026-01-01", activities: [])
+        let earlier = try #require(RecapPlaces.Source(day: StatsDates.day("2024-07-01"), hasRoute: false, matched: [summit]))
+        let again = try #require(RecapPlaces.Source(day: StatsDates.day("2025-07-01"), hasRoute: true, matched: [summit]))
+        #expect(RecapPlaces([earlier, again], in: recap)?.firstVisits == 0)
+    }
+
+    @Test func thumbnailsKeepARoutesEndsAndProportions() throws {
+        let route = (0...1000).map { CLLocationCoordinate2D(latitude: 0, longitude: Double($0) / 1000) }
+        let shape = try #require(RecapRouteShape(route))
+        #expect(shape.points.count < 400)
+        #expect(abs(shape.points.first!.x) < 1e-6 && abs(shape.points.last!.x - 1) < 1e-6)
+        #expect(shape.points.allSatisfy { abs($0.y - 0.5) < 1e-6 })
+        #expect(RecapRouteShape([]) == nil)
+    }
 }

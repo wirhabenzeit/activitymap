@@ -7,6 +7,7 @@ struct RecapScreen: View {
     let sync: SyncController?
     let preparing: Bool
     @State var year: Int
+    var showOnMap: (Int) -> Void = { _ in }
     @State private var story: RecapStory?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -23,7 +24,10 @@ struct RecapScreen: View {
             RecapStyle.stage.ignoresSafeArea()
             Group {
                 if ready, let story, story.recap.year == year, story.recap.totals.count > 0 {
-                    RecapPlayer(story: story, year: $year, close: { dismiss() }).id(year)
+                    RecapPlayer(story: story, year: $year, store: store, close: { dismiss() }, showOnMap: { id in
+                        showOnMap(id)
+                        dismiss()
+                    }).id(year)
                 } else {
                     VStack(spacing: 0) {
                         RecapHeader(years: story?.years ?? [], year: $year, close: { dismiss() }).padding(.horizontal, 16)
@@ -105,12 +109,65 @@ private struct RecapHeader: View {
     }
 }
 
+/// What the current touch has already been used for. Gestures read it as they
+/// end, so it must not wait for a view update.
+@MainActor private final class RecapTouch {
+    /// Held or moved: letting go must not also tap or press a button.
+    var used = false
+    private(set) var beganAtTop = true
+    static let hold = 0.25
+    private var start: (point: CGPoint, time: Date)?
+    /// Only the first report of a touch counts; a card may scroll during it.
+    func begin(_ value: DragGesture.Value, atTop: Bool) {
+        guard start?.point != value.startLocation else { return }
+        start = (value.startLocation, value.time)
+        used = false
+        beganAtTop = atTop
+    }
+    /// By the touch's own times: a busy device may see a hold only as it ends.
+    func lift(_ value: DragGesture.Value) {
+        if let start, value.time.timeIntervalSince(start.time) >= Self.hold { used = true }
+    }
+    func end() { start = nil; used = false }
+}
+
+/// An activity opened from a card, above the paused story.
+private struct RecapActivitySheet: View {
+    let store: ActivityStore
+    let activityID: Int
+    let close: () -> Void
+    let showOnMap: (Int) -> Void
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        ActivityDetailPanel(store: store, activityID: activityID, headerTrailingInset: AppTheme.minimumTarget,
+                            hostTab: .stats, showOnMap: showOnMap)
+            .padding(.top, 8)
+            .overlay(alignment: .topTrailing) {
+                Button(action: close) {
+                    Image(systemName: "xmark").font(.body.weight(.semibold))
+                        .frame(width: AppTheme.minimumTarget, height: AppTheme.minimumTarget)
+                        .contentShape(Rectangle())
+                }
+                .padding(8)
+                .accessibilityLabel(Text(AppMessages.actionClose(locale: locale)))
+                .accessibilityIdentifier("recap-activity-close")
+            }
+            .background(AppTheme.surface)
+            .foregroundStyle(Color.primary)
+            .tint(AppTheme.accent)
+            .presentationDragIndicator(.visible)
+    }
+}
+
 /// One progress bar per card, and the same moves on every input: tap or swipe
 /// to step, hold to pause, pull down to close; arrow keys and Space.
 private struct RecapPlayer: View {
     let story: RecapStory
     @Binding var year: Int
+    let store: ActivityStore
     let close: () -> Void
+    let showOnMap: (Int) -> Void
     @State private var index = 0
     /// Restarting the same card needs a new identity for its animations.
     @State private var run = 0
@@ -119,6 +176,10 @@ private struct RecapPlayer: View {
     /// Set once the finger has rested: letting go then only resumes.
     @State private var holding = false
     @GestureState private var press: CGSize?
+    @State private var touch = RecapTouch()
+    /// The run whose card is scrolled away from its top.
+    @State private var scrolledRun: Int?
+    @State private var inspected: Inspection?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.scenePhase) private var scenePhase
@@ -127,7 +188,8 @@ private struct RecapPlayer: View {
     private var cards: [RecapCardID] { story.cards }
     private var card: RecapCardID { cards[min(index, cards.count - 1)] }
     private var isLast: Bool { index >= cards.count - 1 }
-    private var paused: Bool { pausedByUser || press != nil || scenePhase != .active }
+    private struct Inspection: Identifiable { let id: Int }
+    private var paused: Bool { pausedByUser || press != nil || inspected != nil || scenePhase != .active }
     /// Nothing advances by itself while the card is being read aloud, or with Reduce Motion.
     private var advances: Bool { !reduceMotion && !voiceOver }
     private struct Playback: Hashable { let run: Int, paused: Bool, advances: Bool }
@@ -157,10 +219,21 @@ private struct RecapPlayer: View {
             if advances, !isLast { show(index + 1) } else { clock.run(false) }
         }
         .task(id: press == nil) {
-            guard press != nil else { holding = false; return }
-            try? await Task.sleep(for: .milliseconds(250))
-            guard !Task.isCancelled, let press, hypot(press.width, press.height) < 10 else { return }
+            guard press != nil else {
+                holding = false
+                // A button under the finger fires just after this, later on a
+                // busy device. VoiceOver and keyboard presses have no touch.
+                try? await Task.sleep(for: .milliseconds(500))
+                if !Task.isCancelled { touch.end() }
+                return
+            }
+            try? await Task.sleep(for: .seconds(RecapTouch.hold))
+            guard !Task.isCancelled, press != nil, !touch.used else { return }
+            touch.used = true
             holding = true
+        }
+        .sheet(item: $inspected) { activity in
+            RecapActivitySheet(store: store, activityID: activity.id, close: { inspected = nil }, showOnMap: showOnMap)
         }
         .onChange(of: run) {
             AccessibilityNotification.Announcement(String(localized: AppMessages.statsRecapCardPosition(
@@ -172,8 +245,13 @@ private struct RecapPlayer: View {
         ZStack {
             // Each card keeps its own clock, so a leaving one stays as it was.
             TimelineView(.animation(paused: !clock.isRunning)) { timeline in
-                RecapCard(id: card, story: story)
+                RecapCard(id: card, story: story, openActivity: { id in
+                    if !touch.used { inspected = Inspection(id: id) }
+                })
                     .environment(\.recapTime, reduceMotion ? .infinity : clock.time(at: timeline.date))
+            }
+            .environment(\.recapScrolled) { [run] scrolled in
+                if scrolled { scrolledRun = run } else if scrolledRun == run { scrolledRun = nil }
             }
             .id(run)
             .transition(.opacity)
@@ -181,6 +259,10 @@ private struct RecapPlayer: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stageWidth = $0 }
+        // Buttons on a card take their own taps before this one.
+        .gesture(SpatialTapGesture().onEnded { value in
+            if !touch.used { show(index + (value.location.x < stageWidth / 3 ? -1 : 1)) }
+        })
         .simultaneousGesture(gesture)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(card.titleResource(locale: locale)))
@@ -190,13 +272,19 @@ private struct RecapPlayer: View {
 
     private var gesture: some Gesture {
         DragGesture(minimumDistance: 0)
-            .updating($press) { value, press, _ in press = value.translation }
+            .updating($press) { value, press, _ in
+                touch.begin(value, atTop: scrolledRun != run)
+                press = value.translation
+                // Moving off before the hold begins is a swipe, not a hold.
+                if hypot(value.translation.width, value.translation.height) > 10 { touch.used = true }
+            }
             .onEnded { value in
+                touch.lift(value)
                 guard !holding else { return }
                 let x = value.translation.width, y = value.translation.height
                 if abs(x) > 50, abs(x) > abs(y) { show(index + (x < 0 ? 1 : -1)) }
-                else if y > 90 { close() }
-                else if hypot(x, y) < 10 { show(index + (value.startLocation.x < stageWidth / 3 ? -1 : 1)) }
+                // Pulling a scrolled card down brings back its top first.
+                else if y > 90, y > abs(x), touch.beganAtTop { close() }
             }
     }
 
@@ -207,6 +295,8 @@ private struct RecapPlayer: View {
             clock = RecapClock()
             index = max(0, next)
             run += 1
+            // A new card starts empty, so stepping always plays it.
+            pausedByUser = false
         }
     }
 
@@ -236,10 +326,7 @@ private struct RecapPlayer: View {
             control("chevron.left", AppMessages.statsRecapControlPrevious(locale: locale), "recap-previous", .leftArrow,
                     disabled: index == 0) { show(index - 1) }
             if isLast {
-                control("arrow.counterclockwise", AppMessages.statsRecapControlReplay(locale: locale), "recap-replay", .space) {
-                    pausedByUser = false
-                    show(0)
-                }
+                control("arrow.counterclockwise", AppMessages.statsRecapControlReplay(locale: locale), "recap-replay", .space) { show(0) }
             } else if advances {
                 control(pausedByUser ? "play.fill" : "pause.fill",
                         pausedByUser ? AppMessages.statsRecapControlPlay(locale: locale) : AppMessages.statsRecapControlPause(locale: locale),

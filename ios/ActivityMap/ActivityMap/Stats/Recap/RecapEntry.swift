@@ -6,6 +6,9 @@ import SwiftUI
     enum Origin: String { case banner, button }
     struct Request: Identifiable { let year: Int; let origin: Origin; var id: Int { year } }
     var request: Request?
+    /// Shown once the recap is gone, so the map and its hidden-by-filters
+    /// question are not covered by it.
+    var mapActivityID: Int?
 }
 
 private struct RecapSeason {
@@ -107,8 +110,13 @@ struct RecapHost: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Color.clear.fullScreenCover(item: $presenter.request) { request in
-            let screen = RecapScreen(store: store, sync: sync, preparing: preparing, year: request.year)
+        Color.clear.fullScreenCover(item: $presenter.request, onDismiss: {
+            guard let id = presenter.mapActivityID else { return }
+            presenter.mapActivityID = nil
+            store.showOnMap(id)
+        }) { request in
+            let screen = RecapScreen(store: store, sync: sync, preparing: preparing, year: request.year,
+                                     showOnMap: { presenter.mapActivityID = $0 })
             if reduceMotion {
                 if #available(iOS 27.0, *) { screen.navigationTransition(.crossFade) } else { screen }
             } else {

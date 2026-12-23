@@ -35,6 +35,7 @@ struct StatsUITestFixture: View {
         }
         let store = ActivityStore(activities: activities, listPresentation: ActivityListPresentation(defaults: nil))
         store.selectedTab = .stats
+        if ProcessInfo.processInfo.arguments.contains("--stats-ui-scenario=recap-empty-filter") { store.statsSports = [.misc] }
         _store = State(initialValue: store)
     }
 
@@ -88,9 +89,24 @@ struct StatsUITestFixture: View {
             activity.distance = hours * (sport == .ride ? 24_000 : 8_500)
             activity.totalElevationGain = hours * 380 * random.next()
             activity.coordinates = route
+            activity.kudosCount = Int(40 * random.next() * random.next())
+            let climbs = sport == .hike || sport == .backcountrySki
+            let visited = Self.places.enumerated().filter { climbs && random.next() < 0.04 + 0.03 * Double($0.offset) }
+            activity.placeMatches = .init(
+                userID: "42", activityID: String(offset + 1), status: .complete, streamGeneration: nil, streamRevision: "1",
+                catalogueSnapshotID: nil, matcherVersion: "sample", matchingVersion: nil, resultRevision: nil,
+                places: visited.map { index, place in
+                    .init(id: "sample-\(index)", name: place.0, kinds: [place.1], longitude: 8.5, latitude: 47,
+                          elevationM: place.2, visits: [])
+                })
             return activity
         }
     }
+    private static let places: [(String, ActivityMapAPI.PlaceKind, Double)] = [
+        ("Sample Horn", .peak, 2904), ("Example Peak", .peak, 2551), ("Fixture Ridge", .peak, 2282),
+        ("Test Summit", .peak, 2104), ("Demo Pass", .pass, 1948), ("Mock Mountain", .peak, 1898),
+        ("Draft Hut", .hut, 1795), ("Sketch Saddle", .pass, 1550), ("Stub Lodge", .hut, 1420),
+    ]
     /// The same library on every launch.
     private struct SeededRandom {
         var state: UInt64

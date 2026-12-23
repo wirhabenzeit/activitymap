@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Draws the year's routes in date order. Finished lines stay in one bitmap
-/// and each frame only adds what is new, however many routes there are.
+/// and each frame only adds what is new, however many routes there are. Give it
+/// the story's identity: another library needs a new drawing.
 struct RecapRouteCanvas: UIViewRepresentable {
     let recap: YearRecap
     let map: RecapRouteMap
@@ -21,7 +22,7 @@ struct RecapRouteCanvas: UIViewRepresentable {
 }
 
 final class RecapRouteView: UIView {
-    private struct Line { let start: Double; let color: CGColor; var points: [CGPoint]; var drawn = 0 }
+    private struct Line { let day: Int; let color: CGColor; var points: [CGPoint]; var drawn = 0 }
     private let recap: YearRecap
     private let map: RecapRouteMap
     private var lines: [Line] = []
@@ -62,7 +63,7 @@ final class RecapRouteView: UIView {
         let top = safeAreaInsets.top, usable = max(1, bounds.height * 0.66 - top)
         let fit = min((bounds.width - 2 * margin) / max(map.bounds.width, 1e-6),
                       (usable - margin) / max(map.bounds.height, 1e-6))
-        let span = Double(max(recap.last - recap.first, 1)), dark = UITraitCollection(userInterfaceStyle: .dark)
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
         var colors: [ActivityCategory: CGColor] = [:]
         lines = map.routes.map { route in
             var points: [CGPoint] = []
@@ -75,7 +76,7 @@ final class RecapRouteView: UIView {
             }
             let color = colors[route.sport] ?? UIColor(RecapStyle.color(route.sport)).resolvedColor(with: dark).cgColor
             colors[route.sport] = color
-            return Line(start: Double(route.day - recap.first) / span * 0.8, color: color, points: points)
+            return Line(day: route.day, color: color, points: points)
         }
         layer.contents = nil
         layer.contentsScale = scale
@@ -86,7 +87,7 @@ final class RecapRouteView: UIView {
         guard let bitmap else { return }
         var changed = false
         for index in lines.indices {
-            let part = min(1, max(0, (progress - lines[index].start) / 0.2))
+            let part = RecapRouteMap.part(day: lines[index].day, first: recap.first, last: recap.last, progress: progress)
             let end = Int(part * Double(lines[index].points.count - 1)), from = lines[index].drawn
             guard end > from else { continue }
             bitmap.setStrokeColor(lines[index].color)

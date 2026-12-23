@@ -169,6 +169,7 @@ private struct StatsDashboardGrid: View, Equatable {
                             }
                         }
                     } else if let empty = presentation.empty {
+                        HStack { Spacer(); RecapButton(store: store, presenter: recap, zoom: recapZoom) }
                         BrowsingEmptyView(state: empty, recover: { recovery in
                             if recovery == .clearFilters { store.resetStatsScope() }
                         }, scrolls: false)
