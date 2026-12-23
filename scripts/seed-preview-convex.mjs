@@ -1,7 +1,7 @@
 // Seeds the Vercel Preview Convex deployment from a filtered production
 // snapshot: the libraries of chosen athletes, the shared place catalogue,
 // and their sign-in identities without credentials. Production is only
-// read. See docs/preview-strava-login.md, "Seeding Preview data".
+// read. See docs/preview-sign-in.md, "Seeding Preview data".
 //
 //   pnpm preview:seed [--athletes 123,456] [--dry-run] [--keep]
 //
@@ -118,9 +118,7 @@ try {
       '--yes',
       seeded,
     );
-    console.log(
-      'Done. Sign in on a Preview to attach a fresh Strava session to the seeded account.',
-    );
+    console.log('Done. Open a Preview and use "Open my library".');
   }
 } finally {
   if (values.keep || values['dry-run'])

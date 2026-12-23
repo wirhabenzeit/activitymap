@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+
+import { StravaClient } from '~/server/strava/client';
+
 import {
   EXTERNAL_EFFECTS_DISABLED_MESSAGE,
   externalEffectsEnabled,
   requireExternalEffectsEnabled,
-  requireStravaAccessEnabled,
-  stravaAccessEnabled,
 } from './external-effects.ts';
-import { StravaClient } from '~/server/strava/client';
 
 void test('external effects default to disabled', () => {
   assert.equal(externalEffectsEnabled({}), false);
@@ -33,7 +33,7 @@ void test('only the explicit enabled value permits external effects', () => {
   );
 });
 
-void test('the Strava client cannot be constructed outside Production or Preview', () => {
+void test('the Strava client cannot be constructed without external effects', () => {
   const previousValue = process.env.ACTIVITYMAP_EXTERNAL_EFFECTS;
   const previousVercelEnv = process.env.VERCEL_ENV;
   delete process.env.ACTIVITYMAP_EXTERNAL_EFFECTS;
@@ -58,18 +58,9 @@ void test('the Strava client cannot be constructed outside Production or Preview
   }
 });
 
-void test('Preview permits interactive access without external effects', () => {
-  const preview = { VERCEL_ENV: 'preview' };
-  assert.equal(stravaAccessEnabled(preview), true);
-  assert.equal(externalEffectsEnabled(preview), false);
-  assert.doesNotThrow(() => requireStravaAccessEnabled(preview));
+void test('a Preview cannot reach Strava', () => {
   assert.throws(
-    () => requireExternalEffectsEnabled(preview),
+    () => requireExternalEffectsEnabled({ VERCEL_ENV: 'preview' }),
     new RegExp(EXTERNAL_EFFECTS_DISABLED_MESSAGE),
   );
-  assert.equal(
-    stravaAccessEnabled({ VERCEL_ENV: 'production' }),
-    false,
-  );
-  assert.equal(stravaAccessEnabled({}), false);
 });

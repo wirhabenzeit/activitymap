@@ -47,7 +47,7 @@ export interface MobileAuthStartHandlerDependencies {
     /** Show Strava's consent screen even if the app is already authorised. */
     forceConsent: boolean;
     headers: Headers;
-    /** Preserves the public origin for Better Auth's OAuth proxy hooks. */
+    /** Lets Better Auth build the redirect URI from the request's host. */
     request: Request;
   }) => Promise<{ url: string; headers?: Headers } | null>;
 }

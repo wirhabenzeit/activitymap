@@ -170,7 +170,7 @@ issuer/JWKS settings above. An account with a stored `writer: convex` assignment
 and routing epoch can use live library queries. Authorization always comes from
 the JWT subject; a deployment URL does not grant access to another account.
 Vercel Preview uses its own sign-in records and Convex deployment through the
-same application paths (see `../docs/preview-strava-login.md`).
+same application paths (see `../docs/preview-sign-in.md`).
 
 The browser subscribes to activity cards and fetches detailed routes on demand.
 Photo changes wake its paginated photo reader and reconcile the local store.
