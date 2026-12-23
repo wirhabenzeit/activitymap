@@ -161,21 +161,38 @@ const scenarios = {
         ]),
       );
     const finished = (rows) =>
-      rows.every(([shown, spoken]) => shown === spoken);
-    await page.waitForTimeout(2500);
-    const before = await totals();
-    assert.ok(before.length > 1 && finished(before), String(before));
+      rows.length > 1 && rows.every(([shown, spoken]) => shown === spoken);
+    const until = async (done) => {
+      for (const end = Date.now() + 15000; ; await page.waitForTimeout(50)) {
+        const rows = await totals();
+        if (done(rows)) return rows;
+        assert.ok(Date.now() < end, `unexpected totals: ${rows.join(' / ')}`);
+      }
+    };
+    const before = await until(finished);
+    // Stay on this card however slow the machine is.
+    await page.keyboard.press('Space');
     await page.evaluate(() =>
       window.dispatchEvent(new Event('recap-preview:double')),
     );
-    await page.waitForTimeout(200);
-    const after = await totals();
-    assert.notEqual(after[0][1], before[0][1]);
+    const after = await until((rows) => rows[0][1] !== before[0][1]);
     assert.ok(finished(after), `stale totals: ${after.join(' / ')}`);
   },
   // The Stats filter matches nothing, but the recap covers the whole library.
   async emptyFilter(page) {
-    await page.clock.setFixedTime(new Date('2026-12-20T12:00:00Z'));
+    // Only the date: Playwright's clock also replaces performance.now(), which
+    // then runs ahead of the browser's animations after a reload.
+    await page.addInitScript((now) => {
+      const RealDate = Date;
+      window.Date = class extends RealDate {
+        constructor(...args) {
+          super(...(args.length ? args : [now]));
+        }
+        static now() {
+          return now;
+        }
+      };
+    }, Date.parse('2026-12-20T12:00:00Z'));
     await page.addInitScript((activities) => {
       window.__ACTIVITYMAP_GALLERY__ = { activities, selectedIDs: [] };
     }, libraryActivities);
