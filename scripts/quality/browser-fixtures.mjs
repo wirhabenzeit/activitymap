@@ -143,7 +143,36 @@ export default function Review() {
   },
   recap: {
     route: 'stats-recap-test',
-    source: "export { default } from '../stats-recap-preview/preview';\n",
+    // With ?library, the real Stats screen over a seeded library.
+    source: `
+'use client';
+import { useEffect, useState } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import StatsTiles from '~/components/stats/tiles';
+import { BrowsingProvider } from '~/hooks/use-browsing-library';
+import { prepareGalleryReady } from '~/lib/gallery-fixture';
+import { store } from '~/store';
+import Preview from '../stats-recap-preview/preview';
+function Library() {
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } }));
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let current = true;
+    void prepareGalleryReady(client).then((seeded) => {
+      if (!current || !seeded) return;
+      store.getState().setStatsSports((sports) => Object.fromEntries(Object.keys(sports).map((sport) => [sport, sport === 'misc'])) as typeof sports);
+      setReady(true);
+    });
+    return () => { current = false; };
+  }, [client]);
+  return <QueryClientProvider client={client}>{ready && <BrowsingProvider><main className="h-dvh w-full"><StatsTiles /></main></BrowsingProvider>}</QueryClientProvider>;
+}
+export default function Review() {
+  const [library, setLibrary] = useState<boolean | null>(null);
+  useEffect(() => setLibrary(new URLSearchParams(location.search).has('library')), []);
+  return library === null ? null : library ? <Library /> : <Preview />;
+}
+`,
   },
   stats: {
     route: 'stats-focus-test',

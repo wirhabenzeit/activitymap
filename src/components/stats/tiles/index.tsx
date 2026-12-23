@@ -95,6 +95,7 @@ export default function StatsTiles() {
   const { query, activities, singleSport } = useStatsActivities();
   const recap = useRecapEntry(query.data);
   const empty = activities.length === 0;
+  const libraryCount = query.data?.length ?? 0;
   const loading = isStatsHistoryLoading(query, empty);
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -114,11 +115,8 @@ export default function StatsTiles() {
         <p role="status" className="p-6 text-sm text-muted-foreground">
           Loading activity history…
         </p>
-      ) : empty && query.isError ? null : empty ? (
-        <BrowsingEmptyState
-          libraryCount={query.data?.length ?? 0}
-          scope="stats"
-        />
+      ) : libraryCount === 0 ? (
+        !query.isError && <BrowsingEmptyState libraryCount={0} scope="stats" />
       ) : (
         <>
           {(query.isFetching || query.hasNextPage) && (
@@ -131,16 +129,28 @@ export default function StatsTiles() {
           )}
           <div className="min-h-0 flex-1">
             <StatsActivityInspector activities={query.data ?? []}>
-              {(open, detailsOpen, inspection) => (
-                <StatsTileGrid
-                  activities={activities}
-                  singleSport={singleSport}
-                  onOpenActivity={open}
-                  detailsOpen={detailsOpen}
-                  recap={recap}
-                  {...inspection}
-                />
-              )}
+              {(open, detailsOpen, inspection) =>
+                empty ? (
+                  // The recap covers every sport, so it stays available.
+                  <div className="flex h-full flex-col gap-3 overflow-y-auto p-3">
+                    {recap?.banner}
+                    <div className="flex justify-end">{recap?.button}</div>
+                    <BrowsingEmptyState
+                      libraryCount={libraryCount}
+                      scope="stats"
+                    />
+                  </div>
+                ) : (
+                  <StatsTileGrid
+                    activities={activities}
+                    singleSport={singleSport}
+                    onOpenActivity={open}
+                    detailsOpen={detailsOpen}
+                    recap={recap}
+                    {...inspection}
+                  />
+                )
+              }
             </StatsActivityInspector>
           </div>
         </>
@@ -155,7 +165,7 @@ export default function StatsTiles() {
               : 'ready'
         }
         onRetry={() => void query.refetch().catch(() => undefined)}
-        onOpenActivity={empty ? undefined : openStatsActivity}
+        onOpenActivity={libraryCount > 0 ? openStatsActivity : undefined}
       />
     </div>
   );

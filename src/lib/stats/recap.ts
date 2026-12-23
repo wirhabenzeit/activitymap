@@ -302,8 +302,25 @@ export type RecapPlaces = {
   firstVisits: number | null;
 };
 
-/** Distinct places of the year. `sources` holds every activity with a route,
- * from all years, so that first visits can be told from returns. */
+/** Finished matches count even when there is no route to draw. Without either,
+ * the activity cannot hide a visit and is no source. */
+export function recapPlaceSource({
+  day,
+  hasRoute,
+  matched,
+  places,
+}: {
+  day: Day;
+  hasRoute: boolean;
+  matched: boolean;
+  places: NonNullable<RecapPlaceSource['places']>;
+}): RecapPlaceSource | null {
+  if (matched) return { day, places };
+  return hasRoute ? { day, places: null } : null;
+}
+
+/** Distinct places of the year. `sources` comes from all years, so that first
+ * visits can be told from returns. */
 export function recapPlaces(
   sources: readonly RecapPlaceSource[],
   { first, last }: Pick<YearRecap, 'first' | 'last'>,

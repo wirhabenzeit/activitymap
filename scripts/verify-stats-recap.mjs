@@ -1,7 +1,7 @@
 // The yearly recap over synthetic years: story controls, URL/history, the
 // round trip to an activity, Reduce Motion and layouts.
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import {
@@ -22,6 +22,22 @@ assert(
 const output = resolve(process.argv[3] || '/tmp/activitymap-stats-recap');
 const fixtureRoot = resolve(import.meta.dirname, '..');
 const path = '/stats-recap-test';
+const gallery = JSON.parse(
+  await readFile(
+    join(
+      fixtureRoot,
+      'ios/ActivityMap/ActivityMapTests/Gallery/gallery-activities.json',
+    ),
+    'utf8',
+  ),
+);
+const libraryActivities = [0, 1, 2].map((index) => ({
+  ...gallery.activities[0],
+  id: String(index + 1),
+  sport_type: 'Run',
+  start_date: `2026-0${index + 4}-10T08:00:00.000Z`,
+  start_date_local: `2026-0${index + 4}-10T10:00:00.000Z`,
+}));
 const cardIDs = [
   'opening',
   'totals',
@@ -65,6 +81,19 @@ const scenarios = {
     assert.equal(search(page).get('recap'), '2026');
     await page.keyboard.press('Space');
     await page.getByRole('button', { name: 'Play recap' }).waitFor();
+    await settled(page);
+    // Stepping from a paused card plays the next one.
+    await page.keyboard.press('ArrowRight');
+    await card(page, 'totals').waitFor();
+    await page.getByRole('button', { name: 'Pause recap' }).waitFor();
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(
+          document.querySelector('[data-recap-card="totals"] .recap-rise'),
+        ).opacity === '1',
+    );
+    await page.keyboard.press('ArrowLeft');
+    await card(page, 'opening').waitFor();
     await settled(page);
     const box = await card(page, 'opening').boundingBox();
     await page.mouse.click(box.x + box.width * 0.8, box.y + 150);
@@ -118,6 +147,53 @@ const scenarios = {
     await page.reload();
     await entry.waitFor();
     assert.equal(await hide.count(), 0);
+  },
+  async libraryUpdate(page) {
+    await page.goto(new URL(`${path}?recap=2026`, base).href);
+    await card(page, 'opening').waitFor();
+    await goTo(page, 'totals');
+    // Each total shows a number and gives the same one to screen readers.
+    const totals = () =>
+      card(page, 'totals').evaluate((element) =>
+        [...element.querySelectorAll('.sr-only')].map((spoken) => [
+          spoken.previousElementSibling.textContent,
+          spoken.textContent,
+        ]),
+      );
+    const finished = (rows) =>
+      rows.every(([shown, spoken]) => shown === spoken);
+    await page.waitForTimeout(2500);
+    const before = await totals();
+    assert.ok(before.length > 1 && finished(before), String(before));
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event('recap-preview:double')),
+    );
+    await page.waitForTimeout(200);
+    const after = await totals();
+    assert.notEqual(after[0][1], before[0][1]);
+    assert.ok(finished(after), `stale totals: ${after.join(' / ')}`);
+  },
+  // The Stats filter matches nothing, but the recap covers the whole library.
+  async emptyFilter(page) {
+    await page.clock.setFixedTime(new Date('2026-12-20T12:00:00Z'));
+    await page.addInitScript((activities) => {
+      window.__ACTIVITYMAP_GALLERY__ = { activities, selectedIDs: [] };
+    }, libraryActivities);
+    await page.goto(new URL(`${path}?library`, base).href);
+    await page.locator('[data-browsing-empty="filtered-out"]').waitFor();
+    await page.getByRole('button', { name: /Your 2026 so far/ }).waitFor();
+    await page.getByRole('button', { name: '2026 recap', exact: true }).click();
+    await card(page, 'opening').waitFor();
+    await page.reload();
+    await card(page, 'opening').waitFor();
+    // Which cards come before it depends on the seeded activities.
+    while ((await card(page, 'standouts').count()) === 0) {
+      await page.keyboard.press('ArrowRight');
+      await settled(page);
+    }
+    await card(page, 'standouts').getByRole('button').first().click();
+    await page.getByRole('button', { name: 'Close activity details' }).click();
+    await card(page, 'standouts').waitFor();
   },
   async playback(page) {
     await page.goto(new URL(`${path}?recap=2026`, base).href);

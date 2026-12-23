@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { statsFormat } from '~/components/stats/tiles/format';
 import { message } from '~/lib/presentation/messages';
 import { type YearRecap } from '~/lib/stats/recap';
-import { type RecapRouteMap } from '~/lib/stats/recap-routes';
+import { type RecapRouteMap, recapRoutePart } from '~/lib/stats/recap-routes';
 import { recapChange, recapFact, recapNoun } from '~/lib/stats/recap-text';
 import { sportOrder } from '~/lib/stats/tile-data';
 import { monthStart } from '~/lib/stats/tile-series';
@@ -62,14 +62,12 @@ export function RouteCanvas({
         width / 2 + (value - (minX + maxX) / 2) * scale;
       const y = (value: number) =>
         usable / 2 + margin / 2 + (value - (minY + maxY) / 2) * scale;
-      const span = Math.max(recap.last - recap.first, 1);
       const drawn = map.routes.map(() => 0);
       // Only the new part of each line is painted, so a frame stays cheap
       // however many routes are already on screen.
       draw.current = (now) => {
         map.routes.forEach((route, index) => {
-          const start = ((route.day - recap.first) / span) * 0.8;
-          const part = Math.max(0, Math.min((now - start) / 0.2, 1));
+          const part = recapRoutePart(route.day, recap, now);
           const end = Math.floor(part * (route.points.length - 1));
           const from = drawn[index]!;
           if (end <= from) return;
@@ -111,10 +109,9 @@ function MonthTicker({
   recap,
   paused,
 }: Pick<RecapCardProps, 'recap' | 'paused'>) {
-  const [day, setDay] = useState(recap.first);
-  useTimeline(routeDrawing * 0.85, paused, (now) =>
-    setDay(Math.round(recap.first + now * (recap.last - recap.first))),
-  );
+  const [progress, setProgress] = useState(0);
+  useTimeline(routeDrawing * 0.85, paused, setProgress);
+  const day = Math.round(recap.first + progress * (recap.last - recap.first));
   return <span aria-hidden="true">{month(day, 'long')}</span>;
 }
 

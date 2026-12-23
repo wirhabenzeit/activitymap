@@ -96,6 +96,19 @@ export function recapRouteMap(
   };
 }
 
+/** How much of a route is drawn when the opening animation is at `now` (0 to
+ * 1). Routes start through the first 80% by date and take 20% each. */
+export function recapRoutePart(
+  day: number,
+  { first, last }: { first: number; last: number },
+  now: number,
+): number {
+  // Rounding must not leave the last day's routes a hair short of their end.
+  if (now >= 1) return 1;
+  const start = ((day - first) / Math.max(last - first, 1)) * 0.8;
+  return Math.max(0, Math.min((now - start) / 0.2, 1));
+}
+
 /** One route as an SVG path in a square box, for a thumbnail. */
 export function recapRoutePath(
   encoded: string | null,

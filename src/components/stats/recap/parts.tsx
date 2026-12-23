@@ -78,8 +78,11 @@ export function CountUp({
   units: UnitSystem;
   paused: boolean;
 }) {
-  const [shown, setShown] = useState(0);
-  useTimeline(1800, paused, (now) => setShown(value * easeOut(now)));
+  // The library can change after the count has finished, so keep the progress
+  // and not the number.
+  const [progress, setProgress] = useState(0);
+  useTimeline(1800, paused, setProgress);
+  const shown = value * easeOut(progress);
   const { formatMetric } = statsFormat(units);
   // Above 10 hours the unit drops its decimal; keep that choice while counting.
   const final = formatMetric(value, metric);

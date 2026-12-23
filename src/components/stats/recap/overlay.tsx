@@ -38,6 +38,7 @@ import { effectiveActivityPlaces } from '~/lib/place-library';
 import { message } from '~/lib/presentation/messages';
 import {
   recapPeak,
+  recapPlaceSource,
   recapPlaces,
   recapSports,
   recapStandouts,
@@ -140,15 +141,15 @@ export default function RecapOverlay({
       places: recapPlaces(
         (activities ?? []).flatMap((activity, index) => {
           const { polyline, start_date_local } = stats[index]!;
-          if (!polyline) return [];
           const status = activity.placeMatches?.status;
-          return {
-            day: dayOf(start_date_local),
-            places:
-              status === 'complete' || status === 'uncovered'
-                ? effectiveActivityPlaces(activity)
-                : null,
-          };
+          return (
+            recapPlaceSource({
+              day: dayOf(start_date_local),
+              hasRoute: Boolean(polyline),
+              matched: status === 'complete' || status === 'uncovered',
+              places: effectiveActivityPlaces(activity),
+            }) ?? []
+          );
         }),
         recap,
       ),
@@ -362,6 +363,8 @@ function Story({
     if (returnTo) setReturnTo(null);
     setIndex(Math.max(next, 0));
     setRun((value) => value + 1);
+    // A new card starts empty, so stepping always plays it.
+    setPausedByUser(false);
   };
   const openActivity =
     onOpenActivity &&
@@ -369,11 +372,6 @@ function Story({
       setReturnTo({ year, card: id });
       onOpenActivity(activityId);
     });
-  const replay = () => {
-    setPausedByUser(false);
-    show(0);
-  };
-
   // The dialog itself holds focus, above this component.
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (
@@ -477,7 +475,7 @@ function Story({
             <button
               type="button"
               aria-label={message('stats.recap.control.replay')}
-              onClick={replay}
+              onClick={() => show(0)}
               className={controlStyle}
             >
               <RotateCcw aria-hidden="true" className="size-4.5" />

@@ -4,7 +4,7 @@
 // the recap's look and pacing without signing in or using real activities.
 import polyline from '@mapbox/polyline';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useRecapEntry } from '~/components/stats/recap/entry';
 import { StatsRecap } from '~/components/stats/recap/host';
@@ -152,9 +152,18 @@ function syntheticYears(): Activity[] {
 }
 
 export default function StatsRecapPreview() {
-  const [activities] = useState(syntheticYears);
+  const [activities, setActivities] = useState(syntheticYears);
   const [client] = useState(() => new QueryClient());
-  const [stats] = useState(() => activities.map(toStatsActivity));
+  const stats = useMemo(() => activities.map(toStatsActivity), [activities]);
+  useEffect(() => {
+    // Lets the browser check sync a changed library while a card is shown.
+    const update = () =>
+      setActivities((all) =>
+        all.map((item) => ({ ...item, distance: 2 * (item.distance ?? 0) })),
+      );
+    window.addEventListener('recap-preview:double', update);
+    return () => window.removeEventListener('recap-preview:double', update);
+  }, []);
   const recap = useRecapEntry(activities, today);
   return (
     <QueryClientProvider client={client}>

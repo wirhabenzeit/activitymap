@@ -13,6 +13,7 @@ import {
   type RecapTotals,
   type StandoutKind,
   recapPeak,
+  recapPlaceSource,
   recapPlaces,
   recapSeason,
   recapSports,
@@ -20,7 +21,7 @@ import {
   recapYears,
   yearRecap,
 } from './recap';
-import { recapRouteMap, recapRoutePath } from './recap-routes';
+import { recapRouteMap, recapRoutePart, recapRoutePath } from './recap-routes';
 import {
   recapChange,
   recapFact,
@@ -171,6 +172,26 @@ for (const { description, sources, expected } of corpus.routes)
     assert.ok(map.bounds.minX < map.bounds.maxX);
     assert.ok(map.bounds.minY < map.bounds.maxY);
   });
+
+void test('every route is complete when the opening animation ends', () => {
+  const recap = yearRecap(activities, 2025, dayFromISODate('2026-01-01'));
+  for (let day = recap.first; day <= recap.last; day += 1)
+    assert.equal(recapRoutePart(day, recap, 1), 1);
+  assert.equal(recapRoutePart(recap.last, recap, 0.8), 0);
+  assert.equal(recapRoutePart(recap.first, recap, 0.1), 0.5);
+});
+
+void test('finished place matches count without a route to draw', () => {
+  const places = [
+    { id: 'a', name: 'a', kinds: ['peak'], elevationM: 1 },
+  ] as never;
+  const source = (hasRoute: boolean, matched: boolean) =>
+    recapPlaceSource({ day: 1, hasRoute, matched, places });
+  assert.deepEqual(source(false, true), { day: 1, places });
+  assert.deepEqual(source(true, true), { day: 1, places });
+  assert.deepEqual(source(true, false), { day: 1, places: null });
+  assert.equal(source(false, false), null);
+});
 
 void test('without routes there is no map', () => {
   assert.equal(recapRouteMap([]), null);
