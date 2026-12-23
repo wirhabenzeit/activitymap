@@ -35,6 +35,7 @@ import { useDisplayUnits } from '~/hooks/use-display-preferences';
 import { type Activity } from '~/lib/activity';
 import { closeRecap, openRecap } from '~/lib/browsing-history';
 import { effectiveActivityPlaces } from '~/lib/place-library';
+import { message } from '~/lib/presentation/messages';
 import {
   recapPeak,
   recapPlaces,
@@ -47,6 +48,7 @@ import { recapRouteMap } from '~/lib/stats/recap-routes';
 import { dayOf } from '~/lib/stats/tile-data';
 import { localToday, toStatsActivity } from '~/lib/stats/tile-series';
 import { cn } from '~/lib/utils';
+import { type RecapCardID, statsRecap } from '~/settings/stats-recap.generated';
 
 import { OpeningCard, RhythmCard, TotalsCard } from './cards';
 import {
@@ -61,48 +63,28 @@ import { type RecapCardProps, type RecapStory } from './parts';
 import { useTimeline } from './timeline';
 
 type RecapCard = {
-  id: string;
-  title: string;
-  duration: number;
   Card: ComponentType<RecapCardProps>;
   // Cards without enough to tell are left out.
   when?: (story: RecapStory) => boolean;
 };
-const allCards: RecapCard[] = [
-  { id: 'opening', title: 'Your routes', duration: 9000, Card: OpeningCard },
-  { id: 'totals', title: 'Totals', duration: 8000, Card: TotalsCard },
-  { id: 'rhythm', title: 'Active days', duration: 9000, Card: RhythmCard },
-  {
-    id: 'sports',
-    title: 'Sports',
-    duration: 8500,
-    Card: SportsCard,
-    when: ({ sports }) => sports.length > 0,
-  },
-  {
-    id: 'peak',
-    title: 'Biggest month and best 30 days',
-    duration: 9000,
-    Card: PeakCard,
-    // Early in January every month is the biggest one.
-    when: ({ peak }) => Boolean(peak?.best30Days),
-  },
-  {
-    id: 'standouts',
-    title: 'Standout activities',
-    duration: 10000,
+const cardViews: Record<RecapCardID, RecapCard> = {
+  opening: { Card: OpeningCard },
+  totals: { Card: TotalsCard },
+  rhythm: { Card: RhythmCard },
+  sports: { Card: SportsCard, when: ({ sports }) => sports.length > 0 },
+  // Early in January every month is the biggest one.
+  peak: { Card: PeakCard, when: ({ peak }) => Boolean(peak?.best30Days) },
+  standouts: {
     Card: StandoutsCard,
     when: ({ standouts }) => standouts.length > 0,
   },
-  {
-    id: 'places',
-    title: 'Places',
-    duration: 9000,
-    Card: PlacesCard,
-    when: ({ places }) => places !== null,
-  },
-  { id: 'summary', title: 'Summary', duration: 6000, Card: SummaryCard },
-];
+  places: { Card: PlacesCard, when: ({ places }) => places !== null },
+  summary: { Card: SummaryCard },
+};
+const allCards = statsRecap.cards.map((card) => ({
+  ...card,
+  ...cardViews[card.id],
+}));
 
 const controlStyle =
   'flex size-11 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-30';
@@ -177,7 +159,7 @@ export default function RecapOverlay({
   const playable = status === 'ready' && recap.totals.count > 0;
   const picker = (
     <select
-      aria-label="Recap year"
+      aria-label={message('stats.recap.control.year')}
       value={year}
       onChange={(event) => openRecap(Number(event.target.value))}
       className="h-11 rounded-full bg-transparent px-2 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-hidden"
@@ -220,7 +202,7 @@ export default function RecapOverlay({
           className="fixed inset-0 z-[70] bg-[#0b1016] text-white outline-hidden duration-300 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none"
         >
           <DialogPrimitive.Title className="sr-only">
-            {year} recap
+            {message('stats.recap.entry.title', { year: String(year) })}
           </DialogPrimitive.Title>
           <MotionConfig reducedMotion="user">
             {playable ? (
@@ -234,22 +216,25 @@ export default function RecapOverlay({
               <Frame picker={picker}>
                 <div className="relative m-auto text-center">
                   {status === 'loading' ? (
-                    <p role="status">Loading your whole year…</p>
+                    <p role="status">{message('stats.recap.state.loading')}</p>
                   ) : status === 'error' ? (
                     <div role="alert">
-                      <p>Could not load your activity history.</p>
+                      <p>{message('stats.recap.state.failed')}</p>
                       <button
                         type="button"
                         onClick={onRetry}
                         className="mt-3 min-h-11 px-3 underline"
                       >
-                        Retry
+                        {message('action.retry')}
                       </button>
                     </div>
                   ) : (
                     <p>
-                      No activities in {year}.
-                      {years.length > 0 && ' Pick another year above.'}
+                      {message('stats.recap.state.empty', {
+                        year: String(year),
+                      })}
+                      {years.length > 0 &&
+                        ` ${message('stats.recap.state.pickYear')}`}
                     </p>
                   )}
                 </div>
@@ -287,7 +272,7 @@ function Frame({
         <div className="mt-1 flex items-center justify-between">
           <div className="-ml-2">{picker}</div>
           <DialogPrimitive.Close
-            aria-label="Close recap"
+            aria-label={message('stats.recap.control.close')}
             className={cn(controlStyle, '-mr-2')}
           >
             <X aria-hidden="true" className="size-5" />
@@ -369,7 +354,8 @@ function Story({
   const stage = useRef<HTMLDivElement>(null);
   const paused = pausedByUser || pressing;
   const last = index === cards.length - 1;
-  const { id, title, duration, Card } = cards[index]!;
+  const { id, seconds, Card } = cards[index]!;
+  const title = message(`stats.recap.card.${id}`);
 
   const show = (next: number) => {
     if (next >= cards.length) return;
@@ -467,7 +453,7 @@ function Story({
               ) : position === index ? (
                 <CurrentProgress
                   key={run}
-                  duration={duration}
+                  duration={seconds * 1000}
                   paused={paused}
                   onDone={() => show(index + 1)}
                 />
@@ -480,7 +466,7 @@ function Story({
         <div className="flex items-center justify-center gap-2">
           <button
             type="button"
-            aria-label="Previous card"
+            aria-label={message('stats.recap.control.previous')}
             disabled={index === 0}
             onClick={() => show(index - 1)}
             className={controlStyle}
@@ -490,7 +476,7 @@ function Story({
           {last ? (
             <button
               type="button"
-              aria-label="Replay recap"
+              aria-label={message('stats.recap.control.replay')}
               onClick={replay}
               className={controlStyle}
             >
@@ -500,7 +486,11 @@ function Story({
             !reduced && (
               <button
                 type="button"
-                aria-label={pausedByUser ? 'Play recap' : 'Pause recap'}
+                aria-label={message(
+                  pausedByUser
+                    ? 'stats.recap.control.play'
+                    : 'stats.recap.control.pause',
+                )}
                 onClick={() => setPausedByUser((value) => !value)}
                 className={controlStyle}
               >
@@ -514,7 +504,7 @@ function Story({
           )}
           <button
             type="button"
-            aria-label="Next card"
+            aria-label={message('stats.recap.control.next')}
             disabled={last}
             onClick={() => show(index + 1)}
             className={controlStyle}
@@ -525,7 +515,11 @@ function Story({
       }
     >
       <p aria-live="polite" className="sr-only">
-        {title}, card {index + 1} of {cards.length}
+        {message('stats.recap.card.position', {
+          title,
+          position: index + 1,
+          count: cards.length,
+        })}
       </p>
       <div
         ref={stage}

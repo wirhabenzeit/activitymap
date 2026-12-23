@@ -5,6 +5,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 
 import { type Activity } from '~/lib/activity';
 import { openRecap } from '~/lib/browsing-history';
+import { message } from '~/lib/presentation/messages';
 import { recapSeason } from '~/lib/stats/recap';
 import { dayOf } from '~/lib/stats/tile-data';
 import { localToday } from '~/lib/stats/tile-series';
@@ -48,6 +49,7 @@ export function useRecapEntry(
   );
   return useMemo(() => {
     if (count === 0) return null;
+    const title = message('stats.recap.entry.title', { year: String(year) });
     return {
       button: (
         <button
@@ -57,13 +59,13 @@ export function useRecapEntry(
           className="flex min-h-8 items-center gap-1.5 rounded-full border bg-card px-3 text-xs font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden pointer-coarse:min-h-11"
         >
           <Play aria-hidden="true" className="size-3 fill-current" />
-          {year} recap
+          {title}
         </button>
       ),
       banner:
         promoted && dismissed !== year ? (
           <section
-            aria-label={`${year} recap`}
+            aria-label={title}
             className="relative flex items-center gap-1 overflow-hidden rounded-lg bg-[#0b1016] text-white"
           >
             <button
@@ -77,23 +79,27 @@ export function useRecapEntry(
               />
               <span className="min-w-0">
                 <span className="block text-sm font-semibold">
-                  {new Date(today * 86_400_000).getUTCFullYear() === year
-                    ? `Your ${year} so far`
-                    : `Your ${year} is ready`}
+                  {message(
+                    new Date(today * 86_400_000).getUTCFullYear() === year
+                      ? 'stats.recap.entry.soFar'
+                      : 'stats.recap.entry.ready',
+                    { year: String(year) },
+                  )}
                 </span>
                 <span className="block text-xs text-white/70">
-                  {count === 1 ? '1 activity' : `${count} activities`}, one
-                  short story
+                  {message('stats.recap.entry.detail', { count })}
                 </span>
               </span>
               <span className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-black transition-transform group-hover:scale-105 motion-reduce:transition-none">
                 <Play aria-hidden="true" className="size-3 fill-current" />
-                Play
+                {message('stats.recap.entry.play')}
               </span>
             </button>
             <button
               type="button"
-              aria-label={`Hide the ${year} recap banner`}
+              aria-label={message('stats.recap.entry.hide', {
+                year: String(year),
+              })}
               onClick={() => {
                 setDismissed(year);
                 try {

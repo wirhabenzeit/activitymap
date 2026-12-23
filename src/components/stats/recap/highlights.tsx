@@ -5,12 +5,20 @@ import { type ReactNode, useRef } from 'react';
 
 import { statsFormat } from '~/components/stats/tiles/format';
 import { PLACE_SYMBOLS, type PlaceKind } from '~/lib/place-symbols';
-import { type RecapPlaces, type StandoutKind } from '~/lib/stats/recap';
+import { message } from '~/lib/presentation/messages';
+import { type RecapPlaces } from '~/lib/stats/recap';
 import { recapRoutePath } from '~/lib/stats/recap-routes';
-import { dayOf } from '~/lib/stats/tile-data';
+import {
+  recapNoun,
+  recapPlacesText,
+  recapShare,
+  recapStandoutTitle,
+} from '~/lib/stats/recap-text';
+import { dayOf, metricValue } from '~/lib/stats/tile-data';
 import { monthStart } from '~/lib/stats/tile-series';
 import { type UnitSystem } from '~/lib/units';
 import { categorySettings } from '~/settings/category';
+import { statsRecap } from '~/settings/stats-recap.generated';
 
 import { RouteCanvas } from './cards';
 import { recapColor } from './colors';
@@ -21,11 +29,12 @@ import {
   type StoryActivity,
   dayMonth,
   month,
-  plural,
 } from './parts';
 import { useTimeline } from './timeline';
 
-const accent = '#FFCA3A';
+const { accent, ridge, stage } = statsRecap.colors;
+const activitiesText = (count: number) =>
+  message('stats.recap.noun.activities', { count });
 
 export function SportsCard({ recap, sports, units }: RecapCardProps) {
   const { formatWithUnit } = statsFormat(units);
@@ -39,7 +48,7 @@ export function SportsCard({ recap, sports, units }: RecapCardProps) {
     <div className="my-auto short:flex short:items-center short:gap-10">
       <div className="short:w-1/2">
         <Rise className="text-xl font-medium text-white/70">
-          You spent the most time on
+          {message('stats.recap.sports.lead')}
         </Rise>
         <Rise
           delay={0.1}
@@ -99,12 +108,14 @@ export function SportsCard({ recap, sports, units }: RecapCardProps) {
                   {categorySettings[sport].name}
                 </span>
                 <span className="block text-sm text-white/65">
-                  {formatWithUnit(time, 'time')},{' '}
-                  {plural(count, 'activity', 'activities')}
+                  {message('stats.recap.sports.detail', {
+                    time: formatWithUnit(time, 'time'),
+                    activities: activitiesText(count),
+                  })}
                 </span>
               </span>
               <span className="ml-auto text-2xl font-semibold tracking-tight tabular-nums">
-                {share < 0.01 ? '<1' : Math.round(share * 100)}%
+                {recapShare(share)}
               </span>
             </Rise>
           </li>
@@ -192,7 +203,7 @@ export function PeakCard(props: RecapCardProps) {
   return (
     <div className="my-auto">
       <Rise className="text-xl font-medium text-white/70">
-        Your biggest month was
+        {message('stats.recap.peak.lead')}
       </Rise>
       <Rise
         delay={0.1}
@@ -210,46 +221,37 @@ export function PeakCard(props: RecapCardProps) {
           units={units}
           paused={paused}
         />{' '}
-        {metricUnit.time} moving,{' '}
-        {plural(biggestMonth.count, 'activity', 'activities')}
+        {message('stats.recap.peak.detail', {
+          unit: metricUnit.time,
+          activities: activitiesText(biggestMonth.count),
+        })}
       </Rise>
       <div className="short:mt-3 short:flex short:items-center short:gap-10">
         <Rise delay={0.4} className="mt-9 short:mt-0 short:w-3/5">
           <RollingLine {...props} />
           <p className="mt-2 text-xs text-white/60">
-            Hours moving over the last 30 days
+            {message('stats.recap.peak.chart')}
           </p>
         </Rise>
         {best30Days && (
           <Rise delay={3.4} className="mt-8 short:mt-0">
             <div className="text-sm font-medium" style={{ color: accent }}>
-              Best 30 days
+              {message('stats.recap.peak.best')}
             </div>
             <div className="mt-0.5 text-4xl font-semibold tracking-tight short:text-3xl">
               {formatWithUnit(best30Days.time, 'time')}
             </div>
             <div className="mt-1 text-sm text-white/65">
-              {dayMonth(best30Days.start)} to {dayMonth(best30Days.end)}
+              {message('stats.recap.peak.bestDates', {
+                from: dayMonth(best30Days.start),
+                to: dayMonth(best30Days.end),
+              })}
             </div>
           </Rise>
         )}
       </div>
     </div>
   );
-}
-
-const standoutLabel: Record<StandoutKind, string> = {
-  distance: 'Longest distance',
-  elevation: 'Most climbing',
-  time: 'Longest time out',
-  kudos: 'Most kudos',
-};
-function standoutTitle(kinds: StandoutKind[]) {
-  const text = kinds.map((kind) => standoutLabel[kind]);
-  return text
-    .map((label, index) => (index ? label.toLowerCase() : label))
-    .join(', ')
-    .replace(/, ([^,]*)$/, ' and $1');
 }
 
 function RouteThumbnail({
@@ -297,7 +299,7 @@ export function StandoutsCard({
   return (
     <div className="my-auto">
       <Rise className="text-3xl font-bold tracking-tight text-balance">
-        The ones that stood out
+        {message('stats.recap.standouts.title')}
       </Rise>
       <ul className="mt-6 grid gap-2.5 short:mt-3 short:grid-cols-2">
         {standouts.map(({ activity, kinds }, index) => {
@@ -315,28 +317,24 @@ export function StandoutsCard({
                   className="block text-xs font-medium"
                   style={{ color: recapColor(activity.sport) }}
                 >
-                  {standoutTitle(kinds)}
+                  {recapStandoutTitle(kinds)}
                 </span>
                 <span className="mt-0.5 block truncate font-semibold">
-                  {activity.name ?? 'Untitled activity'}
+                  {activity.name ?? message('stats.recap.standouts.untitled')}
                 </span>
                 <span className="mt-0.5 block text-sm text-white/65">
-                  {kinds
-                    .map((kind) =>
-                      kind === 'kudos'
-                        ? `${(activity.kudos ?? 0).toLocaleString('en')} kudos`
-                        : formatWithUnit(
-                            kind === 'distance'
-                              ? (activity.distance ?? 0) / 1000
-                              : kind === 'time'
-                                ? (activity.moving_time ?? 0) / 3600
-                                : (activity.total_elevation_gain ?? 0),
-                            kind,
-                          ),
-                    )
-                    .join(', ')}
-                  {' on '}
-                  {dayMonth(dayOf(activity.start_date_local))}
+                  {message('stats.recap.standouts.detail', {
+                    values: kinds
+                      .map((kind) =>
+                        kind === 'kudos'
+                          ? message('stats.recap.standouts.kudosValue', {
+                              count: activity.kudos ?? 0,
+                            })
+                          : formatWithUnit(metricValue(activity, kind), kind),
+                      )
+                      .join(', '),
+                    date: dayMonth(dayOf(activity.start_date_local)),
+                  })}
                 </span>
               </span>
             </>
@@ -367,20 +365,6 @@ export function StandoutsCard({
       </ul>
     </div>
   );
-}
-
-const kindNames: Record<PlaceKind, [one: string, other: string]> = {
-  peak: ['peak', 'peaks'],
-  pass: ['pass', 'passes'],
-  hut: ['hut', 'huts'],
-};
-const kindOrder: PlaceKind[] = ['peak', 'pass', 'hut'];
-
-function kindCounts({ places }: RecapPlaces) {
-  return kindOrder.flatMap((kind) => {
-    const count = places.filter((place) => place.kind === kind).length;
-    return count ? [{ kind, count }] : [];
-  });
 }
 
 /** The year's highest places as one ridge, tallest in the middle. */
@@ -419,9 +403,9 @@ function Ridge({ places }: { places: RecapPlaces }) {
               key={place.id}
               className="recap-grow"
               d={`M${center - half},200L${center},${200 - height}L${center + half},200Z`}
-              fill={rank === 0 ? accent : '#5b7088'}
+              fill={rank === 0 ? accent : ridge}
               fillOpacity={rank === 0 ? 0.95 : 0.4}
-              stroke="#0b1016"
+              stroke={stage}
               strokeWidth={2}
               style={{ animationDelay: `${300 + (top.length - rank) * 130}ms` }}
             />
@@ -450,29 +434,21 @@ const elevationText = (metres: number, units: UnitSystem) =>
 
 export function PlacesCard({ places, units, paused }: RecapCardProps) {
   if (!places) return null;
-  const [lead, ...others] = kindCounts(places);
-  const { firstVisits } = places;
+  const { kind, count, detail } = recapPlacesText(places);
   return (
     <div className="my-auto">
-      <Rise className="text-xl font-medium text-white/70">You passed</Rise>
+      <Rise className="text-xl font-medium text-white/70">
+        {message('stats.recap.places.lead')}
+      </Rise>
       <Rise
         delay={0.1}
         className="mt-1 text-[clamp(3rem,min(16cqw,16svh),6.5rem)] leading-none font-bold tracking-tighter"
       >
-        <CountUp
-          value={lead!.count}
-          metric="count"
-          units={units}
-          paused={paused}
-        />{' '}
-        {kindNames[lead!.kind][lead!.count === 1 ? 0 : 1]}
+        <CountUp value={count} metric="count" units={units} paused={paused} />{' '}
+        {recapNoun(kind, count)}
       </Rise>
       <Rise delay={0.3} className="mt-3 text-lg text-white/80">
-        {others.length > 0 &&
-          `And ${others.map(({ kind, count }) => plural(count, ...kindNames[kind])).join(' and ')}. `}
-        {firstVisits !== null &&
-          firstVisits > 0 &&
-          `${plural(firstVisits, 'place', 'places')} for the first time on record.`}
+        {detail}
       </Rise>
       <div className="short:mt-3 short:flex short:items-center short:gap-10">
         <Ridge places={places} />
@@ -489,7 +465,9 @@ export function PlacesCard({ places, units, paused }: RecapCardProps) {
                 </span>
                 {place.visits > 1 && (
                   <span className="shrink-0 text-sm text-white/65">
-                    {place.visits} visits
+                    {message('stats.recap.places.visits', {
+                      count: place.visits,
+                    })}
                   </span>
                 )}
                 {place.elevationM !== null && (
@@ -522,25 +500,34 @@ export function SummaryCard({
   for (const metric of ['distance', 'elevation', 'time'] as const)
     if (totals[metric] > 0)
       facts.push([
-        { distance: 'Distance', elevation: 'Climbing', time: 'Moving time' }[
-          metric
-        ],
+        message(`stats.recap.summary.${metric}`),
         formatWithUnit(totals[metric], metric),
       ]);
-  facts.push(['Active days', recap.days.size]);
+  facts.push([message('stats.recap.summary.activeDays'), recap.days.size]);
   if (longestStreak && longestStreak.days > 1)
-    facts.push(['Longest streak', `${longestStreak.days} days`]);
+    facts.push([
+      message('stats.recap.summary.longestStreak'),
+      message('stats.recap.summary.streakValue', {
+        count: longestStreak.days,
+      }),
+    ]);
   if (sports[0])
-    facts.push(['Top sport', categorySettings[sports[0].sport].name]);
+    facts.push([
+      message('stats.recap.summary.topSport'),
+      categorySettings[sports[0].sport].name,
+    ]);
   if (peak)
     facts.push([
-      'Biggest month',
+      message('stats.recap.summary.biggestMonth'),
       month(monthStart(recap.year, peak.biggestMonth.month), 'long'),
     ]);
   if (highest?.elevationM)
     facts.push([
-      'Highest place',
-      `${highest.name}, ${elevationText(highest.elevationM, units)}`,
+      message('stats.recap.summary.highestPlace'),
+      message('stats.recap.summary.placeValue', {
+        name: highest.name,
+        height: elevationText(highest.elevationM, units),
+      }),
     ]);
   return (
     <>
@@ -552,7 +539,11 @@ export function SummaryCard({
       <div className="absolute inset-0 bg-linear-to-t from-[#0b1016] from-45% to-[#0b1016]/30" />
       <div className="relative mt-auto short:my-auto">
         <Rise className="text-xl font-medium text-white/80">
-          {recap.complete ? 'That was your' : 'So far, that is your'}
+          {message(
+            recap.complete
+              ? 'stats.recap.summary.complete'
+              : 'stats.recap.summary.soFar',
+          )}
         </Rise>
         <Rise
           delay={0.1}

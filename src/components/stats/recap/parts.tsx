@@ -45,9 +45,6 @@ export const dayMonth = (day: number) =>
     month: 'long',
     timeZone: 'UTC',
   }).format(dateOfDay(day));
-export const plural = (count: number, one: string, other: string) =>
-  `${count.toLocaleString('en')} ${count === 1 ? one : other}`;
-
 /** Slides in after `delay` seconds; pauses and Reduce Motion are in the CSS. */
 export function Rise({
   delay = 0,

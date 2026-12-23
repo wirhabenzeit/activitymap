@@ -2,23 +2,18 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { percentChange, statsFormat } from '~/components/stats/tiles/format';
+import { statsFormat } from '~/components/stats/tiles/format';
+import { message } from '~/lib/presentation/messages';
 import { type YearRecap } from '~/lib/stats/recap';
 import { type RecapRouteMap } from '~/lib/stats/recap-routes';
+import { recapChange, recapFact, recapNoun } from '~/lib/stats/recap-text';
 import { sportOrder } from '~/lib/stats/tile-data';
 import { monthStart } from '~/lib/stats/tile-series';
 import { categorySettings } from '~/settings/category';
 import { type StatsMetric } from '~/settings/stats-tiles.generated';
 
 import { recapColor } from './colors';
-import {
-  CountUp,
-  type RecapCardProps,
-  Rise,
-  dayMonth,
-  month,
-  plural,
-} from './parts';
+import { CountUp, type RecapCardProps, Rise, dayMonth, month } from './parts';
 import { useTimeline } from './timeline';
 
 const routeDrawing = 6500;
@@ -133,7 +128,7 @@ export function OpeningCard({ recap, routes, paused }: RecapCardProps) {
           {routes ? (
             <MonthTicker recap={recap} paused={paused} />
           ) : (
-            'Your year in activities'
+            message('stats.recap.opening.title')
           )}
         </Rise>
         <Rise
@@ -143,13 +138,19 @@ export function OpeningCard({ recap, routes, paused }: RecapCardProps) {
           {recap.year}
         </Rise>
         <Rise delay={0.5} className="mt-5 text-xl font-medium text-balance">
-          {plural(recap.totals.count, 'activity', 'activities')}
-          {recap.complete ? '.' : ' so far.'}
-          {routes && ' This is where they took you.'}
+          {message(
+            recap.complete
+              ? 'stats.recap.opening.count'
+              : 'stats.recap.opening.countSoFar',
+            { count: recap.totals.count },
+          )}
+          {routes && ` ${message('stats.recap.opening.routes')}`}
         </Rise>
         {routes && routes.elsewhere > 0 && (
           <Rise delay={0.9} className="mt-1.5 text-sm text-white/65">
-            Plus {plural(routes.elsewhere, 'route', 'routes')} further afield
+            {message('stats.recap.opening.elsewhere', {
+              count: routes.elsewhere,
+            })}
           </Rise>
         )}
       </div>
@@ -158,28 +159,8 @@ export function OpeningCard({ recap, routes, paused }: RecapCardProps) {
 }
 
 function Change({ recap, metric }: { recap: YearRecap; metric: StatsMetric }) {
-  if (!recap.previous) return null;
-  const change = percentChange(recap.totals[metric], recap.previous[metric]);
-  if (change === null) return null;
-  const rounded = Math.round(change);
-  return (
-    <span className="block text-sm text-white/65">
-      {rounded === 0
-        ? 'Same as'
-        : `${Math.abs(rounded)}% ${rounded > 0 ? 'more' : 'less'} than`}{' '}
-      {recap.complete ? recap.year - 1 : `at this point in ${recap.year - 1}`}
-    </span>
-  );
-}
-
-function comparisonFact({ totals }: YearRecap): string | null {
-  const everest = totals.elevation / 8849;
-  if (everest >= 1)
-    return `You climbed Everest from sea level ${everest.toFixed(1)} times.`;
-  const earth = (totals.distance / 40_075) * 100;
-  if (earth >= 1)
-    return `That is ${Math.round(earth)}% of the way around the Earth.`;
-  return null;
+  const text = recapChange(recap, metric);
+  return text && <span className="block text-sm text-white/65">{text}</span>;
 }
 
 export function TotalsCard({ recap, units, paused }: RecapCardProps) {
@@ -189,17 +170,11 @@ export function TotalsCard({ recap, units, paused }: RecapCardProps) {
     (metric) => recap.totals[metric] > 0,
   );
   const [lead, ...rest] = metrics;
-  const fact = comparisonFact(recap);
-  const lines = {
-    distance: 'You covered',
-    elevation: 'You climbed',
-    time: 'You were moving for',
-    count: 'You recorded',
-  };
+  const fact = recapFact(recap);
   return (
     <div className="my-auto">
       <Rise className="text-xl font-medium text-white/70">
-        {lines[lead ?? 'count']}
+        {message(`stats.recap.totals.${lead ?? 'count'}`)}
       </Rise>
       <Rise
         delay={0.1}
@@ -212,7 +187,9 @@ export function TotalsCard({ recap, units, paused }: RecapCardProps) {
           paused={paused}
         />
         <span className="ml-2 text-[0.35em] font-semibold tracking-normal text-[#FFCA3A]">
-          {metricUnit[lead ?? 'count']}
+          {lead && lead !== 'count'
+            ? metricUnit[lead]
+            : recapNoun('activity', recap.totals.count)}
         </span>
       </Rise>
       <Rise delay={0.2} className="mt-2">
@@ -221,7 +198,9 @@ export function TotalsCard({ recap, units, paused }: RecapCardProps) {
       <dl className="mt-9 grid gap-5 short:mt-3 short:grid-cols-3">
         {rest.map((metric, index) => (
           <Rise key={metric} delay={0.5 + index * 0.25}>
-            <dt className="text-sm text-white/65">{lines[metric]}</dt>
+            <dt className="text-sm text-white/65">
+              {message(`stats.recap.totals.${metric}`)}
+            </dt>
             <dd>
               <span className="text-4xl font-semibold tracking-tight tabular-nums">
                 <CountUp
@@ -231,8 +210,8 @@ export function TotalsCard({ recap, units, paused }: RecapCardProps) {
                   paused={paused}
                 />
                 <span className="ml-1.5 text-lg font-medium text-white/70">
-                  {metric === 'count' && recap.totals.count === 1
-                    ? 'activity'
+                  {metric === 'count'
+                    ? recapNoun('activity', recap.totals.count)
                     : metricUnit[metric]}
                 </span>
               </span>
@@ -266,8 +245,12 @@ export function RhythmCard({ recap }: RecapCardProps) {
   return (
     <div className="my-auto">
       <Rise className="text-3xl font-bold tracking-tight text-balance">
-        You were active on {plural(recap.days.size, 'day', 'days')}
-        {recap.complete ? '.' : ' so far.'}
+        {message(
+          recap.complete
+            ? 'stats.recap.rhythm.days'
+            : 'stats.recap.rhythm.daysSoFar',
+          { count: recap.days.size },
+        )}
       </Rise>
       <div className="short:mt-4 short:flex short:items-center short:gap-8">
         <div
@@ -332,11 +315,13 @@ export function RhythmCard({ recap }: RecapCardProps) {
           {streak && streak.days > 1 && (
             <Rise delay={4.6} className="mt-8">
               <div className="text-4xl font-semibold tracking-tight">
-                {streak.days} days in a row
+                {message('stats.recap.rhythm.streak', { count: streak.days })}
               </div>
               <div className="mt-1 text-sm text-white/65">
-                Your longest streak, {dayMonth(streak.start)} to{' '}
-                {dayMonth(streak.end)}
+                {message('stats.recap.rhythm.streakDates', {
+                  from: dayMonth(streak.start),
+                  to: dayMonth(streak.end),
+                })}
               </div>
             </Rise>
           )}

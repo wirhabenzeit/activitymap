@@ -1,6 +1,7 @@
 // Route shapes for the recap's opening card: one drawable frame around the
 // area with the most routes, without map tiles.
 import { decodeStrictPolyline } from '~/lib/polyline';
+import { statsRecap } from '~/settings/stats-recap.generated';
 
 import { type Sport } from './tile-data';
 
@@ -22,8 +23,8 @@ export type RecapRouteMap = {
   bounds: { minX: number; minY: number; maxX: number; maxY: number };
 };
 
-const areaRadiusKm = 60;
-const earthCircumferenceKm = 40_075;
+const areaRadiusKm = statsRecap.routeAreaKm;
+const earthCircumferenceKm = statsRecap.facts.earthKm;
 
 function project([lon, lat]: [number, number]): [number, number] {
   const clamped = Math.max(-85, Math.min(85, lat));

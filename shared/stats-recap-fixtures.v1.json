@@ -307,5 +307,433 @@
       "year": 2027,
       "promoted": false
     }
+  ],
+  "changes": [
+    {
+      "complete": true,
+      "year": 2026,
+      "total": 120,
+      "previous": 100,
+      "text": "20% more than 2025"
+    },
+    {
+      "complete": false,
+      "year": 2026,
+      "total": 75,
+      "previous": 100,
+      "text": "25% less than at this point in 2025"
+    },
+    {
+      "complete": true,
+      "year": 2026,
+      "total": 100.4,
+      "previous": 100,
+      "text": "Same as 2025"
+    },
+    {
+      "complete": false,
+      "year": 2026,
+      "total": 100,
+      "previous": 100,
+      "text": "Same as at this point in 2025"
+    },
+    {
+      "complete": true,
+      "year": 2026,
+      "total": 100.5,
+      "previous": 100,
+      "text": "1% more than 2025"
+    },
+    {
+      "complete": true,
+      "year": 2026,
+      "total": 5,
+      "previous": 0,
+      "text": null
+    }
+  ],
+  "facts": [
+    {
+      "distance": 5000,
+      "elevation": 8849,
+      "text": "You climbed Everest from sea level 1.0 times."
+    },
+    {
+      "distance": 5000,
+      "elevation": 61943,
+      "text": "You climbed Everest from sea level 7.0 times."
+    },
+    {
+      "distance": 5000,
+      "elevation": 8848,
+      "text": "That is 12% of the way around the Earth."
+    },
+    {
+      "distance": 400,
+      "elevation": 0,
+      "text": null
+    }
+  ],
+  "standoutTitles": [
+    {
+      "kinds": ["distance"],
+      "text": "Longest distance"
+    },
+    {
+      "kinds": ["distance", "time"],
+      "text": "Longest distance and longest time out"
+    },
+    {
+      "kinds": ["distance", "elevation", "time", "kudos"],
+      "text": "Longest distance, most climbing, longest time out and most kudos"
+    }
+  ],
+  "places": [
+    {
+      "description": "Highest first, unknown height last, one visit per activity, later activities excluded",
+      "year": 2026,
+      "today": "2026-03-10",
+      "sources": [
+        {
+          "date": "2025-05-01",
+          "places": [
+            {
+              "id": "low",
+              "name": "low",
+              "kinds": ["peak"],
+              "elevationM": 900
+            }
+          ]
+        },
+        {
+          "date": "2026-01-01",
+          "places": [
+            {
+              "id": "low",
+              "name": "low",
+              "kinds": ["peak"],
+              "elevationM": 900
+            },
+            {
+              "id": "low",
+              "name": "low",
+              "kinds": ["peak"],
+              "elevationM": 900
+            }
+          ]
+        },
+        {
+          "date": "2026-02-20",
+          "places": [
+            {
+              "id": "high",
+              "name": "high",
+              "kinds": ["hut", "pass"],
+              "elevationM": 3000
+            },
+            {
+              "id": "low",
+              "name": "low",
+              "kinds": ["peak"],
+              "elevationM": 900
+            }
+          ]
+        },
+        {
+          "date": "2026-03-01",
+          "places": [
+            {
+              "id": "unknown",
+              "name": "unknown",
+              "kinds": ["peak"],
+              "elevationM": null
+            }
+          ]
+        },
+        {
+          "date": "2026-03-11",
+          "places": [
+            {
+              "id": "later",
+              "name": "later",
+              "kinds": ["peak"],
+              "elevationM": 4000
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "places": [
+          {
+            "id": "high",
+            "kind": "pass",
+            "visits": 1
+          },
+          {
+            "id": "low",
+            "kind": "peak",
+            "visits": 2
+          },
+          {
+            "id": "unknown",
+            "kind": "peak",
+            "visits": 1
+          }
+        ],
+        "firstVisits": 2,
+        "lead": {
+          "kind": "peak",
+          "count": 2
+        },
+        "detail": "And 1 pass. 2 places for the first time on record."
+      }
+    },
+    {
+      "description": "An unmatched earlier route could hide visits, so nothing is called a first",
+      "year": 2026,
+      "today": "2026-03-10",
+      "sources": [
+        {
+          "date": "2025-05-01",
+          "places": null
+        },
+        {
+          "date": "2026-01-01",
+          "places": [
+            {
+              "id": "low",
+              "name": "low",
+              "kinds": ["peak"],
+              "elevationM": 900
+            },
+            {
+              "id": "low",
+              "name": "low",
+              "kinds": ["peak"],
+              "elevationM": 900
+            }
+          ]
+        },
+        {
+          "date": "2026-02-20",
+          "places": [
+            {
+              "id": "high",
+              "name": "high",
+              "kinds": ["hut", "pass"],
+              "elevationM": 3000
+            },
+            {
+              "id": "low",
+              "name": "low",
+              "kinds": ["peak"],
+              "elevationM": 900
+            }
+          ]
+        },
+        {
+          "date": "2026-03-01",
+          "places": [
+            {
+              "id": "unknown",
+              "name": "unknown",
+              "kinds": ["peak"],
+              "elevationM": null
+            }
+          ]
+        },
+        {
+          "date": "2026-03-11",
+          "places": [
+            {
+              "id": "later",
+              "name": "later",
+              "kinds": ["peak"],
+              "elevationM": 4000
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "places": [
+          {
+            "id": "high",
+            "kind": "pass",
+            "visits": 1
+          },
+          {
+            "id": "low",
+            "kind": "peak",
+            "visits": 2
+          },
+          {
+            "id": "unknown",
+            "kind": "peak",
+            "visits": 1
+          }
+        ],
+        "firstVisits": null,
+        "detail": "And 1 pass.",
+        "lead": {
+          "kind": "peak",
+          "count": 2
+        }
+      }
+    },
+    {
+      "description": "No earlier routes: nothing is called a first",
+      "year": 2026,
+      "today": "2026-03-10",
+      "sources": [
+        {
+          "date": "2026-01-01",
+          "places": [
+            {
+              "id": "low",
+              "name": "low",
+              "kinds": ["peak"],
+              "elevationM": 900
+            },
+            {
+              "id": "low",
+              "name": "low",
+              "kinds": ["peak"],
+              "elevationM": 900
+            }
+          ]
+        },
+        {
+          "date": "2026-02-20",
+          "places": [
+            {
+              "id": "high",
+              "name": "high",
+              "kinds": ["hut", "pass"],
+              "elevationM": 3000
+            },
+            {
+              "id": "low",
+              "name": "low",
+              "kinds": ["peak"],
+              "elevationM": 900
+            }
+          ]
+        },
+        {
+          "date": "2026-03-01",
+          "places": [
+            {
+              "id": "unknown",
+              "name": "unknown",
+              "kinds": ["peak"],
+              "elevationM": null
+            }
+          ]
+        },
+        {
+          "date": "2026-03-11",
+          "places": [
+            {
+              "id": "later",
+              "name": "later",
+              "kinds": ["peak"],
+              "elevationM": 4000
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "places": [
+          {
+            "id": "high",
+            "kind": "pass",
+            "visits": 1
+          },
+          {
+            "id": "low",
+            "kind": "peak",
+            "visits": 2
+          },
+          {
+            "id": "unknown",
+            "kind": "peak",
+            "visits": 1
+          }
+        ],
+        "firstVisits": null,
+        "detail": "And 1 pass.",
+        "lead": {
+          "kind": "peak",
+          "count": 2
+        }
+      }
+    },
+    {
+      "description": "No matched places: no card",
+      "year": 2026,
+      "today": "2026-03-10",
+      "sources": [
+        {
+          "date": "2026-02-20",
+          "places": []
+        }
+      ],
+      "expected": null
+    }
+  ],
+  "routes": [
+    {
+      "description": "Draws the busiest 60 km area in date order; routes without a usable line are not counted",
+      "sources": [
+        {
+          "id": 3,
+          "date": "2026-01-03",
+          "polyline": "_hu_H_d{r@o}@o}@"
+        },
+        {
+          "id": 1,
+          "date": "2026-01-01",
+          "polyline": "_yh`H_uns@o}@o}@"
+        },
+        {
+          "id": 2,
+          "date": "2026-01-02",
+          "polyline": "~a|mE_whoBo}@o}@"
+        },
+        {
+          "id": 4,
+          "date": "2026-01-04",
+          "polyline": null
+        },
+        {
+          "id": 5,
+          "date": "2026-01-05",
+          "polyline": "???"
+        }
+      ],
+      "expected": {
+        "drawn": [1, 3],
+        "elsewhere": 1
+      }
+    },
+    {
+      "description": "Two equally busy areas: the one with the earliest route wins",
+      "sources": [
+        {
+          "id": 1,
+          "date": "2026-01-02",
+          "polyline": "_hu_H_d{r@o}@o}@"
+        },
+        {
+          "id": 2,
+          "date": "2026-01-01",
+          "polyline": "~a|mE_whoBo}@o}@"
+        }
+      ],
+      "expected": {
+        "drawn": [2],
+        "elsewhere": 1
+      }
+    }
   ]
 }

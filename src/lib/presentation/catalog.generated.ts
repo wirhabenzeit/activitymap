@@ -3742,6 +3742,631 @@ export const presentation = {
       "source": "Couldn’t open Strava",
       "arguments": {},
       "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "stats.recap.opening.title": {
+      "source": "Your year in activities",
+      "context": "Yearly recap, opening card with the year and its routes.",
+      "arguments": {}
+    },
+    "stats.recap.opening.count": {
+      "source": "{count} activities.",
+      "context": "Yearly recap, opening card with the year and its routes.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} activity.",
+        "other": "{count} activities."
+      }
+    },
+    "stats.recap.opening.countSoFar": {
+      "source": "{count} activities so far.",
+      "context": "Yearly recap, opening card with the year and its routes.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} activity so far.",
+        "other": "{count} activities so far."
+      }
+    },
+    "stats.recap.opening.routes": {
+      "source": "This is where they took you.",
+      "context": "Yearly recap, opening card with the year and its routes.",
+      "arguments": {}
+    },
+    "stats.recap.opening.elsewhere": {
+      "source": "Plus {count} routes further afield",
+      "context": "Yearly recap, opening card with the year and its routes.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "Plus {count} route further afield",
+        "other": "Plus {count} routes further afield"
+      }
+    },
+    "stats.recap.totals.distance": {
+      "source": "You covered",
+      "context": "Yearly recap, totals card. The number and its unit follow the line.",
+      "arguments": {}
+    },
+    "stats.recap.totals.elevation": {
+      "source": "You climbed",
+      "context": "Yearly recap, totals card. The number and its unit follow the line.",
+      "arguments": {}
+    },
+    "stats.recap.totals.time": {
+      "source": "You were moving for",
+      "context": "Yearly recap, totals card. The number and its unit follow the line.",
+      "arguments": {}
+    },
+    "stats.recap.totals.count": {
+      "source": "You recorded",
+      "context": "Yearly recap, totals card. The number and its unit follow the line.",
+      "arguments": {}
+    },
+    "stats.recap.change.more": {
+      "source": "{percent}% more than {year}",
+      "context": "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.",
+      "arguments": {
+        "percent": "number",
+        "year": "string"
+      }
+    },
+    "stats.recap.change.less": {
+      "source": "{percent}% less than {year}",
+      "context": "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.",
+      "arguments": {
+        "percent": "number",
+        "year": "string"
+      }
+    },
+    "stats.recap.change.same": {
+      "source": "Same as {year}",
+      "context": "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.",
+      "arguments": {
+        "year": "string"
+      }
+    },
+    "stats.recap.change.moreSoFar": {
+      "source": "{percent}% more than at this point in {year}",
+      "context": "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.",
+      "arguments": {
+        "percent": "number",
+        "year": "string"
+      }
+    },
+    "stats.recap.change.lessSoFar": {
+      "source": "{percent}% less than at this point in {year}",
+      "context": "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.",
+      "arguments": {
+        "percent": "number",
+        "year": "string"
+      }
+    },
+    "stats.recap.change.sameSoFar": {
+      "source": "Same as at this point in {year}",
+      "context": "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.",
+      "arguments": {
+        "year": "string"
+      }
+    },
+    "stats.recap.fact.everest": {
+      "source": "You climbed Everest from sea level {times} times.",
+      "context": "Yearly recap, one closing comparison on the totals card.",
+      "arguments": {
+        "times": "string"
+      }
+    },
+    "stats.recap.fact.earth": {
+      "source": "That is {percent}% of the way around the Earth.",
+      "context": "Yearly recap, one closing comparison on the totals card.",
+      "arguments": {
+        "percent": "number"
+      }
+    },
+    "stats.recap.rhythm.days": {
+      "source": "You were active on {count} days.",
+      "context": "Yearly recap, active days card.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "You were active on {count} day.",
+        "other": "You were active on {count} days."
+      }
+    },
+    "stats.recap.rhythm.daysSoFar": {
+      "source": "You were active on {count} days so far.",
+      "context": "Yearly recap, active days card.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "You were active on {count} day so far.",
+        "other": "You were active on {count} days so far."
+      }
+    },
+    "stats.recap.rhythm.streak": {
+      "source": "{count} days in a row",
+      "context": "Yearly recap, active days card.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} day in a row",
+        "other": "{count} days in a row"
+      }
+    },
+    "stats.recap.rhythm.streakDates": {
+      "source": "Your longest streak, {from} to {to}",
+      "context": "Yearly recap, active days card.",
+      "arguments": {
+        "from": "string",
+        "to": "string"
+      }
+    },
+    "stats.recap.sports.lead": {
+      "source": "You spent the most time on",
+      "context": "Yearly recap, sports by share of moving time.",
+      "arguments": {}
+    },
+    "stats.recap.sports.detail": {
+      "source": "{time}, {activities}",
+      "context": "Yearly recap, sports by share of moving time.",
+      "arguments": {
+        "time": "string",
+        "activities": "string"
+      }
+    },
+    "stats.recap.peak.lead": {
+      "source": "Your biggest month was",
+      "context": "Yearly recap, biggest month and best 30 days.",
+      "arguments": {}
+    },
+    "stats.recap.peak.detail": {
+      "source": "{unit} moving, {activities}",
+      "context": "Yearly recap, biggest month and best 30 days.",
+      "arguments": {
+        "unit": "string",
+        "activities": "string"
+      }
+    },
+    "stats.recap.peak.chart": {
+      "source": "Hours moving over the last 30 days",
+      "context": "Yearly recap, biggest month and best 30 days.",
+      "arguments": {}
+    },
+    "stats.recap.peak.best": {
+      "source": "Best 30 days",
+      "context": "Yearly recap, biggest month and best 30 days.",
+      "arguments": {}
+    },
+    "stats.recap.peak.bestDates": {
+      "source": "{from} to {to}",
+      "context": "Yearly recap, biggest month and best 30 days.",
+      "arguments": {
+        "from": "string",
+        "to": "string"
+      }
+    },
+    "stats.recap.standouts.title": {
+      "source": "The ones that stood out",
+      "context": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "arguments": {}
+    },
+    "stats.recap.standouts.distance": {
+      "source": "Longest distance",
+      "context": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "arguments": {}
+    },
+    "stats.recap.standouts.elevation": {
+      "source": "Most climbing",
+      "context": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "arguments": {}
+    },
+    "stats.recap.standouts.time": {
+      "source": "Longest time out",
+      "context": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "arguments": {}
+    },
+    "stats.recap.standouts.kudos": {
+      "source": "Most kudos",
+      "context": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "arguments": {}
+    },
+    "stats.recap.standouts.kudosValue": {
+      "source": "{count} kudos",
+      "context": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} kudos",
+        "other": "{count} kudos"
+      }
+    },
+    "stats.recap.standouts.detail": {
+      "source": "{values} on {date}",
+      "context": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "arguments": {
+        "values": "string",
+        "date": "string"
+      }
+    },
+    "stats.recap.standouts.untitled": {
+      "source": "Untitled activity",
+      "context": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "arguments": {}
+    },
+    "stats.recap.places.lead": {
+      "source": "You passed",
+      "context": "Yearly recap, matched peaks, passes and huts.",
+      "arguments": {}
+    },
+    "stats.recap.places.others": {
+      "source": "And {places}.",
+      "context": "Yearly recap, matched peaks, passes and huts.",
+      "arguments": {
+        "places": "string"
+      }
+    },
+    "stats.recap.places.first": {
+      "source": "{count} places for the first time on record.",
+      "context": "Yearly recap, matched peaks, passes and huts.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} place for the first time on record.",
+        "other": "{count} places for the first time on record."
+      }
+    },
+    "stats.recap.places.visits": {
+      "source": "{count} visits",
+      "context": "Yearly recap, matched peaks, passes and huts.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} visit",
+        "other": "{count} visits"
+      }
+    },
+    "stats.recap.places.peak": {
+      "source": "{count} peaks",
+      "context": "Yearly recap, matched peaks, passes and huts.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} peak",
+        "other": "{count} peaks"
+      }
+    },
+    "stats.recap.places.hut": {
+      "source": "{count} huts",
+      "context": "Yearly recap, matched peaks, passes and huts.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} hut",
+        "other": "{count} huts"
+      }
+    },
+    "stats.recap.places.pass": {
+      "source": "{count} passes",
+      "context": "Yearly recap, matched peaks, passes and huts.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} pass",
+        "other": "{count} passes"
+      }
+    },
+    "stats.recap.noun.peak": {
+      "source": "peak",
+      "context": "Yearly recap, noun after a separately animated number.",
+      "arguments": {}
+    },
+    "stats.recap.noun.peakPlural": {
+      "source": "peaks",
+      "context": "Yearly recap, noun after a separately animated number.",
+      "arguments": {}
+    },
+    "stats.recap.noun.hut": {
+      "source": "hut",
+      "context": "Yearly recap, noun after a separately animated number.",
+      "arguments": {}
+    },
+    "stats.recap.noun.hutPlural": {
+      "source": "huts",
+      "context": "Yearly recap, noun after a separately animated number.",
+      "arguments": {}
+    },
+    "stats.recap.noun.activity": {
+      "source": "activity",
+      "context": "Yearly recap, noun after a separately animated number.",
+      "arguments": {}
+    },
+    "stats.recap.noun.activityPlural": {
+      "source": "activities",
+      "context": "Yearly recap, noun after a separately animated number.",
+      "arguments": {}
+    },
+    "stats.recap.noun.pass": {
+      "source": "pass",
+      "context": "Yearly recap, noun after a separately animated number.",
+      "arguments": {}
+    },
+    "stats.recap.noun.passPlural": {
+      "source": "passes",
+      "context": "Yearly recap, noun after a separately animated number.",
+      "arguments": {}
+    },
+    "stats.recap.noun.activities": {
+      "source": "{count} activities",
+      "context": "Yearly recap, noun after a separately animated number.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} activity",
+        "other": "{count} activities"
+      }
+    },
+    "stats.recap.list.next": {
+      "source": "{first}, {next}",
+      "context": "Yearly recap, joins parts of a sentence.",
+      "arguments": {
+        "first": "string",
+        "next": "string"
+      }
+    },
+    "stats.recap.list.last": {
+      "source": "{first} and {last}",
+      "context": "Yearly recap, joins parts of a sentence.",
+      "arguments": {
+        "first": "string",
+        "last": "string"
+      }
+    },
+    "stats.recap.summary.complete": {
+      "source": "That was your",
+      "context": "Yearly recap, labels and values of the closing summary.",
+      "arguments": {}
+    },
+    "stats.recap.summary.soFar": {
+      "source": "So far, that is your",
+      "context": "Yearly recap, labels and values of the closing summary.",
+      "arguments": {}
+    },
+    "stats.recap.summary.distance": {
+      "source": "Distance",
+      "context": "Yearly recap, labels and values of the closing summary.",
+      "arguments": {}
+    },
+    "stats.recap.summary.elevation": {
+      "source": "Climbing",
+      "context": "Yearly recap, labels and values of the closing summary.",
+      "arguments": {}
+    },
+    "stats.recap.summary.time": {
+      "source": "Moving time",
+      "context": "Yearly recap, labels and values of the closing summary.",
+      "arguments": {}
+    },
+    "stats.recap.summary.activeDays": {
+      "source": "Active days",
+      "context": "Yearly recap, labels and values of the closing summary.",
+      "arguments": {}
+    },
+    "stats.recap.summary.longestStreak": {
+      "source": "Longest streak",
+      "context": "Yearly recap, labels and values of the closing summary.",
+      "arguments": {}
+    },
+    "stats.recap.summary.topSport": {
+      "source": "Top sport",
+      "context": "Yearly recap, labels and values of the closing summary.",
+      "arguments": {}
+    },
+    "stats.recap.summary.biggestMonth": {
+      "source": "Biggest month",
+      "context": "Yearly recap, labels and values of the closing summary.",
+      "arguments": {}
+    },
+    "stats.recap.summary.highestPlace": {
+      "source": "Highest place",
+      "context": "Yearly recap, labels and values of the closing summary.",
+      "arguments": {}
+    },
+    "stats.recap.summary.streakValue": {
+      "source": "{count} days",
+      "context": "Yearly recap, labels and values of the closing summary.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} day",
+        "other": "{count} days"
+      }
+    },
+    "stats.recap.summary.placeValue": {
+      "source": "{name}, {height}",
+      "context": "Yearly recap, labels and values of the closing summary.",
+      "arguments": {
+        "name": "string",
+        "height": "string"
+      }
+    },
+    "stats.recap.card.opening": {
+      "source": "Your routes",
+      "context": "Yearly recap, card name announced to assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.card.totals": {
+      "source": "Totals",
+      "context": "Yearly recap, card name announced to assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.card.rhythm": {
+      "source": "Active days",
+      "context": "Yearly recap, card name announced to assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.card.sports": {
+      "source": "Sports",
+      "context": "Yearly recap, card name announced to assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.card.peak": {
+      "source": "Biggest month and best 30 days",
+      "context": "Yearly recap, card name announced to assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.card.standouts": {
+      "source": "Standout activities",
+      "context": "Yearly recap, card name announced to assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.card.places": {
+      "source": "Places",
+      "context": "Yearly recap, card name announced to assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.card.summary": {
+      "source": "Summary",
+      "context": "Yearly recap, card name announced to assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.card.position": {
+      "source": "{title}, card {position} of {count}",
+      "context": "Yearly recap, card name announced to assistive technology.",
+      "arguments": {
+        "title": "string",
+        "position": "number",
+        "count": "number"
+      }
+    },
+    "stats.recap.control.previous": {
+      "source": "Previous card",
+      "context": "Yearly recap, control label for assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.control.next": {
+      "source": "Next card",
+      "context": "Yearly recap, control label for assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.control.pause": {
+      "source": "Pause recap",
+      "context": "Yearly recap, control label for assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.control.play": {
+      "source": "Play recap",
+      "context": "Yearly recap, control label for assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.control.replay": {
+      "source": "Replay recap",
+      "context": "Yearly recap, control label for assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.control.close": {
+      "source": "Close recap",
+      "context": "Yearly recap, control label for assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.control.year": {
+      "source": "Recap year",
+      "context": "Yearly recap, control label for assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.state.loading": {
+      "source": "Loading your whole year…",
+      "context": "Yearly recap, shown when there is no story to play.",
+      "arguments": {}
+    },
+    "stats.recap.state.failed": {
+      "source": "Could not load your activity history.",
+      "context": "Yearly recap, shown when there is no story to play.",
+      "arguments": {}
+    },
+    "stats.recap.state.empty": {
+      "source": "No activities in {year}.",
+      "context": "Yearly recap, shown when there is no story to play.",
+      "arguments": {
+        "year": "string"
+      }
+    },
+    "stats.recap.state.pickYear": {
+      "source": "Pick another year above.",
+      "context": "Yearly recap, shown when there is no story to play.",
+      "arguments": {}
+    },
+    "stats.recap.entry.title": {
+      "source": "{year} recap",
+      "context": "Yearly recap, how the Stats dashboard offers it.",
+      "arguments": {
+        "year": "string"
+      }
+    },
+    "stats.recap.entry.soFar": {
+      "source": "Your {year} so far",
+      "context": "Yearly recap, how the Stats dashboard offers it.",
+      "arguments": {
+        "year": "string"
+      }
+    },
+    "stats.recap.entry.ready": {
+      "source": "Your {year} is ready",
+      "context": "Yearly recap, how the Stats dashboard offers it.",
+      "arguments": {
+        "year": "string"
+      }
+    },
+    "stats.recap.entry.detail": {
+      "source": "{count} activities, one short story",
+      "context": "Yearly recap, how the Stats dashboard offers it.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} activity, one short story",
+        "other": "{count} activities, one short story"
+      }
+    },
+    "stats.recap.entry.play": {
+      "source": "Play",
+      "context": "Yearly recap, how the Stats dashboard offers it.",
+      "arguments": {}
+    },
+    "stats.recap.entry.hide": {
+      "source": "Hide the {year} recap banner",
+      "context": "Yearly recap, how the Stats dashboard offers it.",
+      "arguments": {
+        "year": "string"
+      }
     }
   }
 } as const;
@@ -4367,4 +4992,96 @@ export type MessageArguments = {
   "merge.photos.message": Record<never, never>;
   "merge.done": Record<never, never>;
   "merge.openFailed": Record<never, never>;
+  "stats.recap.opening.title": Record<never, never>;
+  "stats.recap.opening.count": { count: number };
+  "stats.recap.opening.countSoFar": { count: number };
+  "stats.recap.opening.routes": Record<never, never>;
+  "stats.recap.opening.elsewhere": { count: number };
+  "stats.recap.totals.distance": Record<never, never>;
+  "stats.recap.totals.elevation": Record<never, never>;
+  "stats.recap.totals.time": Record<never, never>;
+  "stats.recap.totals.count": Record<never, never>;
+  "stats.recap.change.more": { percent: number; year: string };
+  "stats.recap.change.less": { percent: number; year: string };
+  "stats.recap.change.same": { year: string };
+  "stats.recap.change.moreSoFar": { percent: number; year: string };
+  "stats.recap.change.lessSoFar": { percent: number; year: string };
+  "stats.recap.change.sameSoFar": { year: string };
+  "stats.recap.fact.everest": { times: string };
+  "stats.recap.fact.earth": { percent: number };
+  "stats.recap.rhythm.days": { count: number };
+  "stats.recap.rhythm.daysSoFar": { count: number };
+  "stats.recap.rhythm.streak": { count: number };
+  "stats.recap.rhythm.streakDates": { from: string; to: string };
+  "stats.recap.sports.lead": Record<never, never>;
+  "stats.recap.sports.detail": { time: string; activities: string };
+  "stats.recap.peak.lead": Record<never, never>;
+  "stats.recap.peak.detail": { unit: string; activities: string };
+  "stats.recap.peak.chart": Record<never, never>;
+  "stats.recap.peak.best": Record<never, never>;
+  "stats.recap.peak.bestDates": { from: string; to: string };
+  "stats.recap.standouts.title": Record<never, never>;
+  "stats.recap.standouts.distance": Record<never, never>;
+  "stats.recap.standouts.elevation": Record<never, never>;
+  "stats.recap.standouts.time": Record<never, never>;
+  "stats.recap.standouts.kudos": Record<never, never>;
+  "stats.recap.standouts.kudosValue": { count: number };
+  "stats.recap.standouts.detail": { values: string; date: string };
+  "stats.recap.standouts.untitled": Record<never, never>;
+  "stats.recap.places.lead": Record<never, never>;
+  "stats.recap.places.others": { places: string };
+  "stats.recap.places.first": { count: number };
+  "stats.recap.places.visits": { count: number };
+  "stats.recap.places.peak": { count: number };
+  "stats.recap.places.hut": { count: number };
+  "stats.recap.places.pass": { count: number };
+  "stats.recap.noun.peak": Record<never, never>;
+  "stats.recap.noun.peakPlural": Record<never, never>;
+  "stats.recap.noun.hut": Record<never, never>;
+  "stats.recap.noun.hutPlural": Record<never, never>;
+  "stats.recap.noun.activity": Record<never, never>;
+  "stats.recap.noun.activityPlural": Record<never, never>;
+  "stats.recap.noun.pass": Record<never, never>;
+  "stats.recap.noun.passPlural": Record<never, never>;
+  "stats.recap.noun.activities": { count: number };
+  "stats.recap.list.next": { first: string; next: string };
+  "stats.recap.list.last": { first: string; last: string };
+  "stats.recap.summary.complete": Record<never, never>;
+  "stats.recap.summary.soFar": Record<never, never>;
+  "stats.recap.summary.distance": Record<never, never>;
+  "stats.recap.summary.elevation": Record<never, never>;
+  "stats.recap.summary.time": Record<never, never>;
+  "stats.recap.summary.activeDays": Record<never, never>;
+  "stats.recap.summary.longestStreak": Record<never, never>;
+  "stats.recap.summary.topSport": Record<never, never>;
+  "stats.recap.summary.biggestMonth": Record<never, never>;
+  "stats.recap.summary.highestPlace": Record<never, never>;
+  "stats.recap.summary.streakValue": { count: number };
+  "stats.recap.summary.placeValue": { name: string; height: string };
+  "stats.recap.card.opening": Record<never, never>;
+  "stats.recap.card.totals": Record<never, never>;
+  "stats.recap.card.rhythm": Record<never, never>;
+  "stats.recap.card.sports": Record<never, never>;
+  "stats.recap.card.peak": Record<never, never>;
+  "stats.recap.card.standouts": Record<never, never>;
+  "stats.recap.card.places": Record<never, never>;
+  "stats.recap.card.summary": Record<never, never>;
+  "stats.recap.card.position": { title: string; position: number; count: number };
+  "stats.recap.control.previous": Record<never, never>;
+  "stats.recap.control.next": Record<never, never>;
+  "stats.recap.control.pause": Record<never, never>;
+  "stats.recap.control.play": Record<never, never>;
+  "stats.recap.control.replay": Record<never, never>;
+  "stats.recap.control.close": Record<never, never>;
+  "stats.recap.control.year": Record<never, never>;
+  "stats.recap.state.loading": Record<never, never>;
+  "stats.recap.state.failed": Record<never, never>;
+  "stats.recap.state.empty": { year: string };
+  "stats.recap.state.pickYear": Record<never, never>;
+  "stats.recap.entry.title": { year: string };
+  "stats.recap.entry.soFar": { year: string };
+  "stats.recap.entry.ready": { year: string };
+  "stats.recap.entry.detail": { count: number };
+  "stats.recap.entry.play": Record<never, never>;
+  "stats.recap.entry.hide": { year: string };
 };

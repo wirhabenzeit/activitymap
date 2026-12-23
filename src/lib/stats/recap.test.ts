@@ -5,10 +5,13 @@ import test from 'node:test';
 import polyline from '@mapbox/polyline';
 
 import { recapURL, recapYearOf } from '~/components/stats/recap/url';
+import { type PlaceKind } from '~/lib/place-symbols';
 
 import {
   type RecapActivity,
+  type RecapPlaceSource,
   type RecapTotals,
+  type StandoutKind,
   recapPeak,
   recapPlaces,
   recapSeason,
@@ -18,6 +21,12 @@ import {
   yearRecap,
 } from './recap';
 import { recapRouteMap, recapRoutePath } from './recap-routes';
+import {
+  recapChange,
+  recapFact,
+  recapPlacesText,
+  recapStandoutTitle,
+} from './recap-text';
 import { type Sport, dayFromISODate, isoDate } from './tile-data';
 
 const corpus = JSON.parse(
@@ -51,6 +60,32 @@ const corpus = JSON.parse(
     };
   }[];
   seasons: { today: string; year: number; promoted: boolean }[];
+  changes: {
+    complete: boolean;
+    year: number;
+    total: number;
+    previous: number;
+    text: string | null;
+  }[];
+  facts: { distance: number; elevation: number; text: string | null }[];
+  standoutTitles: { kinds: StandoutKind[]; text: string }[];
+  places: {
+    description: string;
+    year: number;
+    today: string;
+    sources: { date: string; places: RecapPlaceSource['places'] }[];
+    expected: {
+      places: { id: string; kind: PlaceKind; visits: number }[];
+      firstVisits: number | null;
+      lead: { kind: PlaceKind; count: number };
+      detail: string;
+    } | null;
+  }[];
+  routes: {
+    description: string;
+    sources: { id: number; date: string; polyline: string | null }[];
+    expected: { drawn: number[]; elsewhere: number };
+  }[];
 };
 const activities: RecapActivity[] = corpus.activities.map((item) => ({
   id: item.id,
@@ -116,30 +151,50 @@ void test('only years that have started are offered', () => {
   );
 });
 
-void test('routes are framed around the busiest area and counted elsewhere', () => {
-  const route = (day: number, lat: number, lon: number) => ({
-    day,
-    sport: 'run' as const,
-    polyline: polyline.encode([
-      [lat, lon],
-      [lat + 0.01, lon + 0.01],
-    ]),
+for (const { description, sources, expected } of corpus.routes)
+  void test(`recap routes: ${description}`, () => {
+    const map = recapRouteMap(
+      sources.map(({ date, polyline }) => ({
+        day: dayFromISODate(date),
+        sport: 'run',
+        polyline,
+      })),
+    )!;
+    const drawn = expected.drawn.map(
+      (id) => sources.find((source) => source.id === id)!.date,
+    );
+    assert.deepEqual(
+      map.routes.map(({ day }) => isoDate(day)),
+      drawn,
+    );
+    assert.equal(map.elsewhere, expected.elsewhere);
+    assert.ok(map.bounds.minX < map.bounds.maxX);
+    assert.ok(map.bounds.minY < map.bounds.maxY);
   });
-  const map = recapRouteMap([
-    route(3, 47.3, 8.5),
-    route(1, 47.4, 8.6),
-    route(2, -33.9, 18.4),
-    { day: 4, sport: 'run', polyline: null },
-    { day: 5, sport: 'run', polyline: '???' },
-  ])!;
-  assert.deepEqual(
-    map.routes.map(({ day }) => day),
-    [1, 3],
-  );
-  assert.equal(map.elsewhere, 1);
-  assert.ok(map.bounds.minX < map.bounds.maxX);
-  assert.ok(map.bounds.minY < map.bounds.maxY);
+
+void test('without routes there is no map', () => {
   assert.equal(recapRouteMap([]), null);
+});
+
+void test('sentences follow the shared wording', () => {
+  const totals = (value: number): RecapTotals => ({
+    count: value,
+    distance: value,
+    elevation: value,
+    time: value,
+  });
+  for (const { total, previous, text, ...recap } of corpus.changes)
+    assert.equal(
+      recapChange(
+        { ...recap, totals: totals(total), previous: totals(previous) },
+        'distance',
+      ),
+      text,
+    );
+  for (const { text, ...values } of corpus.facts)
+    assert.equal(recapFact({ totals: { ...totals(1), ...values } }), text);
+  for (const { kinds, text } of corpus.standoutTitles)
+    assert.equal(recapStandoutTitle(kinds), text);
 });
 
 void test('the recap link keeps unrelated parameters', () => {
@@ -169,42 +224,34 @@ void test('best 30 days waits until the year has 30 days', () => {
   assert.equal(recapPeak(activities, recap)!.best30Days, null);
 });
 
-void test('places are distinct, highest first, and split new from known', () => {
-  const place = (
-    id: string,
-    elevationM: number | null,
-    kinds: ('peak' | 'pass' | 'hut')[] = ['peak'],
-  ) => ({ id, name: id, kinds, elevationM });
-  const window = { first: 100, last: 200 };
-  const year = [
-    { day: 100, places: [place('low', 900), place('low', 900)] },
-    {
-      day: 150,
-      places: [place('high', 3000, ['hut', 'pass']), place('low', 900)],
-    },
-    { day: 160, places: [place('unknown', null)] },
-    { day: 201, places: [place('later', 4000)] },
-  ];
-  const result = recapPlaces(
-    [{ day: 50, places: [place('low', 900)] }, ...year],
-    window,
-  )!;
-  assert.deepEqual(
-    result.places.map(({ id, kind, visits }) => [id, kind, visits]),
-    [
-      ['high', 'pass', 1],
-      ['low', 'peak', 2],
-      ['unknown', 'peak', 1],
-    ],
-  );
-  assert.equal(result.firstVisits, 2);
-  // Unmatched earlier routes could hide visits, so no claim is made.
-  assert.equal(
-    recapPlaces([{ day: 50, places: null }, ...year], window)!.firstVisits,
-    null,
-  );
-  assert.equal(recapPlaces([{ day: 150, places: [] }], window), null);
-});
+for (const { description, year, today, sources, expected } of corpus.places)
+  void test(`recap places: ${description}`, () => {
+    const result = recapPlaces(
+      sources.map(({ date, places }) => ({
+        day: dayFromISODate(date),
+        places,
+      })),
+      yearRecap([], year, dayFromISODate(today)),
+    );
+    if (!result || !expected) {
+      assert.equal(result, expected);
+      return;
+    }
+    const { detail, ...lead } = recapPlacesText(result);
+    assert.deepEqual(
+      {
+        places: result.places.map(({ id, kind, visits }) => ({
+          id,
+          kind,
+          visits,
+        })),
+        firstVisits: result.firstVisits,
+        lead,
+        detail,
+      },
+      expected,
+    );
+  });
 
 void test('a route thumbnail stays inside its box', () => {
   const path = recapRoutePath(

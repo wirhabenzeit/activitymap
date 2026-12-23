@@ -1,6 +1,9 @@
 import { type Sport } from '~/lib/stats/tile-data';
 import { categorySettings } from '~/settings/category';
+import { statsRecap } from '~/settings/stats-recap.generated';
 
-/** The app's sport colors, with the dark purple lifted for the dark stage. */
+const lifted: Partial<Record<Sport, string>> = statsRecap.colors.sports;
+
+/** The app's sport colors, with dark ones lifted for the dark stage. */
 export const recapColor = (sport: Sport) =>
-  sport === 'misc' ? '#A98BD6' : categorySettings[sport].color;
+  lifted[sport] ?? categorySettings[sport].color;
