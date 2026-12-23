@@ -637,7 +637,7 @@ const MergeContext = createContext<
 export function MergeActivitiesProvider({ children }: { children: ReactNode }) {
   const { userId, enabled } = useShallowStore((state) => ({
     userId: state.user?.id,
-    enabled: !state.isGuest && !!state.user?.features?.activityMerge,
+    enabled: !state.isGuest,
   }));
   const [session, setSession] = useState<{
     userId: string;
@@ -690,22 +690,19 @@ function MergeSession({
 }
 
 /** The selection bar's Merge action: offered for 2–5 selected activities to
- * athletes the feature is rolled out to, with Strava write permission. */
+ * athletes who granted Strava write permission. */
 export function SelectionMergeButton({
   activities,
 }: {
   activities: readonly Activity[];
 }) {
   const begin = useContext(MergeContext);
-  const { isGuest, enabled, selected, combine, canEdit } = useShallowStore(
-    (state) => ({
-      isGuest: state.isGuest,
-      enabled: !state.isGuest && !!state.user?.features?.activityMerge,
-      selected: state.selected,
-      combine: state.combineSelections,
-      canEdit: activityMutationAvailability(state).canEdit,
-    }),
-  );
+  const { isGuest, selected, combine, canEdit } = useShallowStore((state) => ({
+    isGuest: state.isGuest,
+    selected: state.selected,
+    combine: state.combineSelections,
+    canEdit: activityMutationAvailability(state).canEdit,
+  }));
   const {
     scope: parts,
     selectedCount,
@@ -713,7 +710,6 @@ export function SelectionMergeButton({
   } = selectedActivitiesForExport(activities, selected);
   const availability = selectionMergeAvailability({
     isGuest,
-    featureEnabled: enabled,
     canEdit,
     combine,
     selectedCount,

@@ -552,6 +552,72 @@ nonisolated extension ActivityMapAPI {
         }
     }
 
+    struct MergedActivityMetadata: Codable, Hashable, Sendable {
+        let name: String
+        let description: String
+        let sportType: SportType
+        let commute: Bool?
+        let hideFromHome: Bool?
+        let gearID: String?
+
+        enum CodingKeys: String, CodingKey {
+            case name
+            case description
+            case sportType = "sport_type"
+            case commute
+            case hideFromHome = "hide_from_home"
+            case gearID = "gear_id"
+        }
+    }
+
+    struct MergeActivitiesRequest: Codable, Hashable, Sendable {
+        let name: String
+        let description: String
+        let sportType: SportType
+        let commute: Bool?
+        let hideFromHome: Bool?
+        let gearID: String?
+        let activityIds: [String]
+
+        enum CodingKeys: String, CodingKey {
+            case name
+            case description
+            case sportType = "sport_type"
+            case commute
+            case hideFromHome = "hide_from_home"
+            case gearID = "gear_id"
+            case activityIds = "activity_ids"
+        }
+    }
+
+    struct MergeFileRequest: Codable, Hashable, Sendable {
+        let activityIds: [String]
+        let sportType: SportType?
+
+        enum CodingKeys: String, CodingKey {
+            case activityIds = "activity_ids"
+            case sportType = "sport_type"
+        }
+    }
+
+    struct MergeUploadState: Codable, Hashable, Sendable {
+        let uploadID: String
+        let status: MergeUploadStatus
+        let activityID: String?
+        let error: String?
+        let duplicateOf: String?
+        let metadataApplied: Bool
+
+        enum CodingKeys: String, CodingKey {
+            case uploadID = "upload_id"
+            case status
+            case activityID = "activity_id"
+            case error
+            case duplicateOf = "duplicate_of"
+            case metadataApplied = "metadata_applied"
+        }
+    }
+
     struct Photo: Codable, Hashable, Sendable {
         let uniqueID: String
         let activityID: String
@@ -927,6 +993,12 @@ nonisolated extension ActivityMapAPI {
         case stalled = "stalled"
         case notScheduled = "not_scheduled"
         case unknown = "unknown"
+    }
+
+    enum MergeUploadStatus: String, Codable, Hashable, Sendable {
+        case processing = "processing"
+        case ready = "ready"
+        case failed = "failed"
     }
 
     enum PhotoRefreshStatus: String, Codable, Hashable, Sendable {

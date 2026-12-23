@@ -76,6 +76,54 @@ final class ListSelectionUITests: XCTestCase {
         XCTAssertTrue(filteredHeading.waitForNonExistence(timeout: 5))
     }
 
+    func testMergeFromListFollowsTheOriginalsUntilTheyAreDeleted() throws {
+        try mergeJourney(map: false)
+    }
+
+    /// Map results present the merge themselves. Deleting the last original
+    /// empties the selection, which must not close the sheet with the panel.
+    func testMergeFromMapResultsSurvivesAnEmptiedSelection() throws {
+        try mergeJourney(map: true)
+    }
+
+    private func mergeJourney(map: Bool) throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--list-selection-ui-testing", "--merge-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_CH"]
+            + (map ? ["--merge-map-ui-testing"] : [])
+        app.launch()
+        defer { app.terminate() }
+        func capture(_ name: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = "Merge \(map ? "map" : "list") \(name)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        let menu = app.buttons.matching(NSPredicate(format: "label == %@", "More selection actions"))
+        XCTAssertTrue(menu.firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        capture("selection")
+        try XCTUnwrap(menu.allElementsBoundByIndex.first { $0.isHittable }).tap()
+        XCTAssertTrue(app.buttons["Export 2 activities as GPX (zip)"].waitForExistence(timeout: 5), app.debugDescription)
+        capture("menu")
+        app.buttons["Merge 2 activities…"].tap()
+        let submit = app.buttons["merge-submit"]
+        XCTAssertTrue(submit.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(submit.isEnabled, app.debugDescription)
+        capture("review")
+        submit.tap()
+        XCTAssertTrue(app.staticTexts["Merged activity created"].waitForExistence(timeout: 10), app.debugDescription)
+        capture("created")
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts["All originals are deleted."].waitForExistence(timeout: 15), app.debugDescription)
+        capture("cleaned up")
+        let done = app.buttons["merge-done"]
+        XCTAssertTrue(done.isHittable, app.debugDescription)
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5), app.debugDescription)
+        capture("closed")
+        XCTAssertFalse(menu.firstMatch.exists, "The selection went with the originals")
+    }
+
     func testExpandedSummaryKeepsLargeValuesInsideProductionList() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -232,6 +280,7 @@ final class ListSelectionUITests: XCTestCase {
                                 file: StaticString = #filePath, line: UInt = #line) {
         for (label, identifier) in [("Combine selections", "combine-selection"),
                                     ("Share selected activities", "share-selection"),
+                                    ("More selection actions", "selection-actions"),
                                     ("Clear selection", "clear-selection")] {
             let control = listControl(in: app, label: label, identifier: identifier)
             if visible {

@@ -101,6 +101,9 @@ extension EnvironmentValues {
 /// sheet presents them instead of being dismissed first.
 struct StackedShellSheet {
     var request: Binding<ShellSheet?>
+    /// Deleting the last original empties the selection. The results stay up
+    /// while they present the merge, whose cleanup list is still in use.
+    var retainsResults = false
     var content: (ShellSheet) -> AnyView
 }
 
@@ -121,7 +124,7 @@ private struct NativeMapResultsSheet: View {
 
     var body: some View {
         NativeMapResultsPresenter(
-            isPresented: picker.isPresented && store.selectedTab == .map && !suspended,
+            isPresented: (picker.isPresented || stacked?.retainsResults == true) && store.selectedTab == .map && !suspended,
             detent: Binding(get: { picker.detent }, set: { picker.detent = $0 }),
             compactHeight: compactHeight, openingHeight: openingHeight,
             wideExpandedHeight: layout.isSidePanel ? expandedHeight : nil,

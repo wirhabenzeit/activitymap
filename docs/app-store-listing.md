@@ -94,7 +94,8 @@ Compatible with Strava. ActivityMap is an independent app and is not made, endor
 
 Every feature named above exists in the app today. Re-check this list against
 the app before each release, and do not advertise anything that is behind a
-flag (activity merge and web GPX export are admin-only on the web).
+flag. Merging activities and exporting several routes as one GPX archive are new
+on iOS; add them here once the build that contains them is in the store.
 
 ## App Review information
 

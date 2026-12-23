@@ -1077,28 +1077,28 @@ nonisolated enum AppMessages {
         LocalizedStringResource("activity.gpx.createFailed", defaultValue: "The GPX file couldn’t be created. Please try again.", table: "Presentation", locale: locale, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
     }
     static func exportZipActionLabel(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.actionLabel", defaultValue: "Download \(count) selected activities as GPX (zip)", table: "Presentation", locale: locale, comment: "Admin-only web selection action. The archive is a distinct capability from single-activity GPX download and from sharing an expiring link.")
+        LocalizedStringResource("export.zip.actionLabel", defaultValue: "Download \(count) selected activities as GPX (zip)", table: "Presentation", locale: locale, comment: "Web and iOS selection action. The archive is a distinct capability from single-activity GPX download and from sharing an expiring link.")
     }
     static func exportZipNothingTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.nothingTitle", defaultValue: "Nothing to download", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. Every selected activity lacked cached route geometry.")
+        LocalizedStringResource("export.zip.nothingTitle", defaultValue: "Nothing to download", table: "Presentation", locale: locale, comment: "GPX archive result. Every selected activity lacked cached route geometry.")
     }
     static func exportZipNothingDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.nothingDescription", defaultValue: "None of the selected activities has a route.", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. Every selected activity lacked cached route geometry.")
+        LocalizedStringResource("export.zip.nothingDescription", defaultValue: "None of the selected activities has a route.", table: "Presentation", locale: locale, comment: "GPX archive result. Every selected activity lacked cached route geometry.")
     }
     static func exportZipDownloadedTitle(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.downloadedTitle", defaultValue: "Downloaded \(count) GPX files", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. The count is the number of files actually written.")
+        LocalizedStringResource("export.zip.downloadedTitle", defaultValue: "Downloaded \(count) GPX files", table: "Presentation", locale: locale, comment: "GPX archive result. The count is the number of files actually written.")
     }
     static func exportZipMissingElevation(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.missingElevation", defaultValue: "\(count) downloaded files have no elevation (streams not imported yet).", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. Elevation is optional and absent when no current stream summary is cached.")
+        LocalizedStringResource("export.zip.missingElevation", defaultValue: "\(count) downloaded files have no elevation (streams not imported yet).", table: "Presentation", locale: locale, comment: "GPX archive result. Elevation is optional and absent when no current stream summary is cached.")
     }
     static func exportZipSkippedNoRoute(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.skippedNoRoute", defaultValue: "\(count) activities without a route were skipped.", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. Skipped activities have no cached route and produce no file.")
+        LocalizedStringResource("export.zip.skippedNoRoute", defaultValue: "\(count) activities without a route were skipped.", table: "Presentation", locale: locale, comment: "GPX archive result. Skipped activities have no cached route and produce no file.")
     }
     static func exportZipFailedTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.failedTitle", defaultValue: "Download failed", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. The archive could not be built or downloaded.")
+        LocalizedStringResource("export.zip.failedTitle", defaultValue: "Download failed", table: "Presentation", locale: locale, comment: "GPX archive result. The archive could not be built or downloaded.")
     }
     static func exportZipFailedDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.failedDescription", defaultValue: "The GPX files could not be created. Try again.", table: "Presentation", locale: locale, comment: "Admin-only web GPX archive result. The archive could not be built or downloaded.")
+        LocalizedStringResource("export.zip.failedDescription", defaultValue: "The GPX files could not be created. Try again.", table: "Presentation", locale: locale, comment: "GPX archive result. The archive could not be built or downloaded.")
     }
     static func settingsClose(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("settings.close", defaultValue: "Close Settings", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
@@ -1663,6 +1663,192 @@ nonisolated enum AppMessages {
     }
     static func sharingRevoke(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("sharing.revoke", defaultValue: "Revoke", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+    }
+    static func selectionActions(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("selection.actions", defaultValue: "More selection actions", table: "Presentation", locale: locale, comment: "iOS menu of the actions for the selected group: GPX archive and merge.")
+    }
+    static func exportZipNativeAction(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.nativeAction", defaultValue: "Export \(count) activities as GPX (zip)", table: "Presentation", locale: locale, comment: "iOS selection action that opens the system share sheet with one archive.")
+    }
+    static func exportZipPreparing(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.preparing", defaultValue: "Preparing GPX files…", table: "Presentation", locale: locale, comment: "iOS progress while the selected routes are written to one archive.")
+    }
+    static func exportZipCreatedTitle(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.createdTitle", defaultValue: "Exported \(count) GPX files", table: "Presentation", locale: locale, comment: "iOS GPX archive result, shown when routes were skipped or lack elevation. The count is the number of files written.")
+    }
+    static func exportZipNativeMissingElevation(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.nativeMissingElevation", defaultValue: "\(count) files have no elevation because it is not imported yet.", table: "Presentation", locale: locale, comment: "iOS GPX archive result. Elevation is absent when no current stream summary is stored on the device.")
+    }
+    static func exportZipNativeNothingTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.nativeNothingTitle", defaultValue: "Nothing to export", table: "Presentation", locale: locale, comment: "iOS GPX archive result. Every selected activity lacked a route.")
+    }
+    static func exportZipNativeFailedTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.nativeFailedTitle", defaultValue: "Export failed", table: "Presentation", locale: locale, comment: "iOS GPX archive result. The archive could not be written or shared.")
+    }
+    static func mergeAction(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.action", defaultValue: "Merge \(count) activities…", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.title", defaultValue: "Merge activities", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeIntro(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.intro", defaultValue: "Creates one new activity on Strava from their recordings. Its start time shifts by up to 30 seconds to reduce duplicate rejections. The originals stay until you delete them on Strava.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeRebuilt(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.rebuilt", defaultValue: "The new activity is rebuilt from the recorded data (route, altitude, heart rate, cadence, power and temperature), with one lap per original. Device extras and segment efforts are not carried over; Strava matches segments again.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeParts(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.parts", defaultValue: "Activities to merge", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeResult(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.result", defaultValue: "Merged activity", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeBreak(_ duration: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.break", defaultValue: "\(duration) break", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeBreakApart(_ duration: String, _ distance: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.breakApart", defaultValue: "\(duration) break · \(distance) apart", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeSubmit(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.submit", defaultValue: "Merge", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeSubmitHint(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.submitHint", defaultValue: "Uploads the merged activity to Strava", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeUploading(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.uploading", defaultValue: "Building and uploading the merged activity…", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeProcessing(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.processing", defaultValue: "Strava is processing the merged activity…", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeKeepOpen(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.keepOpen", defaultValue: "Keep ActivityMap open until this finishes.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeShareFile(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.shareFile", defaultValue: "Share FIT file", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergePreparingFile(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.preparingFile", defaultValue: "Preparing FIT file…", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeShareFileHint(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.shareFileHint", defaultValue: "The merged recording, without uploading it to Strava.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeBlockTooFew(_ minimum: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.block.tooFew", defaultValue: "Select at least \(minimum) activities to merge.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeBlockTooMany(_ maximum: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.block.tooMany", defaultValue: "At most \(maximum) activities can be merged at once.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeBlockIncomplete(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.block.incomplete", defaultValue: "Some selected activities are not loaded yet.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeBlockManual(_ name: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.block.manual", defaultValue: "“\(name)” was entered manually and has no recording to merge.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeBlockMissingTime(_ name: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.block.missingTime", defaultValue: "“\(name)” has no elapsed time.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeBlockOverlap(_ first: String, _ second: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.block.overlap", defaultValue: "“\(first)” and “\(second)” overlap in time.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeBlockGapTooLong(_ name: String, _ duration: String, _ maximum: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.block.gapTooLong", defaultValue: "The break after “\(name)” is \(duration), longer than \(maximum).", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeBlockMixedGPS(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.block.mixedGPS", defaultValue: "Activities with and without GPS cannot be merged.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeBlockNotConsecutive(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.block.notConsecutive", defaultValue: "\(count) other activities start between the selected ones. Select consecutive activities.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeBlockPermission(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.block.permission", defaultValue: "Strava did not grant permission to upload. Reconnect Strava in Settings.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeBlockConnection(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.block.connection", defaultValue: "Connect to Strava and sync before merging activities.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeWarnLongGap(_ duration: String, _ name: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.warn.longGap", defaultValue: "\(duration) break after “\(name)”, counted as stopped time.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeWarnJump(_ name: String, _ distance: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.warn.jump", defaultValue: "“\(name)” ends \(distance) from where the next part starts. The route will jump across the gap.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeWarnMixedSports(_ sports: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.warn.mixedSports", defaultValue: "The parts have different sports (\(sports)). Pick the sport for the merged activity.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeWarnPrivatePart(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.warn.privatePart", defaultValue: "At least one part is private. Strava gives uploads your default privacy setting; check the merged activity’s privacy on Strava.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeWarnPhotos(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.warn.photos", defaultValue: "\(count) photos cannot be uploaded through Strava’s API. Save them and add them to the merged activity in the Strava app.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeWarnSocial(_ kudos: Int, _ comments: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.warn.social", defaultValue: "Kudos and comments stay with the originals (\(kudos) kudos, \(comments) comments) and are lost when you delete them.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeErrorUnconfirmed(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.error.unconfirmed", defaultValue: "The merge could not be confirmed. Check Strava before trying again.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeErrorRateLimited(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.error.rateLimited", defaultValue: "Too many merges or requests in a short time. Try again later.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeErrorFile(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.error.file", defaultValue: "The merged file could not be prepared. Try again.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeFailedTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.failed.title", defaultValue: "Strava refused the upload", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeFailedMessage(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.failed.message", defaultValue: "Strava could not process the merged file.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeFailedDuplicate(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.failed.duplicate", defaultValue: "Strava treats the merged activity as a duplicate of an original. Share or save the merged file, delete the originals on Strava, then upload the file on Strava’s upload page.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeFailedUploadPage(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.failed.uploadPage", defaultValue: "Open Strava’s upload page", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergePendingTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.pending.title", defaultValue: "Strava is still processing", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergePendingMessage(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.pending.message", defaultValue: "The upload was accepted but is taking longer than usual. It will appear on Strava when processing finishes.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeReadyTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.ready.title", defaultValue: "Merged activity created", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeReadyMessage(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.ready.message", defaultValue: "It appears in your library once Strava reports it.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeReadyMetadataFailed(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.ready.metadataFailed", defaultValue: "Strava created it, but the name and sport could not be set. Edit them on Strava.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeReadyOpen(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.ready.open", defaultValue: "Check the merged activity on Strava", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeCleanupTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.cleanup.title", defaultValue: "Then delete the originals", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeCleanupMessage(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.cleanup.message", defaultValue: "Strava does not let apps delete activities. Open each original and choose Delete from its menu. ActivityMap removes it here once Strava reports the deletion.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeCleanupDeleted(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.cleanup.deleted", defaultValue: "Deleted", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeCleanupDone(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.cleanup.done", defaultValue: "All originals are deleted.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeCleanupRemaining(_ remaining: Int, _ total: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.cleanup.remaining", defaultValue: "\(remaining) of \(total) originals still on Strava.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergePhotosTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.photos.title", defaultValue: "Photos to add again", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergePhotosMessage(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.photos.message", defaultValue: "Strava’s API cannot upload photos. Save them before deleting the originals, then add them to the merged activity in the Strava app.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeDone(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.done", defaultValue: "Done", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+    }
+    static func mergeOpenFailed(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.openFailed", defaultValue: "Couldn’t open Strava", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
 }
 

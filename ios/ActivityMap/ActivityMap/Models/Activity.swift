@@ -27,6 +27,8 @@ struct Activity: Identifiable {
     var weightedAverageWatts: Double?
 
     var commute: Bool?
+    var hideFromHome: Bool? = nil
+    var gearID: String? = nil
     var coordinates: [CLLocationCoordinate2D]
 
     var isPrivate: Bool? = nil

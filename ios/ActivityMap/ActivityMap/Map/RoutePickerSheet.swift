@@ -130,7 +130,10 @@ struct RoutePickerSheet: View {
                 .disabled(fitActivityID.map { !store.routableActivityIDs.contains($0) }
                     ?? !candidates.contains { store.routableActivityIDs.contains($0.id) })
             // Detail owns its single-activity share action in the footer.
-            if detail == nil { MapActivityShareButton(picker: picker, store: store) }
+            if detail == nil {
+                MapActivityShareButton(picker: picker, store: store)
+                SelectionActionsMenu(store: store)
+            }
             Button { store.clearSelection() } label: {
                 Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle())
             }.accessibilityLabel("Clear selection")

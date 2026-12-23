@@ -2273,7 +2273,7 @@ export const presentation = {
       "arguments": {
         "count": "number"
       },
-      "context": "Admin-only web selection action. The archive is a distinct capability from single-activity GPX download and from sharing an expiring link.",
+      "context": "Web and iOS selection action. The archive is a distinct capability from single-activity GPX download and from sharing an expiring link.",
       "plural": {
         "argument": "count",
         "one": "Download {count} selected activity as GPX (zip)",
@@ -2283,19 +2283,19 @@ export const presentation = {
     "export.zip.nothingTitle": {
       "source": "Nothing to download",
       "arguments": {},
-      "context": "Admin-only web GPX archive result. Every selected activity lacked cached route geometry."
+      "context": "GPX archive result. Every selected activity lacked cached route geometry."
     },
     "export.zip.nothingDescription": {
       "source": "None of the selected activities has a route.",
       "arguments": {},
-      "context": "Admin-only web GPX archive result. Every selected activity lacked cached route geometry."
+      "context": "GPX archive result. Every selected activity lacked cached route geometry."
     },
     "export.zip.downloadedTitle": {
       "source": "Downloaded {count} GPX files",
       "arguments": {
         "count": "number"
       },
-      "context": "Admin-only web GPX archive result. The count is the number of files actually written.",
+      "context": "GPX archive result. The count is the number of files actually written.",
       "plural": {
         "argument": "count",
         "one": "Downloaded {count} GPX file",
@@ -2307,7 +2307,7 @@ export const presentation = {
       "arguments": {
         "count": "number"
       },
-      "context": "Admin-only web GPX archive result. Elevation is optional and absent when no current stream summary is cached.",
+      "context": "GPX archive result. Elevation is optional and absent when no current stream summary is cached.",
       "plural": {
         "argument": "count",
         "one": "{count} downloaded file has no elevation (streams not imported yet).",
@@ -2319,7 +2319,7 @@ export const presentation = {
       "arguments": {
         "count": "number"
       },
-      "context": "Admin-only web GPX archive result. Skipped activities have no cached route and produce no file.",
+      "context": "GPX archive result. Skipped activities have no cached route and produce no file.",
       "plural": {
         "argument": "count",
         "one": "{count} activity without a route was skipped.",
@@ -2329,12 +2329,12 @@ export const presentation = {
     "export.zip.failedTitle": {
       "source": "Download failed",
       "arguments": {},
-      "context": "Admin-only web GPX archive result. The archive could not be built or downloaded."
+      "context": "GPX archive result. The archive could not be built or downloaded."
     },
     "export.zip.failedDescription": {
       "source": "The GPX files could not be created. Try again.",
       "arguments": {},
-      "context": "Admin-only web GPX archive result. The archive could not be built or downloaded."
+      "context": "GPX archive result. The archive could not be built or downloaded."
     },
     "settings.close": {
       "source": "Close Settings",
@@ -3356,6 +3356,392 @@ export const presentation = {
       "source": "Revoke",
       "arguments": {},
       "context": "Shared browsing and activity command presentation."
+    },
+    "selection.actions": {
+      "source": "More selection actions",
+      "arguments": {},
+      "context": "iOS menu of the actions for the selected group: GPX archive and merge."
+    },
+    "export.zip.nativeAction": {
+      "source": "Export {count} activities as GPX (zip)",
+      "arguments": {
+        "count": "number"
+      },
+      "context": "iOS selection action that opens the system share sheet with one archive.",
+      "plural": {
+        "argument": "count",
+        "one": "Export {count} activity as GPX (zip)",
+        "other": "Export {count} activities as GPX (zip)"
+      }
+    },
+    "export.zip.preparing": {
+      "source": "Preparing GPX files…",
+      "arguments": {},
+      "context": "iOS progress while the selected routes are written to one archive."
+    },
+    "export.zip.createdTitle": {
+      "source": "Exported {count} GPX files",
+      "arguments": {
+        "count": "number"
+      },
+      "context": "iOS GPX archive result, shown when routes were skipped or lack elevation. The count is the number of files written.",
+      "plural": {
+        "argument": "count",
+        "one": "Exported {count} GPX file",
+        "other": "Exported {count} GPX files"
+      }
+    },
+    "export.zip.nativeMissingElevation": {
+      "source": "{count} files have no elevation because it is not imported yet.",
+      "arguments": {
+        "count": "number"
+      },
+      "context": "iOS GPX archive result. Elevation is absent when no current stream summary is stored on the device.",
+      "plural": {
+        "argument": "count",
+        "one": "{count} file has no elevation because it is not imported yet.",
+        "other": "{count} files have no elevation because it is not imported yet."
+      }
+    },
+    "export.zip.nativeNothingTitle": {
+      "source": "Nothing to export",
+      "arguments": {},
+      "context": "iOS GPX archive result. Every selected activity lacked a route."
+    },
+    "export.zip.nativeFailedTitle": {
+      "source": "Export failed",
+      "arguments": {},
+      "context": "iOS GPX archive result. The archive could not be written or shared."
+    },
+    "merge.action": {
+      "source": "Merge {count} activities…",
+      "arguments": {
+        "count": "number"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "plural": {
+        "argument": "count",
+        "one": "Merge {count} activity…",
+        "other": "Merge {count} activities…"
+      }
+    },
+    "merge.title": {
+      "source": "Merge activities",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.intro": {
+      "source": "Creates one new activity on Strava from their recordings. Its start time shifts by up to 30 seconds to reduce duplicate rejections. The originals stay until you delete them on Strava.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.rebuilt": {
+      "source": "The new activity is rebuilt from the recorded data (route, altitude, heart rate, cadence, power and temperature), with one lap per original. Device extras and segment efforts are not carried over; Strava matches segments again.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.parts": {
+      "source": "Activities to merge",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.result": {
+      "source": "Merged activity",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.break": {
+      "source": "{duration} break",
+      "arguments": {
+        "duration": "string"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.breakApart": {
+      "source": "{duration} break · {distance} apart",
+      "arguments": {
+        "duration": "string",
+        "distance": "string"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.submit": {
+      "source": "Merge",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.submitHint": {
+      "source": "Uploads the merged activity to Strava",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.uploading": {
+      "source": "Building and uploading the merged activity…",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.processing": {
+      "source": "Strava is processing the merged activity…",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.keepOpen": {
+      "source": "Keep ActivityMap open until this finishes.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.shareFile": {
+      "source": "Share FIT file",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.preparingFile": {
+      "source": "Preparing FIT file…",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.shareFileHint": {
+      "source": "The merged recording, without uploading it to Strava.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.block.tooFew": {
+      "source": "Select at least {minimum} activities to merge.",
+      "arguments": {
+        "minimum": "number"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.block.tooMany": {
+      "source": "At most {maximum} activities can be merged at once.",
+      "arguments": {
+        "maximum": "number"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.block.incomplete": {
+      "source": "Some selected activities are not loaded yet.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.block.manual": {
+      "source": "“{name}” was entered manually and has no recording to merge.",
+      "arguments": {
+        "name": "string"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.block.missingTime": {
+      "source": "“{name}” has no elapsed time.",
+      "arguments": {
+        "name": "string"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.block.overlap": {
+      "source": "“{first}” and “{second}” overlap in time.",
+      "arguments": {
+        "first": "string",
+        "second": "string"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.block.gapTooLong": {
+      "source": "The break after “{name}” is {duration}, longer than {maximum}.",
+      "arguments": {
+        "name": "string",
+        "duration": "string",
+        "maximum": "string"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.block.mixedGPS": {
+      "source": "Activities with and without GPS cannot be merged.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.block.notConsecutive": {
+      "source": "{count} other activities start between the selected ones. Select consecutive activities.",
+      "arguments": {
+        "count": "number"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "plural": {
+        "argument": "count",
+        "one": "{count} other activity starts between the selected ones. Select consecutive activities.",
+        "other": "{count} other activities start between the selected ones. Select consecutive activities."
+      }
+    },
+    "merge.block.permission": {
+      "source": "Strava did not grant permission to upload. Reconnect Strava in Settings.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.block.connection": {
+      "source": "Connect to Strava and sync before merging activities.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.warn.longGap": {
+      "source": "{duration} break after “{name}”, counted as stopped time.",
+      "arguments": {
+        "duration": "string",
+        "name": "string"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.warn.jump": {
+      "source": "“{name}” ends {distance} from where the next part starts. The route will jump across the gap.",
+      "arguments": {
+        "name": "string",
+        "distance": "string"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.warn.mixedSports": {
+      "source": "The parts have different sports ({sports}). Pick the sport for the merged activity.",
+      "arguments": {
+        "sports": "string"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.warn.privatePart": {
+      "source": "At least one part is private. Strava gives uploads your default privacy setting; check the merged activity’s privacy on Strava.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.warn.photos": {
+      "source": "{count} photos cannot be uploaded through Strava’s API. Save them and add them to the merged activity in the Strava app.",
+      "arguments": {
+        "count": "number"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "plural": {
+        "argument": "count",
+        "one": "{count} photo cannot be uploaded through Strava’s API. Save it and add it to the merged activity in the Strava app.",
+        "other": "{count} photos cannot be uploaded through Strava’s API. Save them and add them to the merged activity in the Strava app."
+      }
+    },
+    "merge.warn.social": {
+      "source": "Kudos and comments stay with the originals ({kudos} kudos, {comments} comments) and are lost when you delete them.",
+      "arguments": {
+        "kudos": "number",
+        "comments": "number"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.error.unconfirmed": {
+      "source": "The merge could not be confirmed. Check Strava before trying again.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.error.rateLimited": {
+      "source": "Too many merges or requests in a short time. Try again later.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.error.file": {
+      "source": "The merged file could not be prepared. Try again.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.failed.title": {
+      "source": "Strava refused the upload",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.failed.message": {
+      "source": "Strava could not process the merged file.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.failed.duplicate": {
+      "source": "Strava treats the merged activity as a duplicate of an original. Share or save the merged file, delete the originals on Strava, then upload the file on Strava’s upload page.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.failed.uploadPage": {
+      "source": "Open Strava’s upload page",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.pending.title": {
+      "source": "Strava is still processing",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.pending.message": {
+      "source": "The upload was accepted but is taking longer than usual. It will appear on Strava when processing finishes.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.ready.title": {
+      "source": "Merged activity created",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.ready.message": {
+      "source": "It appears in your library once Strava reports it.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.ready.metadataFailed": {
+      "source": "Strava created it, but the name and sport could not be set. Edit them on Strava.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.ready.open": {
+      "source": "Check the merged activity on Strava",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.cleanup.title": {
+      "source": "Then delete the originals",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.cleanup.message": {
+      "source": "Strava does not let apps delete activities. Open each original and choose Delete from its menu. ActivityMap removes it here once Strava reports the deletion.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.cleanup.deleted": {
+      "source": "Deleted",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.cleanup.done": {
+      "source": "All originals are deleted.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.cleanup.remaining": {
+      "source": "{remaining} of {total} originals still on Strava.",
+      "arguments": {
+        "remaining": "number",
+        "total": "number"
+      },
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.photos.title": {
+      "source": "Photos to add again",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.photos.message": {
+      "source": "Strava’s API cannot upload photos. Save them before deleting the originals, then add them to the merged activity in the Strava app.",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.done": {
+      "source": "Done",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
+    },
+    "merge.openFailed": {
+      "source": "Couldn’t open Strava",
+      "arguments": {},
+      "context": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim."
     }
   }
 } as const;
@@ -3919,4 +4305,66 @@ export type MessageArguments = {
   "sharing.status.revoked": Record<never, never>;
   "sharing.revoking": Record<never, never>;
   "sharing.revoke": Record<never, never>;
+  "selection.actions": Record<never, never>;
+  "export.zip.nativeAction": { count: number };
+  "export.zip.preparing": Record<never, never>;
+  "export.zip.createdTitle": { count: number };
+  "export.zip.nativeMissingElevation": { count: number };
+  "export.zip.nativeNothingTitle": Record<never, never>;
+  "export.zip.nativeFailedTitle": Record<never, never>;
+  "merge.action": { count: number };
+  "merge.title": Record<never, never>;
+  "merge.intro": Record<never, never>;
+  "merge.rebuilt": Record<never, never>;
+  "merge.parts": Record<never, never>;
+  "merge.result": Record<never, never>;
+  "merge.break": { duration: string };
+  "merge.breakApart": { duration: string; distance: string };
+  "merge.submit": Record<never, never>;
+  "merge.submitHint": Record<never, never>;
+  "merge.uploading": Record<never, never>;
+  "merge.processing": Record<never, never>;
+  "merge.keepOpen": Record<never, never>;
+  "merge.shareFile": Record<never, never>;
+  "merge.preparingFile": Record<never, never>;
+  "merge.shareFileHint": Record<never, never>;
+  "merge.block.tooFew": { minimum: number };
+  "merge.block.tooMany": { maximum: number };
+  "merge.block.incomplete": Record<never, never>;
+  "merge.block.manual": { name: string };
+  "merge.block.missingTime": { name: string };
+  "merge.block.overlap": { first: string; second: string };
+  "merge.block.gapTooLong": { name: string; duration: string; maximum: string };
+  "merge.block.mixedGPS": Record<never, never>;
+  "merge.block.notConsecutive": { count: number };
+  "merge.block.permission": Record<never, never>;
+  "merge.block.connection": Record<never, never>;
+  "merge.warn.longGap": { duration: string; name: string };
+  "merge.warn.jump": { name: string; distance: string };
+  "merge.warn.mixedSports": { sports: string };
+  "merge.warn.privatePart": Record<never, never>;
+  "merge.warn.photos": { count: number };
+  "merge.warn.social": { kudos: number; comments: number };
+  "merge.error.unconfirmed": Record<never, never>;
+  "merge.error.rateLimited": Record<never, never>;
+  "merge.error.file": Record<never, never>;
+  "merge.failed.title": Record<never, never>;
+  "merge.failed.message": Record<never, never>;
+  "merge.failed.duplicate": Record<never, never>;
+  "merge.failed.uploadPage": Record<never, never>;
+  "merge.pending.title": Record<never, never>;
+  "merge.pending.message": Record<never, never>;
+  "merge.ready.title": Record<never, never>;
+  "merge.ready.message": Record<never, never>;
+  "merge.ready.metadataFailed": Record<never, never>;
+  "merge.ready.open": Record<never, never>;
+  "merge.cleanup.title": Record<never, never>;
+  "merge.cleanup.message": Record<never, never>;
+  "merge.cleanup.deleted": Record<never, never>;
+  "merge.cleanup.done": Record<never, never>;
+  "merge.cleanup.remaining": { remaining: number; total: number };
+  "merge.photos.title": Record<never, never>;
+  "merge.photos.message": Record<never, never>;
+  "merge.done": Record<never, never>;
+  "merge.openFailed": Record<never, never>;
 };

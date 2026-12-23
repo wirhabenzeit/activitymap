@@ -9,8 +9,7 @@ import { editableActivityFields } from './activity-mutations';
 import { idString } from './primitives';
 
 /**
- * Merging consecutive activities into one (web first; not yet in the
- * OpenAPI document the iOS client is generated from).
+ * Merging consecutive activities into one, on web and iOS.
  *
  * `POST /api/v1/activity-merges/file` answers the merged FIT file.
  * `POST /api/v1/activity-merges` uploads it to Strava as a new activity and

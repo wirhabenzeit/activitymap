@@ -4370,7 +4370,7 @@
       }
     },
     "export.zip.actionLabel": {
-      "comment": "Admin-only web selection action. The archive is a distinct capability from single-activity GPX download and from sharing an expiring link.",
+      "comment": "Web and iOS selection action. The archive is a distinct capability from single-activity GPX download and from sharing an expiring link.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -4394,7 +4394,7 @@
       }
     },
     "export.zip.nothingTitle": {
-      "comment": "Admin-only web GPX archive result. Every selected activity lacked cached route geometry.",
+      "comment": "GPX archive result. Every selected activity lacked cached route geometry.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -4406,7 +4406,7 @@
       }
     },
     "export.zip.nothingDescription": {
-      "comment": "Admin-only web GPX archive result. Every selected activity lacked cached route geometry.",
+      "comment": "GPX archive result. Every selected activity lacked cached route geometry.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -4418,7 +4418,7 @@
       }
     },
     "export.zip.downloadedTitle": {
-      "comment": "Admin-only web GPX archive result. The count is the number of files actually written.",
+      "comment": "GPX archive result. The count is the number of files actually written.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -4442,7 +4442,7 @@
       }
     },
     "export.zip.missingElevation": {
-      "comment": "Admin-only web GPX archive result. Elevation is optional and absent when no current stream summary is cached.",
+      "comment": "GPX archive result. Elevation is optional and absent when no current stream summary is cached.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -4466,7 +4466,7 @@
       }
     },
     "export.zip.skippedNoRoute": {
-      "comment": "Admin-only web GPX archive result. Skipped activities have no cached route and produce no file.",
+      "comment": "GPX archive result. Skipped activities have no cached route and produce no file.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -4490,7 +4490,7 @@
       }
     },
     "export.zip.failedTitle": {
-      "comment": "Admin-only web GPX archive result. The archive could not be built or downloaded.",
+      "comment": "GPX archive result. The archive could not be built or downloaded.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -4502,7 +4502,7 @@
       }
     },
     "export.zip.failedDescription": {
-      "comment": "Admin-only web GPX archive result. The archive could not be built or downloaded.",
+      "comment": "GPX archive result. The archive could not be built or downloaded.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6825,6 +6825,822 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revoke"
+          }
+        }
+      }
+    },
+    "selection.actions": {
+      "comment": "iOS menu of the actions for the selected group: GPX archive and merge.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More selection actions"
+          }
+        }
+      }
+    },
+    "export.zip.nativeAction": {
+      "comment": "iOS selection action that opens the system share sheet with one archive.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Export %lld activity as GPX (zip)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Export %lld activities as GPX (zip)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "export.zip.preparing": {
+      "comment": "iOS progress while the selected routes are written to one archive.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing GPX files…"
+          }
+        }
+      }
+    },
+    "export.zip.createdTitle": {
+      "comment": "iOS GPX archive result, shown when routes were skipped or lack elevation. The count is the number of files written.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Exported %lld GPX file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Exported %lld GPX files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "export.zip.nativeMissingElevation": {
+      "comment": "iOS GPX archive result. Elevation is absent when no current stream summary is stored on the device.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld file has no elevation because it is not imported yet."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files have no elevation because it is not imported yet."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "export.zip.nativeNothingTitle": {
+      "comment": "iOS GPX archive result. Every selected activity lacked a route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to export"
+          }
+        }
+      }
+    },
+    "export.zip.nativeFailedTitle": {
+      "comment": "iOS GPX archive result. The archive could not be written or shared.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export failed"
+          }
+        }
+      }
+    },
+    "merge.action": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Merge %lld activity…"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Merge %lld activities…"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "merge.title": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge activities"
+          }
+        }
+      }
+    },
+    "merge.intro": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creates one new activity on Strava from their recordings. Its start time shifts by up to 30 seconds to reduce duplicate rejections. The originals stay until you delete them on Strava."
+          }
+        }
+      }
+    },
+    "merge.rebuilt": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new activity is rebuilt from the recorded data (route, altitude, heart rate, cadence, power and temperature), with one lap per original. Device extras and segment efforts are not carried over; Strava matches segments again."
+          }
+        }
+      }
+    },
+    "merge.parts": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activities to merge"
+          }
+        }
+      }
+    },
+    "merge.result": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged activity"
+          }
+        }
+      }
+    },
+    "merge.break": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ break"
+          }
+        }
+      }
+    },
+    "merge.breakApart": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ break · %@ apart"
+          }
+        }
+      }
+    },
+    "merge.submit": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge"
+          }
+        }
+      }
+    },
+    "merge.submitHint": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploads the merged activity to Strava"
+          }
+        }
+      }
+    },
+    "merge.uploading": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Building and uploading the merged activity…"
+          }
+        }
+      }
+    },
+    "merge.processing": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava is processing the merged activity…"
+          }
+        }
+      }
+    },
+    "merge.keepOpen": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep ActivityMap open until this finishes."
+          }
+        }
+      }
+    },
+    "merge.shareFile": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share FIT file"
+          }
+        }
+      }
+    },
+    "merge.preparingFile": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing FIT file…"
+          }
+        }
+      }
+    },
+    "merge.shareFileHint": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The merged recording, without uploading it to Strava."
+          }
+        }
+      }
+    },
+    "merge.block.tooFew": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select at least %lld activities to merge."
+          }
+        }
+      }
+    },
+    "merge.block.tooMany": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At most %lld activities can be merged at once."
+          }
+        }
+      }
+    },
+    "merge.block.incomplete": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some selected activities are not loaded yet."
+          }
+        }
+      }
+    },
+    "merge.block.manual": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” was entered manually and has no recording to merge."
+          }
+        }
+      }
+    },
+    "merge.block.missingTime": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” has no elapsed time."
+          }
+        }
+      }
+    },
+    "merge.block.overlap": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” and “%@” overlap in time."
+          }
+        }
+      }
+    },
+    "merge.block.gapTooLong": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The break after “%@” is %@, longer than %@."
+          }
+        }
+      }
+    },
+    "merge.block.mixedGPS": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activities with and without GPS cannot be merged."
+          }
+        }
+      }
+    },
+    "merge.block.notConsecutive": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld other activity starts between the selected ones. Select consecutive activities."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld other activities start between the selected ones. Select consecutive activities."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "merge.block.permission": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava did not grant permission to upload. Reconnect Strava in Settings."
+          }
+        }
+      }
+    },
+    "merge.block.connection": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect to Strava and sync before merging activities."
+          }
+        }
+      }
+    },
+    "merge.warn.longGap": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ break after “%@”, counted as stopped time."
+          }
+        }
+      }
+    },
+    "merge.warn.jump": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” ends %@ from where the next part starts. The route will jump across the gap."
+          }
+        }
+      }
+    },
+    "merge.warn.mixedSports": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The parts have different sports (%@). Pick the sport for the merged activity."
+          }
+        }
+      }
+    },
+    "merge.warn.privatePart": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least one part is private. Strava gives uploads your default privacy setting; check the merged activity’s privacy on Strava."
+          }
+        }
+      }
+    },
+    "merge.warn.photos": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photo cannot be uploaded through Strava’s API. Save it and add it to the merged activity in the Strava app."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photos cannot be uploaded through Strava’s API. Save them and add them to the merged activity in the Strava app."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "merge.warn.social": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kudos and comments stay with the originals (%lld kudos, %lld comments) and are lost when you delete them."
+          }
+        }
+      }
+    },
+    "merge.error.unconfirmed": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The merge could not be confirmed. Check Strava before trying again."
+          }
+        }
+      }
+    },
+    "merge.error.rateLimited": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many merges or requests in a short time. Try again later."
+          }
+        }
+      }
+    },
+    "merge.error.file": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The merged file could not be prepared. Try again."
+          }
+        }
+      }
+    },
+    "merge.failed.title": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava refused the upload"
+          }
+        }
+      }
+    },
+    "merge.failed.message": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava could not process the merged file."
+          }
+        }
+      }
+    },
+    "merge.failed.duplicate": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava treats the merged activity as a duplicate of an original. Share or save the merged file, delete the originals on Strava, then upload the file on Strava’s upload page."
+          }
+        }
+      }
+    },
+    "merge.failed.uploadPage": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Strava’s upload page"
+          }
+        }
+      }
+    },
+    "merge.pending.title": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava is still processing"
+          }
+        }
+      }
+    },
+    "merge.pending.message": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The upload was accepted but is taking longer than usual. It will appear on Strava when processing finishes."
+          }
+        }
+      }
+    },
+    "merge.ready.title": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged activity created"
+          }
+        }
+      }
+    },
+    "merge.ready.message": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It appears in your library once Strava reports it."
+          }
+        }
+      }
+    },
+    "merge.ready.metadataFailed": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava created it, but the name and sport could not be set. Edit them on Strava."
+          }
+        }
+      }
+    },
+    "merge.ready.open": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the merged activity on Strava"
+          }
+        }
+      }
+    },
+    "merge.cleanup.title": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then delete the originals"
+          }
+        }
+      }
+    },
+    "merge.cleanup.message": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava does not let apps delete activities. Open each original and choose Delete from its menu. ActivityMap removes it here once Strava reports the deletion."
+          }
+        }
+      }
+    },
+    "merge.cleanup.deleted": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted"
+          }
+        }
+      }
+    },
+    "merge.cleanup.done": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All originals are deleted."
+          }
+        }
+      }
+    },
+    "merge.cleanup.remaining": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld originals still on Strava."
+          }
+        }
+      }
+    },
+    "merge.photos.title": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos to add again"
+          }
+        }
+      }
+    },
+    "merge.photos.message": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava’s API cannot upload photos. Save them before deleting the originals, then add them to the merged activity in the Strava app."
+          }
+        }
+      }
+    },
+    "merge.done": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "merge.openFailed": {
+      "comment": "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t open Strava"
           }
         }
       }

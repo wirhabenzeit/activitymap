@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import { withApiV1Observability } from './observability.ts';
@@ -239,6 +238,44 @@ void test('withApiV1RateLimit aggregates distinct sessions into one per-user buc
   assert.equal((await wrapped(forToken('session-b'))).status, 200);
   assert.equal((await wrapped(forToken('session-c'))).status, 429);
   assert.deepEqual(limitedScopes, ['user']);
+});
+
+void test('a user group limits only its own routes, across all of a user’s sessions', async () => {
+  const repo = fakeRepo();
+  let handled = 0;
+  const route = (userGroup?: { name: string; rule: RateLimitRule }) =>
+    withApiV1RateLimit(
+      async () => {
+        handled++;
+        return Response.json({ ok: true });
+      },
+      {
+        route: 'POST /test',
+        now: () => new Date(0),
+        repo,
+        userGroup,
+        resolveUserId: async (request) => request.headers.get('x-test-user'),
+      },
+    );
+  const send = (
+    handler: ReturnType<typeof route>,
+    token: string,
+    user = 'owner',
+  ) =>
+    handler(
+      new Request('https://example.com/test', {
+        headers: { authorization: `Bearer ${token}`, 'x-test-user': user },
+      }),
+    );
+  const merge = route({ name: 'merge', rule: TIGHT_RULE });
+  assert.equal((await send(merge, 'phone')).status, 200);
+  assert.equal((await send(merge, 'laptop')).status, 200);
+  const limited = await send(merge, 'tablet');
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get('Retry-After'), '60');
+  assert.equal(handled, 2);
+  assert.equal((await send(route(), 'phone')).status, 200);
+  assert.equal((await send(merge, 'phone-2', 'someone-else')).status, 200);
 });
 
 void test('observability remains the outer boundary for a rate-limited response', async () => {

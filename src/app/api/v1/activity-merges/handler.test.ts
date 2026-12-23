@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import { ActivityMutationError } from '~/server/application/activities';
@@ -33,20 +32,15 @@ const deps = (
   overrides: Partial<ActivityMergeHandlerDeps> = {},
 ): ActivityMergeHandlerDeps => ({
   resolveActor: async () => actor,
-  isEnabled: () => true,
   now: () => new Date('2026-06-02T00:00:00Z'),
   ...overrides,
 });
 
-void test('requires a signed-in athlete the feature is enabled for', async () => {
+void test('requires a signed-in athlete and an allowed origin', async () => {
   const anonymous = await createMergeActivitiesHandler(
     deps({ resolveActor: async () => null }),
   )(post(body));
   assert.equal(anonymous.status, 401);
-  const disabled = await createMergeActivitiesHandler(
-    deps({ isEnabled: () => false }),
-  )(post(body));
-  assert.equal(disabled.status, 404);
   const foreign = await createMergeActivitiesHandler(deps())(
     post(body, { origin: 'https://evil.test' }),
   );
@@ -131,10 +125,10 @@ void test('the continue endpoint rejects malformed upload IDs', async () => {
   assert.equal(response.status, 400);
 });
 
-void test('all merge endpoints default to the admin allowlist', async () => {
+void test('all merge endpoints serve every signed-in athlete, admin or not', async () => {
   const previous = process.env.ACTIVITYMAP_ADMIN_ATHLETE_IDS;
   try {
-    for (const allowlist of [undefined, '7', '*', '7, 42']) {
+    for (const allowlist of [undefined, '7', '7, 42']) {
       if (allowlist === undefined)
         delete process.env.ACTIVITYMAP_ADMIN_ATHLETE_IDS;
       else process.env.ACTIVITYMAP_ADMIN_ATHLETE_IDS = allowlist;
@@ -148,7 +142,6 @@ void test('all merge endpoints default to the admin allowlist', async () => {
         metadata_applied: false,
       };
       const defaults = deps({
-        isEnabled: undefined,
         merge: async () => {
           calls++;
           return state;
@@ -182,12 +175,11 @@ void test('all merge endpoints default to the admin allowlist', async () => {
           '900',
         ),
       ];
-      const enabled = allowlist === '7, 42';
       assert.deepEqual(
         responses.map((response) => response.status),
-        enabled ? [200, 200, 200] : [404, 404, 404],
+        [200, 200, 200],
       );
-      assert.equal(calls, enabled ? 3 : 0);
+      assert.equal(calls, 3);
     }
   } finally {
     if (previous === undefined)

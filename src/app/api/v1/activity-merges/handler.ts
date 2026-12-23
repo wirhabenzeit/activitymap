@@ -19,13 +19,11 @@ import {
   mergeActivities,
 } from '~/server/application/activity-merge';
 import type { Actor } from '~/server/auth/actor';
-import { isAdminAthlete } from '~/server/config/admin';
 import { requestIdFor } from '~/server/http/request-id';
 import { errorDiagnostic } from '~/server/logging/error-diagnostic';
 
 export type ActivityMergeHandlerDeps = {
   resolveActor: (request: Request) => Promise<Actor | null>;
-  isEnabled?: (athleteId: number) => boolean;
   buildFile?: typeof buildMergedFile;
   merge?: typeof mergeActivities;
   continueUpload?: typeof continueMergeUpload;
@@ -39,8 +37,7 @@ type Handle = (
   requestId: string,
 ) => Promise<Response>;
 
-/** Authentication, rollout gate, origin and error mapping shared by the
- * merge endpoints. */
+/** Authentication, origin and error mapping shared by the merge endpoints. */
 function guarded(deps: ActivityMergeHandlerDeps, handle: Handle) {
   return async (request: Request): Promise<Response> => {
     const requestId = requestIdFor(request);
@@ -53,8 +50,6 @@ function guarded(deps: ActivityMergeHandlerDeps, handle: Handle) {
           'not_authenticated',
           'Authentication is required.',
         );
-      if (!(deps.isEnabled ?? isAdminAthlete)(actor.athleteId))
-        return failure(requestId, 404, 'not_found', 'Not found.');
       if (!mutationOriginAllowed(request, 'required-unless-bearer'))
         return failure(
           requestId,

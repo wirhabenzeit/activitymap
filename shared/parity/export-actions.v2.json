@@ -1,25 +1,17 @@
 {
-  "version": 1,
-  "description": "Synthetic cross-platform role and state matrix for single-activity GPX, the admin-only selected-activities GPX ZIP and the admin-only Merge command. Web rows are executed by src/lib/export-actions.test.ts through the production gates; iOS rows record the current source-inspected capability boundary. Guest means the retired-link guest view, regular means a signed-in non-admin athlete and admin means the feature-flagged web athlete.",
+  "version": 2,
+  "description": "Synthetic cross-platform role and state matrix for single-activity GPX, the selected-activities GPX ZIP and the Merge command. Web rows are executed by src/lib/export-actions.test.ts through the production gates. The signed-in archive and merge rows are also executed by the native SelectionActionsTests; the native app has no guest session. Guest means the retired-link guest view and regular means any signed-in athlete: neither command depends on an admin role.",
   "principals": {
     "guest": {
       "is_guest": true,
       "user_id": null,
       "strava_connected": false,
-      "features": {
-        "activity_gpx_export": false,
-        "activity_merge": false
-      },
       "permissions": null
     },
     "regular": {
       "is_guest": false,
       "user_id": "user-regular",
       "strava_connected": true,
-      "features": {
-        "activity_gpx_export": false,
-        "activity_merge": false
-      },
       "permissions": {
         "activities": "all",
         "edit": true
@@ -29,49 +21,15 @@
       "is_guest": false,
       "user_id": "user-regular-denied",
       "strava_connected": true,
-      "features": {
-        "activity_gpx_export": false,
-        "activity_merge": false
-      },
       "permissions": {
         "activities": "all",
         "edit": false
       }
     },
-    "admin": {
+    "regular_disconnected": {
       "is_guest": false,
-      "user_id": "user-admin",
-      "strava_connected": true,
-      "features": {
-        "activity_gpx_export": true,
-        "activity_merge": true
-      },
-      "permissions": {
-        "activities": "all",
-        "edit": true
-      }
-    },
-    "admin_denied_edit": {
-      "is_guest": false,
-      "user_id": "user-admin-denied",
-      "strava_connected": true,
-      "features": {
-        "activity_gpx_export": true,
-        "activity_merge": true
-      },
-      "permissions": {
-        "activities": "all",
-        "edit": false
-      }
-    },
-    "admin_disconnected": {
-      "is_guest": false,
-      "user_id": "user-admin-disconnected",
+      "user_id": "user-regular-disconnected",
       "strava_connected": false,
-      "features": {
-        "activity_gpx_export": true,
-        "activity_merge": true
-      },
       "permissions": null
     }
   },
@@ -125,8 +83,8 @@
       }
     },
     {
-      "id": "admin_polyline_and_samples",
-      "principal": "admin",
+      "id": "regular_polyline_and_samples",
+      "principal": "regular",
       "has_polyline": true,
       "has_sampled_summary": true,
       "expected": {
@@ -137,8 +95,8 @@
       }
     },
     {
-      "id": "admin_disconnected_polyline",
-      "principal": "admin_disconnected",
+      "id": "regular_disconnected_polyline",
+      "principal": "regular_disconnected",
       "has_polyline": true,
       "has_sampled_summary": false,
       "expected": {
@@ -149,8 +107,8 @@
       }
     },
     {
-      "id": "admin_missing_geometry",
-      "principal": "admin",
+      "id": "regular_missing_geometry",
+      "principal": "regular",
       "has_polyline": false,
       "has_sampled_summary": false,
       "expected": {
@@ -175,20 +133,8 @@
       }
     },
     {
-      "id": "regular_feature_disabled",
+      "id": "regular_combine_off",
       "principal": "regular",
-      "combine": true,
-      "selected_count": 3,
-      "matched_count": 3,
-      "expected": {
-        "available": false,
-        "reason": "feature_disabled",
-        "partial": false
-      }
-    },
-    {
-      "id": "admin_combine_off",
-      "principal": "admin",
       "combine": false,
       "selected_count": 3,
       "matched_count": 3,
@@ -199,8 +145,8 @@
       }
     },
     {
-      "id": "admin_empty_selection",
-      "principal": "admin",
+      "id": "regular_empty_selection",
+      "principal": "regular",
       "combine": true,
       "selected_count": 0,
       "matched_count": 0,
@@ -211,8 +157,8 @@
       }
     },
     {
-      "id": "admin_none_loaded",
-      "principal": "admin",
+      "id": "regular_none_loaded",
+      "principal": "regular",
       "combine": true,
       "selected_count": 3,
       "matched_count": 0,
@@ -223,8 +169,8 @@
       }
     },
     {
-      "id": "admin_one_selected",
-      "principal": "admin",
+      "id": "regular_one_selected",
+      "principal": "regular",
       "combine": true,
       "selected_count": 1,
       "matched_count": 1,
@@ -235,8 +181,8 @@
       }
     },
     {
-      "id": "admin_complete",
-      "principal": "admin",
+      "id": "regular_complete",
+      "principal": "regular",
       "combine": true,
       "selected_count": 3,
       "matched_count": 3,
@@ -247,8 +193,8 @@
       }
     },
     {
-      "id": "admin_hidden_but_loaded",
-      "principal": "admin",
+      "id": "regular_hidden_but_loaded",
+      "principal": "regular",
       "combine": true,
       "selected_count": 3,
       "matched_count": 3,
@@ -260,8 +206,8 @@
       "note": "Filter-hidden activities remain in the library projection, so ZIP includes them."
     },
     {
-      "id": "admin_partial_streaming",
-      "principal": "admin",
+      "id": "regular_partial_streaming",
+      "principal": "regular",
       "combine": true,
       "selected_count": 3,
       "matched_count": 2,
@@ -273,8 +219,8 @@
       "note": "Accepted gap: ZIP exports the loaded identities and silently leaves an unloaded selected ID out."
     },
     {
-      "id": "admin_denied_edit",
-      "principal": "admin_denied_edit",
+      "id": "regular_denied_edit",
+      "principal": "regular_denied_edit",
       "combine": true,
       "selected_count": 3,
       "matched_count": 3,
@@ -285,8 +231,8 @@
       }
     },
     {
-      "id": "admin_disconnected",
-      "principal": "admin_disconnected",
+      "id": "regular_disconnected",
+      "principal": "regular_disconnected",
       "combine": true,
       "selected_count": 3,
       "matched_count": 3,
@@ -297,8 +243,8 @@
       }
     },
     {
-      "id": "admin_missing_geometry",
-      "principal": "admin",
+      "id": "regular_missing_geometry",
+      "principal": "regular",
       "combine": true,
       "selected_count": 3,
       "matched_count": 3,
@@ -324,44 +270,32 @@
       }
     },
     {
-      "id": "regular_feature_disabled",
+      "id": "regular_denied_edit",
+      "principal": "regular_denied_edit",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": false,
+        "reason": "edit_unavailable",
+        "partial": false
+      }
+    },
+    {
+      "id": "regular_disconnected",
+      "principal": "regular_disconnected",
+      "combine": true,
+      "selected_count": 3,
+      "matched_count": 3,
+      "expected": {
+        "available": false,
+        "reason": "edit_unavailable",
+        "partial": false
+      }
+    },
+    {
+      "id": "regular_combine_off",
       "principal": "regular",
-      "combine": true,
-      "selected_count": 3,
-      "matched_count": 3,
-      "expected": {
-        "available": false,
-        "reason": "feature_disabled",
-        "partial": false
-      }
-    },
-    {
-      "id": "admin_denied_edit",
-      "principal": "admin_denied_edit",
-      "combine": true,
-      "selected_count": 3,
-      "matched_count": 3,
-      "expected": {
-        "available": false,
-        "reason": "edit_unavailable",
-        "partial": false
-      }
-    },
-    {
-      "id": "admin_disconnected",
-      "principal": "admin_disconnected",
-      "combine": true,
-      "selected_count": 3,
-      "matched_count": 3,
-      "expected": {
-        "available": false,
-        "reason": "edit_unavailable",
-        "partial": false
-      }
-    },
-    {
-      "id": "admin_combine_off",
-      "principal": "admin",
       "combine": false,
       "selected_count": 3,
       "matched_count": 3,
@@ -372,8 +306,8 @@
       }
     },
     {
-      "id": "admin_one_selected",
-      "principal": "admin",
+      "id": "regular_one_selected",
+      "principal": "regular",
       "combine": true,
       "selected_count": 1,
       "matched_count": 1,
@@ -384,8 +318,8 @@
       }
     },
     {
-      "id": "admin_two_selected",
-      "principal": "admin",
+      "id": "regular_two_selected",
+      "principal": "regular",
       "combine": true,
       "selected_count": 2,
       "matched_count": 2,
@@ -396,8 +330,8 @@
       }
     },
     {
-      "id": "admin_five_selected",
-      "principal": "admin",
+      "id": "regular_five_selected",
+      "principal": "regular",
       "combine": true,
       "selected_count": 5,
       "matched_count": 5,
@@ -408,8 +342,8 @@
       }
     },
     {
-      "id": "admin_six_selected",
-      "principal": "admin",
+      "id": "regular_six_selected",
+      "principal": "regular",
       "combine": true,
       "selected_count": 6,
       "matched_count": 6,
@@ -420,8 +354,8 @@
       }
     },
     {
-      "id": "admin_partial_streaming",
-      "principal": "admin",
+      "id": "regular_partial_streaming",
+      "principal": "regular",
       "combine": true,
       "selected_count": 3,
       "matched_count": 2,
@@ -432,8 +366,8 @@
       }
     },
     {
-      "id": "admin_hidden_but_loaded",
-      "principal": "admin",
+      "id": "regular_hidden_but_loaded",
+      "principal": "regular",
       "combine": true,
       "selected_count": 3,
       "matched_count": 3,
@@ -445,8 +379,8 @@
       "note": "Filter-hidden activities remain in the library projection, so Merge includes them."
     },
     {
-      "id": "admin_missing_geometry",
-      "principal": "admin",
+      "id": "regular_missing_geometry",
+      "principal": "regular",
       "combine": true,
       "selected_count": 2,
       "matched_count": 2,

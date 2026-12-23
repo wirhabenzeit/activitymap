@@ -4715,7 +4715,7 @@
     "/api/v1/activity-merges": {
       "post": {
         "operationId": "mergeActivities",
-        "summary": "Merge consecutive activities into one new Strava activity (rollout-gated)",
+        "summary": "Merge consecutive activities into one new Strava activity",
         "description": "Rebuilds one recording from the activities’ streams, uploads it to Strava and applies the metadata once Strava created it. The originals are not deleted: Strava’s API cannot delete activities. Answers `processing` when Strava is slow; continue with /api/v1/activity-merges/uploads/{id}. 404 for athletes the feature is not rolled out to.",
         "security": [
           {
@@ -4777,7 +4777,7 @@
             }
           },
           "404": {
-            "description": "Not rolled out, or an activity is unavailable",
+            "description": "An activity is unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -4832,7 +4832,7 @@
     "/api/v1/activity-merges/file": {
       "post": {
         "operationId": "mergedActivityFile",
-        "summary": "The merged FIT file, without uploading it (rollout-gated)",
+        "summary": "The merged FIT file, without uploading it",
         "security": [
           {
             "cookieAuth": []
@@ -4894,7 +4894,7 @@
             }
           },
           "404": {
-            "description": "Not rolled out, or an activity is unavailable",
+            "description": "An activity is unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -5021,7 +5021,7 @@
             }
           },
           "404": {
-            "description": "Not rolled out, or upload unknown",
+            "description": "Upload unknown",
             "content": {
               "application/json": {
                 "schema": {

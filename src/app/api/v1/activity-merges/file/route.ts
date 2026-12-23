@@ -1,4 +1,5 @@
 import { withAuthenticatedApiV1 } from '~/server/api/authenticated-boundary';
+import { ACTIVITY_MERGE_RATE_LIMIT } from '~/server/api/rate-limit-boundary';
 import { logger } from '~/server/logging/logger';
 
 import { createMergeFileHandler } from '../handler';
@@ -15,5 +16,6 @@ export async function POST(request: Request) {
           logger.error('Merged file request failed', { error, requestId }),
       })(request),
     { route: ROUTE, cache: 'private-no-store' },
+    { rateLimit: { userGroup: ACTIVITY_MERGE_RATE_LIMIT } },
   )(request);
 }

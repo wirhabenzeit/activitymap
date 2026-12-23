@@ -35,6 +35,8 @@ enum StoredModelMapper {
             averageWatts: dto.averageWatts, maxWatts: dto.maxWatts.map(Double.init),
             weightedAverageWatts: dto.weightedAverageWatts.map(Double.init),
             commute: dto.commute, coordinates: coordinates)
+        activity.hideFromHome = dto.hideFromHome
+        activity.gearID = dto.gearID
         activity.isPrivate = dto.private
         activity.flagged = dto.flagged
         activity.trainer = dto.trainer

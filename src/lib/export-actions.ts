@@ -1,15 +1,13 @@
 /**
- * Pure eligibility decisions for the three export/sharing actions that differ
- * by role: single-activity GPX, the admin-only selected-activities GPX ZIP and
- * the admin-only Merge command. The components own presentation; keeping the
- * gates here lets the shared parity fixture exercise the same rules without a
- * browser or a store.
+ * Pure eligibility decisions for the three export actions that differ by role:
+ * single-activity GPX, the selected-activities GPX ZIP and the Merge command.
+ * The components own presentation; keeping the gates here lets the shared parity
+ * fixture exercise the same rules without a browser or a store.
  */
 
 export type ExportActionReason =
   | 'available'
   | 'guest'
-  | 'feature_disabled'
   | 'library_unavailable'
   | 'no_user'
   | 'combine_off'
@@ -60,12 +58,11 @@ export function selectedActivitiesForExport<T extends { id: number }>(
   };
 }
 
-/** The selection bar's ZIP action. Admin feature gate, stored library, a user
- * scope and Combine are required. A partially loaded selection is deliberately
+/** The selection bar's ZIP action. A stored library, a user scope and Combine
+ * are required. A partially loaded selection is deliberately
  * still available: the archive exports the identities that are loaded. */
 export function selectionArchiveAvailability(options: {
   isGuest: boolean;
-  featureEnabled: boolean;
   storedLibraryAccess: boolean;
   userId: string | undefined;
   combine: boolean;
@@ -74,7 +71,6 @@ export function selectionArchiveAvailability(options: {
 }): ExportActionAvailability {
   const {
     isGuest,
-    featureEnabled,
     storedLibraryAccess,
     userId,
     combine,
@@ -84,19 +80,17 @@ export function selectionArchiveAvailability(options: {
   const partial = matchedCount !== selectedCount;
   const reason: ExportActionReason = isGuest
     ? 'guest'
-    : !featureEnabled
-      ? 'feature_disabled'
-      : !storedLibraryAccess
-        ? 'library_unavailable'
-        : !userId
-          ? 'no_user'
-          : !combine
-            ? 'combine_off'
-            : selectedCount === 0
-              ? 'empty_selection'
-              : matchedCount === 0
-                ? 'no_matching_activities'
-                : 'available';
+    : !storedLibraryAccess
+      ? 'library_unavailable'
+      : !userId
+        ? 'no_user'
+        : !combine
+          ? 'combine_off'
+          : selectedCount === 0
+            ? 'empty_selection'
+            : matchedCount === 0
+              ? 'no_matching_activities'
+              : 'available';
   return {
     available: reason === 'available',
     reason,
@@ -111,36 +105,26 @@ export function selectionArchiveAvailability(options: {
  * of the activities themselves is rechecked by `planMerge` in the dialog. */
 export function selectionMergeAvailability(options: {
   isGuest: boolean;
-  featureEnabled: boolean;
   canEdit: boolean;
   combine: boolean;
   selectedCount: number;
   matchedCount: number;
 }): ExportActionAvailability {
-  const {
-    isGuest,
-    featureEnabled,
-    canEdit,
-    combine,
-    selectedCount,
-    matchedCount,
-  } = options;
+  const { isGuest, canEdit, combine, selectedCount, matchedCount } = options;
   const partial = matchedCount !== selectedCount;
   const reason: ExportActionReason = isGuest
     ? 'guest'
-    : !featureEnabled
-      ? 'feature_disabled'
-      : !canEdit
-        ? 'edit_unavailable'
-        : !combine
-          ? 'combine_off'
-          : selectedCount < 2
-            ? 'selection_too_small'
-            : selectedCount > 5
-              ? 'selection_too_large'
-              : partial
-                ? 'incomplete_selection'
-                : 'available';
+    : !canEdit
+      ? 'edit_unavailable'
+      : !combine
+        ? 'combine_off'
+        : selectedCount < 2
+          ? 'selection_too_small'
+          : selectedCount > 5
+            ? 'selection_too_large'
+            : partial
+              ? 'incomplete_selection'
+              : 'available';
   return {
     available: reason === 'available',
     reason,

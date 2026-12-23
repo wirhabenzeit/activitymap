@@ -211,19 +211,6 @@ function SharingFixture() {
         <button onClick={() => store.setState({ isGuest: true })}>
           Become guest
         </button>
-        <button
-          onClick={() =>
-            store.setState((state) => {
-              if (state.user)
-                state.user.features = {
-                  activityGPXExport: true,
-                  activityMerge: true,
-                };
-            })
-          }
-        >
-          Enable admin tools
-        </button>
       </div>
       <FixtureState />
       <main className="min-h-0 flex-1 overflow-auto">
