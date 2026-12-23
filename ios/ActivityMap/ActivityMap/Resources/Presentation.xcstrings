@@ -7796,7 +7796,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld% more than %@"
+            "value": "%lld%% more than %@"
           }
         }
       }
@@ -7808,7 +7808,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld% less than %@"
+            "value": "%lld%% less than %@"
           }
         }
       }
@@ -7832,7 +7832,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld% more than at this point in %@"
+            "value": "%lld%% more than at this point in %@"
           }
         }
       }
@@ -7844,7 +7844,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld% less than at this point in %@"
+            "value": "%lld%% less than at this point in %@"
           }
         }
       }
@@ -7880,7 +7880,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That is %lld% of the way around the Earth."
+            "value": "That is %lld%% of the way around the Earth."
           }
         }
       }

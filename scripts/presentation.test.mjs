@@ -132,6 +132,14 @@ test('native generated resources preserve translator-maintained localizations', 
     /Translation placeholder mismatch/,
   );
 });
+test('a percent sign beside an argument is escaped in the native format', () => {
+  const path = 'ios/ActivityMap/ActivityMap/Resources/Presentation.xcstrings';
+  const { strings } = JSON.parse(generatedFiles(catalog).get(path));
+  assert.equal(
+    strings['stats.recap.fact.earth'].localizations.en.stringUnit.value,
+    'That is %lld%% of the way around the Earth.',
+  );
+});
 test('directional navigation and contextual export/activation retain distinct semantics', () => {
   assert.equal(catalog.actions.back.mirrorsInRTL, true);
   assert.equal(catalog.actions.close.mirrorsInRTL, false);
