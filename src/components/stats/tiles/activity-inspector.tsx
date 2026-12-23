@@ -56,8 +56,11 @@ export function StatsActivityInspector({
   const detailId = inspectedActivity(href ? new URL(href).search : '') || null;
   const tile =
     typeof window === 'undefined' ? null : focusedTile(window.location.search);
-  const title =
-    statsTiles.find((item) => item.id === tile)?.title ?? 'stats dashboard';
+  const title = new URLSearchParams(href ? new URL(href).search : '').has(
+    'recap',
+  )
+    ? 'recap'
+    : (statsTiles.find((item) => item.id === tile)?.title ?? 'stats dashboard');
   const origin = useRef<HTMLElement | null>(null);
   const originId = useRef<number | null>(null);
   const findReturnFocus = useCallback(() => {

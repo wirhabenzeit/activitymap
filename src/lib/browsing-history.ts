@@ -1,4 +1,5 @@
 import { activityURL, inspectedActivity } from '~/components/list/inspection';
+import { recapURL, recapYearOf } from '~/components/stats/recap/url';
 import { focusedTile, tileFocusURL } from '~/components/stats/tiles/focus';
 import type { StatsTileID } from '~/settings/stats-tiles.generated';
 
@@ -7,6 +8,7 @@ type HistoryMetadata = {
   activityListDetail?: { returnTo: string };
   statsActivityDetail?: { returnTo: string };
   statsTileFocus?: { dashboardURL: string };
+  statsRecap?: { returnTo: string };
 };
 type Listener = (reason: 'pop' | 'change') => void;
 const listeners = new Set<Listener>();
@@ -35,6 +37,8 @@ function metadata(): HistoryMetadata {
     result.activityListDetail = state.activityListDetail;
   if ('statsActivityDetail' in state && validReturn(state.statsActivityDetail))
     result.statsActivityDetail = state.statsActivityDetail;
+  if ('statsRecap' in state && validReturn(state.statsRecap))
+    result.statsRecap = state.statsRecap;
   if (
     'statsTileFocus' in state &&
     state.statsTileFocus &&
@@ -119,3 +123,23 @@ export function closeTileFocus() {
   }
 }
 export const currentFocusedTile = () => focusedTile(window.location.search);
+
+export const currentRecapYear = () => recapYearOf(window.location.search);
+/** Opening pushes one entry; picking another year replaces it. */
+export function openRecap(year: number) {
+  const current = currentRecapYear();
+  if (current === year) return;
+  const state = metadata();
+  if (current === null)
+    state.statsRecap = { returnTo: recapURL(window.location.href, null) };
+  write(
+    current === null ? 'push' : 'replace',
+    recapURL(window.location.href, year),
+    state,
+  );
+}
+export function closeRecap() {
+  const state = metadata();
+  if (state.statsRecap) window.history.back();
+  else write('replace', recapURL(window.location.href, null), state);
+}

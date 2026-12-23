@@ -7644,6 +7644,1290 @@
           }
         }
       }
+    },
+    "stats.recap.opening.title": {
+      "comment": "Yearly recap, opening card with the year and its routes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your year in activities"
+          }
+        }
+      }
+    },
+    "stats.recap.opening.count": {
+      "comment": "Yearly recap, opening card with the year and its routes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld activity."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld activities."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.opening.countSoFar": {
+      "comment": "Yearly recap, opening card with the year and its routes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld activity so far."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld activities so far."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.opening.routes": {
+      "comment": "Yearly recap, opening card with the year and its routes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is where they took you."
+          }
+        }
+      }
+    },
+    "stats.recap.opening.elsewhere": {
+      "comment": "Yearly recap, opening card with the year and its routes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Plus %lld route further afield"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Plus %lld routes further afield"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.totals.distance": {
+      "comment": "Yearly recap, totals card. The number and its unit follow the line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You covered"
+          }
+        }
+      }
+    },
+    "stats.recap.totals.elevation": {
+      "comment": "Yearly recap, totals card. The number and its unit follow the line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You climbed"
+          }
+        }
+      }
+    },
+    "stats.recap.totals.time": {
+      "comment": "Yearly recap, totals card. The number and its unit follow the line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You were moving for"
+          }
+        }
+      }
+    },
+    "stats.recap.totals.count": {
+      "comment": "Yearly recap, totals card. The number and its unit follow the line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You recorded"
+          }
+        }
+      }
+    },
+    "stats.recap.change.more": {
+      "comment": "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% more than %@"
+          }
+        }
+      }
+    },
+    "stats.recap.change.less": {
+      "comment": "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% less than %@"
+          }
+        }
+      }
+    },
+    "stats.recap.change.same": {
+      "comment": "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as %@"
+          }
+        }
+      }
+    },
+    "stats.recap.change.moreSoFar": {
+      "comment": "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% more than at this point in %@"
+          }
+        }
+      }
+    },
+    "stats.recap.change.lessSoFar": {
+      "comment": "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% less than at this point in %@"
+          }
+        }
+      }
+    },
+    "stats.recap.change.sameSoFar": {
+      "comment": "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as at this point in %@"
+          }
+        }
+      }
+    },
+    "stats.recap.fact.everest": {
+      "comment": "Yearly recap, one closing comparison on the totals card.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You climbed Everest from sea level %@ times."
+          }
+        }
+      }
+    },
+    "stats.recap.fact.earth": {
+      "comment": "Yearly recap, one closing comparison on the totals card.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is %lld%% of the way around the Earth."
+          }
+        }
+      }
+    },
+    "stats.recap.rhythm.days": {
+      "comment": "Yearly recap, active days card.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You were active on %lld day."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You were active on %lld days."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.rhythm.daysSoFar": {
+      "comment": "Yearly recap, active days card.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You were active on %lld day so far."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You were active on %lld days so far."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.rhythm.streak": {
+      "comment": "Yearly recap, active days card.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day in a row"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days in a row"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.rhythm.streakDates": {
+      "comment": "Yearly recap, active days card.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your longest streak, %@ to %@"
+          }
+        }
+      }
+    },
+    "stats.recap.sports.lead": {
+      "comment": "Yearly recap, sports by share of moving time.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You spent the most time on"
+          }
+        }
+      }
+    },
+    "stats.recap.sports.detail": {
+      "comment": "Yearly recap, sports by share of moving time.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@"
+          }
+        }
+      }
+    },
+    "stats.recap.peak.lead": {
+      "comment": "Yearly recap, biggest month and best 30 days.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your biggest month was"
+          }
+        }
+      }
+    },
+    "stats.recap.peak.detail": {
+      "comment": "Yearly recap, biggest month and best 30 days.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ moving, %@"
+          }
+        }
+      }
+    },
+    "stats.recap.peak.chart": {
+      "comment": "Yearly recap, biggest month and best 30 days.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours moving over the last 30 days"
+          }
+        }
+      }
+    },
+    "stats.recap.peak.best": {
+      "comment": "Yearly recap, biggest month and best 30 days.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best 30 days"
+          }
+        }
+      }
+    },
+    "stats.recap.peak.bestDates": {
+      "comment": "Yearly recap, biggest month and best 30 days.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to %@"
+          }
+        }
+      }
+    },
+    "stats.recap.standouts.title": {
+      "comment": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ones that stood out"
+          }
+        }
+      }
+    },
+    "stats.recap.standouts.distance": {
+      "comment": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longest distance"
+          }
+        }
+      }
+    },
+    "stats.recap.standouts.elevation": {
+      "comment": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most climbing"
+          }
+        }
+      }
+    },
+    "stats.recap.standouts.time": {
+      "comment": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longest time out"
+          }
+        }
+      }
+    },
+    "stats.recap.standouts.kudos": {
+      "comment": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most kudos"
+          }
+        }
+      }
+    },
+    "stats.recap.standouts.kudosValue": {
+      "comment": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld kudos"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld kudos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.standouts.detail": {
+      "comment": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ on %@"
+          }
+        }
+      }
+    },
+    "stats.recap.standouts.untitled": {
+      "comment": "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled activity"
+          }
+        }
+      }
+    },
+    "stats.recap.places.lead": {
+      "comment": "Yearly recap, matched peaks, passes and huts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You passed"
+          }
+        }
+      }
+    },
+    "stats.recap.places.others": {
+      "comment": "Yearly recap, matched peaks, passes and huts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "And %@."
+          }
+        }
+      }
+    },
+    "stats.recap.places.first": {
+      "comment": "Yearly recap, matched peaks, passes and huts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld place for the first time on record."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld places for the first time on record."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.places.visits": {
+      "comment": "Yearly recap, matched peaks, passes and huts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld visit"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld visits"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.places.peak": {
+      "comment": "Yearly recap, matched peaks, passes and huts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld peak"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld peaks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.places.hut": {
+      "comment": "Yearly recap, matched peaks, passes and huts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld hut"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld huts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.places.pass": {
+      "comment": "Yearly recap, matched peaks, passes and huts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pass"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld passes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.noun.peak": {
+      "comment": "Yearly recap, noun after a separately animated number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "peak"
+          }
+        }
+      }
+    },
+    "stats.recap.noun.peakPlural": {
+      "comment": "Yearly recap, noun after a separately animated number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "peaks"
+          }
+        }
+      }
+    },
+    "stats.recap.noun.hut": {
+      "comment": "Yearly recap, noun after a separately animated number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hut"
+          }
+        }
+      }
+    },
+    "stats.recap.noun.hutPlural": {
+      "comment": "Yearly recap, noun after a separately animated number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "huts"
+          }
+        }
+      }
+    },
+    "stats.recap.noun.activity": {
+      "comment": "Yearly recap, noun after a separately animated number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "activity"
+          }
+        }
+      }
+    },
+    "stats.recap.noun.activityPlural": {
+      "comment": "Yearly recap, noun after a separately animated number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "activities"
+          }
+        }
+      }
+    },
+    "stats.recap.noun.pass": {
+      "comment": "Yearly recap, noun after a separately animated number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pass"
+          }
+        }
+      }
+    },
+    "stats.recap.noun.passPlural": {
+      "comment": "Yearly recap, noun after a separately animated number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "passes"
+          }
+        }
+      }
+    },
+    "stats.recap.noun.activities": {
+      "comment": "Yearly recap, noun after a separately animated number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld activity"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld activities"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.list.next": {
+      "comment": "Yearly recap, joins parts of a sentence.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@"
+          }
+        }
+      }
+    },
+    "stats.recap.list.last": {
+      "comment": "Yearly recap, joins parts of a sentence.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ and %@"
+          }
+        }
+      }
+    },
+    "stats.recap.summary.complete": {
+      "comment": "Yearly recap, labels and values of the closing summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That was your"
+          }
+        }
+      }
+    },
+    "stats.recap.summary.soFar": {
+      "comment": "Yearly recap, labels and values of the closing summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So far, that is your"
+          }
+        }
+      }
+    },
+    "stats.recap.summary.distance": {
+      "comment": "Yearly recap, labels and values of the closing summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distance"
+          }
+        }
+      }
+    },
+    "stats.recap.summary.elevation": {
+      "comment": "Yearly recap, labels and values of the closing summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Climbing"
+          }
+        }
+      }
+    },
+    "stats.recap.summary.time": {
+      "comment": "Yearly recap, labels and values of the closing summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving time"
+          }
+        }
+      }
+    },
+    "stats.recap.summary.activeDays": {
+      "comment": "Yearly recap, labels and values of the closing summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active days"
+          }
+        }
+      }
+    },
+    "stats.recap.summary.longestStreak": {
+      "comment": "Yearly recap, labels and values of the closing summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longest streak"
+          }
+        }
+      }
+    },
+    "stats.recap.summary.topSport": {
+      "comment": "Yearly recap, labels and values of the closing summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top sport"
+          }
+        }
+      }
+    },
+    "stats.recap.summary.biggestMonth": {
+      "comment": "Yearly recap, labels and values of the closing summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biggest month"
+          }
+        }
+      }
+    },
+    "stats.recap.summary.highestPlace": {
+      "comment": "Yearly recap, labels and values of the closing summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highest place"
+          }
+        }
+      }
+    },
+    "stats.recap.summary.streakValue": {
+      "comment": "Yearly recap, labels and values of the closing summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.summary.placeValue": {
+      "comment": "Yearly recap, labels and values of the closing summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@"
+          }
+        }
+      }
+    },
+    "stats.recap.card.opening": {
+      "comment": "Yearly recap, card name announced to assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your routes"
+          }
+        }
+      }
+    },
+    "stats.recap.card.totals": {
+      "comment": "Yearly recap, card name announced to assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Totals"
+          }
+        }
+      }
+    },
+    "stats.recap.card.rhythm": {
+      "comment": "Yearly recap, card name announced to assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active days"
+          }
+        }
+      }
+    },
+    "stats.recap.card.sports": {
+      "comment": "Yearly recap, card name announced to assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sports"
+          }
+        }
+      }
+    },
+    "stats.recap.card.peak": {
+      "comment": "Yearly recap, card name announced to assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biggest month and best 30 days"
+          }
+        }
+      }
+    },
+    "stats.recap.card.standouts": {
+      "comment": "Yearly recap, card name announced to assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standout activities"
+          }
+        }
+      }
+    },
+    "stats.recap.card.places": {
+      "comment": "Yearly recap, card name announced to assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Places"
+          }
+        }
+      }
+    },
+    "stats.recap.card.summary": {
+      "comment": "Yearly recap, card name announced to assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summary"
+          }
+        }
+      }
+    },
+    "stats.recap.card.position": {
+      "comment": "Yearly recap, card name announced to assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, card %lld of %lld"
+          }
+        }
+      }
+    },
+    "stats.recap.control.previous": {
+      "comment": "Yearly recap, control label for assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous card"
+          }
+        }
+      }
+    },
+    "stats.recap.control.next": {
+      "comment": "Yearly recap, control label for assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next card"
+          }
+        }
+      }
+    },
+    "stats.recap.control.pause": {
+      "comment": "Yearly recap, control label for assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause recap"
+          }
+        }
+      }
+    },
+    "stats.recap.control.play": {
+      "comment": "Yearly recap, control label for assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play recap"
+          }
+        }
+      }
+    },
+    "stats.recap.control.replay": {
+      "comment": "Yearly recap, control label for assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay recap"
+          }
+        }
+      }
+    },
+    "stats.recap.control.close": {
+      "comment": "Yearly recap, control label for assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close recap"
+          }
+        }
+      }
+    },
+    "stats.recap.control.year": {
+      "comment": "Yearly recap, control label for assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recap year"
+          }
+        }
+      }
+    },
+    "stats.recap.state.loading": {
+      "comment": "Yearly recap, shown when there is no story to play.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading your whole year…"
+          }
+        }
+      }
+    },
+    "stats.recap.state.failed": {
+      "comment": "Yearly recap, shown when there is no story to play.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not load your activity history."
+          }
+        }
+      }
+    },
+    "stats.recap.state.empty": {
+      "comment": "Yearly recap, shown when there is no story to play.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No activities in %@."
+          }
+        }
+      }
+    },
+    "stats.recap.state.pickYear": {
+      "comment": "Yearly recap, shown when there is no story to play.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick another year above."
+          }
+        }
+      }
+    },
+    "stats.recap.entry.title": {
+      "comment": "Yearly recap, how the Stats dashboard offers it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ recap"
+          }
+        }
+      }
+    },
+    "stats.recap.entry.soFar": {
+      "comment": "Yearly recap, how the Stats dashboard offers it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %@ so far"
+          }
+        }
+      }
+    },
+    "stats.recap.entry.ready": {
+      "comment": "Yearly recap, how the Stats dashboard offers it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %@ is ready"
+          }
+        }
+      }
+    },
+    "stats.recap.entry.detail": {
+      "comment": "Yearly recap, how the Stats dashboard offers it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld activity, one short story"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld activities, one short story"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.entry.play": {
+      "comment": "Yearly recap, how the Stats dashboard offers it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        }
+      }
+    },
+    "stats.recap.entry.hide": {
+      "comment": "Yearly recap, how the Stats dashboard offers it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide the %@ recap banner"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

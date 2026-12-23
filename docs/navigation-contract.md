@@ -95,6 +95,8 @@ Source tracing for the main controls: [web List presenter](../src/components/lis
 
 Opening the first List or Stats activity pushes **one** browser history entry at every width. Stepping or selecting another activity replaces that entry. Opening chart focus pushes its own entry. Close/Back pop an entry with an in-app origin; a direct/reloaded link without that origin removes activity/focus parameters locally instead of leaving the app. Browser Back retains normal browser semantics; Forward restores the URL identity. Preserve unrelated query parameters/fragments. Resizing and Map inspection/fit/clear do not add history entries.
 
+The yearly recap (web, `?recap=<year>`) is a full-screen dialog over Stats. Opening it pushes one entry; choosing another year replaces that entry. An activity opened from a recap card pushes its own entry and is shown in place of the recap; closing it returns to the same card.
+
 A Stats activity returns to its focused chart, or the dashboard when opened there. Even the chart header's Back must dismiss a nested activity first and name that immediate destination. A direct nested activity link closes the activity before closing its focus page.
 
 ## Dismissal and filters

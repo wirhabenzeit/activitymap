@@ -1850,6 +1850,282 @@ nonisolated enum AppMessages {
     static func mergeOpenFailed(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("merge.openFailed", defaultValue: "Couldn’t open Strava", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
+    static func statsRecapOpeningTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.opening.title", defaultValue: "Your year in activities", table: "Presentation", locale: locale, comment: "Yearly recap, opening card with the year and its routes.")
+    }
+    static func statsRecapOpeningCount(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.opening.count", defaultValue: "\(count) activities.", table: "Presentation", locale: locale, comment: "Yearly recap, opening card with the year and its routes.")
+    }
+    static func statsRecapOpeningCountSoFar(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.opening.countSoFar", defaultValue: "\(count) activities so far.", table: "Presentation", locale: locale, comment: "Yearly recap, opening card with the year and its routes.")
+    }
+    static func statsRecapOpeningRoutes(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.opening.routes", defaultValue: "This is where they took you.", table: "Presentation", locale: locale, comment: "Yearly recap, opening card with the year and its routes.")
+    }
+    static func statsRecapOpeningElsewhere(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.opening.elsewhere", defaultValue: "Plus \(count) routes further afield", table: "Presentation", locale: locale, comment: "Yearly recap, opening card with the year and its routes.")
+    }
+    static func statsRecapTotalsDistance(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.totals.distance", defaultValue: "You covered", table: "Presentation", locale: locale, comment: "Yearly recap, totals card. The number and its unit follow the line.")
+    }
+    static func statsRecapTotalsElevation(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.totals.elevation", defaultValue: "You climbed", table: "Presentation", locale: locale, comment: "Yearly recap, totals card. The number and its unit follow the line.")
+    }
+    static func statsRecapTotalsTime(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.totals.time", defaultValue: "You were moving for", table: "Presentation", locale: locale, comment: "Yearly recap, totals card. The number and its unit follow the line.")
+    }
+    static func statsRecapTotalsCount(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.totals.count", defaultValue: "You recorded", table: "Presentation", locale: locale, comment: "Yearly recap, totals card. The number and its unit follow the line.")
+    }
+    static func statsRecapChangeMore(_ percent: Int, _ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.change.more", defaultValue: "\(percent)% more than \(year)", table: "Presentation", locale: locale, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
+    }
+    static func statsRecapChangeLess(_ percent: Int, _ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.change.less", defaultValue: "\(percent)% less than \(year)", table: "Presentation", locale: locale, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
+    }
+    static func statsRecapChangeSame(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.change.same", defaultValue: "Same as \(year)", table: "Presentation", locale: locale, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
+    }
+    static func statsRecapChangeMoreSoFar(_ percent: Int, _ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.change.moreSoFar", defaultValue: "\(percent)% more than at this point in \(year)", table: "Presentation", locale: locale, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
+    }
+    static func statsRecapChangeLessSoFar(_ percent: Int, _ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.change.lessSoFar", defaultValue: "\(percent)% less than at this point in \(year)", table: "Presentation", locale: locale, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
+    }
+    static func statsRecapChangeSameSoFar(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.change.sameSoFar", defaultValue: "Same as at this point in \(year)", table: "Presentation", locale: locale, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
+    }
+    static func statsRecapFactEverest(_ times: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.fact.everest", defaultValue: "You climbed Everest from sea level \(times) times.", table: "Presentation", locale: locale, comment: "Yearly recap, one closing comparison on the totals card.")
+    }
+    static func statsRecapFactEarth(_ percent: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.fact.earth", defaultValue: "That is \(percent)% of the way around the Earth.", table: "Presentation", locale: locale, comment: "Yearly recap, one closing comparison on the totals card.")
+    }
+    static func statsRecapRhythmDays(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.rhythm.days", defaultValue: "You were active on \(count) days.", table: "Presentation", locale: locale, comment: "Yearly recap, active days card.")
+    }
+    static func statsRecapRhythmDaysSoFar(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.rhythm.daysSoFar", defaultValue: "You were active on \(count) days so far.", table: "Presentation", locale: locale, comment: "Yearly recap, active days card.")
+    }
+    static func statsRecapRhythmStreak(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.rhythm.streak", defaultValue: "\(count) days in a row", table: "Presentation", locale: locale, comment: "Yearly recap, active days card.")
+    }
+    static func statsRecapRhythmStreakDates(_ from: String, _ to: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.rhythm.streakDates", defaultValue: "Your longest streak, \(from) to \(to)", table: "Presentation", locale: locale, comment: "Yearly recap, active days card.")
+    }
+    static func statsRecapSportsLead(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.sports.lead", defaultValue: "You spent the most time on", table: "Presentation", locale: locale, comment: "Yearly recap, sports by share of moving time.")
+    }
+    static func statsRecapSportsDetail(_ time: String, _ activities: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.sports.detail", defaultValue: "\(time), \(activities)", table: "Presentation", locale: locale, comment: "Yearly recap, sports by share of moving time.")
+    }
+    static func statsRecapPeakLead(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.peak.lead", defaultValue: "Your biggest month was", table: "Presentation", locale: locale, comment: "Yearly recap, biggest month and best 30 days.")
+    }
+    static func statsRecapPeakDetail(_ unit: String, _ activities: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.peak.detail", defaultValue: "\(unit) moving, \(activities)", table: "Presentation", locale: locale, comment: "Yearly recap, biggest month and best 30 days.")
+    }
+    static func statsRecapPeakChart(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.peak.chart", defaultValue: "Hours moving over the last 30 days", table: "Presentation", locale: locale, comment: "Yearly recap, biggest month and best 30 days.")
+    }
+    static func statsRecapPeakBest(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.peak.best", defaultValue: "Best 30 days", table: "Presentation", locale: locale, comment: "Yearly recap, biggest month and best 30 days.")
+    }
+    static func statsRecapPeakBestDates(_ from: String, _ to: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.peak.bestDates", defaultValue: "\(from) to \(to)", table: "Presentation", locale: locale, comment: "Yearly recap, biggest month and best 30 days.")
+    }
+    static func statsRecapStandoutsTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.standouts.title", defaultValue: "The ones that stood out", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+    }
+    static func statsRecapStandoutsDistance(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.standouts.distance", defaultValue: "Longest distance", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+    }
+    static func statsRecapStandoutsElevation(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.standouts.elevation", defaultValue: "Most climbing", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+    }
+    static func statsRecapStandoutsTime(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.standouts.time", defaultValue: "Longest time out", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+    }
+    static func statsRecapStandoutsKudos(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.standouts.kudos", defaultValue: "Most kudos", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+    }
+    static func statsRecapStandoutsKudosValue(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.standouts.kudosValue", defaultValue: "\(count) kudos", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+    }
+    static func statsRecapStandoutsDetail(_ values: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.standouts.detail", defaultValue: "\(values) on \(date)", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+    }
+    static func statsRecapStandoutsUntitled(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.standouts.untitled", defaultValue: "Untitled activity", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+    }
+    static func statsRecapPlacesLead(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.places.lead", defaultValue: "You passed", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+    }
+    static func statsRecapPlacesOthers(_ places: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.places.others", defaultValue: "And \(places).", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+    }
+    static func statsRecapPlacesFirst(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.places.first", defaultValue: "\(count) places for the first time on record.", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+    }
+    static func statsRecapPlacesVisits(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.places.visits", defaultValue: "\(count) visits", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+    }
+    static func statsRecapPlacesPeak(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.places.peak", defaultValue: "\(count) peaks", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+    }
+    static func statsRecapPlacesHut(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.places.hut", defaultValue: "\(count) huts", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+    }
+    static func statsRecapPlacesPass(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.places.pass", defaultValue: "\(count) passes", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+    }
+    static func statsRecapNounPeak(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.noun.peak", defaultValue: "peak", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+    }
+    static func statsRecapNounPeakPlural(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.noun.peakPlural", defaultValue: "peaks", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+    }
+    static func statsRecapNounHut(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.noun.hut", defaultValue: "hut", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+    }
+    static func statsRecapNounHutPlural(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.noun.hutPlural", defaultValue: "huts", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+    }
+    static func statsRecapNounActivity(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.noun.activity", defaultValue: "activity", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+    }
+    static func statsRecapNounActivityPlural(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.noun.activityPlural", defaultValue: "activities", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+    }
+    static func statsRecapNounPass(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.noun.pass", defaultValue: "pass", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+    }
+    static func statsRecapNounPassPlural(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.noun.passPlural", defaultValue: "passes", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+    }
+    static func statsRecapNounActivities(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.noun.activities", defaultValue: "\(count) activities", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+    }
+    static func statsRecapListNext(_ first: String, _ next: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.list.next", defaultValue: "\(first), \(next)", table: "Presentation", locale: locale, comment: "Yearly recap, joins parts of a sentence.")
+    }
+    static func statsRecapListLast(_ first: String, _ last: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.list.last", defaultValue: "\(first) and \(last)", table: "Presentation", locale: locale, comment: "Yearly recap, joins parts of a sentence.")
+    }
+    static func statsRecapSummaryComplete(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.summary.complete", defaultValue: "That was your", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+    }
+    static func statsRecapSummarySoFar(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.summary.soFar", defaultValue: "So far, that is your", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+    }
+    static func statsRecapSummaryDistance(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.summary.distance", defaultValue: "Distance", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+    }
+    static func statsRecapSummaryElevation(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.summary.elevation", defaultValue: "Climbing", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+    }
+    static func statsRecapSummaryTime(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.summary.time", defaultValue: "Moving time", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+    }
+    static func statsRecapSummaryActiveDays(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.summary.activeDays", defaultValue: "Active days", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+    }
+    static func statsRecapSummaryLongestStreak(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.summary.longestStreak", defaultValue: "Longest streak", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+    }
+    static func statsRecapSummaryTopSport(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.summary.topSport", defaultValue: "Top sport", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+    }
+    static func statsRecapSummaryBiggestMonth(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.summary.biggestMonth", defaultValue: "Biggest month", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+    }
+    static func statsRecapSummaryHighestPlace(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.summary.highestPlace", defaultValue: "Highest place", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+    }
+    static func statsRecapSummaryStreakValue(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.summary.streakValue", defaultValue: "\(count) days", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+    }
+    static func statsRecapSummaryPlaceValue(_ name: String, _ height: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.summary.placeValue", defaultValue: "\(name), \(height)", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+    }
+    static func statsRecapCardOpening(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.card.opening", defaultValue: "Your routes", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+    }
+    static func statsRecapCardTotals(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.card.totals", defaultValue: "Totals", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+    }
+    static func statsRecapCardRhythm(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.card.rhythm", defaultValue: "Active days", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+    }
+    static func statsRecapCardSports(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.card.sports", defaultValue: "Sports", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+    }
+    static func statsRecapCardPeak(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.card.peak", defaultValue: "Biggest month and best 30 days", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+    }
+    static func statsRecapCardStandouts(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.card.standouts", defaultValue: "Standout activities", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+    }
+    static func statsRecapCardPlaces(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.card.places", defaultValue: "Places", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+    }
+    static func statsRecapCardSummary(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.card.summary", defaultValue: "Summary", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+    }
+    static func statsRecapCardPosition(_ title: String, _ position: Int, _ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.card.position", defaultValue: "\(title), card \(position) of \(count)", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+    }
+    static func statsRecapControlPrevious(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.control.previous", defaultValue: "Previous card", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+    }
+    static func statsRecapControlNext(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.control.next", defaultValue: "Next card", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+    }
+    static func statsRecapControlPause(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.control.pause", defaultValue: "Pause recap", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+    }
+    static func statsRecapControlPlay(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.control.play", defaultValue: "Play recap", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+    }
+    static func statsRecapControlReplay(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.control.replay", defaultValue: "Replay recap", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+    }
+    static func statsRecapControlClose(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.control.close", defaultValue: "Close recap", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+    }
+    static func statsRecapControlYear(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.control.year", defaultValue: "Recap year", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+    }
+    static func statsRecapStateLoading(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.state.loading", defaultValue: "Loading your whole year…", table: "Presentation", locale: locale, comment: "Yearly recap, shown when there is no story to play.")
+    }
+    static func statsRecapStateFailed(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.state.failed", defaultValue: "Could not load your activity history.", table: "Presentation", locale: locale, comment: "Yearly recap, shown when there is no story to play.")
+    }
+    static func statsRecapStateEmpty(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.state.empty", defaultValue: "No activities in \(year).", table: "Presentation", locale: locale, comment: "Yearly recap, shown when there is no story to play.")
+    }
+    static func statsRecapStatePickYear(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.state.pickYear", defaultValue: "Pick another year above.", table: "Presentation", locale: locale, comment: "Yearly recap, shown when there is no story to play.")
+    }
+    static func statsRecapEntryTitle(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.entry.title", defaultValue: "\(year) recap", table: "Presentation", locale: locale, comment: "Yearly recap, how the Stats dashboard offers it.")
+    }
+    static func statsRecapEntrySoFar(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.entry.soFar", defaultValue: "Your \(year) so far", table: "Presentation", locale: locale, comment: "Yearly recap, how the Stats dashboard offers it.")
+    }
+    static func statsRecapEntryReady(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.entry.ready", defaultValue: "Your \(year) is ready", table: "Presentation", locale: locale, comment: "Yearly recap, how the Stats dashboard offers it.")
+    }
+    static func statsRecapEntryDetail(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.entry.detail", defaultValue: "\(count) activities, one short story", table: "Presentation", locale: locale, comment: "Yearly recap, how the Stats dashboard offers it.")
+    }
+    static func statsRecapEntryPlay(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.entry.play", defaultValue: "Play", table: "Presentation", locale: locale, comment: "Yearly recap, how the Stats dashboard offers it.")
+    }
+    static func statsRecapEntryHide(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.entry.hide", defaultValue: "Hide the \(year) recap banner", table: "Presentation", locale: locale, comment: "Yearly recap, how the Stats dashboard offers it.")
+    }
 }
 
 nonisolated enum SportPresentation {

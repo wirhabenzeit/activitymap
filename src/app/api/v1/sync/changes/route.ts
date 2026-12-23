@@ -1,5 +1,4 @@
 import { withAuthenticatedApiV1 } from '~/server/api/authenticated-boundary';
-import { compressSyncResponse } from '~/server/api/sync-compression';
 import { libraryFor, notAuthenticated } from '~/server/library';
 import { logger } from '~/server/logging/logger';
 
@@ -7,7 +6,9 @@ import { createSyncChangesHandler } from './handler';
 
 const ROUTE = 'GET /api/v1/sync/changes';
 
-const handle = withAuthenticatedApiV1(
+// Next and Vercel compress this. Next drops a route's own `Content-Encoding`,
+// so a body compressed here would reach clients as unlabelled gzip.
+export const GET = withAuthenticatedApiV1(
   async (request, context) => {
     const library = await libraryFor(await context.actor());
     if (!library) return notAuthenticated(context.requestId);
@@ -28,7 +29,3 @@ const handle = withAuthenticatedApiV1(
   },
   { route: ROUTE, cache: 'private-no-store' },
 );
-
-export async function GET(request: Request) {
-  return compressSyncResponse(request, await handle(request));
-}

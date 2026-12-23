@@ -195,9 +195,12 @@ export function generatedFiles(catalog, existingCatalog) {
   }
   const strings = {};
   for (const [id, message] of Object.entries(catalog.messages)) {
+    const formatted = Object.keys(message.arguments).length > 0;
+    // A string with arguments is a format: its own percent signs are escaped.
     const native = (text) =>
-      text.replace(/\{(\w+)\}/g, (_, name) =>
-        message.arguments[name] === 'number' ? '%lld' : '%@',
+      (formatted ? text.replaceAll('%', '%%') : text).replace(
+        /\{(\w+)\}/g,
+        (_, name) => (message.arguments[name] === 'number' ? '%lld' : '%@'),
       );
     const en = message.plural
       ? {
