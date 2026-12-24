@@ -63,8 +63,6 @@ type ComponentOverlaySetting = {
   component: React.ComponentType<Record<string, unknown>>;
   props?: Record<string, unknown>;
   interactiveLayerIds?: string[];
-  legend?: string;
-  minZoom?: number;
 };
 
 export type OverlaySetting = RasterOverlaySetting | ComponentOverlaySetting;
@@ -233,8 +231,6 @@ export const webNativeOverlayMaps = {
     visible: false,
     component: SkitourenguruOverlay,
     props: { id: SKI_ROUTE_DEFAULT_OVERLAY_ID },
-    legend: skiRoutes.legend,
-    minZoom: skiRoutes.minZoom,
   },
 } as const satisfies Record<string, ComponentOverlaySetting>;
 

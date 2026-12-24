@@ -176,6 +176,11 @@
   },
   "overlayGroups": [
     {
+      "id": "worldwide",
+      "label": "Worldwide",
+      "overlays": ["skitourenguru"]
+    },
+    {
       "id": "switzerland",
       "label": "Switzerland",
       "country": "CH",

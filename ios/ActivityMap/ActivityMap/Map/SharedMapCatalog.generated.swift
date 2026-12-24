@@ -32,7 +32,6 @@ struct SharedVectorOverlayRegionDefinition: Identifiable, Hashable, Sendable {
 struct SharedVectorOverlayDefinition: Identifiable, Hashable, Sendable {
     let id: String
     let label: String
-    let legend: String
     let sourceLayer: String
     let minZoom: Double
     let maxZoom: Double
@@ -56,6 +55,7 @@ struct SharedOverlayGroup: Identifiable, Sendable {
 
 enum SharedMapCatalog {
     static let overlayGroups: [SharedOverlayGroup] = [
+        .init(id: "worldwide", label: "Worldwide", country: nil, overlays: ["skitourenguru"]),
         .init(id: "switzerland", label: "Switzerland", country: "CH", overlays: ["swisstopoSki", "swisstopoSlope", "veloland", "wanderland"]),
         .init(id: "norway", label: "Norway", country: "NO", overlays: ["nveAvalanche"])
     ]
@@ -221,7 +221,6 @@ enum SharedMapCatalog {
         .init(
             id: "skitourenguru",
             label: "Skitourenguru",
-            legend: "Ski routes · Dots indicate walking (not marked in Switzerland), dashes extra caution (marked only in the Austrian dataset). Check current conditions and avalanche bulletins.",
             sourceLayer: "ski_segments",
             minZoom: 9,
             maxZoom: 14,

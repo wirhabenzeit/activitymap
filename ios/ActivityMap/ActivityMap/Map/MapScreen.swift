@@ -635,10 +635,17 @@ struct MapScreen: View {
                     let groupedIDs = Set(SharedMapCatalog.overlayGroups.flatMap(\.overlays))
                     ForEach(SharedMapCatalog.overlayGroups) { group in
                         let overlays = SharedMapCatalog.rasterOverlays.filter { group.overlays.contains($0.id) }
+                        let vectorOverlays = SharedMapCatalog.vectorOverlays.filter { group.overlays.contains($0.id) }
                         let active = overlays.filter { overlayBinding($0).wrappedValue }.count
+                            + vectorOverlays.filter { vectorOverlayBinding($0).wrappedValue }.count
                         Menu {
                             ForEach(overlays) { overlay in
                                 Toggle(overlay.label, isOn: overlayBinding(overlay)).menuActionDismissBehavior(.disabled)
+                            }
+                            ForEach(vectorOverlays) { overlay in
+                                Toggle(overlay.label, isOn: vectorOverlayBinding(overlay))
+                                    .menuActionDismissBehavior(.disabled)
+                                    .accessibilityIdentifier("map-overlay-\(overlay.id)")
                             }
                         } label: {
                             Text(group.label)
@@ -654,14 +661,6 @@ struct MapScreen: View {
                         Toggle(overlay.label, isOn: vectorOverlayBinding(overlay))
                             .menuActionDismissBehavior(.disabled)
                             .accessibilityIdentifier("map-overlay-\(overlay.id)")
-                        Text(overlay.legend)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("map-overlay-legend-\(overlay.id)")
-                        Text(overlay.minimumZoomHint)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("map-overlay-zoom-\(overlay.id)")
                     }
                 }
             } label: {

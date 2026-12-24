@@ -4,7 +4,7 @@
 
 Platform implementations compose this catalogue with native additions. For example, the web client adds the React-based Friflyt GeoJSON layer, while iOS adds Mapbox Standard. Component types, bundled asset paths, SDK layer code, icons, and gestures do not belong in the shared file.
 
-`ski-routes.json` supplies the regional Skitourenguru TileJSON release, zoom range and legend for both clients and the tile Worker. See [ski route tiles](../docs/skitourenguru-overlay-plan.md) for the release procedure.
+`ski-routes.json` supplies the regional Skitourenguru TileJSON release and zoom range for both clients and the tile Worker. See [ski route tiles](../docs/skitourenguru-overlay-plan.md) for the release procedure.
 
 After changing either configuration, run `pnpm map-catalog:generate`. CI runs `pnpm map-catalog:check` to validate the data and ensure the committed Swift representation is current.
 

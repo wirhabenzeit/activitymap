@@ -9,10 +9,6 @@ enum SharedVectorOverlayLayerKind: String, CaseIterable {
 }
 
 extension SharedVectorOverlayDefinition {
-    var minimumZoomHint: String {
-        "Zoom in to level \(Int(minZoom)) or closer to view."
-    }
-
     func sourceIdentifier(region: SharedVectorOverlayRegionDefinition) -> String {
         "\(id)-\(region.region)-source"
     }

@@ -1,6 +1,5 @@
 {
   "label": "Skitourenguru",
-  "legend": "Ski routes · Dots indicate walking (not marked in Switzerland), dashes extra caution (marked only in the Austrian dataset). Check current conditions and avalanche bulletins.",
   "origin": "https://tiles.activitymap.cc",
   "layer": "ski_segments",
   "minZoom": 9,

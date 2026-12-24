@@ -97,7 +97,6 @@ const catalogSchema = z
 const skiRoutesSchema = z
   .object({
     label: z.string().min(1),
-    legend: z.string().min(1),
     origin: z
       .string()
       .min(1)
@@ -148,7 +147,6 @@ const vectorOverlayDefinitions = [
   {
     id: 'skitourenguru',
     label: skiRoutes.label,
-    legend: skiRoutes.legend,
     sourceLayer: skiRoutes.layer,
     minZoom: skiRoutes.minZoom,
     maxZoom: skiRoutes.maxZoom,
@@ -249,7 +247,6 @@ const vectorOverlayRows = vectorOverlayDefinitions
     (overlay) => `        .init(
             id: ${swiftString(overlay.id)},
             label: ${swiftString(overlay.label)},
-            legend: ${swiftString(overlay.legend)},
             sourceLayer: ${swiftString(overlay.sourceLayer)},
             minZoom: ${overlay.minZoom},
             maxZoom: ${overlay.maxZoom},
@@ -302,7 +299,6 @@ struct SharedVectorOverlayRegionDefinition: Identifiable, Hashable, Sendable {
 struct SharedVectorOverlayDefinition: Identifiable, Hashable, Sendable {
     let id: String
     let label: String
-    let legend: String
     let sourceLayer: String
     let minZoom: Double
     let maxZoom: Double

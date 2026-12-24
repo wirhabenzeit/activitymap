@@ -17,7 +17,7 @@ struct MapPickerTests {
 
     @Test func pickerGroupsAreCountriesWithFlags() {
         #expect(SharedMapCatalog.baseMapGroups.map(\.label) == ["Worldwide", "Switzerland", "Norway"])
-        #expect(SharedMapCatalog.overlayGroups.map(\.label) == ["Switzerland", "Norway"])
+        #expect(SharedMapCatalog.overlayGroups.map(\.label) == ["Worldwide", "Switzerland", "Norway"])
         #expect(SharedMapCatalog.overlayGroups.last?.overlays == ["nveAvalanche"])
         #expect(SharedMapCatalog.baseMapGroups.first?.country == nil)
         #expect(RegionIcon.flag("CH") == "🇨🇭")
@@ -62,11 +62,9 @@ struct MapPickerTests {
         try sync(false)
     }
 
-    @Test func vectorOverlayMatchesSharedSkiConfigAndStaysUngrouped() throws {
+    @Test func vectorOverlayMatchesSharedSkiConfigAndIsGroupedWorldwide() throws {
         let overlay = try #require(SharedMapCatalog.vectorOverlays.first { $0.id == "skitourenguru" })
         #expect(overlay.label == "Skitourenguru")
-        #expect(overlay.legend.contains("Dots indicate walking"))
-        #expect(overlay.legend.contains("dashes extra caution"))
         #expect(overlay.sourceLayer == "ski_segments")
         #expect(overlay.minZoom == 9 && overlay.maxZoom == 14)
         #expect(!overlay.visibleByDefault)
@@ -77,8 +75,7 @@ struct MapPickerTests {
             "https://tiles.activitymap.cc/ski-fr-e0bb9fd4-v1.json",
             "https://tiles.activitymap.cc/ski-pyrenees-e0bb9fd4-v1.json"
         ])
-        #expect(overlay.minimumZoomHint.contains("9"))
-        #expect(!SharedMapCatalog.overlayGroups.contains { $0.overlays.contains(overlay.id) })
+        #expect(SharedMapCatalog.overlayGroups.filter { $0.overlays.contains(overlay.id) }.map(\.id) == ["worldwide"])
         #expect(SharedMapCatalog.rasterOverlays.contains { $0.id == "swisstopoSki" })
     }
 
