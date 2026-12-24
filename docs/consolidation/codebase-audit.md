@@ -171,7 +171,7 @@ The one-point versus two-point threshold isn't documented. The [parity contract]
 - **Catalog drift.** Sixteen catalog messages are referenced on neither platform. Examples: `metric.notRecorded` duplicates `value.notRecorded`, and `action.clearFilters` is unused while `use-show-on-map.ts` hardcodes "Clear filters and try again."
 - **Unused fallbacks.** `ActivityMetricRow.swift` passes English titles and symbols as fallbacks for 17 metric IDs that all exist in the generated catalog.
 
-Admin views and the place debug layer are internal and should stay as they are.
+Admin views are internal and should stay as they are.
 
 **Existing checks** — `pnpm presentation:check` guards generated drift, arguments, plurals and metric coverage. Nothing guards new literals or unused keys, and `scripts/verify-presentation.mjs` isn't wired into `package.json` or CI.
 

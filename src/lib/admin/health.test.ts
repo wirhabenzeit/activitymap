@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import type { AdminSnapshot, AdminUser } from '~/server/admin/contract';
@@ -11,6 +10,7 @@ import {
   lastSyncAt,
   limitedUntil,
   nextCheck,
+  oldestDueAt,
   problemHref,
   problems,
   rematchProgress,
@@ -162,6 +162,21 @@ void test('queued work that should have run long ago is a problem', () => {
   assert.deepEqual(at(now - 40 * MINUTE), [
     'bad activities Queued work due 40 min ago has not run',
   ]);
+});
+
+void test('the longest wait counts due work of connected users only', () => {
+  const at = (...users: AdminUser[]) => oldestDueAt(snapshot(users));
+  const due = (time: number) => jobs({ oldestDueAt: time });
+  assert.equal(at(user()), null);
+  assert.equal(at(user(due(now + MINUTE))), null);
+  assert.equal(
+    at(
+      user(due(now - MINUTE)),
+      user(due(now - 5 * MINUTE)),
+      user({ ...due(now - DAY), active: false }),
+    ),
+    now - 5 * MINUTE,
+  );
 });
 
 void test('failed and blocked work is named by stage, and capped counts say so', () => {

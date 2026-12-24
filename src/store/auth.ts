@@ -6,7 +6,6 @@ import type { CurrentUserDTO } from '~/server/auth/current-user';
 import { resetActivityPlaceFocus } from './activity-place-focus';
 import { resetBrowsingContext } from './browsing';
 import { type RootState } from './index';
-import { usePlaceDebug } from './place-debug';
 
 export type InitialAuth = {
   currentUser: CurrentUserDTO | null;
@@ -71,7 +70,6 @@ export const createAuthSlice: StateCreator<
         state.user?.convexLive?.url !== nextUser?.convexLive?.url
       ) {
         resetActivityPlaceFocus();
-        usePlaceDebug.setState({ userId: null });
         state.authSession += 1;
       }
       if (accountChanged) {

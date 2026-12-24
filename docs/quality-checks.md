@@ -17,7 +17,6 @@ deployment. The Convex backend has its own checks and tests
 | `pnpm test:merge-ui`                   | Standalone Chromium check for simulated merge cleanup (mocked permissions and upload; no live Strava writes or server authorization proof)                                                               |
 | `pnpm test:activity-places-ui`         | Standalone Chromium check for selected-route place markers and elevation annotations with synthetic bundles                                                                                              |
 | `pnpm test:place-search-ui`            | Standalone Chromium check for local place autocomplete, filters and details                                                                                                                              |
-| `pnpm test:place-debug-ui`             | Standalone Chromium check for account-scoped place matching experiments                                                                                                                                  |
 | `pnpm test:library-owner`              | Isolated browser check (separate `library-owner-browser` CI job) for committed library updates, offline recovery and account cleanup                                                                     |
 | `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app; run all 46 selected unit/app-hosted suites and 4 focused real UI smoke methods (50 selectors) on iOS 27                                                                          |
 | `pnpm test:ios`                        | Build and run the full native selection: all 46 unit/app-hosted suites and all 10 selected UI suites (56 selectors) on iOS 27                                                                            |
@@ -53,10 +52,9 @@ files are never used as scratch storage.
 
 The CI `browser-runtime` job runs `pnpm test:browser` (eleven composed fixture
 scenarios: `accessibility`, `reconciliation`, `list`, `mapPace`, `routeFraming`,
-`sharing`, `stats`, `recap`, `account`, `presentation` and `retiredLinks`) followed by five isolated standalone Chromium
+`sharing`, `stats`, `recap`, `account`, `presentation` and `retiredLinks`) followed by four isolated standalone Chromium
 proofs: `pnpm test:sync-integrity`, `pnpm test:merge-ui`,
-`pnpm test:activity-places-ui`, `pnpm test:place-search-ui` and
-`pnpm test:place-debug-ui`. The separate
+`pnpm test:activity-places-ui` and `pnpm test:place-search-ui`. The separate
 `library-owner-browser` CI job runs `pnpm test:library-owner` for committed
 IndexedDB library updates, offline recovery and account cleanup.
 

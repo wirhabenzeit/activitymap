@@ -16,7 +16,6 @@ import { type PhotoDTO, photoDTOSchema } from '~/contracts/v1/photo';
 import { syncChangeItemDTOSchema } from '~/contracts/v1/sync';
 import { compactStreamSummarySchema } from '~/lib/streams/compact-summary';
 import { placeMatchesFor } from '~/lib/sync/place-matches';
-import { ActivityPlacesUnavailableError } from '~/server/application/match-activity-places';
 import type { Actor } from '~/server/auth/actor';
 import type { Activity, Photo } from '~/server/records';
 import {
@@ -525,19 +524,6 @@ function convexAdapter(actor: Actor, transport: Transport) {
             }),
           ),
         };
-      },
-      async read(candidate: Actor, id: string) {
-        assertActor(candidate);
-        if (!Number.isSafeInteger(Number(id)))
-          throw new ActivityPlacesUnavailableError();
-        captureActivities(await loadActivityIds([Number(id)]));
-        const row = projected.get(id);
-        if (!row) throw new ActivityPlacesUnavailableError();
-        return matchFor(row, await getVersion());
-      },
-      async version(candidate: Actor) {
-        assertActor(candidate);
-        return { version: await getVersion() };
       },
     },
     streams: {

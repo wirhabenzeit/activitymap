@@ -145,6 +145,3 @@ export async function matchActivityPlaces(options: {
   );
   return { ...response, status: 'complete', places };
 }
-
-export class ActivityPlacesUnavailableError extends Error {}
-export class ActivityPlacesInputChangedError extends Error {}

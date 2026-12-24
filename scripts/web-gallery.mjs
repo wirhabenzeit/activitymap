@@ -991,13 +991,10 @@ try {
           0,
           `Page errors in ${s.id}/${v.name}: ${errors.join('; ')}`,
         );
-        // Settings legitimately asks for live sync metadata and the optional
-        // place-debug check. The gallery has no synthetic response for those;
-        // they stay blocked and the display section is captured without them.
-        const settingsOnlyBlocked = new Set([
-          '/api/v1/ingestion-status',
-          '/api/debug/places',
-        ]);
+        // Settings legitimately asks for live sync metadata. The gallery has
+        // no synthetic response for it; it stays blocked and the display
+        // section is captured without it.
+        const settingsOnlyBlocked = new Set(['/api/v1/ingestion-status']);
         const unexpectedBlocked = blockedRequests.filter((entry) => {
           const url = new URL(entry.url);
           if (
