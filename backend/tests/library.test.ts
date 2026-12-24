@@ -7,10 +7,7 @@ import { convexTest } from 'convex-test';
 import { activityPlacesResponseSchema } from '../../src/contracts/activity-places';
 import { activityDTOSchema } from '../../src/contracts/v1/activity';
 import { createBatchActivityPlaceMatcher } from '../../src/server/application/batch-activity-places';
-import {
-  type PlaceRow,
-  datasetFor,
-} from '../../src/server/places/catalogue-rows';
+import { type PlaceRow } from '../../src/server/places/catalogue-rows';
 import { createSyntheticCatalogue } from '../../src/server/places/catalogue.fixture';
 import {
   SERVER_MATCHER_POLICY,

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import test, { after, mock } from 'node:test';
 
 import { convexTest } from 'convex-test';
-import test, { after, mock } from 'node:test';
 
 import type { ActivityPlacesResponse } from '../../src/contracts/activity-places';
 import type { PhotoDTO } from '../../src/contracts/v1/photo';
@@ -19,7 +19,6 @@ import { LIVE_PLACE_REGION } from '../../src/server/places/catalogue-regions';
 import {
   LIVE_CATALOGUE,
   type PlaceRow,
-  datasetFor,
   tileOf,
 } from '../../src/server/places/catalogue-rows';
 import { createSyntheticCatalogue } from '../../src/server/places/catalogue.fixture';
@@ -192,115 +191,6 @@ void test('bridge writes need the writer key and a fresh nonce', async (t) => {
   assert.equal((await signed(writerSecret, 'writer', stale)).status, 400);
 });
 
-const row = (index: number): PlaceRow => ({
-  id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
-  displayName: `Peak ${index}`,
-  kinds: ['peak'],
-  subtypes: [],
-  // Two quarter-degree tiles.
-  location: { longitude: 8 + (index % 2) * 0.3, latitude: 46.1 },
-  ...(index % 3 === 0 ? {} : { elevationM: 2000 + index }),
-});
-
-/** A complete rowset, as publications stored them before the live
- * catalogue. */
-async function seedRowset(
-  convex: ReturnType<typeof setup>['convex'],
-  snapshotId: string,
-  revision: string,
-  rows: PlaceRow[],
-) {
-  const dataset = await datasetFor(snapshotId, revision);
-  const metadata = await convex.run((ctx) =>
-    ctx.storage.store(new Blob(['{}'])),
-  );
-  await convex.mutation(internal.places.begin, {
-    dataset,
-    snapshotId,
-    revision,
-    count: rows.length,
-    metadata,
-  });
-  const { digest } = await convex.mutation(internal.places.importBatch, {
-    dataset,
-    after: '',
-    places: rows,
-  });
-  await convex.mutation(internal.places.complete, { dataset, digest });
-}
-
-void test('a rowset is accepted only in order and when whole', async (t) => {
-  const { convex } = setup(t);
-  const rows = Array.from({ length: 7 }, (_, index) => row(index + 1));
-  // Convex refuses rows out of order, more rows than announced, a dataset
-  // started under another identity and an early completion.
-  const dataset = 'e'.repeat(64);
-  const file = await convex.run((ctx) => ctx.storage.store(new Blob(['{}'])));
-  const begin = (count: number) =>
-    convex.mutation(internal.places.begin, {
-      dataset,
-      snapshotId: 'osm-places-v1:other',
-      revision: '1',
-      count,
-      metadata: file,
-    });
-  await begin(2);
-  await assert.rejects(begin(3), /identity differs/);
-  await assert.rejects(
-    convex.mutation(internal.places.importBatch, {
-      dataset,
-      after: '',
-      places: [rows[1]!, rows[0]!],
-    }),
-    /unordered/,
-  );
-  await assert.rejects(
-    convex.mutation(internal.places.importBatch, {
-      dataset,
-      after: '',
-      places: rows.slice(0, 3),
-    }),
-    /More rows than announced/,
-  );
-  const partial = await convex.mutation(internal.places.importBatch, {
-    dataset,
-    after: '',
-    places: rows.slice(0, 1),
-  });
-  await assert.rejects(
-    convex.mutation(internal.places.complete, {
-      dataset,
-      digest: partial.digest,
-    }),
-    /incomplete or differs/,
-  );
-  // A repeated batch for a position already passed changes nothing.
-  const repeat = await convex.mutation(internal.places.importBatch, {
-    dataset,
-    after: '',
-    places: rows.slice(0, 1),
-  });
-  assert.deepEqual(repeat, partial);
-  const whole = await convex.mutation(internal.places.importBatch, {
-    dataset,
-    after: rows[0]!.id,
-    places: rows.slice(1, 2),
-  });
-  await assert.rejects(
-    convex.mutation(internal.places.complete, { dataset, digest: 'wrong' }),
-    /incomplete or differs/,
-  );
-  assert.equal(
-    (
-      await convex.mutation(internal.places.complete, {
-        dataset,
-        digest: whole.digest,
-      })
-    ).complete,
-    true,
-  );
-});
-
 void test('an artifact is published to the live catalogue after a reviewed dry run, and later only its changes', async (t) => {
   const { convex, fetcher, writer, upload } = setup(t);
   // What the bridge was asked to apply.
@@ -377,18 +267,19 @@ void test('an artifact is published to the live catalogue after a reviewed dry r
       ),
     );
   };
-  const versionOf = (target: { snapshotId: string; revision: string }) => {
+  const versionOf = (target: {
+    snapshotId: string | null;
+    revision: string;
+  }) => {
     const version = matchingVersion(target);
     return [catalogueIdentity(version), version];
   };
 
-  // Before the live catalogue, a new library is matched against the newest
-  // rowset.
-  await seedRowset(convex, 'osm-places-v1:rowset', 'osm-rows-v1', [row(1)]);
+  // Before the first publication there is no catalogue to match against.
   const early = await start('early-owner', 43);
   assert.deepEqual(
     [early!.catalogue, early!.matchingVersion],
-    versionOf({ snapshotId: 'osm-places-v1:rowset', revision: 'osm-rows-v1' }),
+    versionOf({ snapshotId: null, revision: '0' }),
   );
 
   // A dry run reports and writes nothing.
@@ -443,8 +334,8 @@ void test('an artifact is published to the live catalogue after a reviewed dry r
     after.tiles.sort(),
     [...new Set(rows.map((item) => `1 ${tileOf(item.location)}`))].sort(),
   );
-  // The live catalogue is now the latest: new libraries start on it, while
-  // the library that started on the rowset stays there until it is adopted.
+  // New libraries now start on the live catalogue, while the library that
+  // started without one stays as it is until it is adopted.
   assert.deepEqual(await convex.query(internal.places.latest, {}), {
     ...LIVE_CATALOGUE,
   });

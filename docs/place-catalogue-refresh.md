@@ -308,30 +308,9 @@ artifact is the rollback of a completed one.
 - Matches read the coverage of the last completed publication, never of a
   pending one.
 - After a deployment that changes the matching recipe, run
-  `convex run catalogueWorker:adopt` in `backend/` to match every library
-  again under the new recipe.
-
-### Cutover from rowsets
-
-Before the live catalogue, each publication was a new immutable rowset and
-moved every library to it. Deploying the live catalogue changes nothing until
-its first publication. Then, in this order:
-
-1. `pnpm places:publish --region v1-places` the current `v1-places`
-   artifact. The live table is empty, so this is a full insert. New
-   libraries start on the live catalogue from then on; existing ones keep
-   matching against their rowset.
-2. `npx convex run catalogueWorker:adopt` in `backend/`: one full re-match
-   that moves every library to the live catalogue and records the tiles of
-   every match. It costs about as much as one rowset publication did.
-3. Compare the matches of a sample of libraries with those before.
-4. `npx convex run places:dropRowsets` deletes the rowsets and their files,
-   continuing by itself until none are left. It refuses (`not_adopted`)
-   before step 1 and until step 2 has moved every library.
-
-Before step 4, rollback means redeploying the previous version, which still
-serves from the rowsets. After the cutover, start the weekly workflow as
-described under [First run](#first-run).
+  `pnpm exec convex run --deployment artful-mosquito-425 catalogueWorker:adopt` in
+  `backend/` to match every library again under the new recipe. Nothing new is
+  matched until then.
 
 ## Weekly refresh workflow
 
@@ -418,7 +397,7 @@ them.
 
 ### First run
 
-After the [cutover](#cutover-from-rowsets), with the setup above in place:
+With the setup above in place:
 
 1. Run the workflow by hand with `demand` off. It rebuilds the live regions
    as `places-live`, which should be a no-op or a small diff against

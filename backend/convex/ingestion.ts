@@ -315,8 +315,9 @@ async function liveCatalogue(ctx: QueryCtx) {
     : null;
 }
 
-/** Whether a match was read from the live catalogue (`revision` 1 or more;
- * a rowset match has none) at a revision a later publication replaced. */
+/** Whether a match was read at a catalogue revision that a later publication
+ * replaced. Matches from before the live catalogue have no revision; they
+ * name another catalogue. */
 function staleMatch(
   match: { revision?: number } | undefined,
   live: { revision: number } | null,
@@ -327,10 +328,8 @@ function staleMatch(
 
 /** What a matching run needs, or null when the activity has no current
  * recording or already has a current match for the owner's catalogue: one
- * for that catalogue and, when read from the live catalogue, at its
- * completed revision. The worker matches against `live` when the owner's
- * matching version is the live catalogue's, and otherwise against the rowset
- * among `catalogues` (the newest complete ones) that it names. */
+ * for that catalogue at its completed revision. The worker matches against
+ * `live` when the owner's matching version is the deployed recipe's. */
 async function matchTarget(
   ctx: QueryCtx,
   owner: Doc<'owners'>,
@@ -350,7 +349,6 @@ async function matchTarget(
     return null;
   const recording = await ctx.db.get('recordings', row.recording);
   if (!recording) return null;
-  const rowsets = await ctx.db.query('placeCatalogues').order('desc').take(8);
   return {
     phase: 'match' as const,
     sourceRevision: row.sourceRevision,
@@ -362,14 +360,6 @@ async function matchTarget(
       revision: recording.revision,
     },
     matchingVersion: owner.matchingVersion,
-    catalogues: rowsets
-      .filter((rowset) => rowset.complete)
-      .map(({ dataset, snapshotId, revision, metadata }) => ({
-        dataset,
-        snapshotId,
-        revision,
-        metadata,
-      })),
     live,
   };
 }
@@ -662,8 +652,7 @@ export const matched = internalMutation({
     claim: v.number(),
     recording: v.id('recordings'),
     result: placeMatchValidator,
-    /** The live catalogue revision current when the match started; 0 for a
-     * match against a rowset. */
+    /** The live catalogue revision current when the match started. */
     revision: v.number(),
     tiles: v.array(v.string()),
   },

@@ -2,10 +2,12 @@
 
 Status: PR 1 (the incremental catalogue) has shipped and is described in
 [place-catalogue-refresh.md](place-catalogue-refresh.md#publish-or-refresh)
-and `backend/README.md` ("Place catalogue"); the cutover is
-[#609](https://github.com/wirhabenzeit/activitymap/issues/609). PR 2
-(automation and demand-driven regions) has shipped too, except removing the
-rowset tables, which follows the cutover in a separate PR; the commands are
+and `backend/README.md` ("Place catalogue"); the cutover
+([#609](https://github.com/wirhabenzeit/activitymap/issues/609)) is done. PR 2
+(automation and demand-driven regions) has shipped too, and the rowset tables,
+their routes and `places:dropRowsets` have been removed since
+([#623](https://github.com/wirhabenzeit/activitymap/issues/623)); what this
+plan says about them is history. The commands are
 in [place-catalogue-refresh.md](place-catalogue-refresh.md#choose-the-regions)
 and its [weekly workflow](place-catalogue-refresh.md#weekly-refresh-workflow)
 section. Together they replace the immutable-rowset publication so the
@@ -332,8 +334,7 @@ third PR removes the rowsets after it.
 - Tests for the diff, idempotent and resumable apply, digest checks, tile
   rows, partial re-match selection and the fallback.
 
-**Cutover after deploy** (operator,
-[place-catalogue-refresh.md](place-catalogue-refresh.md#cutover-from-rowsets)):
+**Cutover after deploy** (operator, done):
 
 1. `pnpm places:publish` with the current artifact (`--region v1-places`
    since PR 2). The live table is empty, so this is a full insert. New
@@ -381,8 +382,7 @@ Where it differs from the plan:
   [Which regions are wanted](#which-regions-are-wanted)).
 - Removing the rowset tables and the `begin`/`importBatch`/`complete`
   routes moves to a separate PR after the cutover
-  ([#609](https://github.com/wirhabenzeit/activitymap/issues/609)): the
-  rowsets are still serving until then.
+  ([#623](https://github.com/wirhabenzeit/activitymap/issues/623)).
 - The live catalogue's reads moved from the app's write route to a
   read-only route, so the jobs that plan and review a publication never
   hold a key that can write. Its writes moved to a route of their own too,

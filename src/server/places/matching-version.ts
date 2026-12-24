@@ -24,7 +24,7 @@ export function matchingVersion(
   catalogue: MatchingCatalogue,
   recipe = MATCHING_RECIPE_HASH,
 ): string {
-  // Only the two named fields: a caller may pass a rowset that holds more.
+  // Only the two named fields: a caller may pass an object that holds more.
   const { snapshotId, revision } = catalogue;
   return sha256(canonicalJson({ recipe, snapshotId, revision }));
 }

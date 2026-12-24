@@ -52,8 +52,8 @@ export async function startLibrary(
   };
   let state = await writer.write<State | null>({ kind: 'state' });
   if (!state) {
-    // The live catalogue once it has been published, before that the newest
-    // complete rowset (`places.latestCatalogue` in the backend).
+    // The live catalogue, or null before its first publication
+    // (`places.latest` in the backend).
     const latest = await writer.write<{
       snapshotId: string;
       revision: string;

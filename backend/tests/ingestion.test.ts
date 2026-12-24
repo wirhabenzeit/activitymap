@@ -9,7 +9,6 @@ import {
   LIVE_CATALOGUE,
   type PlaceRow,
   addToSetDigest,
-  datasetFor,
   rowHash,
   tileOf,
 } from '../../src/server/places/catalogue-rows';
@@ -320,7 +319,7 @@ void test('an event brings in the activity, its photos and its recording', async
   assert.equal(recordings[0]!.revision, '1');
   assert.equal(activity!.projection?.streams?.state, 'current');
   assert.deepEqual(activity!.projection?.streams?.available_types, ['time']);
-  // No place rowset for the owner's matching version: no match.
+  // The owner's matching version is not the live catalogue's: no match.
   assert.equal(activity!.projection?.match, undefined);
   assert.deepEqual(
     changes.map((row) => `${row.entityType} ${row.operation} ${row.entityId}`),
@@ -1055,49 +1054,43 @@ const track = (latitude: number, longitude: number) =>
   }) as RawActivityStreams;
 const pastThePeak = track(peak.location.latitude, peak.location.longitude);
 
-const synthetic = createSyntheticCatalogue();
-const snapshotId = synthetic.manifest.catalogue_snapshot_id;
-
-/** A rowset of the synthetic catalogue at `revision`, usable once
- * `complete` has run. */
-async function rowset(convex: Convex, revision: string, places: PlaceRow[]) {
-  const version = versionFor({ snapshotId, revision });
-  const dataset = await datasetFor(snapshotId, revision);
-  const metadata = await convex.run((ctx) =>
-    ctx.storage.store(
-      new Blob([
-        JSON.stringify({
-          manifest: synthetic.manifest,
-          coverage: synthetic.coverage,
-        }),
-      ]),
-    ),
-  );
-  await convex.mutation(internal.places.begin, {
-    dataset,
-    snapshotId,
-    revision,
-    count: places.length,
-    metadata,
-  });
-  const { digest } = await convex.mutation(internal.places.importBatch, {
-    dataset,
-    after: '',
-    places,
-  });
-  const complete = () =>
-    convex.mutation(internal.places.complete, { dataset, digest });
-  return { identity: catalogueIdentity(version), version, complete };
+/** An owner on the live catalogue, whose first publication, with one peak,
+ * matches can read once `complete` has run. */
+async function matchingOwner() {
+  const convex = await liveOwner();
+  const { complete } = await beginLive(convex, [peak]);
+  return {
+    convex,
+    identity: catalogueIdentity(liveVersion),
+    version: liveVersion,
+    complete,
+  };
 }
 
-/** An owner whose matching version names a rowset with one peak. */
-async function matchingOwner() {
-  const version = versionFor({ snapshotId, revision: '7' });
-  const convex = await owner({
-    catalogue: catalogueIdentity(version),
-    matchingVersion: version,
+/** Put the library on an earlier matching recipe, which matched no places,
+ * as a deployment that changes the recipe leaves it until it is adopted. */
+async function outdateRecipe(convex: Convex) {
+  const matchingVersion = versionFor(LIVE_CATALOGUE, 'an-earlier-recipe');
+  const catalogue = catalogueIdentity(matchingVersion);
+  await convex.run(async (ctx) => {
+    for (const row of await ctx.db.query('owners').collect())
+      await ctx.db.patch('owners', row._id, { catalogue, matchingVersion });
+    for (const row of await ctx.db.query('activities').collect()) {
+      const match = row.projection?.match;
+      if (match)
+        await ctx.db.patch('activities', row._id, {
+          projection: {
+            ...row.projection!,
+            match: {
+              ...match,
+              catalogue,
+              value: { ...match.value, matchingVersion, places: [] },
+            },
+          },
+        });
+    }
   });
-  return { convex, ...(await rowset(convex, '7', [peak])) };
+  return { identity: catalogue, version: matchingVersion };
 }
 
 void test('a new recording is matched against the owner’s place catalogue', async () => {
@@ -1284,7 +1277,7 @@ void test('a match result that started at an older or the same catalogue revisio
   const stored = async () =>
     (await state(convex)).activities[0]!.projection!.match!;
   const first = await stored();
-  assert.equal(first.revision, 0);
+  assert.equal(first.revision, 1);
   const tiles = (await placeTiles(convex)).get(7);
   const { activities, jobs } = await state(convex);
   const { resultRevision: _revision, ...result } = first.value;
@@ -1314,7 +1307,7 @@ void test('a match result that started at an older or the same catalogue revisio
   };
 
   // The same revision changes nothing: not the match, not its tiles.
-  await publish(0, ['1,1']);
+  await publish(1, ['1,1']);
   assert.equal(
     (await stored()).value.resultRevision,
     first.value.resultRevision,
@@ -1344,9 +1337,11 @@ void test('a match result that started at an older or the same catalogue revisio
   );
 });
 
-void test('a new catalogue moves every library to it and matches every recording again', async () => {
+void test('a new matching recipe moves every library to it and matches every recording again', async () => {
   const provider = fakeProvider();
-  const { convex, identity, complete } = await matchingOwner();
+  const { convex, identity, version, complete } = await matchingOwner();
+  const adopt = () => convex.action(internal.catalogueWorker.adopt, {});
+  await assert.rejects(adopt(), /No place catalogue has been published/);
   await complete();
   provider.set(detail(7, 'Past the peak'));
   provider.record('7', pastThePeak);
@@ -1362,25 +1357,11 @@ void test('a new catalogue moves every library to it and matches every recording
       activities.map((row) => [Number(row.key), row.projection?.match]),
     );
   };
+  const earlier = await outdateRecipe(convex);
   const before = await matches();
-  assert.equal(before.get(7)!.catalogue, identity);
-  assert.equal(before.get(7)!.value.places[0]!.id, peak.id);
+  assert.equal(before.get(7)!.catalogue, earlier.identity);
+  assert.deepEqual(before.get(7)!.value.places, []);
 
-  // The same place under another ID, and one more place on the other track.
-  const renamed = { ...peak, id: '22222222-2222-4222-8222-222222222222' };
-  const other: PlaceRow = {
-    ...peak,
-    id: '33333333-3333-4333-8333-333333333333',
-    displayName: 'Other',
-    location: { longitude: 8.5, latitude: 46.5 },
-  };
-  const next = await rowset(convex, '8', [renamed, other]);
-  // An incomplete rowset is not adopted.
-  assert.equal(
-    (await convex.action(internal.catalogueWorker.adopt, {})).libraries,
-    0,
-  );
-  await next.complete();
   const feed = async () =>
     (
       await convex.query(internal.sync.read, {
@@ -1389,26 +1370,25 @@ void test('a new catalogue moves every library to it and matches every recording
       })
     ).sequence;
   const sequence = await feed();
-  const adopted = await convex.action(internal.catalogueWorker.adopt, {});
-  assert.deepEqual(adopted, { snapshotId, revision: '8', libraries: 1 });
+  assert.deepEqual(await adopt(), { ...LIVE_CATALOGUE, libraries: 1 });
   const moved = await convex.run((ctx) => ctx.db.query('owners').first());
   assert.deepEqual(
     [moved!.catalogue, moved!.matchingVersion],
-    [next.identity, next.version],
+    [identity, version],
   );
 
   await settle(convex);
   const after = await matches();
-  for (const [id, place] of [
-    [7, renamed.id],
-    [8, other.id],
+  for (const [id, places] of [
+    [7, [peak.id]],
+    [8, []],
   ] as const) {
     const match = after.get(id)!;
-    assert.equal(match.catalogue, next.identity);
-    assert.equal(match.value.matchingVersion, next.version);
+    assert.equal(match.catalogue, identity);
+    assert.equal(match.value.matchingVersion, version);
     assert.deepEqual(
       match.value.places.map((item) => item.id),
-      [place],
+      places,
     );
   }
   assert.equal((await matchCounts(convex))!.matched, 3);
@@ -1420,35 +1400,30 @@ void test('a new catalogue moves every library to it and matches every recording
 
   // Adopting again changes nothing.
   const settled = await feed();
-  assert.equal(
-    (await convex.action(internal.catalogueWorker.adopt, {})).libraries,
-    0,
-  );
+  assert.equal((await adopt()).libraries, 0);
   await settle(convex);
   assert.equal(await feed(), settled);
 
-  // An activity that arrives later is matched against the new catalogue.
+  // An activity that arrives later is matched under the new recipe.
   provider.set(detail(10, 'Later'));
   provider.record('10', pastThePeak);
   await ingest(convex, '10');
   assert.deepEqual(
     (await matches()).get(10)!.value.places.map((item) => item.id),
-    [renamed.id],
+    [peak.id],
   );
 });
 
-void test('a catalogue change during a run is matched afterwards without another provider read', async () => {
+void test('a recipe change during a run is matched afterwards without another provider read', async () => {
   const provider = fakeProvider();
-  const { convex, complete } = await matchingOwner();
+  const { convex, identity, complete } = await matchingOwner();
   await complete();
   provider.set(detail(7, 'Past the peak'));
   provider.record('7', pastThePeak);
   await ingest(convex, '7');
-  const renamed = { ...peak, id: '22222222-2222-4222-8222-222222222222' };
-  const next = await rowset(convex, '8', [renamed]);
-  await next.complete();
+  await outdateRecipe(convex);
 
-  // An update is being read from the provider when the catalogue changes
+  // An update is being read from the provider when the recipe changes
   // and the walk over the library reaches the activity.
   provider.set(detail(7, 'Renamed'));
   const reads = provider.reads.length;
@@ -1457,7 +1432,7 @@ void test('a catalogue change during a run is matched afterwards without another
     await convex.action(internal.catalogueWorker.adopt, {});
     await convex.mutation(internal.catalogue.next, {
       scope,
-      catalogue: next.identity,
+      catalogue: identity,
       writer: 'convex',
     });
     marked = (await state(convex)).jobs[0]!.rematch;
@@ -1470,10 +1445,10 @@ void test('a catalogue change during a run is matched afterwards without another
   const { activities, jobs } = await state(convex);
   const match = activities[0]!.projection!.match!;
   assert.equal(activities[0]!.dto!.name, 'Renamed');
-  assert.equal(match.catalogue, next.identity);
+  assert.equal(match.catalogue, identity);
   assert.deepEqual(
     match.value.places.map((item) => item.id),
-    [renamed.id],
+    [peak.id],
   );
   // The update's own read of the activity, and nothing for the rematch.
   assert.deepEqual(provider.reads.slice(reads), ['activity 7']);
@@ -1495,24 +1470,23 @@ const outcomes = async (convex: Convex) =>
     job.error,
     job.failure,
   ]);
-async function adoptRenamed(convex: Convex, revision: string, id: string) {
-  const next = await rowset(convex, revision, [{ ...peak, id }]);
-  await next.complete();
+/** Adopt the deployed recipe for a library on an earlier one. */
+async function adoptRecipe(convex: Convex) {
+  await outdateRecipe(convex);
   await convex.action(internal.catalogueWorker.adopt, {});
-  return next;
 }
 
 void test('a match says nothing about a failed or blocked read, which stays on the job', async () => {
   const provider = fakeProvider();
-  const { convex, complete } = await matchingOwner();
+  const { convex, identity, complete } = await matchingOwner();
   await complete();
   provider.set(detail(7, 'Past the peak'));
   provider.record('7', pastThePeak);
   await ingest(convex, '7');
 
-  for (const [revision, failure, status, error] of [
-    ['8', unavailable, 'failed', 'upstream_error 400'],
-    ['9', { kind: 'credentials_rejected' }, 'blocked', 'credentials_rejected'],
+  for (const [failure, status, error] of [
+    [unavailable, 'failed', 'upstream_error 400'],
+    [{ kind: 'credentials_rejected' }, 'blocked', 'credentials_rejected'],
   ] as const) {
     provider.fail(failure);
     await event(convex, '7', 'update');
@@ -1521,16 +1495,12 @@ void test('a match says nothing about a failed or blocked read, which stays on t
     assert.deepEqual(await outcomes(convex), ended);
 
     const reads = provider.reads.length;
-    const next = await adoptRenamed(
-      convex,
-      revision,
-      `${revision.repeat(8)}-2222-4222-8222-222222222222`,
-    );
+    await adoptRecipe(convex);
     await settle(convex);
     const { activities } = await state(convex);
     assert.equal(
       activities[0]!.projection!.match!.catalogue,
-      next.identity,
+      identity,
       'matched again',
     );
     assert.deepEqual(await outcomes(convex), ended);
@@ -1547,29 +1517,26 @@ void test('a match says nothing about a failed or blocked read, which stays on t
 
 void test('a read that fails while a match is owed is still failed after the match', async () => {
   const provider = fakeProvider();
-  const { convex, complete } = await matchingOwner();
+  const { convex, identity, complete } = await matchingOwner();
   await complete();
   provider.set(detail(7, 'Past the peak'));
   provider.record('7', pastThePeak);
   await ingest(convex, '7');
 
-  const next = await rowset(convex, '8', [
-    { ...peak, id: '22222222-2222-4222-8222-222222222222' },
-  ]);
-  await next.complete();
+  await outdateRecipe(convex);
   provider.fail(unavailable);
   provider.during = async () => {
     await convex.action(internal.catalogueWorker.adopt, {});
     await convex.mutation(internal.catalogue.next, {
       scope,
-      catalogue: next.identity,
+      catalogue: identity,
       writer: 'convex',
     });
   };
   await event(convex, '7', 'update');
   await settle(convex);
   const { activities } = await state(convex);
-  assert.equal(activities[0]!.projection!.match!.catalogue, next.identity);
+  assert.equal(activities[0]!.projection!.match!.catalogue, identity);
   assert.deepEqual(await outcomes(convex), [
     ['failed', 'source', 'upstream_error 400', undefined],
   ]);
@@ -1577,7 +1544,7 @@ void test('a read that fails while a match is owed is still failed after the mat
 
 void test('a read given up after its retries while a match is owed is still failed after the match', async () => {
   const provider = fakeProvider();
-  const { convex, complete } = await matchingOwner();
+  const { convex, identity, complete } = await matchingOwner();
   await complete();
   provider.set(detail(7, 'Past the peak'));
   provider.record('7', pastThePeak);
@@ -1588,16 +1555,13 @@ void test('a read given up after its retries while a match is owed is still fail
   await convex.run((ctx) =>
     ctx.db.patch('ingestionJobs', job._id, { attempt: MAX_ATTEMPTS - 1 }),
   );
-  const next = await rowset(convex, '8', [
-    { ...peak, id: '22222222-2222-4222-8222-222222222222' },
-  ]);
-  await next.complete();
+  await outdateRecipe(convex);
   provider.fail({ ...unavailable, status: 503, retryable: true });
   provider.during = async () => {
     await convex.action(internal.catalogueWorker.adopt, {});
     await convex.mutation(internal.catalogue.next, {
       scope,
-      catalogue: next.identity,
+      catalogue: identity,
       writer: 'convex',
     });
   };
@@ -1605,7 +1569,7 @@ void test('a read given up after its retries while a match is owed is still fail
   const after = (await state(convex)).jobs[0]!;
   assert.equal(
     (await state(convex)).activities[0]!.projection!.match!.catalogue,
-    next.identity,
+    identity,
   );
   assert.deepEqual(
     [after.status, after.error, after.attempt],
@@ -1624,7 +1588,7 @@ void test('an activity that is requested while its match runs drops the earlier 
   await event(convex, '7', 'update');
   await settle(convex);
 
-  await adoptRenamed(convex, '8', '22222222-2222-4222-8222-222222222222');
+  await adoptRecipe(convex);
   const job = (await state(convex)).jobs[0]!;
   await convex.mutation(internal.catalogue.next, {
     scope,
@@ -1702,25 +1666,24 @@ void test('an adoption that a newer one overtook moves no library back', async (
   };
   const adopt = (
     target: { identity: string; version: string },
-    revision: string,
     cursor?: string,
   ) =>
     convex.mutation(internal.catalogue.adopt, {
       catalogue: target.identity,
       matchingVersion: target.version,
-      snapshotId,
-      revision,
       cursor,
     });
 
   // The first adoption moves a page of owners and leaves the rest to a
-  // continuation, which has not run when the next catalogue is adopted.
-  const first = await rowset(convex, '7', [peak]);
-  await first.complete();
-  assert.equal(await adopt(first, '7'), 32);
-  const second = await rowset(convex, '8', [peak]);
-  await second.complete();
-  assert.equal(await adopt(second, '8'), 32);
+  // continuation, which has not run when the next recipe is adopted.
+  const recipe = (name: string) => {
+    const version = versionFor(LIVE_CATALOGUE, name);
+    return { identity: catalogueIdentity(version), version };
+  };
+  const first = recipe('first');
+  assert.equal(await adopt(first), 32);
+  const second = recipe('second');
+  assert.equal(await adopt(second), 32);
   await settle(convex);
   assert.deepEqual(await on(), [second.identity]);
 
@@ -1728,12 +1691,7 @@ void test('an adoption that a newer one overtook moves no library back', async (
   const { continueCursor } = await convex.run((ctx) =>
     ctx.db.query('owners').paginate({ numItems: 32, cursor: null }),
   );
-  assert.equal(await adopt(first, '7', continueCursor), 0);
-  await settle(convex);
-  assert.deepEqual(await on(), [second.identity]);
-
-  // Nor does an adoption that starts late, for a rowset no longer newest.
-  assert.equal(await adopt(first, '7'), 0);
+  assert.equal(await adopt(first, continueCursor), 0);
   await settle(convex);
   assert.deepEqual(await on(), [second.identity]);
 });
@@ -1820,56 +1778,42 @@ const other: PlaceRow = {
   location: { longitude: 8.5, latitude: 46.5 },
 };
 
-void test('an owner keeps its rowset after the live publication until adoption moves it to the live table', async () => {
+void test('an owner on an earlier recipe keeps its matches and gets no new ones until it is adopted', async () => {
   const provider = fakeProvider();
   const { convex, identity, version, complete } = await matchingOwner();
   await complete();
   provider.set(detail(7, 'Past the peak'));
   provider.record('7', pastThePeak);
   await ingest(convex, '7');
+  const earlier = await outdateRecipe(convex);
 
-  // The live catalogue holds the same place under another ID.
+  // Neither a publication nor a new recording is matched under a recipe
+  // that is no longer deployed.
   const renamed = { ...peak, id: '22222222-2222-4222-8222-222222222222' };
   const live = await publishLive(convex, [renamed]);
   await settle(convex);
-  // Its walk asks for nothing: a rowset match is never stale by revision.
-  assert.deepEqual(
-    (await state(convex)).jobs.map((job) => job.claims),
-    [1],
-  );
   provider.set(detail(8, 'Same track'));
   provider.record('8', pastThePeak);
   await ingest(convex, '8');
-  for (const match of (await matches(convex)).values())
-    assert.deepEqual(
-      [
-        match!.catalogue,
-        match!.revision,
-        match!.value.matchingVersion,
-        match!.value.catalogueSnapshotId,
-        match!.value.places.map((place) => place.id),
-      ],
-      [identity, 0, version, snapshotId, [peak.id]],
-    );
+  const kept = await matches(convex);
+  assert.deepEqual(
+    [kept.get(7)!.catalogue, kept.get(7)!.revision],
+    [earlier.identity, 1],
+  );
+  assert.equal(kept.get(8), undefined);
+  assert((await state(convex)).jobs.every((job) => job.status === 'idle'));
   const reads = provider.reads.length;
 
-  // Adoption moves the owner to the live table and matches every recording
-  // there, which also records its tiles.
-  assert.deepEqual(await convex.action(internal.catalogueWorker.adopt, {}), {
-    ...LIVE_CATALOGUE,
-    libraries: 1,
-  });
-  const moved = await convex.run((ctx) => ctx.db.query('owners').first());
-  assert.deepEqual(
-    [moved!.catalogue, moved!.matchingVersion],
-    [catalogueIdentity(liveVersion), liveVersion],
-  );
+  // Adoption matches every recording, which also records its tiles.
+  await convex.action(internal.catalogueWorker.adopt, {});
   await convex.run(async (ctx) => {
     for (const row of await ctx.db.query('activityPlaceTiles').collect())
       await ctx.db.delete('activityPlaceTiles', row._id);
   });
   await settle(convex);
-  for (const match of (await matches(convex)).values())
+  const after = await matches(convex);
+  assert.equal(after.size, 2);
+  for (const match of after.values())
     assert.deepEqual(
       [
         match!.catalogue,
@@ -1878,13 +1822,7 @@ void test('an owner keeps its rowset after the live publication until adoption m
         match!.value.catalogueSnapshotId,
         match!.value.places.map((place) => place.id),
       ],
-      [
-        catalogueIdentity(liveVersion),
-        live.revision,
-        liveVersion,
-        live.snapshotId,
-        [renamed.id],
-      ],
+      [identity, live.revision, version, live.snapshotId, [renamed.id]],
     );
   assert.deepEqual([...(await placeTiles(convex)).keys()].sort(), [7, 8]);
   assert.equal(provider.reads.length, reads);
@@ -2102,73 +2040,6 @@ void test('a match whose catalogue metadata a publication replaced meanwhile is 
   assert.equal(jobs[0]!.status, 'idle');
 });
 
-void test('dropRowsets removes rowsets with their files, and only after the cutover', async () => {
-  const provider = fakeProvider();
-  const { convex, complete } = await matchingOwner();
-  await complete();
-  // More rows than one step deletes.
-  const dataset = await datasetFor(snapshotId, '7');
-  await convex.run(async (ctx) => {
-    for (let index = 0; index < 1100; index++)
-      await ctx.db.insert('places', {
-        dataset,
-        key: `extra-${index}`,
-        tile: '0,0',
-        place: peak,
-      });
-  });
-  const files = () =>
-    convex.run(async (ctx) =>
-      (await ctx.db.system.query('_storage').collect()).map((file) => file._id),
-    );
-  const rowsetFile = (await convex.run((ctx) =>
-    ctx.db.query('placeCatalogues').first(),
-  ))!.metadata;
-  const drop = () => convex.mutation(internal.places.dropRowsets, {});
-
-  // Before the live catalogue, and before libraries move to it, matching
-  // still needs the rowsets.
-  assert.deepEqual(await drop(), {
-    ok: false,
-    reason: 'no_live_catalogue',
-  });
-  await publishLive(convex, [peak]);
-  await settle(convex);
-  assert.deepEqual(await drop(), { ok: false, reason: 'not_adopted' });
-  await convex.action(internal.catalogueWorker.adopt, {});
-  await settle(convex);
-
-  assert.deepEqual(await drop(), {
-    ok: true,
-    places: 1024,
-    catalogues: 0,
-    more: true,
-  });
-  await settle(convex);
-  const left = await convex.run(async (ctx) => ({
-    places: (await ctx.db.query('places').collect()).length,
-    catalogues: (await ctx.db.query('placeCatalogues').collect()).length,
-  }));
-  assert.deepEqual(left, { places: 0, catalogues: 0 });
-  assert(!(await files()).includes(rowsetFile));
-  const liveFile = (await convex.run((ctx) =>
-    ctx.db.query('placeCatalogueState').unique(),
-  ))!.metadata!;
-  assert((await files()).includes(liveFile));
-  assert.deepEqual(await drop(), {
-    ok: true,
-    places: 0,
-    catalogues: 0,
-    more: false,
-  });
-
-  // Matching goes on from the live table.
-  provider.set(detail(7, 'Past the peak'));
-  provider.record('7', pastThePeak);
-  await ingest(convex, '7');
-  assert.equal((await matches(convex)).get(7)!.value.places[0]!.id, peak.id);
-});
-
 void test('the re-match walk continues within a tile, leaves pending tiles alone and is harmless twice', async () => {
   const provider = fakeProvider();
   const convex = await liveOwner();
@@ -2242,7 +2113,7 @@ void test('a match is not published after a handoff or by a worker that lost the
   const { convex, complete } = await matchingOwner();
   provider.set(detail(7, 'Past the peak'));
   provider.record('7', pastThePeak);
-  // The rowset is not complete yet: recorded, but not matched.
+  // The first publication is not complete yet: recorded, but not matched.
   await event(convex, '7');
   await settle(convex);
   let { activities, recordings, jobs } = await state(convex);
@@ -2293,7 +2164,7 @@ void test('a match is not published after a handoff or by a worker that lost the
       claim: source!.claim,
       recording: recording._id,
       result,
-      revision: 0,
+      revision: 1,
       tiles: [],
     });
   await assert.rejects(publish(), /written by another store/);

@@ -343,22 +343,9 @@ router.route({
           result = await ctx.runMutation(internal.places.uploadUrls, args);
           break;
         // The place catalogue belongs to no owner: the signature authorizes.
-        // A new library is matched against the latest catalogue
-        // (places.latestCatalogue).
+        // A new library is matched against the live catalogue.
         case 'latestCatalogue':
           result = await ctx.runQuery(internal.places.latest, {});
-          break;
-        case 'catalogueState':
-          result = await ctx.runQuery(internal.places.state, args);
-          break;
-        case 'beginCatalogue':
-          result = await ctx.runMutation(internal.places.begin, args);
-          break;
-        case 'importPlaces':
-          result = await ctx.runMutation(internal.places.importBatch, args);
-          break;
-        case 'completeCatalogue':
-          result = await ctx.runMutation(internal.places.complete, args);
           break;
         case 'recordEvents':
           result = await ctx.runMutation(internal.providerEvents.record, {
