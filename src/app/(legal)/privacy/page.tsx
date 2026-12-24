@@ -122,7 +122,9 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Cloudflare</strong> runs the scheduled job that triggers
-          background updates. It does not receive your activity data.
+          background updates. When you enable Skitourenguru, Cloudflare also
+          serves the ski route tiles and sees your IP address and the area you
+          are viewing. These requests contain no activity data.
         </li>
         <li>
           <strong>Map providers</strong> (MapTiler, OpenFreeMap, Mapterhorn, and

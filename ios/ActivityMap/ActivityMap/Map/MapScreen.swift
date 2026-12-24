@@ -136,6 +136,7 @@ struct MapScreen: View {
             picker.invalidateQuery()
         }
         .onChange(of: context.activeOverlays) { _, _ in picker.invalidateQuery() }
+        .onChange(of: context.activeVectorOverlays) { _, _ in picker.invalidateQuery() }
         .onChange(of: context.scopeRevision) { _, _ in
             cameraTransitionID = nil
             picker.isPresented = false
@@ -182,6 +183,7 @@ struct MapScreen: View {
         #endif
         let places = renderedPlaces
         let overlays = context.activeOverlays
+        let vectorOverlays = context.activeVectorOverlays
         let pitched = context.isPitched
         return MapLibreView(proxy: proxy, initialCamera: context.camera, style: mapStyle,
             bottomInset: geometry.safeAreaInsets.bottom,
@@ -191,6 +193,7 @@ struct MapScreen: View {
                 resultsFrame: resultsFrame(in: geometry)),
             sync: { style in
                 MapLayerSync.sync(style: style, base: context.baseStyle, overlays: overlays,
+                    vectorOverlays: vectorOverlays,
                     routes: routes, places: places, showPlaceLabels: context.showPlaces, pitched: pitched)
             }, styleLoaded: {
                 refreshPhotos(proxy: proxy, geometry: geometry)
@@ -647,6 +650,19 @@ struct MapScreen: View {
                         Toggle(overlay.label, isOn: overlayBinding(overlay))
                             .menuActionDismissBehavior(.disabled)
                     }
+                    ForEach(SharedMapCatalog.vectorOverlays.filter { !groupedIDs.contains($0.id) }) { overlay in
+                        Toggle(overlay.label, isOn: vectorOverlayBinding(overlay))
+                            .menuActionDismissBehavior(.disabled)
+                            .accessibilityIdentifier("map-overlay-\(overlay.id)")
+                        Text(overlay.legend)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("map-overlay-legend-\(overlay.id)")
+                        Text(overlay.minimumZoomHint)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("map-overlay-zoom-\(overlay.id)")
+                    }
                 }
             } label: {
                 BrowseIconLabel(systemImage: "square.3.layers.3d")
@@ -695,6 +711,14 @@ struct MapScreen: View {
             context.activeOverlays.contains(overlay)
         } set: { on in
             if on { context.activeOverlays.insert(overlay) } else { context.activeOverlays.remove(overlay) }
+        }
+    }
+
+    private func vectorOverlayBinding(_ overlay: SharedVectorOverlayDefinition) -> Binding<Bool> {
+        Binding {
+            context.activeVectorOverlays.contains(overlay)
+        } set: { on in
+            if on { context.activeVectorOverlays.insert(overlay) } else { context.activeVectorOverlays.remove(overlay) }
         }
     }
 

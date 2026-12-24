@@ -1,0 +1,41 @@
+name: Build ski route tiles
+
+# The inputs are pinned in the importer. This job never follows upstream HEAD
+# or publishes data automatically.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install build tools
+        run: |
+          pnpm --dir cloudflare/tiles install --frozen-lockfile
+          pipx install uv
+          cd "$RUNNER_TEMP"
+          curl -fsSL https://github.com/felt/tippecanoe/archive/refs/tags/2.79.0.tar.gz -o tippecanoe.tar.gz
+          echo 'b0fd9df49b6efc988288ea48774822c6de19eb48428017f27ee0b3b01d44f05d  tippecanoe.tar.gz' | sha256sum -c -
+          tar -xzf tippecanoe.tar.gz
+          make -C tippecanoe-2.79.0 -j2 tippecanoe
+          echo "$RUNNER_TEMP/tippecanoe-2.79.0" >> "$GITHUB_PATH"
+      - name: Build archives and check the Worker
+        run: |
+          uv run --with pyproj --with shapely --with pmtiles --with mapbox-vector-tile scripts/ski-routes/test_build.py
+          uv run scripts/ski-routes/build.py
+          node cloudflare/tiles/verify.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ski-route-archives
+          path: output/ski-routes/*.pmtiles
+          if-no-files-found: error
+          retention-days: 7

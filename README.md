@@ -71,7 +71,7 @@ The screenshots show a synthetic sample library, not a real account.
 - [Next.js](https://nextjs.org/) 16 (App Router) with React 19, hosted on [Vercel](https://vercel.com/)
 - [Convex](https://www.convex.dev/) backend (`backend/`) for the library, its ingestion and the sign-in records
 - [better-auth](https://www.better-auth.com/) for Strava OAuth, plus a PKCE code exchange for the native app
-- [MapLibre GL JS](https://maplibre.org/) with [react-map-gl](https://visgl.github.io/react-map-gl/) on the web, and MapLibre Native on iOS. Tiles and elevation come from OpenFreeMap, MapTiler and Mapterhorn, plus swisstopo and Kartverket
+- [MapLibre GL JS](https://maplibre.org/) with [react-map-gl](https://visgl.github.io/react-map-gl/) on the web, and MapLibre Native on iOS. Tiles and elevation come from OpenFreeMap, MapTiler and Mapterhorn, plus swisstopo and Kartverket. The optional [Skitourenguru overlay](docs/skitourenguru-overlay-plan.md) uses regional vector tiles served from Cloudflare R2
 - [TanStack](https://tanstack.com/) Table, Query and Charts, with Zustand for client state
 - [Tailwind CSS](https://tailwindcss.com/) and [Radix UI](https://www.radix-ui.com/) for the web component layer
 - SwiftUI, SwiftData and [convex-swift](https://github.com/get-convex/convex-swift) on iOS

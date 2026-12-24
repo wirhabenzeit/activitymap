@@ -1,5 +1,5 @@
 import { Image as ImageIcon, Layers, MapPin } from 'lucide-react';
-import { type ReactNode, useMemo } from 'react';
+import { Fragment, type ReactNode, useMemo } from 'react';
 
 import { RegionIcon } from '~/components/map/country-flag';
 import { MapControlIconButton } from '~/components/map/map-control-icon-button';
@@ -272,17 +272,34 @@ export function LayerSwitcher({
         })}
         {(Object.keys(overlayMapSettings) as OverlayId[])
           .filter((key) => !groupedOverlayIDs.has(key))
-          .map((key) => (
-            <PreferenceMenuCheckboxItem
-              key={key}
-              checked={activeOverlays.includes(key)}
-              onCheckedChange={() => toggleOverlayMap(key)}
-              className={rowClass}
-            >
-              <span className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {overlayMapSettings[key].label}
-            </PreferenceMenuCheckboxItem>
-          ))}
+          .map((key) => {
+            const setting = overlayMapSettings[key];
+            const detailsId =
+              'legend' in setting && activeOverlays.includes(key)
+                ? `layer-${key}-details`
+                : undefined;
+            return (
+              <Fragment key={key}>
+                <PreferenceMenuCheckboxItem
+                  checked={activeOverlays.includes(key)}
+                  onCheckedChange={() => toggleOverlayMap(key)}
+                  className={rowClass}
+                  aria-describedby={detailsId}
+                >
+                  <span className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {setting.label}
+                </PreferenceMenuCheckboxItem>
+                {detailsId && 'legend' in setting && (
+                  <LayerHint id={detailsId}>
+                    {setting.legend +
+                      ' Visible from zoom ' +
+                      setting.minZoom +
+                      '.'}
+                  </LayerHint>
+                )}
+              </Fragment>
+            );
+          })}
       </PreferenceMenuContent>
     </DropdownMenu>
   );

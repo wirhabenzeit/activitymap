@@ -31,6 +31,7 @@ final class MapContext {
     var showPlaces = false { didSet { saveAppearance() } }
     var baseStyle = BaseStyle.street { didSet { saveAppearance() } }
     var activeOverlays = Set(SharedMapCatalog.rasterOverlays.filter(\.visibleByDefault)) { didSet { saveAppearance() } }
+    var activeVectorOverlays = Set(SharedMapCatalog.vectorOverlays.filter(\.visibleByDefault)) { didSet { saveAppearance() } }
 
     private struct Appearance: Codable {
         var baseStyle: String
@@ -45,13 +46,14 @@ final class MapContext {
            let saved = try? JSONDecoder().decode(Appearance.self, from: data) {
             baseStyle = BaseStyle.restored(id: saved.baseStyle)
             activeOverlays = Set(SharedMapCatalog.rasterOverlays.filter { saved.overlays.contains($0.id) })
+            activeVectorOverlays = Set(SharedMapCatalog.vectorOverlays.filter { saved.overlays.contains($0.id) })
             showPhotos = saved.photos
             showPlaces = saved.places
         }
     }
     private func saveAppearance() {
         guard let defaults, let data = try? JSONEncoder().encode(Appearance(baseStyle: baseStyle.id,
-            overlays: activeOverlays.map(\.id).sorted(), photos: showPhotos, places: showPlaces)) else { return }
+            overlays: (activeOverlays.map(\.id) + activeVectorOverlays.map(\.id)).sorted(), photos: showPhotos, places: showPlaces)) else { return }
         defaults.set(data, forKey: appearanceKey)
     }
     func restoreCamera(_ saved: MapCamera?) {

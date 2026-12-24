@@ -4,6 +4,7 @@ import UIKit
 /// Idempotent across data changes; a fresh style reinstalls all app-owned layers.
 enum MapLayerSync {
     static func sync(style: MLNStyle, base: BaseStyle, overlays: Set<SharedRasterOverlayDefinition>,
+                     vectorOverlays: Set<SharedVectorOverlayDefinition> = [],
                      routes: RouteLayers, places: [DisplayMatchedPlace], showPlaceLabels: Bool, pitched: Bool = false) {
         for layer in style.layers where layer is MLNFillExtrusionStyleLayer { layer.isVisible = pitched }
         func raster(id: String, url: String, tileSize: Double, attribution: String?, opacity: Double) {
@@ -37,11 +38,20 @@ enum MapLayerSync {
             } else { remove(id) }
         }
         routes.sync(style: style)
+        syncVectorOverlays(style: style, active: vectorOverlays)
         let rasterIDs = (base.rasterSource == nil ? [] : [baseID + "-layer"])
             + SharedMapCatalog.rasterOverlays.filter(overlays.contains).map { $0.id + "-source-layer" }
-        if style.layers.map(\.identifier).filter(rasterIDs.contains) != rasterIDs,
-           let route = style.layer(withIdentifier: RouteSource.ordinaryLayerID) {
-            for id in rasterIDs {
+        let vectorIDs = vectorLayerIdentifiers(for: vectorOverlays)
+        let overlayLayerIDs = rasterIDs + vectorIDs
+        let layerIdentifiers = style.layers.map(\.identifier)
+        let routeIndex = layerIdentifiers.firstIndex(of: RouteSource.ordinaryLayerID)
+        let overlayIndexes = overlayLayerIDs.compactMap { layerIdentifiers.firstIndex(of: $0) }
+        let overlayOrder = layerIdentifiers.filter(overlayLayerIDs.contains)
+        let misplaced = overlayOrder != overlayLayerIDs
+            || overlayIndexes != overlayIndexes.sorted()
+            || routeIndex.map { index in overlayIndexes.contains { $0 > index } } == true
+        if misplaced, let route = style.layer(withIdentifier: RouteSource.ordinaryLayerID) {
+            for id in overlayLayerIDs {
                 guard let layer = style.layer(withIdentifier: id) else { continue }
                 style.removeLayer(layer)
                 style.insertLayer(layer, below: route)
@@ -82,5 +92,96 @@ enum MapLayerSync {
         layer.textHaloColor = NSExpression(forConstantValue: UIColor.white)
         layer.textHaloWidth = NSExpression(forConstantValue: 1.5)
         if style.layer(withIdentifier: layer.identifier) == nil { style.addLayer(layer) }
+    }
+
+    private static func vectorLayerIdentifiers(for active: Set<SharedVectorOverlayDefinition>) -> [String] {
+        SharedMapCatalog.vectorOverlays.filter(active.contains).flatMap { overlay in
+            overlay.regions.flatMap { region in
+                SharedVectorOverlayLayerKind.allCases.map { overlay.layerIdentifier(region: region, kind: $0) }
+            }
+        }
+    }
+
+    private static func syncVectorOverlays(style: MLNStyle, active: Set<SharedVectorOverlayDefinition>) {
+        for overlay in SharedMapCatalog.vectorOverlays {
+            let enabled = active.contains(overlay)
+            for region in overlay.regions {
+                let sourceID = overlay.sourceIdentifier(region: region)
+                let layerIDs = SharedVectorOverlayLayerKind.allCases.map { overlay.layerIdentifier(region: region, kind: $0) }
+                guard enabled else {
+                    for id in layerIDs {
+                        if let layer = style.layer(withIdentifier: id) { style.removeLayer(layer) }
+                    }
+                    if let source = style.source(withIdentifier: sourceID) { style.removeSource(source) }
+                    continue
+                }
+                let source: MLNVectorTileSource
+                if let existing = style.source(withIdentifier: sourceID) as? MLNVectorTileSource,
+                   existing.configurationURL?.absoluteString == region.configurationURL {
+                    source = existing
+                } else {
+                    for id in layerIDs {
+                        if let layer = style.layer(withIdentifier: id) { style.removeLayer(layer) }
+                    }
+                    if let existing = style.source(withIdentifier: sourceID) { style.removeSource(existing) }
+                    guard let url = URL(string: region.configurationURL) else { continue }
+                    let created = MLNVectorTileSource(identifier: sourceID, configurationURL: url)
+                    style.addSource(created)
+                    source = created
+                }
+                for kind in SharedVectorOverlayLayerKind.allCases {
+                    let id = overlay.layerIdentifier(region: region, kind: kind)
+                    let layer: MLNLineStyleLayer
+                    if let existing = style.layer(withIdentifier: id) as? MLNLineStyleLayer,
+                       existing.sourceIdentifier == source.identifier {
+                        layer = existing
+                    } else {
+                        if let existing = style.layer(withIdentifier: id) { style.removeLayer(existing) }
+                        layer = MLNLineStyleLayer(identifier: id, source: source)
+                        style.addLayer(layer)
+                    }
+                    configure(layer: layer, overlay: overlay, kind: kind)
+                }
+            }
+        }
+    }
+
+    private static func configure(layer: MLNLineStyleLayer, overlay: SharedVectorOverlayDefinition, kind: SharedVectorOverlayLayerKind) {
+        layer.sourceLayerIdentifier = overlay.sourceLayer
+        layer.minimumZoomLevel = Float(overlay.minZoom)
+        layer.lineCap = NSExpression(forConstantValue: "round")
+        layer.lineJoin = NSExpression(forConstantValue: "round")
+        layer.lineDashPattern = nil
+        layer.lineColor = NSExpression(forConstantValue: VectorOverlayStyle.lineColor)
+        layer.lineWidth = zoomScaledWidthExpression(minZoom: overlay.minZoom, maxZoom: overlay.maxZoom,
+            minimum: VectorOverlayStyle.minimumLineWidth, maximum: VectorOverlayStyle.maximumLineWidth)
+        layer.lineOpacity = NSExpression(forConstantValue: 1)
+        switch kind {
+        case .casing:
+            layer.predicate = NSPredicate(format: "kind IN %@", ["ski", "foot", "caution"])
+            layer.lineColor = NSExpression(forConstantValue: VectorOverlayStyle.casingColor)
+            layer.lineOpacity = NSExpression(forConstantValue: VectorOverlayStyle.casingOpacity)
+            layer.lineWidth = zoomScaledWidthExpression(minZoom: overlay.minZoom, maxZoom: overlay.maxZoom,
+                minimum: VectorOverlayStyle.minimumCasingWidth, maximum: VectorOverlayStyle.maximumCasingWidth)
+        case .ski:
+            layer.predicate = NSPredicate(format: "kind == %@", "ski")
+        case .foot:
+            layer.predicate = NSPredicate(format: "kind == %@", "foot")
+            layer.lineDashPattern = NSExpression(forConstantValue: VectorOverlayStyle.footDashPattern)
+        case .caution:
+            layer.predicate = NSPredicate(format: "kind == %@", "caution")
+            layer.lineDashPattern = NSExpression(forConstantValue: VectorOverlayStyle.cautionDashPattern)
+        }
+    }
+
+    private static func zoomScaledWidthExpression(minZoom: Double, maxZoom: Double,
+                                                   minimum: CGFloat, maximum: CGFloat) -> NSExpression {
+        let stops: [NSNumber: NSNumber] = [
+            NSNumber(value: minZoom): NSNumber(value: Double(minimum)),
+            NSNumber(value: maxZoom): NSNumber(value: Double(maximum)),
+        ]
+        return NSExpression(forMLNInterpolating: NSExpression.zoomLevelVariable,
+                            curveType: .linear, parameters: nil,
+                            stops: NSExpression(forConstantValue: stops))
     }
 }

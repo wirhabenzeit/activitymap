@@ -1,0 +1,10 @@
+{
+  "label": "Skitourenguru",
+  "legend": "Ski routes · Dots indicate walking, dashes extra caution. Check current conditions and avalanche bulletins.",
+  "origin": "https://tiles.activitymap.cc",
+  "layer": "ski_segments",
+  "minZoom": 9,
+  "maxZoom": 14,
+  "release": "e0bb9fd4-v1",
+  "regions": ["ch", "at", "fr", "pyrenees"]
+}
