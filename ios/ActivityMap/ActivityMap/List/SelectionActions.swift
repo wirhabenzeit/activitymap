@@ -78,7 +78,7 @@ struct SelectionActionsMenu: View {
         let selected = store.selectedActivityIDs.count
         if SelectionArchiveAvailability.reason(storedLibrary: true, combine: store.isCombining,
                                                selected: selected, matched: activities.count) == .available {
-            Button { archive.export(activities, store: store) } label: {
+            Button { archive.export(activities, selected: selected, store: store) } label: {
                 Label { Text(AppMessages.exportZipNativeAction(activities.count, locale: locale)) }
                     icon: { Image(systemName: ActionPresentation.glyph(.exportGPX)) }
             }
@@ -124,6 +124,7 @@ struct SelectionActionsMenu: View {
         case .failed, nil: return Text(AppMessages.exportZipFailedDescription(locale: locale))
         case .incomplete(let summary):
             var lines: [String] = []
+            if summary.notLoaded > 0 { lines.append(String(localized: AppMessages.exportZipNotLoaded(summary.notLoaded, locale: locale))) }
             if summary.skipped > 0 { lines.append(String(localized: AppMessages.exportZipSkippedNoRoute(summary.skipped, locale: locale))) }
             if summary.missingElevation > 0 { lines.append(String(localized: AppMessages.exportZipNativeMissingElevation(summary.missingElevation, locale: locale))) }
             return Text(verbatim: lines.joined(separator: "\n"))

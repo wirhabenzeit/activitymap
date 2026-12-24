@@ -2326,6 +2326,18 @@ export const presentation = {
         "other": "{count} activities without a route were skipped."
       }
     },
+    "export.zip.notLoaded": {
+      "source": "{count} selected activities are not loaded yet and were left out.",
+      "arguments": {
+        "count": "number"
+      },
+      "context": "GPX archive result. Selected activities that are not in the loaded library produce no file.",
+      "plural": {
+        "argument": "count",
+        "one": "{count} selected activity is not loaded yet and was left out.",
+        "other": "{count} selected activities are not loaded yet and were left out."
+      }
+    },
     "export.zip.failedTitle": {
       "source": "Download failed",
       "arguments": {},
@@ -4740,6 +4752,7 @@ export type MessageArguments = {
   "export.zip.downloadedTitle": { count: number };
   "export.zip.missingElevation": { count: number };
   "export.zip.skippedNoRoute": { count: number };
+  "export.zip.notLoaded": { count: number };
   "export.zip.failedTitle": Record<never, never>;
   "export.zip.failedDescription": Record<never, never>;
   "settings.close": Record<never, never>;

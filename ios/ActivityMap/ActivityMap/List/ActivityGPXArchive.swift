@@ -11,7 +11,10 @@ actor ActivityGPXArchive {
         var withElevation = 0
         /// Activities without any route (manual entries, indoor rides).
         var skipped = 0
+        /// Selected activities that are not in the loaded library: no file.
+        var notLoaded = 0
         var missingElevation: Int { exported - withElevation }
+        var isIncomplete: Bool { skipped > 0 || notLoaded > 0 || missingElevation > 0 }
     }
 
     private let directory: URL
@@ -95,7 +98,8 @@ final class ActivityGPXArchiveController {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var operationID: UUID?
 
-    func export(_ activities: [Activity], store: ActivityStore) {
+    /// `selected` is the size of the selection `activities` was loaded from.
+    func export(_ activities: [Activity], selected: Int? = nil, store: ActivityStore) {
         guard !isExporting, file == nil, !activities.isEmpty else { return }
         let id = UUID(), scope = store.mapContext.scopeRevision
         operationID = id
@@ -115,13 +119,14 @@ final class ActivityGPXArchiveController {
                     try await current.add(ActivityGPX(activity: activity), startDateLocal: activity.startDateLocal, summary: summary)
                 }
                 let result = try await current.finish()
-                let summary = await current.summary
+                var summary = await current.summary
+                summary.notLoaded = max(0, (selected ?? activities.count) - activities.count)
                 guard !Task.isCancelled, operationID == id, store.mapContext.scopeRevision == scope else {
                     result?.remove()
                     return
                 }
                 guard let result else { notice = .nothing; return }
-                if summary.skipped > 0 || summary.missingElevation > 0 { pendingNotice = .incomplete(summary) }
+                if summary.isIncomplete { pendingNotice = .incomplete(summary) }
                 file = result
             } catch {
                 await archive?.discard()

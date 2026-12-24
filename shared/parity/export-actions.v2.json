@@ -216,7 +216,7 @@
         "reason": "available",
         "partial": true
       },
-      "note": "Accepted gap: ZIP exports the loaded identities and silently leaves an unloaded selected ID out."
+      "note": "ZIP exports the loaded identities and its result names how many selected activities were not loaded."
     },
     {
       "id": "regular_denied_edit",
