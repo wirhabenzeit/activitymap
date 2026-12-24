@@ -9,6 +9,9 @@ Status: **Accepted**
   credentials and approved response data.
 - ActivityMap does not expose Strava data through feeds, search, discovery, or
   a general public API.
+- The optional Skitourenguru overlay requests public tiles from Cloudflare.
+  The tile coordinates reveal the viewed area. Requests carry no activity
+  identifiers, private tracks or Strava credentials.
 
 Account resolution requires an explicit user or Strava account identity. The
 read-only repository lookup is separate from credential normalization,

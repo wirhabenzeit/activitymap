@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import catalog from '../../shared/map-catalog.json';
@@ -77,17 +76,19 @@ void test('overlay submenus are grouped by country, with Friflyt under Norway', 
   assert.deepEqual(
     overlayGroups.map((group) => [group.id, group.label, group.country]),
     [
+      ['worldwide', 'Worldwide', undefined],
       ['switzerland', 'Switzerland', 'CH'],
       ['norway', 'Norway', 'NO'],
     ],
   );
-  assert.deepEqual(overlayGroups[0]?.overlays, [
+  assert.deepEqual(overlayGroups[0]?.overlays, ['skitourenguru']);
+  assert.deepEqual(overlayGroups[1]?.overlays, [
     'swisstopoSki',
     'swisstopoSlope',
     'veloland',
     'wanderland',
   ]);
-  assert.deepEqual(overlayGroups[1]?.overlays, [
+  assert.deepEqual(overlayGroups[2]?.overlays, [
     'nveAvalanche',
     'friflytToppturer',
   ]);

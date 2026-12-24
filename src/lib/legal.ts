@@ -38,7 +38,7 @@ export const LEGAL_ISSUES_URL =
   'https://github.com/wirhabenzeit/activitymap/issues';
 
 /** Bump when the text of the privacy policy or the terms changes. */
-export const LEGAL_LAST_UPDATED = '2026-11-20';
+export const LEGAL_LAST_UPDATED = '2026-12-24';
 
 export function legalMailto(subject?: string): string {
   const query = subject ? `?subject=${encodeURIComponent(subject)}` : '';

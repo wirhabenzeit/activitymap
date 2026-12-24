@@ -23,6 +23,22 @@ struct SharedRasterOverlayDefinition: Identifiable, Hashable, Sendable {
     let attribution: String?
 }
 
+struct SharedVectorOverlayRegionDefinition: Identifiable, Hashable, Sendable {
+    let region: String
+    let configurationURL: String
+    var id: String { region }
+}
+
+struct SharedVectorOverlayDefinition: Identifiable, Hashable, Sendable {
+    let id: String
+    let label: String
+    let sourceLayer: String
+    let minZoom: Double
+    let maxZoom: Double
+    let visibleByDefault: Bool
+    let regions: [SharedVectorOverlayRegionDefinition]
+}
+
 struct SharedBaseMapGroup: Identifiable, Sendable {
     let id: String
     let label: String
@@ -39,6 +55,7 @@ struct SharedOverlayGroup: Identifiable, Sendable {
 
 enum SharedMapCatalog {
     static let overlayGroups: [SharedOverlayGroup] = [
+        .init(id: "worldwide", label: "Worldwide", country: nil, overlays: ["skitourenguru"]),
         .init(id: "switzerland", label: "Switzerland", country: "CH", overlays: ["swisstopoSki", "swisstopoSlope", "veloland", "wanderland"]),
         .init(id: "norway", label: "Norway", country: "NO", overlays: ["nveAvalanche"])
     ]
@@ -197,6 +214,35 @@ enum SharedMapCatalog {
             visibleByDefault: false,
             opacity: 0.4,
             attribution: "© swisstopo"
+        )
+    ]
+
+    static let vectorOverlays: [SharedVectorOverlayDefinition] = [
+        .init(
+            id: "skitourenguru",
+            label: "Skitourenguru",
+            sourceLayer: "ski_segments",
+            minZoom: 9,
+            maxZoom: 14,
+            visibleByDefault: false,
+            regions: [
+                .init(
+                    region: "ch",
+                    configurationURL: "https://tiles.activitymap.cc/ski-ch-e0bb9fd4-v1.json"
+                ),
+                .init(
+                    region: "at",
+                    configurationURL: "https://tiles.activitymap.cc/ski-at-e0bb9fd4-v1.json"
+                ),
+                .init(
+                    region: "fr",
+                    configurationURL: "https://tiles.activitymap.cc/ski-fr-e0bb9fd4-v1.json"
+                ),
+                .init(
+                    region: "pyrenees",
+                    configurationURL: "https://tiles.activitymap.cc/ski-pyrenees-e0bb9fd4-v1.json"
+                )
+            ]
         )
     ]
 }
