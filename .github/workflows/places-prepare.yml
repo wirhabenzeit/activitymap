@@ -1,0 +1,123 @@
+name: Prepare place regions
+
+# One pass of the catalogue refresh (places-refresh.yml) over the regions that
+# are not built yet. Geofabrik refuses some runners' addresses for as long as
+# tried, so a refused region is left for the next pass, which gets fresh
+# runners. Any other failure fails the pass, and with it the run.
+
+on:
+  workflow_call:
+    inputs:
+      regions:
+        description: 'The regions to build: a JSON array of { region, pbf, poly }'
+        type: string
+        required: true
+      date:
+        description: The extract date (YYMMDD), part of the artifacts' names
+        type: string
+        required: true
+      retry-until:
+        description: Unix time after which the next pass is the last
+        type: string
+        required: true
+      last:
+        description: No pass follows, so a refusal fails too
+        type: boolean
+        default: false
+    outputs:
+      regions:
+        description: The regions Geofabrik refused, in the same form
+        value: ${{ jobs.left.outputs.regions }}
+      last:
+        description: Whether the next pass must be the last
+        value: ${{ jobs.left.outputs.last }}
+
+jobs:
+  region:
+    name: ${{ matrix.region }}
+    runs-on: ubuntu-24.04
+    # A large country's extract downloads for up to an hour (the download
+    # itself gives up after two) and then builds for about as long.
+    timeout-minutes: 240
+    strategy:
+      # In the last pass a refusal fails its region, which must not cancel
+      # the others: "Re-run failed jobs" then has only the refused ones left.
+      fail-fast: ${{ !inputs.last }}
+      # Every job reads Copernicus terrain tiles.
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(inputs.regions) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Prepare ${{ matrix.region }}
+        id: prepare
+        env:
+          REGION: ${{ matrix.region }}
+          PBF_URL: ${{ matrix.pbf }}
+          POLY_URL: ${{ matrix.poly }}
+          LAST: ${{ inputs.last }}
+        run: |
+          status=0
+          pnpm places:prepare --region "$REGION" \
+            --source-url "$PBF_URL" --coverage-url "$POLY_URL" \
+            --out "output/places/$REGION" || status=$?
+          # GEOFABRIK_REFUSED_EXIT in src/server/places/geofabrik-refusal.ts.
+          if [ "$status" = 75 ] && [ "$LAST" != "true" ]; then
+            echo "::notice::Geofabrik refused this runner; the next pass tries $REGION again"
+            exit 0
+          fi
+          [ "$status" != 0 ] || echo "built=true" >> "$GITHUB_OUTPUT"
+          exit "$status"
+      - uses: actions/upload-artifact@v7
+        if: steps.prepare.outputs.built == 'true'
+        with:
+          name: places-region-${{ inputs.date }}-${{ matrix.region }}
+          path: output/places/${{ matrix.region }}/
+          if-no-files-found: error
+          retention-days: 14
+
+  # Names the regions without an artifact, also when the pass failed.
+  left:
+    needs: region
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+    outputs:
+      regions: ${{ steps.left.outputs.regions }}
+      last: ${{ steps.left.outputs.last }}
+    steps:
+      - name: List the regions still to build
+        id: left
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REGIONS: ${{ inputs.regions }}
+          PREFIX: places-region-${{ inputs.date }}-
+          RETRY_UNTIL: ${{ inputs.retry-until }}
+          LAST: ${{ inputs.last }}
+          RESULT: ${{ needs.region.result }}
+        run: |
+          gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '.artifacts[].name' > built.txt
+          left=$(jq -c --rawfile built built.txt --arg prefix "$PREFIX" \
+            '($built | split("\n")) as $names
+              | map(select(($prefix + .region) as $name | $names | index([$name]) | not))' \
+            <<< "$REGIONS")
+          names=$(jq -r 'map(.region) | join(", ")' <<< "$left")
+          echo "Not built: ${names:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$RESULT" != "success" ] || { [ "$LAST" = "true" ] && [ "$left" != "[]" ]; }; then
+            echo "::error::Regions not built: ${names:-none}"
+            exit 1
+          fi
+          {
+            echo "regions=$left"
+            [ "$(date +%s)" -lt "$RETRY_UNTIL" ] && echo "last=false" || echo "last=true"
+          } >> "$GITHUB_OUTPUT"

@@ -18,6 +18,10 @@ import { prepareCatalogue } from '../../src/server/places/catalogue-prepare';
 import { CopernicusDem } from '../../src/server/places/copernicus-dem';
 import { downloadExtract } from '../../src/server/places/extract-download';
 import { fetchGeofabrikIndex } from '../../src/server/places/geofabrik-index';
+import {
+  GEOFABRIK_REFUSED_EXIT,
+  GeofabrikRefused,
+} from '../../src/server/places/geofabrik-refusal';
 
 const { values } = parseArgs({
   options: {
@@ -32,7 +36,7 @@ const { values } = parseArgs({
 });
 if (values.help) {
   console.log(
-    `Prepare a complete regional catalogue without database credentials:\n  pnpm places:prepare --region switzerland --out output/places/switzerland-YYYY-MM-DD [--source-url <pbf> --coverage-url <poly>]\nThe region is a Geofabrik extract's region ID (as pnpm places:resolve prints it). Without --source-url and --coverage-url its URLs are read from the Geofabrik index; pass a dated --source-url (-YYMMDD.osm.pbf) to pin the epoch or when -latest redirects to a mirror. Supply --pbf and --poly together to use local source files. Pass and peak terrain is read from Copernicus GLO-30 with HTTP range requests. Runs entirely in TypeScript/Node; no external tools are required.`,
+    `Prepare a complete regional catalogue without database credentials:\n  pnpm places:prepare --region switzerland --out output/places/switzerland-YYYY-MM-DD [--source-url <pbf> --coverage-url <poly>]\nThe region is a Geofabrik extract's region ID (as pnpm places:resolve prints it). Without --source-url and --coverage-url its URLs are read from the Geofabrik index; pass a dated --source-url (-YYMMDD.osm.pbf) to pin the epoch or when -latest redirects to a mirror. Supply --pbf and --poly together to use local source files. Pass and peak terrain is read from Copernicus GLO-30 with HTTP range requests. Runs entirely in TypeScript/Node; no external tools are required. Exits with 75 when Geofabrik refuses this machine's connections: the same command works from another one.`,
   );
 } else {
   const started = performance.now();
@@ -112,6 +116,11 @@ if (values.help) {
         2,
       ),
     );
+  } catch (error) {
+    if (!(error instanceof GeofabrikRefused)) throw error;
+    // Not process.exit(): the temporary directory is still to be removed.
+    console.error(error.message);
+    process.exitCode = GEOFABRIK_REFUSED_EXIT;
   } finally {
     await rm(temporary, { recursive: true, force: true });
   }

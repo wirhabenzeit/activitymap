@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import {
   datedPbfUrl,
   epochCandidates,
+  fetchGeofabrikIndex,
   geofabrikFileSize,
   parseGeofabrikIndex,
   selectEpoch,
 } from './geofabrik-index';
 import { geofabrikIndexFixture } from './geofabrik-index.fixture';
+import { GeofabrikRefused } from './geofabrik-refusal';
 
 void test('extracts are classified and named by region ID', () => {
   const index = parseGeofabrikIndex(geofabrikIndexFixture());
@@ -154,4 +155,22 @@ void test('file sizes come from HEAD on download.geofabrik.de, without redirects
   await assert.rejects(
     geofabrikFileSize('https://example.org/x.osm.pbf', answer(200)),
   );
+});
+
+void test('a refused connection is told apart from other failures', async () => {
+  const failing = (code: string) => () =>
+    Promise.reject(
+      new TypeError('fetch failed', {
+        cause: Object.assign(new Error(code), { code }),
+      }),
+    );
+  const url =
+    'https://download.geofabrik.de/europe/alpland/alpland-261122.osm.pbf';
+  for (const ask of [
+    (fetcher: typeof fetch) => fetchGeofabrikIndex(fetcher),
+    (fetcher: typeof fetch) => geofabrikFileSize(url, fetcher),
+  ]) {
+    await assert.rejects(ask(failing('ECONNREFUSED')), GeofabrikRefused);
+    await assert.rejects(ask(failing('ECONNRESET')), TypeError);
+  }
 });

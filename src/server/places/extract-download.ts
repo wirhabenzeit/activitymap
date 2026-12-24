@@ -1,5 +1,7 @@
 import { open } from 'node:fs/promises';
 
+import { GeofabrikRefused, isConnectionRefused } from './geofabrik-refusal';
+
 /**
  * Downloads one Geofabrik file to a new local file. Geofabrik serves a
  * connection at one to two megabytes a second, so a large country takes most
@@ -15,9 +17,8 @@ export const DOWNLOAD_LIMITS = {
   /** The download fails after this long without a further byte. */
   noProgressMs: 20 * 60 * 1000,
   /** The download fails after this long without any answer from Geofabrik.
-   * Geofabrik refuses every connection from some addresses (about a third
-   * of GitHub's runners, for as long as tried); the same download works at
-   * once from another machine, so waiting longer only delays that. */
+   * An address it refuses stays refused (`geofabrik-refusal.ts`), so waiting
+   * longer only delays the attempt from another machine. */
   unansweredMs: 2 * 60 * 1000,
   /** The wait after the first connection that adds no bytes; it doubles each
    * time, up to `retryMaxMs`. */
@@ -50,7 +51,8 @@ const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(0)} MB`;
 /**
  * Writes the file at `url` to `path`, which must not exist. Follows only
  * Geofabrik's own redirects. The file is complete when this returns: its
- * length is checked against the length Geofabrik announced.
+ * length is checked against the length Geofabrik announced. Throws
+ * `GeofabrikRefused` when Geofabrik refuses this machine.
  */
 export async function downloadExtract(
   url: string,
@@ -73,6 +75,7 @@ export async function downloadExtract(
     let idle = 0;
     let progressAt = performance.now();
     let answered = false;
+    let refused = false;
     for (;;) {
       const before = written;
       let failure: unknown;
@@ -176,6 +179,7 @@ export async function downloadExtract(
       } catch (error) {
         if (error instanceof DownloadRefused) throw error;
         failure = error;
+        refused ||= isConnectionRefused(error);
       } finally {
         clearTimeout(timer);
       }
@@ -186,8 +190,8 @@ export async function downloadExtract(
         );
       idle = written > before ? 0 : idle + 1;
       if (!answered && performance.now() - progressAt >= limits.unansweredMs)
-        throw new Error(
-          `Geofabrik answered no connection for ${Math.round(limits.unansweredMs / 60_000)} minutes (${idle} tried); it refuses some addresses, so run this again from another machine or re-run the job`,
+        throw new (refused ? GeofabrikRefused : Error)(
+          `Geofabrik answered no connection for ${Math.round(limits.unansweredMs / 60_000)} minutes (${idle} tried)${refused ? '; it refuses this address, so run this again from another machine' : ''}`,
           { cause: failure },
         );
       if (performance.now() - progressAt >= limits.noProgressMs)

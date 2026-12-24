@@ -340,20 +340,38 @@ Geofabrik extracts and publishes the difference. It runs on Mondays at 03:17
 UTC once enabled, and by hand (`workflow_dispatch`). Runs never overlap
 (concurrency group `places-refresh`), also while one waits for its reviewer.
 
-| Job       | Environment         | What it does                                                                                                                                                                                                                                            |
-| --------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolve` | `places-read`       | `pnpm places:resolve`; writes the regions, why each is there, the added and the skipped regions to the job summary                                                                                                                                      |
-| `prepare` | none                | one matrix job per region, at most four at a time (each reads Copernicus); a region whose runner Geofabrik refuses fails within minutes and is re-run alone: `pnpm places:prepare` from the dated URLs; artifact `places-region-<region>`, kept 14 days |
-| `combine` | none                | `pnpm places:combine --region places-live` over every region; artifact `places-live-<date>`, kept 90 days for rollback                                                                                                                                  |
-| `plan`    | `places-read`       | dry run with the read key, `--report report.json`; the report goes to the job summary                                                                                                                                                                   |
-| `apply`   | `places-production` | waits for the reviewer, then publishes with `--apply --expect-current` from the plan; skipped when the plan says `unchanged`                                                                                                                            |
+| Job                        | Environment         | What it does                                                                                                                                                                                                                                                                             |
+| -------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolve`                  | `places-read`       | `pnpm places:resolve`; writes the regions, why each is there, the added and the skipped regions to the job summary; up to eight attempts ([Refused runners](#refused-runners))                                                                                                           |
+| `prepare-1` … `prepare-10` | none                | one pass each (`places-prepare.yml`) over the regions still to build ([Refused runners](#refused-runners)): one matrix job per region, at most four at a time (each reads Copernicus): `pnpm places:prepare` from the dated URLs; artifact `places-region-<date>-<region>`, kept 14 days |
+| `combine`                  | none                | `pnpm places:combine --region places-live` over every region; artifact `places-live-<date>`, kept 90 days for rollback                                                                                                                                                                   |
+| `plan`                     | `places-read`       | dry run with the read key, `--report report.json`; the report goes to the job summary                                                                                                                                                                                                    |
+| `apply`                    | `places-production` | waits for the reviewer, then publishes with `--apply --expect-current` from the plan; skipped when the plan says `unchanged`                                                                                                                                                             |
 
-`prepare` fails fast: one failed region fails the run before anything is
-published. `plan` fails when the report flags `largeRetirement` (the
+A region that fails for any reason but a refusal fails the run before anything
+is published. `plan` fails when the report flags `largeRetirement` (the
 workflow never passes `--allow-large-retirement`).
 
 The repository and its logs are public. Jobs print region IDs, counts and
 place diffs only ([Privacy](#privacy)).
+
+### Refused runners
+
+Geofabrik refuses every connection (`ECONNREFUSED`) from some addresses, for
+as long as tried: about half of GitHub's runners. Waiting does not help, a
+fresh runner does. `places:resolve` and `places:prepare` therefore exit with
+75 for a refusal and with 1 for anything else, and the workflow retries only
+the first:
+
+- `resolve` makes up to eight attempts, one after another. Once one has
+  resolved, the rest only repeat its result.
+- Each `prepare` pass builds what the pass before it left; the passes that
+  are not needed are skipped. Built regions are not built again. The tenth
+  pass is the last, or the first one to start more than six hours after
+  `resolve`.
+
+A region that is still refused in the last pass fails the run, whose `left`
+job names it. Re-run failed jobs then tries only those regions again.
 
 ### Setup
 

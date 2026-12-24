@@ -18,6 +18,10 @@ name: Place catalogue refresh
 #   job's summary.
 # Neither key can read or write a user's library.
 #
+# Geofabrik refuses about half of GitHub's runners, each for as long as tried.
+# Both jobs that ask it, resolve and prepare, try again on fresh runners, a
+# bounded number of times and for refusals only.
+#
 # The weekly run does nothing until the repository variable
 # PLACES_REFRESH_SCHEDULED is "true": run it by hand first.
 
@@ -38,6 +42,8 @@ on:
 
 permissions:
   contents: read
+  # The prepare passes list the run's artifacts.
+  actions: read
 
 concurrency:
   group: places-refresh
@@ -49,86 +55,215 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: places-read
+    strategy:
+      # One attempt after another, each on a fresh runner. Those after the
+      # one that resolved only repeat its outputs, so the last job of the
+      # matrix always has them.
+      max-parallel: 1
+      matrix:
+        attempt: [1, 2, 3, 4, 5, 6, 7, 8]
     outputs:
-      regions: ${{ steps.resolve.outputs.regions }}
-      date: ${{ steps.resolve.outputs.date }}
+      regions: ${{ steps.result.outputs.regions }}
+      date: ${{ steps.result.outputs.date }}
+      retry-until: ${{ steps.result.outputs.retry-until }}
     steps:
+      # A pattern without a match is no error.
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: places-resolved-${{ github.run_attempt }}
+          path: resolved
+          merge-multiple: true
+      - name: Look for an earlier attempt's result
+        id: earlier
+        run: |
+          if [ -f resolved/resolved.json ]; then
+            mv resolved/resolved.json "$RUNNER_TEMP/resolved.json"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v7
+        if: steps.earlier.outputs.found != 'true'
       - uses: pnpm/action-setup@v6
+        if: steps.earlier.outputs.found != 'true'
       - uses: actions/setup-node@v7
+        if: steps.earlier.outputs.found != 'true'
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: steps.earlier.outputs.found != 'true'
       - name: Resolve the regions and one extract date
         id: resolve
+        if: steps.earlier.outputs.found != 'true'
         env:
           ACTIVITYMAP_CONVEX_SITE: ${{ vars.ACTIVITYMAP_CONVEX_SITE }}
           ACTIVITYMAP_PLACES_KEY_ID: ${{ secrets.ACTIVITYMAP_PLACES_KEY_ID }}
           ACTIVITYMAP_PLACES_SIGNING_KEY: ${{ secrets.ACTIVITYMAP_PLACES_SIGNING_KEY }}
           DEMAND: ${{ github.event_name == 'schedule' || inputs.demand }}
           EXTRACT_DATE: ${{ inputs.date }}
+          LAST: ${{ matrix.attempt == 8 }}
         run: |
           args=()
           [ "$DEMAND" = "true" ] || args+=(--no-demand)
           [ -z "$EXTRACT_DATE" ] || args+=(--date "$EXTRACT_DATE")
-          pnpm --silent places:resolve "${args[@]}" > resolved.json
+          resolved="$RUNNER_TEMP/resolved.json"
+          status=0
+          pnpm --silent places:resolve "${args[@]}" > "$resolved" || status=$?
+          # GEOFABRIK_REFUSED_EXIT in src/server/places/geofabrik-refusal.ts.
+          if [ "$status" = 75 ] && [ "$LAST" != "true" ]; then
+            echo "::notice::Geofabrik refused this runner; the next attempt gets another"
+            exit 0
+          fi
+          [ "$status" = 0 ] || exit "$status"
+          echo "resolved=true" >> "$GITHUB_OUTPUT"
           {
-            echo "regions=$(jq -c '.regions' resolved.json)"
-            echo "date=$(jq -r '.date' resolved.json)"
-          } >> "$GITHUB_OUTPUT"
-          {
-            echo "### Regions for extract date $(jq -r '.date' resolved.json)"
+            echo "### Regions for extract date $(jq -r '.date' "$resolved")"
             echo
             echo "| Region | Reason |"
             echo "| --- | --- |"
-            jq -r '.regions[] | "| \(.region) | \(.reason) |"' resolved.json
+            jq -r '.regions[] | "| \(.region) | \(.reason) |"' "$resolved"
             echo
-            echo "Added this run: $(jq -r '.added | if length == 0 then "none" else join(", ") end' resolved.json)"
+            echo "Added this run: $(jq -r '.added | if length == 0 then "none" else join(", ") end' "$resolved")"
             echo
-            echo "Demanded but skipped: $(jq -r '.skipped | if length == 0 then "none" else map("\(.region) (\(.reason))") | join(", ") end' resolved.json)"
+            echo "Demanded but skipped: $(jq -r '.skipped | if length == 0 then "none" else map("\(.region) (\(.reason))") | join(", ") end' "$resolved")"
           } >> "$GITHUB_STEP_SUMMARY"
-
-  prepare:
-    needs: resolve
-    runs-on: ubuntu-24.04
-    # A large country's extract downloads for up to an hour (the download
-    # itself gives up after two) and then builds for about as long.
-    timeout-minutes: 240
-    strategy:
-      # A region that failed is re-run alone ("Re-run failed jobs"): Geofabrik
-      # refuses some runners, and that job fails within minutes.
-      fail-fast: false
-      # Every job reads Copernicus terrain tiles.
-      max-parallel: 4
-      matrix:
-        include: ${{ fromJSON(needs.resolve.outputs.regions) }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Prepare ${{ matrix.region }}
-        env:
-          REGION: ${{ matrix.region }}
-          PBF_URL: ${{ matrix.pbf }}
-          POLY_URL: ${{ matrix.poly }}
-        run: |
-          pnpm places:prepare --region "$REGION" \
-            --source-url "$PBF_URL" --coverage-url "$POLY_URL" \
-            --out "output/places/$REGION"
       - uses: actions/upload-artifact@v7
+        if: steps.resolve.outputs.resolved == 'true'
         with:
-          name: places-region-${{ matrix.region }}
-          path: output/places/${{ matrix.region }}/
+          name: places-resolved-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/resolved.json
           if-no-files-found: error
           retention-days: 14
+      - name: Output the regions
+        id: result
+        if: steps.earlier.outputs.found == 'true' || steps.resolve.outputs.resolved == 'true'
+        run: |
+          {
+            echo "regions=$(jq -c '.regions' "$RUNNER_TEMP/resolved.json")"
+            echo "date=$(jq -r '.date' "$RUNNER_TEMP/resolved.json")"
+            # Six hours; the refusals of a run have taken under three.
+            echo "retry-until=$(($(date +%s) + 6 * 60 * 60))"
+          } >> "$GITHUB_OUTPUT"
+
+  # Each pass builds the regions the one before it left, and is skipped when
+  # none are. The last one allowed (the tenth, or the first to start after
+  # `retry-until`) fails for a region that is still refused.
+  prepare-1:
+    needs: resolve
+    uses: ./.github/workflows/places-prepare.yml
+    with:
+      regions: ${{ needs.resolve.outputs.regions }}
+      date: ${{ needs.resolve.outputs.date }}
+      retry-until: ${{ needs.resolve.outputs.retry-until }}
+
+  prepare-2:
+    needs: [resolve, prepare-1]
+    if: needs.prepare-1.outputs.regions != '[]'
+    uses: ./.github/workflows/places-prepare.yml
+    with:
+      regions: ${{ needs.prepare-1.outputs.regions }}
+      date: ${{ needs.resolve.outputs.date }}
+      retry-until: ${{ needs.resolve.outputs.retry-until }}
+      last: ${{ needs.prepare-1.outputs.last == 'true' }}
+
+  prepare-3:
+    needs: [resolve, prepare-2]
+    if: needs.prepare-2.outputs.regions != '[]'
+    uses: ./.github/workflows/places-prepare.yml
+    with:
+      regions: ${{ needs.prepare-2.outputs.regions }}
+      date: ${{ needs.resolve.outputs.date }}
+      retry-until: ${{ needs.resolve.outputs.retry-until }}
+      last: ${{ needs.prepare-2.outputs.last == 'true' }}
+
+  prepare-4:
+    needs: [resolve, prepare-3]
+    if: needs.prepare-3.outputs.regions != '[]'
+    uses: ./.github/workflows/places-prepare.yml
+    with:
+      regions: ${{ needs.prepare-3.outputs.regions }}
+      date: ${{ needs.resolve.outputs.date }}
+      retry-until: ${{ needs.resolve.outputs.retry-until }}
+      last: ${{ needs.prepare-3.outputs.last == 'true' }}
+
+  prepare-5:
+    needs: [resolve, prepare-4]
+    if: needs.prepare-4.outputs.regions != '[]'
+    uses: ./.github/workflows/places-prepare.yml
+    with:
+      regions: ${{ needs.prepare-4.outputs.regions }}
+      date: ${{ needs.resolve.outputs.date }}
+      retry-until: ${{ needs.resolve.outputs.retry-until }}
+      last: ${{ needs.prepare-4.outputs.last == 'true' }}
+
+  prepare-6:
+    needs: [resolve, prepare-5]
+    if: needs.prepare-5.outputs.regions != '[]'
+    uses: ./.github/workflows/places-prepare.yml
+    with:
+      regions: ${{ needs.prepare-5.outputs.regions }}
+      date: ${{ needs.resolve.outputs.date }}
+      retry-until: ${{ needs.resolve.outputs.retry-until }}
+      last: ${{ needs.prepare-5.outputs.last == 'true' }}
+
+  prepare-7:
+    needs: [resolve, prepare-6]
+    if: needs.prepare-6.outputs.regions != '[]'
+    uses: ./.github/workflows/places-prepare.yml
+    with:
+      regions: ${{ needs.prepare-6.outputs.regions }}
+      date: ${{ needs.resolve.outputs.date }}
+      retry-until: ${{ needs.resolve.outputs.retry-until }}
+      last: ${{ needs.prepare-6.outputs.last == 'true' }}
+
+  prepare-8:
+    needs: [resolve, prepare-7]
+    if: needs.prepare-7.outputs.regions != '[]'
+    uses: ./.github/workflows/places-prepare.yml
+    with:
+      regions: ${{ needs.prepare-7.outputs.regions }}
+      date: ${{ needs.resolve.outputs.date }}
+      retry-until: ${{ needs.resolve.outputs.retry-until }}
+      last: ${{ needs.prepare-7.outputs.last == 'true' }}
+
+  prepare-9:
+    needs: [resolve, prepare-8]
+    if: needs.prepare-8.outputs.regions != '[]'
+    uses: ./.github/workflows/places-prepare.yml
+    with:
+      regions: ${{ needs.prepare-8.outputs.regions }}
+      date: ${{ needs.resolve.outputs.date }}
+      retry-until: ${{ needs.resolve.outputs.retry-until }}
+      last: ${{ needs.prepare-8.outputs.last == 'true' }}
+
+  prepare-10:
+    needs: [resolve, prepare-9]
+    if: needs.prepare-9.outputs.regions != '[]'
+    uses: ./.github/workflows/places-prepare.yml
+    with:
+      regions: ${{ needs.prepare-9.outputs.regions }}
+      date: ${{ needs.resolve.outputs.date }}
+      retry-until: ${{ needs.resolve.outputs.retry-until }}
+      last: true
 
   combine:
-    needs: [resolve, prepare]
+    needs:
+      - resolve
+      - prepare-1
+      - prepare-2
+      - prepare-3
+      - prepare-4
+      - prepare-5
+      - prepare-6
+      - prepare-7
+      - prepare-8
+      - prepare-9
+      - prepare-10
+    # The passes that were not needed are skipped, which skips every job after
+    # them, direct or not, unless its condition names a status function.
+    if: >-
+      !cancelled() && needs.prepare-1.result == 'success' &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -141,13 +276,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v7
         with:
-          pattern: places-region-*
+          pattern: places-region-${{ needs.resolve.outputs.date }}-*
           path: output/places/regions
       - name: Combine the regions
+        env:
+          REGIONS: ${{ needs.resolve.outputs.regions }}
+          DATE: ${{ needs.resolve.outputs.date }}
         run: |
+          # By name, not by what is there: a region without its artifact
+          # fails here instead of leaving the catalogue.
           inputs=()
-          for directory in output/places/regions/places-region-*; do
-            inputs+=(--input "$directory")
+          for region in $(jq -r '.[].region' <<< "$REGIONS"); do
+            inputs+=(--input "output/places/regions/places-region-$DATE-$region")
           done
           pnpm places:combine --region places-live "${inputs[@]}" \
             --out output/places/places-live
@@ -161,6 +301,7 @@ jobs:
 
   plan:
     needs: [resolve, combine]
+    if: ${{ !cancelled() && needs.combine.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: places-read
@@ -214,7 +355,9 @@ jobs:
 
   apply:
     needs: [resolve, plan]
-    if: needs.plan.outputs.status == 'would_publish'
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      needs.plan.outputs.status == 'would_publish'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     environment: places-production
