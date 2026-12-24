@@ -221,7 +221,7 @@ enum SharedMapCatalog {
         .init(
             id: "skitourenguru",
             label: "Skitourenguru",
-            legend: "Ski routes · Dots indicate walking, dashes extra caution. Check current conditions and avalanche bulletins.",
+            legend: "Ski routes · Dots indicate walking (not marked in Switzerland), dashes extra caution (marked only in the Austrian dataset). Check current conditions and avalanche bulletins.",
             sourceLayer: "ski_segments",
             minZoom: 9,
             maxZoom: 14,

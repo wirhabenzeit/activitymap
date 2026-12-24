@@ -5,7 +5,11 @@ the French Alps, and the Pyrenees. The existing swisstopo service remains
 independent. The Swiss Skitourenguru selection overlaps that service.
 
 Use solid lines for ski sections, dots for walking and dashes for extra
-caution where the source records these distinctions. Coverage is incomplete.
+caution where the source records these distinctions. In release v1 only the
+Austrian dataset marks extra caution, and the Swiss dataset marks neither
+caution nor walking. Outside the Austrian dataset, a solid line does not mean
+that no extra caution is needed. The legend states these limits, so recheck it
+on each refresh. Coverage is incomplete.
 No live avalanche assessment is provided. Verify local conditions, closures
 and avalanche bulletins before planning a tour.
 

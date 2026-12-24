@@ -84,6 +84,14 @@ void test('ski route layers style each kind, casing and zoom range', () => {
   assert.deepEqual(caution.paint['line-dasharray'], [2, 2]);
   assert.deepEqual(caution.filter, ['==', ['get', 'kind'], 'caution']);
 
+  for (const kind of ['ski', 'foot', 'caution'] as const) {
+    const casing = layers.find(
+      (layer) =>
+        layer.id ===
+        skiRouteLayerId(SKI_ROUTE_DEFAULT_OVERLAY_ID, region, kind, true),
+    )!;
+    assert.equal(casing.paint['line-dasharray'], undefined, kind);
+  }
   assert.equal(skiCasing.paint['line-color'], SKI_ROUTE_CASING_COLOR);
   assert.equal(skiCasing.paint['line-opacity'], 0.8);
   assert.deepEqual(skiCasing.paint['line-width'], [

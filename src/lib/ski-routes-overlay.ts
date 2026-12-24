@@ -76,7 +76,11 @@ export const skiRouteLayerDefinitions = (
                 skiRoutes.maxZoom,
                 casing ? 4.2 : 3,
               ],
-              ...(dasharray ? { 'line-dasharray': [...dasharray] } : {}),
+              // Dash lengths scale with line width, so a dashed casing would drift
+              // out of step with its line. Keep the casing solid, as on iOS.
+              ...(dasharray && !casing
+                ? { 'line-dasharray': [...dasharray] }
+                : {}),
             },
           }) satisfies LineLayerSpecification,
       ),
