@@ -79,8 +79,8 @@ import {
 import { store } from '~/store';
 import { useShallowStore } from '~/store';
 
-import { ActivityPlacesLayers } from './activity-places-layers';
 import { ElevationRouteMarker } from './elevation-route-marker';
+import { MatchedPlacesLayer } from './matched-places-layer';
 import { PlaceFilterPin } from './place-filter-pin';
 
 type OverlayMapId = keyof typeof overlayMaps;
@@ -985,7 +985,7 @@ export default function InteractiveMap({
             activities={shownActivityDict}
             visibleIDs={shownVisibleIDSet}
           />
-          <ActivityPlacesLayers
+          <MatchedPlacesLayer
             activities={shownActivityDict}
             selectedIds={shownVisibleSelected}
             visibleIds={shownVisibleIDs}

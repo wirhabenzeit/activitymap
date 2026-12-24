@@ -85,22 +85,11 @@ stale activities from stored streams without anyone opening them, and library
 sync publishes each result to web and iOS. Opening, selecting or re-rendering a
 route never starts matching or requests places.
 
-`GET /api/activities/{id}/places` is a read-only compatibility route for shipped
-clients that predate sync-only places. It resolves the authenticated actor and
-reads the persisted private result for the current stream and matching version.
-It never fetches Strava and never schedules computation: a stale or unprocessed
-result reads as an explicit `pending` response until the scheduled matcher reaches
-it. Current web and iOS builds no longer call it; remove the route once supported
-iOS builds all read synchronized bundles.
+No route serves the matches of one activity: the read-only
+`GET /api/activities/{id}/places`, kept for iOS builds from before 28 October
+2026, was removed in December 2026.
 The combined Switzerland/Austria/Italy catalogue is preferred; Swiss-only local
 catalogues remain supported.
-
-A private read checks ownership, connection, revocation and erasure eligibility.
-It compares stream generation/revision/source fingerprint, catalogue snapshot and
-revision, and algorithm/discovery/settings recipe. A second read outside its
-snapshot fences concurrent deletion, revocation, stream replacement or catalogue
-publication. A check completing for unchanged inputs may safely leave one final
-pending response. HTTP responses are private/no-store.
 
 Clients take the matching version from the sync manifest. It follows the
 catalogue revision and matching recipe, so catalogue and algorithm updates hide
@@ -113,9 +102,8 @@ Hydration, pending, unavailable, missing-GPS, partial and uncovered states each
 have their own fixed-height chart-header status, and selected routes awaiting a
 result show a compact map pill. Pending never reads as a completed empty result.
 None of these states add rows to the card. The themed map card shows the place name, kind and
-elevation, plus a route count when shared. Map and detail observers share in-flight requests. A cancellable queue permits
-two concurrent requests and prioritizes an inspected activity. Deselecting or
-filtering a route removes its markers; switching accounts changes the query scope.
+elevation, plus a route count when shared.
+Deselecting or filtering a route removes its markers.
 
 ## Matching and presentation
 
@@ -488,49 +476,3 @@ and one-time upgrade; database proofs exercise atomic check/feed commits, concur
 sequence ordering, scoped reads and manifest invalidation. No additional migration
 or environment variable is required for the sync extension beyond migrations
 0026/0027 already needed by matching.
-
-## Account-scoped matching debug mode
-
-Debug access uses the existing server-side `ACTIVITYMAP_ADMIN_ATHLETE_IDS`
-allowlist, exactly like the admin panel. No additional environment variable is
-needed. An unset or empty admin allowlist denies everyone. The Settings toggle
-is off by default, including for admins.
-
-Allowlisted accounts see **Place matching debug mode** under **Settings →
-Display**. Its toggle is session-only and resets when the signed-in account or
-connection changes. Enable it, select activities on the map, then choose one
-activity in the debug panel. The panel previews discovery, encounter entry/exit,
-peak/pass/hut distances and peak elevation tolerance. Apply runs an experiment;
-Reset restores defaults. The production map matches and elevation profile use
-the calibrated 72/72 server policy outside the debug overlay. Experiments never write matches,
-change server policy, fetch Strava or trigger matching jobs.
-
-Teal markers indicate experimental matches, amber rejected places and grey
-uncertain evidence. Click a marker or a candidate in the accessible list to see
-its closest valid-route distance, elevation difference, default match status and
-rejection reasons. Gained/lost counts compare against the default matcher on the
-same stored track and catalogue snapshot. Candidate discovery includes at least
-the default 300 m corridor, so shrinking discovery retains the baseline candidates
-with an explicit outside-discovery explanation. This also means coverage is
-checked for at least 300 m. Places outside the encounter entry radius remain
-visible and measured. Recording gaps are never bridged.
-
-`GET /api/debug/places` reports only the authenticated caller's capability.
-`POST /api/activities/{id}/places/debug` validates the existing admin allowlist
-before matching, validates bounded settings, and reuses the normal read-only
-snapshot and ownership/revocation/stream-replacement fence. Responses are private
-and never HTTP cached. Browser queries are account, session, activity, stream and
-settings scoped, cancellable and discarded when inactive. Fixed sample,
-candidate and comparison budgets cannot be raised by clients. Coverage failures
-and partial checks are labelled explicitly; incomplete results are never reported
-as conclusive rejections. Debug closest-point measurements have an additional
-fixed comparison budget. Their elevation difference describes the closest valid
-point; repeated encounter decisions still come from the complete matcher.
-
-Verification: `pnpm test:place-debug-ui` exercises the actual settings toggle and
-map components on desktop and phone, including threshold application, validation,
-rejection details, incomplete results, errors, access denial and account changes.
-It runs in CI and saves screenshots under `output/quality/browser/place-debug`.
-The existing `pnpm db:test-on-demand-places` also checks the debug handler against
-a guarded local test database, including no writes and concurrent input or
-ownership changes.

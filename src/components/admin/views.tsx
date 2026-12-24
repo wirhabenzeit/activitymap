@@ -16,6 +16,7 @@ import {
   livePublication,
   nextCheck,
   number,
+  oldestDueAt,
   problemHref,
   problems,
   pushState,
@@ -350,6 +351,7 @@ export function PlacesView({ snapshot }: Props) {
   const { tilesLeft, publications } = catalogue;
   const live = livePublication(snapshot);
   const progress = rematchProgress(snapshot);
+  const waitingSince = oldestDueAt(snapshot);
   return (
     <>
       <Section title="Live catalogue">
@@ -410,6 +412,10 @@ export function PlacesView({ snapshot }: Props) {
           <Row
             label="Matches waiting"
             value={atLeast(sum.matchesWaiting.count, sum.matchesWaiting.capped)}
+          />
+          <Row
+            label="Longest wait in the job queue"
+            value={waitingSince === null ? 'none' : ago(waitingSince, now)}
           />
           <Row
             label="Matches failed"

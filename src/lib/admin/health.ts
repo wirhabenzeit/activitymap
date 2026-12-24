@@ -381,6 +381,16 @@ export function totals({ users, catalogue }: AdminSnapshot) {
   };
 }
 
+/** When the work waiting longest in any connected user's queue was due, or
+ * null when none is due. Matches wait in the same queue as reads. */
+export function oldestDueAt({ users, observedAt }: AdminSnapshot) {
+  const due = users
+    .filter((user) => !disconnected(user))
+    .flatMap(({ jobs }) => jobs.oldestDueAt ?? [])
+    .filter((time) => time <= observedAt);
+  return due.length ? Math.min(...due) : null;
+}
+
 /** The push subscription in a few words. */
 export function pushState({ subscription }: AdminSnapshot): {
   tone: Tone;
