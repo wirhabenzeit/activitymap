@@ -41,12 +41,7 @@ async function sha256Hex(text: string) {
     .join('');
 }
 
-/** Identifies one rowset: a catalogue snapshot at one catalogue revision. */
-export function datasetFor(snapshotId: string, revision: string) {
-  return sha256Hex(`places-v1\n${snapshotId}\n${revision}`);
-}
-
-/** A place row's fields in the fixed order both digests are taken over. */
+/** A place row's fields in the fixed order its hash is taken over. */
 function canonicalRow(place: PlaceRow) {
   return [
     place.id,
@@ -95,10 +90,3 @@ export const addToSetDigest = (digest: string, hash: string) =>
   setDigestStep(digest, hash, 1n);
 export const removeFromSetDigest = (digest: string, hash: string) =>
   setDigestStep(digest, hash, -1n);
-
-/** The digest after appending `places` to a rowset whose digest so far is
- * `previous` ('' for an empty one). Both sides compute it for every batch,
- * so a finished import is known to hold the rows that were sent, in order. */
-export function chainDigest(previous: string, places: readonly PlaceRow[]) {
-  return sha256Hex(`${previous}\n${JSON.stringify(places.map(canonicalRow))}`);
-}

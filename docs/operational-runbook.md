@@ -32,8 +32,8 @@ why. The jobs themselves (status `failed` or `blocked`, with their `error`) are
 on the Convex dashboard. A
 failed job is retried by the account's next sweep, which requests every
 activity that is still incomplete. To retry one activity sooner, run
-`pnpm exec convex run ingestion:request '{"userId":"<userId>","id":"<activity>"}'`
-in `backend/` against the production deployment; `ingestion:status` with the
+`pnpm exec convex run --deployment artful-mosquito-425 ingestion:request '{"userId":"<userId>","id":"<activity>"}'`
+in `backend/`; `ingestion:status` with the
 same `userId` then shows the job with its error. To retry all, start the sweep:
 the account's owner can use **Check Strava for missing activities** in Settings
 (at most once an hour), or an operator can send the write bridge's `sweepNow`
@@ -41,8 +41,8 @@ operation for the account.
 
 If `/admin` says that re-matching stopped, the walk over a publication's changed
 tiles ended before it was done. A daily job starts it again. To start it
-sooner, run `pnpm exec convex run maintenance:resumeRematchWalks` in `backend/`
-against the production deployment. Repeating it is harmless.
+sooner, run `pnpm exec convex run --deployment artful-mosquito-425 maintenance:resumeRematchWalks` in `backend/`.
+Repeating it is harmless.
 
 A `blocked` job waits for the account's Strava credentials to change, for
 example after a reconnect.

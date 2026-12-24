@@ -29,7 +29,7 @@ export const activityProjectionValidator = v.object({
     v.object({
       catalogue: v.string(),
       /** The live catalogue revision current when the match started; absent
-       * or 0 for a match against a rowset. */
+       * or 0 on matches from before the live catalogue. */
       revision: v.optional(v.number()),
       value: placeMatchValidator,
     }),

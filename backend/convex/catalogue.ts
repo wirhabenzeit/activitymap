@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
 
+import { LIVE_CATALOGUE } from '../../src/server/places/catalogue-rows';
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import {
@@ -23,7 +24,6 @@ import {
   writerOf,
 } from './owners';
 import { recountMatches } from './placeCounts';
-import { latestCatalogue } from './places';
 
 /** How many activities one step of the walk handles, and how long it waits
  * before the next: a rematch asks for about eight matches a second. */
@@ -79,39 +79,28 @@ export async function selectFor(
 }
 
 /**
- * Move every library Convex writes to a catalogue: the latest one
- * (`places.latestCatalogue`: the live catalogue once it has been published)
- * under the deployed matching recipe, as `catalogueWorker.adopt` names it.
+ * Move every library Convex writes to the live catalogue under the deployed
+ * matching recipe, as `catalogueWorker.adopt` names it.
  * Each library's old matches are hidden at once and every recording is
  * matched again (`next`). Owners that already have the catalogue are left
  * alone, so this is safe to repeat. Returns how many libraries the first
  * page moved.
  *
  * Owners are moved a page at a time, so two adoptions can be under way at
- * once. Only the latest one may change owners: an adoption starts only for
- * the catalogue that is still the latest, records itself in
+ * once. Only the latest one may change owners: an adoption records itself in
  * `catalogueAdoptions`, and each later page stops when another adoption has
  * been recorded since. The last page records the catalogue's snapshot: only
- * then has every owner been moved (`places.dropRowsets` waits for it).
+ * then has every owner been moved.
  */
 export const adopt = internalMutation({
   args: {
     ...identity,
-    /** The catalogue the identity was computed for. */
-    snapshotId: v.string(),
-    revision: v.string(),
     cursor: v.optional(v.string()),
   },
   handler: async (ctx, { cursor, ...args }): Promise<number> => {
     const { catalogue, matchingVersion } = args;
     const current = await ctx.db.query('catalogueAdoptions').first();
     if (cursor === undefined) {
-      const latest = await latestCatalogue(ctx);
-      if (
-        latest?.snapshotId !== args.snapshotId ||
-        latest.revision !== args.revision
-      )
-        return 0;
       // `snapshotId` is recorded by the last page.
       const adoption = { catalogue, matchingVersion, snapshotId: undefined };
       if (!current) await ctx.db.insert('catalogueAdoptions', adoption);
@@ -139,7 +128,7 @@ export const adopt = internalMutation({
     else {
       const adoption = await ctx.db.query('catalogueAdoptions').first();
       await ctx.db.patch('catalogueAdoptions', adoption!._id, {
-        snapshotId: args.snapshotId,
+        snapshotId: LIVE_CATALOGUE.snapshotId,
       });
     }
     return moved;

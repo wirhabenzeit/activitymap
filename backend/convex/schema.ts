@@ -262,40 +262,15 @@ export default defineSchema({
     activity: v.string(),
     revision: v.number(),
   }).index('by_owner_activity', ['owner', 'activity']),
-  /** Imported place rowsets, one per catalogue snapshot and revision
-   * (convex/places.ts). `after` and `digest` describe the rows imported so
-   * far; nothing reads a rowset until it is complete. */
-  placeCatalogues: defineTable({
-    dataset: v.string(),
-    snapshotId: v.string(),
-    revision: v.string(),
-    count: v.number(),
-    /** A stored file with the catalogue manifest and coverage. */
-    metadata: v.id('_storage'),
-    imported: v.number(),
-    after: v.string(),
-    digest: v.string(),
-    complete: v.boolean(),
-  }).index('by_dataset', ['dataset']),
   /** The catalogue libraries were last told to move to (one row;
    * catalogue.adopt). A continuation of an earlier adoption stops when it
-   * is no longer the one named here. `snapshotId` is the rowset's snapshot
-   * or the live catalogue's (`LIVE_CATALOGUE`), set once the adoption has
-   * moved every owner. */
+   * is no longer the one named here. `snapshotId` is `LIVE_CATALOGUE`'s, set
+   * once the adoption has moved every owner. */
   catalogueAdoptions: defineTable({
     catalogue: v.string(),
     matchingVersion: v.string(),
     snapshotId: v.optional(v.string()),
   }),
-  /** The places of a rowset by quarter-degree tile. `key` is the place ID. */
-  places: defineTable({
-    dataset: v.string(),
-    key: v.string(),
-    tile: v.string(),
-    place: placeValidator,
-  })
-    .index('by_dataset_tile', ['dataset', 'tile', 'key'])
-    .index('by_dataset_key', ['dataset', 'key']),
   /** The live place catalogue (convex/livePlaces.ts): one row per place,
    * updated in place by a publication. `key` is the place ID, `hash` the
    * row hash (`rowHash` in src/server/places/catalogue-rows.ts) and

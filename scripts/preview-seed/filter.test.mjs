@@ -9,7 +9,6 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-
 import test from 'node:test';
 
 import {
@@ -111,8 +110,6 @@ void test('a snapshot keeps only the chosen athletes and no credentials', async 
       ],
       placePublications: [{ _id: 'b1', revision: 1 }],
       jobHeartbeats: [{ _id: 'j1', job: 'expire-nonces', succeededAt: 1 }],
-      placeCatalogues: [{ _id: 'c1', metadata: 'f3' }],
-      places: [{ _id: 'p1' }],
       livePlaces: [{ _id: 'q1' }],
       placeCatalogueState: [
         { _id: 't1', metadata: 'f5', pending: { metadata: 'f6' } },
@@ -169,7 +166,6 @@ void test('a snapshot keeps only the chosen athletes and no credentials', async 
     (await rows(directory, 'ownerStats')).map((r) => r._id),
     ['s1'],
   );
-  assert.equal((await rows(directory, 'places')).length, 1);
   assert.equal((await rows(directory, 'livePlaces')).length, 1);
   assert.equal((await rows(directory, 'placeCatalogueState')).length, 1);
   assert.deepEqual(await rows(directory, 'placeTileChanges'), []);
@@ -194,13 +190,12 @@ void test('a snapshot keeps only the chosen athletes and no credentials', async 
   assert.deepEqual((await readdir(join(directory, '_storage'))).sort(), [
     'documents.jsonl',
     'f1.gz',
-    'f3.gz',
     'f5.gz',
     'f6.gz',
   ]);
   assert.deepEqual(
     (await rows(directory, '_storage')).map((r) => r._id).sort(),
-    ['f1', 'f3', 'f5', 'f6'],
+    ['f1', 'f5', 'f6'],
   );
   assert.ok(
     !(await rows(directory, '_tables')).some((r) => r.name === 'shadowMatches'),

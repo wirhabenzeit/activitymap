@@ -160,7 +160,7 @@ photo writes in the same way; an owner whose photos were stored before these
 counts existed needs one recount too:
 
 ```sh
-pnpm exec convex run stats:rebuild '{"userId":"<userId>"}'
+pnpm exec convex run --deployment artful-mosquito-425 stats:rebuild '{"userId":"<userId>"}'
 ```
 
 ### Client and API reads
@@ -395,9 +395,9 @@ ACTIVITYMAP_PROVIDER_GATEWAY_SECRET='<64 hex characters>'
 ```
 
 The key pair must be one of the app's `ACTIVITYMAP_PROVIDER_GATEWAY_KEYS`.
-`convex run ingestion:status '{"userId":"<userId>"}'` lists an owner's jobs
+`convex run --deployment artful-mosquito-425 ingestion:status '{"userId":"<userId>"}'` lists an owner's jobs
 that are waiting, blocked or failed, and
-`convex run ingestion:request '{"userId":"<userId>","id":"<activity>"}'`
+`convex run --deployment artful-mosquito-425 ingestion:request '{"userId":"<userId>","id":"<activity>"}'`
 requests one activity again.
 
 ### Edit and refresh
@@ -475,7 +475,7 @@ A list entry of another athlete stops the page before anything is recorded.
 A rate limit waits for the gateway's time, rejected credentials are tried
 again a day later, and any other failure is retried with the same delays as
 a job, without giving up. The sweep stops with its writer like a job does,
-and `convex run ingestionSweep:status '{"userId":"<userId>"}'` shows it.
+and `convex run --deployment artful-mosquito-425 ingestionSweep:status '{"userId":"<userId>"}'` shows it.
 
 ### Retention
 
@@ -528,7 +528,7 @@ existed before these counts need one recount. Writes keep the counts consistent
 while it runs:
 
 ```sh
-pnpm exec convex run placeCounts:rebuild
+pnpm exec convex run --deployment artful-mosquito-425 placeCounts:rebuild
 ```
 
 `livePlaces.demandTiles` pages through `activityPlaceTiles` in tile order
@@ -548,36 +548,26 @@ catalogue it names the fixed lineage `LIVE_CATALOGUE`
 (`src/server/places/catalogue-rows.ts`), not a snapshot, so a publication
 changes no owner. The worker (`ingestionWorker.match`) reads the live table
 when the owner's matching version is the live one and a publication has
-completed, and otherwise the rowset its matching version names. A stored
-match's `revision` tells them apart: 1 or more for the live revision it was
-read at, 0 or absent for a rowset. `catalogueSnapshotId` in a result is the
-snapshot of the publication that produced it.
+completed; otherwise it finishes the activity without a match. A stored
+match's `revision` is the live revision it was read at, and
+`catalogueSnapshotId` in a result is the snapshot of the publication that
+produced it.
 
-`places.latestCatalogue` is the live catalogue once a publication has
-completed, before that the newest complete rowset. New libraries start on it
-(`latestCatalogue` over the write bridge), and `catalogueWorker.adopt` moves
-every library Convex writes to it (`catalogue.adopt`). For each library the
+New libraries start on the live catalogue (`places.latest`, `latestCatalogue`
+over the write bridge), and `catalogueWorker.adopt` moves every library Convex
+writes to it under the deployed matching recipe (`catalogue.adopt`). For each library the
 walk `catalogue.next` hides the old matches, tells clients, and queues a
 match for every activity with a current recording, without a provider read.
 A job that is running when the walk reaches its activity is marked `rematch`
 and queued for the match when its run ends. Owners are moved a page at a
-time; an adoption starts only for the catalogue that is still the latest and
-records itself in `catalogueAdoptions`, and a later page of an adoption that
+time; an adoption records itself in `catalogueAdoptions`, and a later page of an adoption that
 another one has replaced there changes nothing. Adopting is safe to repeat.
-Run `convex run catalogueWorker:adopt` once after the first live
-publication, and after a deployment that changes the matching recipe.
+Until it has run after a deployment that changes the matching recipe, nothing
+new is matched, so run it then:
 
-### Rowsets
-
-Before the live catalogue, each publication was an immutable rowset: the
-`places` rows of one snapshot, with its manifest and coverage referenced
-from `placeCatalogues`, imported through `catalogueState`, `beginCatalogue`,
-`importPlaces` and `completeCatalogue` (`convex/places.ts`). Owners whose
-matching version names a rowset keep reading it until they are adopted.
-After the cutover, `convex run places:dropRowsets` deletes the rowsets and
-their files, continuing by itself until none are left. It refuses before a
-live publication has completed and until the latest adoption was to the live
-catalogue.
+```sh
+pnpm exec convex run --deployment artful-mosquito-425 catalogueWorker:adopt
+```
 
 ## Recordings and publication
 

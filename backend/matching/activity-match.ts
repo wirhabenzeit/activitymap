@@ -33,13 +33,14 @@ import { matchingTiles, readMatchingTiles } from './tiles';
 
 const policy = SERVER_MATCHER_POLICY;
 
-/** What a match reads: a rowset (`dataset`), or the live catalogue at a
- * completed revision (`live`). `metadata` is the stored manifest and
- * coverage, whose snapshot match results name as `catalogueSnapshotId`. */
+/** What a match reads: the live catalogue at a completed revision.
+ * `metadata` is the stored manifest and coverage, whose snapshot match
+ * results name as `catalogueSnapshotId`. */
 export type MatchCatalogue = {
+  revision: number;
   snapshotId: string;
   metadata: Id<'_storage'>;
-} & ({ dataset: string; revision: string } | { live: number });
+};
 
 export type MatchRecording = {
   id: Id<'recordings'>;
@@ -57,27 +58,12 @@ export type PreparedActivity = {
   tooLarge: boolean;
 };
 
-/** Whether a rowset (or `LIVE_CATALOGUE`) and the matching recipe in this
- * code are the ones a matching version names. */
-export function isMatchingVersion(
-  catalogue: { snapshotId: string; revision: string },
-  version: string,
-) {
-  return (
-    matchingVersion({
-      snapshotId: catalogue.snapshotId,
-      revision: catalogue.revision,
-    }) === version
-  );
-}
-
 /** Whether a matching version names the live catalogue under the matching
  * recipe in this code. */
 export const isLiveMatchingVersion = (version: string) =>
-  isMatchingVersion(LIVE_CATALOGUE, version);
+  matchingVersion(LIVE_CATALOGUE) === version;
 
-/** The catalogue manifest and coverage stored with a rowset or a live
- * publication. Missing once a newer publication replaced it: the run fails
+/** The catalogue manifest and coverage stored with a publication. Missing once a newer publication replaced it: the run fails
  * and is retried against the new one. */
 export async function readCatalogue(
   ctx: ActionCtx,
@@ -145,23 +131,17 @@ export async function matchPrepared(
   const { catalogue } = input;
   const read = await readMatchingTiles(
     scoped,
-    (tile, cursor) => {
-      const paginationOpts = { numItems: 256, cursor };
-      return 'dataset' in catalogue
-        ? ctx.runQuery(internal.places.tilePage, {
-            dataset: catalogue.dataset,
-            tile,
-            paginationOpts,
-          })
-        : ctx.runQuery(internal.livePlaces.tilePage, { tile, paginationOpts });
-    },
+    (tile, cursor) =>
+      ctx.runQuery(internal.livePlaces.tilePage, {
+        tile,
+        paginationOpts: { numItems: 256, cursor },
+      }),
     1,
   );
   const matcher = createBatchActivityPlaceMatcher({
     snapshot: {
       catalogue: input.published,
-      revision:
-        'dataset' in catalogue ? catalogue.revision : String(catalogue.live),
+      revision: String(catalogue.revision),
       places: read.places as CandidatePlace[],
       windows: scoped,
     },

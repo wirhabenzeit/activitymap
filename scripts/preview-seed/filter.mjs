@@ -9,8 +9,6 @@ import { finished } from 'node:stream/promises';
 
 /** Shared reference data, copied whole. */
 export const SHARED_TABLES = [
-  'placeCatalogues',
-  'places',
   'catalogueAdoptions',
   'livePlaces',
   'placeCatalogueState',
@@ -69,10 +67,9 @@ export function stripCredentials(value) {
 }
 
 /** The stored files a shared table's document refers to: the manifest and
- * coverage of a rowset, and of the live catalogue's completed and pending
+ * coverage of the live catalogue's completed and pending
  * publications. */
 const SHARED_FILES = {
-  placeCatalogues: (row) => [row.metadata],
   placeCatalogueState: (row) => [row.metadata, row.pending?.metadata],
 };
 

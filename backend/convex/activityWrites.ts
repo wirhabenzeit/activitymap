@@ -391,8 +391,7 @@ export const publishMatchArgs = {
   ...fence,
   recording: v.id('recordings'),
   catalogue: v.string(),
-  /** The live catalogue revision current when the match started; 0 (the
-   * default) for a match against a rowset. */
+  /** The live catalogue revision current when the match started. */
   revision: v.optional(v.number()),
   result: placeMatchValidator,
 };
