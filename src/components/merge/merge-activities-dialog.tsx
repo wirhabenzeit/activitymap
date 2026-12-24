@@ -74,6 +74,7 @@ import {
   selectionMergeAvailability,
 } from '~/lib/export-actions';
 import { formatLocalTime } from '~/lib/local-date-time';
+import { message } from '~/lib/presentation/messages';
 import { sportTitle } from '~/lib/presentation/sport-title';
 import { formatMeasurement } from '~/lib/units';
 import { useShallowStore } from '~/store';
@@ -95,6 +96,9 @@ function duration(seconds: number): string {
 /** `start_date_local` is wall-clock time stored as UTC (see local-date-time). */
 const time = (date: Date) =>
   formatLocalTime(date, { hour: '2-digit', minute: '2-digit' });
+
+/** Marks where a link element replaces a message argument. */
+const LINK_SLOT = '\u0000';
 
 /** The biggest image Strava gave for a photo. */
 function largestPhotoUrl(urls: Record<string, string> | null): string | null {
@@ -150,7 +154,7 @@ export function MergeActivitiesDialog({
       }}
     >
       <AppDialogContent
-        closeLabel="Close merge"
+        closeLabel={message('merge.close')}
         layout="sections"
         showClose={!busy}
       >
@@ -166,12 +170,8 @@ export function MergeActivitiesDialog({
         ) : (
           <>
             <AppDialogHeader>
-              <DialogTitle>Merge {draft.length} activities</DialogTitle>
-              <DialogDescription>
-                Creates one new activity on Strava from their recordings. Its
-                start time shifts by up to 30 seconds to reduce duplicate
-                rejections. The originals stay until you delete them on Strava.
-              </DialogDescription>
+              <DialogTitle>{message('merge.title')}</DialogTitle>
+              <DialogDescription>{message('merge.intro')}</DialogDescription>
             </AppDialogHeader>
             <AppDialogBody>
               <MergeParts plan={plan} />
@@ -196,14 +196,13 @@ export function MergeActivitiesDialog({
                 </ul>
               )}
               <p className="text-xs text-muted-foreground">
-                The new activity is rebuilt from the recorded data (route,
-                altitude, heart rate, cadence, power and temperature), with one
-                lap per original. Device extras and segment efforts are not
-                carried over; Strava matches segments again.
+                {message('merge.rebuilt')}
               </p>
               <fieldset disabled={busy} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="merge-name">Name</Label>
+                  <Label htmlFor="merge-name">
+                    {message('activity.edit.name')}
+                  </Label>
                   <Input
                     id="merge-name"
                     value={name}
@@ -212,7 +211,9 @@ export function MergeActivitiesDialog({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="merge-description">Description</Label>
+                  <Label htmlFor="merge-description">
+                    {message('activity.edit.description')}
+                  </Label>
                   <textarea
                     id="merge-description"
                     value={description}
@@ -222,7 +223,9 @@ export function MergeActivitiesDialog({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="merge-sport">Sport</Label>
+                  <Label htmlFor="merge-sport">
+                    {message('activity.edit.sport')}
+                  </Label>
                   <Select
                     value={sport}
                     onValueChange={(value) => setSport(value as SportType)}
@@ -247,8 +250,8 @@ export function MergeActivitiesDialog({
                 >
                   <LoaderCircle className="size-4 animate-spin" aria-hidden />
                   {phase.state
-                    ? 'Strava is processing the merged activity…'
-                    : 'Building and uploading the merged activity…'}
+                    ? message('merge.processing')
+                    : message('merge.uploading')}
                 </p>
               )}
               {phase.kind === 'error' && (
@@ -269,7 +272,9 @@ export function MergeActivitiesDialog({
                 onClick={() => void download()}
               >
                 <Download className="size-4" aria-hidden />
-                {downloading ? 'Preparing…' : 'Download FIT'}
+                {downloading
+                  ? message('merge.preparingDownload')
+                  : message('merge.downloadFile')}
               </Button>
               <Button
                 disabled={
@@ -278,7 +283,9 @@ export function MergeActivitiesDialog({
                 onClick={() => void upload()}
               >
                 <Merge className="size-4" aria-hidden />
-                {busy ? 'Merging…' : 'Merge on Strava'}
+                {busy
+                  ? message('merge.submitting')
+                  : message('merge.submitWeb')}
               </Button>
             </AppDialogFooter>
           </>
@@ -299,7 +306,7 @@ export function MergeActivitiesDialog({
       setDownloadError(
         error instanceof MergeRequestError
           ? error.message
-          : 'The merged file could not be prepared.',
+          : message('merge.error.file'),
       );
     } finally {
       setDownloading(false);
@@ -310,8 +317,7 @@ export function MergeActivitiesDialog({
     if (!activityMutationAvailability(useShallowStore.getState()).canEdit) {
       setPhase({
         kind: 'error',
-        message:
-          'Strava did not grant permission to upload. Reconnect Strava in Settings.',
+        message: message('merge.block.permission'),
       });
       return;
     }
@@ -341,7 +347,7 @@ export function MergeActivitiesDialog({
         message:
           error instanceof MergeRequestError
             ? error.message
-            : 'The merge could not be completed. Check Strava before trying again.',
+            : message('merge.error.unconfirmed'),
       });
     }
   }
@@ -372,7 +378,7 @@ function MergeParts({
   );
   return (
     <div className="rounded-md border text-sm">
-      <ol aria-label="Activities to merge" className="divide-y">
+      <ol aria-label={message('merge.parts')} className="divide-y">
         {parts.map((part, index) => {
           const gap = index > 0 ? gaps[index - 1] : undefined;
           return (
@@ -380,10 +386,18 @@ function MergeParts({
               {gap && (
                 <div className="flex items-center gap-2 bg-muted/50 px-3 py-1 text-xs text-muted-foreground">
                   <Pause className="size-3" aria-hidden />
-                  {formatGap(gap.seconds)} break
                   {gap.meters !== null && gap.meters > 200
-                    ? ` · ${formatMeasurement(gap.meters, 'distance', units)} apart`
-                    : ''}
+                    ? message('merge.breakApart', {
+                        duration: formatGap(gap.seconds),
+                        distance: formatMeasurement(
+                          gap.meters,
+                          'distance',
+                          units,
+                        ),
+                      })
+                    : message('merge.break', {
+                        duration: formatGap(gap.seconds),
+                      })}
                 </div>
               )}
               <div className="flex items-baseline justify-between gap-3 px-3 py-2">
@@ -410,21 +424,29 @@ function MergeParts({
       </ol>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 border-t bg-muted/30 px-3 py-2 text-xs sm:grid-cols-4">
         <div>
-          <dt className="text-muted-foreground">Distance</dt>
+          <dt className="text-muted-foreground">
+            {message('metric.distance')}
+          </dt>
           <dd className="font-medium tabular-nums">
             {formatMeasurement(distance, 'distance', units)}
           </dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Moving</dt>
+          <dt className="text-muted-foreground">
+            {message('metric.moving_time')}
+          </dt>
           <dd className="font-medium tabular-nums">{duration(moving)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Elapsed</dt>
+          <dt className="text-muted-foreground">
+            {message('metric.elapsed_time')}
+          </dt>
           <dd className="font-medium tabular-nums">{duration(elapsed)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Elevation</dt>
+          <dt className="text-muted-foreground">
+            {message('metric.total_elevation_gain')}
+          </dt>
           <dd className="font-medium tabular-nums">
             {formatMeasurement(elevation, 'elevation', units)}
           </dd>
@@ -458,36 +480,40 @@ function MergeDone({
   const partPhotos = photos.filter((photo) => partIds.has(photo.activity_id));
   const remaining = parts.filter((part) => present.has(part.id)).length;
 
+  // One complete sentence; only the link position is split out.
+  const [duplicateBefore, duplicateAfter] = message(
+    'merge.failed.duplicateDownload',
+    { uploadPage: LINK_SLOT },
+  ).split(LINK_SLOT);
+
   if (state.status !== 'ready')
     return (
       <>
         <AppDialogHeader>
           <DialogTitle>
             {state.status === 'failed'
-              ? 'Strava refused the upload'
-              : 'Strava is still processing'}
+              ? message('merge.failed.title')
+              : message('merge.pending.title')}
           </DialogTitle>
           <DialogDescription>
             {state.status === 'failed'
-              ? (state.error ?? 'Strava could not process the merged file.')
-              : 'The upload was accepted but is taking longer than usual. It will appear on Strava when processing finishes.'}
+              ? (state.error ?? message('merge.failed.message'))
+              : message('merge.pending.message')}
           </DialogDescription>
         </AppDialogHeader>
         <AppDialogBody>
           {state.duplicate_of && (
             <p className="text-sm">
-              Strava treats the merged activity as a duplicate of an original.
-              Download the merged file, delete the originals on Strava, then
-              upload the file on{' '}
+              {duplicateBefore}
               <a
                 className="underline"
                 href={STRAVA_UPLOAD_URL}
                 target="_blank"
                 rel="noreferrer"
               >
-                Strava’s upload page
+                {message('merge.failed.uploadPageLink')}
               </a>
-              .
+              {duplicateAfter}
             </p>
           )}
           {downloadError && (
@@ -499,10 +525,12 @@ function MergeDone({
         <AppDialogFooter>
           <Button variant="outline" onClick={onDownload} disabled={downloading}>
             <Download className="size-4" aria-hidden />
-            {downloading ? 'Preparing…' : 'Download FIT'}
+            {downloading
+              ? message('merge.preparingDownload')
+              : message('merge.downloadFile')}
           </Button>
           <DialogClose asChild>
-            <Button>Close</Button>
+            <Button>{message('action.close')}</Button>
           </DialogClose>
         </AppDialogFooter>
       </>
@@ -511,11 +539,11 @@ function MergeDone({
   return (
     <>
       <AppDialogHeader>
-        <DialogTitle>Merged activity created</DialogTitle>
+        <DialogTitle>{message('merge.ready.title')}</DialogTitle>
         <DialogDescription>
           {state.metadata_applied
-            ? 'It appears in your library once Strava reports it.'
-            : 'Strava created it, but the name and sport could not be set. Edit them on Strava.'}
+            ? message('merge.ready.message')
+            : message('merge.ready.metadataFailed')}
         </DialogDescription>
       </AppDialogHeader>
       <AppDialogBody>
@@ -525,19 +553,17 @@ function MergeDone({
             target="_blank"
             rel="noreferrer"
           >
-            Check the merged activity on Strava
+            {message('merge.ready.open')}
             <ExternalLink className="size-4" aria-hidden />
           </a>
         </Button>
 
         <section aria-labelledby="merge-cleanup" className="space-y-2">
           <h3 id="merge-cleanup" className="text-sm font-medium">
-            Then delete the originals
+            {message('merge.cleanup.title')}
           </h3>
           <p className="text-xs text-muted-foreground">
-            Strava does not let apps delete activities. Open each original and
-            choose Delete from its menu. ActivityMap removes it here once Strava
-            reports the deletion.
+            {message('merge.cleanup.message')}
           </p>
           <ul className="divide-y rounded-md border text-sm">
             {parts.map((part) => {
@@ -551,7 +577,7 @@ function MergeDone({
                   {gone ? (
                     <span className="flex shrink-0 items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400">
                       <CircleCheck className="size-4" aria-hidden />
-                      Deleted
+                      {message('merge.cleanup.deleted')}
                     </span>
                   ) : (
                     <a
@@ -560,7 +586,7 @@ function MergeDone({
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Open on Strava
+                      {message('action.openInStrava')}
                       <ExternalLink className="size-3" aria-hidden />
                     </a>
                   )}
@@ -570,19 +596,21 @@ function MergeDone({
           </ul>
           <p role="status" className="text-xs text-muted-foreground">
             {remaining === 0
-              ? 'All originals are deleted.'
-              : `${remaining} of ${parts.length} originals still on Strava.`}
+              ? message('merge.cleanup.done')
+              : message('merge.cleanup.remaining', {
+                  remaining,
+                  total: parts.length,
+                })}
           </p>
         </section>
 
         {partPhotos.length > 0 && (
           <section aria-labelledby="merge-photos" className="space-y-2">
             <h3 id="merge-photos" className="text-sm font-medium">
-              Photos to add again
+              {message('merge.photos.title')}
             </h3>
             <p className="text-xs text-muted-foreground">
-              Strava’s API cannot upload photos. Save them before deleting the
-              originals, then add them to the merged activity in the Strava app.
+              {message('merge.photos.message')}
             </p>
             <ul className="grid grid-cols-4 gap-2">
               {partPhotos.map((photo) => {
@@ -595,14 +623,18 @@ function MergeDone({
                       target="_blank"
                       rel="noreferrer"
                       download
-                      title="Open full size to save"
+                      title={message('merge.photos.openHint')}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={url}
                         alt={
                           photo.caption ??
-                          `Photo from ${photo.activity_name ?? 'an original'}`
+                          (photo.activity_name
+                            ? message('merge.photos.alt', {
+                                name: photo.activity_name,
+                              })
+                            : message('merge.photos.altOriginal'))
                         }
                         className="aspect-square w-full rounded object-cover"
                         loading="lazy"
@@ -618,10 +650,12 @@ function MergeDone({
       <AppDialogFooter>
         <Button variant="outline" onClick={onDownload} disabled={downloading}>
           <Download className="size-4" aria-hidden />
-          {downloading ? 'Preparing…' : 'Download FIT'}
+          {downloading
+            ? message('merge.preparingDownload')
+            : message('merge.downloadFile')}
         </Button>
         <DialogClose asChild>
-          <Button>Done</Button>
+          <Button>{message('merge.done')}</Button>
         </DialogClose>
       </AppDialogFooter>
     </>
@@ -716,7 +750,7 @@ export function SelectionMergeButton({
     matchedCount,
   });
   if (!begin || !availability.available) return null;
-  const label = `Merge ${parts.length} selected activities`;
+  const label = message('merge.actionLabel', { count: parts.length });
   return (
     <Button
       variant="ghost"

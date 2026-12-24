@@ -16,12 +16,39 @@ private func axisText(_ value: Double, step: Double, metric: StatsMetric, units:
     StatsDisplay.compactAxis(metric.displayValue(value, units: units), step: metric.displayValue(step, units: units), locale: locale)
 }
 
+/// Catalogue copy as a plain string for the explorer parts, which take verbatim text.
+private func text(_ resource: LocalizedStringResource) -> String { String(localized: resource) }
+
+private func activityCount(_ count: Int, locale: Locale) -> String {
+    text(AppMessages.selectionCount(count, locale: locale))
+}
+
 private extension StatsMetric {
     /// The headline's number and unit, split so the unit can be set small.
     func headline(_ value: Double, units: UnitSystem, locale: Locale) -> (value: String, unit: String) {
         (StatsDisplay.value(value, metric: self, units: units, locale: locale),
-         self == .count ? "activities" : displayUnit(units: units))
+         self == .count ? text(AppMessages.statsExplorerUnitActivities(locale: locale)) : displayUnit(units: units))
     }
+
+    func name(locale: Locale) -> String {
+        let resource: LocalizedStringResource = switch self {
+        case .count: AppMessages.statsMetricCount(locale: locale)
+        case .distance: AppMessages.statsMetricDistance(locale: locale)
+        case .elevation: AppMessages.statsMetricElevation(locale: locale)
+        case .time: AppMessages.statsMetricTime(locale: locale)
+        }
+        return text(resource)
+    }
+    /// Chart series titles place the metric name mid-phrase.
+    func lowercasedName(locale: Locale) -> String { name(locale: locale).lowercased(with: locale) }
+}
+
+/// One complete sentence per outcome; the difference is never assembled from fragments.
+private func comparisonSentence(difference: Double, amount: String, roundsToZero: Bool, period: String, locale: Locale) -> String {
+    if difference == 0 { return text(AppMessages.statsExplorerLevel(period, locale: locale)) }
+    if roundsToZero { return text(AppMessages.statsExplorerAboutLevel(period, locale: locale)) }
+    return text(difference > 0 ? AppMessages.statsExplorerAhead(amount, period, locale: locale)
+                : AppMessages.statsExplorerBehind(amount, period, locale: locale))
 }
 
 // MARK: - Volume
@@ -51,11 +78,39 @@ struct StatsVolumeExplorer: View {
     private var sports: [ActivityCategory] {
         ActivityCategory.allCases.filter { sport in buckets.contains { ($0.bySport[sport] ?? 0) > 0 } }
     }
-    private var averageLabel: String { "4-\(range.period) average" }
+    private var dashedLabel: LocalizedStringResource {
+        switch range {
+        case .weeks: AppMessages.statsExplorerVolumeDashedWeeks(locale: locale)
+        case .months: AppMessages.statsExplorerVolumeDashedMonths(locale: locale)
+        case .years: AppMessages.statsExplorerVolumeDashedYears(locale: locale)
+        }
+    }
+    private var chartHeading: LocalizedStringResource {
+        switch range {
+        case .weeks: AppMessages.statsExplorerVolumeByWeek(locale: locale)
+        case .months: AppMessages.statsExplorerVolumeByMonth(locale: locale)
+        case .years: AppMessages.statsExplorerVolumeByYear(locale: locale)
+        }
+    }
+    private var periodHeader: LocalizedStringResource {
+        switch range {
+        case .weeks: AppMessages.statsExplorerHeaderWeek(locale: locale)
+        case .months: AppMessages.statsExplorerHeaderMonth(locale: locale)
+        case .years: AppMessages.statsExplorerHeaderYear(locale: locale)
+        }
+    }
+    private func caption(from: String, to: String) -> String {
+        let resource: LocalizedStringResource = switch range {
+        case .weeks: AppMessages.statsExplorerVolumeCaptionWeeks(from, to, locale: locale)
+        case .months: AppMessages.statsExplorerVolumeCaptionMonths(from, to, locale: locale)
+        case .years: AppMessages.statsExplorerVolumeCaptionYears(from, to, locale: locale)
+        }
+        return text(resource)
+    }
 
     private func label(_ bucket: StatsHistoryBucket) -> String {
         switch range {
-        case .weeks: "Week of \(StatsDisplay.shortDate(bucket.start, locale: locale))"
+        case .weeks: text(AppMessages.statsExplorerWeekOf(StatsDisplay.shortDate(bucket.start, locale: locale), locale: locale))
         case .months: StatsDisplay.month(bucket.start, locale: locale)
         case .years: String(StatsDates.parts(bucket.start).year!)
         }
@@ -76,19 +131,19 @@ struct StatsVolumeExplorer: View {
                 let headline = metric.headline(buckets.reduce(0) { $0 + $1.total }, units: units, locale: locale)
                 let format = preferences?.dateFormat ?? .system
                 StatsExplorerHeadline(value: headline.value, unit: headline.unit,
-                                      caption: "\(range == .years ? "over your recorded years" : "over 12 \(range.rawValue)") · \(StatsDisplay.date(first.start, locale: locale, dateFormat: format)) – \(StatsDisplay.date(last.end, locale: locale, dateFormat: format))")
-                StatsRangePicker(title: "Volume grouping", ranges: StatsHistoryRange.allCases, selection: $range, label: \.label)
+                                      caption: caption(from: StatsDisplay.date(first.start, locale: locale, dateFormat: format), to: StatsDisplay.date(last.end, locale: locale, dateFormat: format)))
+                StatsRangePicker(title: text(AppMessages.statsExplorerVolumeGrouping(locale: locale)), ranges: StatsHistoryRange.allCases, selection: $range, label: \.label)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Volume by \(range.period)").font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                    Text(chartHeading).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
                     chart(selectedIndex)
                     StatsSportLegend(categories: sports)
                     if !(averages[range] ?? []).isEmpty {
-                        Text("Dashed: \(averageLabel)").font(.caption).foregroundStyle(.secondary)
+                        Text(dashedLabel).font(.caption).foregroundStyle(.secondary)
                     }
-                    Text("Faded bars show incomplete periods. The average uses completed periods.").font(.caption).foregroundStyle(.secondary)
+                    Text(AppMessages.statsExplorerVolumeFadedNote(locale: locale)).font(.caption).foregroundStyle(.secondary)
                 }
                 StatsExplorerActivities(
-                    heading: "\(label(bucket)) · \(total(bucket)) · \(inPeriod(bucket).count) \(inPeriod(bucket).count == 1 ? "activity" : "activities")",
+                    heading: text(AppMessages.statsExplorerPeriodHeading(label(bucket), total(bucket), activityCount(inPeriod(bucket).count, locale: locale), locale: locale)),
                     activities: inPeriod(bucket), metric: metric, identifierPrefix: "stats-volume-activity-", openActivity: openActivity,
                     step: { offset in saved = buckets[min(max(0, selectedIndex + offset), buckets.count - 1)].start },
                     canStep: (selectedIndex > 0, selectedIndex < buckets.count - 1))
@@ -122,17 +177,19 @@ struct StatsVolumeExplorer: View {
     }
 
     private var table: some View {
-        StatsExplorerTable(title: "Period totals", headers: [range.period.capitalized] + sports.map(\.name) + ["Total"],
-                           rows: Array(buckets.reversed()), note: "Select a period to see its activities.") { bucket in
+        StatsExplorerTable(title: text(AppMessages.statsExplorerVolumeTableTitle(locale: locale)),
+                           headers: [text(periodHeader)] + sports.map(\.name) + [text(AppMessages.statsExplorerTotal(locale: locale))],
+                           rows: Array(buckets.reversed()), note: text(AppMessages.statsExplorerVolumeTableNote(locale: locale))) { bucket in
+            let period = range == .weeks ? StatsDisplay.date(bucket.start, locale: locale, dateFormat: preferences?.dateFormat ?? .system) : label(bucket)
             Button { saved = bucket.start } label: {
-                Text("\(range == .weeks ? StatsDisplay.date(bucket.start, locale: locale, dateFormat: preferences?.dateFormat ?? .system) : label(bucket))\(bucket.incomplete ? " · incomplete" : "")")
+                Text(bucket.incomplete ? text(AppMessages.statsExplorerIncomplete(period, locale: locale)) : period)
                     .frame(minHeight: 32, alignment: .leading)
             }
             .buttonStyle(.plain).foregroundStyle(bucket.start == buckets[selectedIndex ?? 0].start ? AppTheme.accent : .primary)
             .accessibilityAddTraits(bucket.start == buckets[selectedIndex ?? 0].start ? .isSelected : [])
             ForEach(sports) { sport in
                 Text(valueText(bucket.bySport[sport] ?? 0, metric: metric, units: units, locale: locale))
-                    .accessibilityLabel("\(sport.name), \(label(bucket))")
+                    .accessibilityLabel(Text(AppMessages.statsExplorerSportPeriod(sport.name, label(bucket), locale: locale)))
             }
             Text(total(bucket)).fontWeight(.semibold)
         }
@@ -186,17 +243,17 @@ struct StatsMonthExplorerView: View {
     private var sentence: String {
         let name = StatsDates.date(comparison.start).formatted(Date.FormatStyle(locale: locale, calendar: StatsDates.calendar, timeZone: .gmt).month(.wide))
         let difference = current.elapsed - comparison.elapsed
-        let formatted = measure(abs(difference))
-        if difference == 0 { return "Level with \(name) at this point." }
-        if StatsDisplay.value(abs(difference), metric: metric, units: units, locale: locale).allSatisfy({ "0.,\u{a0} ".contains($0) }) {
-            return "About level with \(name) at this point."
-        }
-        return "\(formatted) \(difference > 0 ? "ahead of" : "behind") \(name) at this point."
+        return comparisonSentence(
+            difference: difference, amount: measure(abs(difference)),
+            roundsToZero: StatsDisplay.value(abs(difference), metric: metric, units: units, locale: locale).allSatisfy({ "0.,\u{a0} ".contains($0) }),
+            period: name, locale: locale)
     }
     private var rangeExplanation: String {
-        guard let band = explorer.band else { return "Historical range needs at least two completed months of activity history." }
+        guard let band = explorer.band else { return text(AppMessages.statsExplorerMonthRangeUnavailable(locale: locale)) }
         let format = preferences?.dateFormat ?? .system
-        return "The 5th–95th percentile of cumulative totals at each day of the month, based on \(band.count) completed months from \(StatsDisplay.date(band.first, locale: locale, dateFormat: format)) to \(StatsDisplay.date(band.last, locale: locale, dateFormat: format)). The band shows those past months through the end of the month, including days beyond \(StatsDisplay.shortDate(today, locale: locale)); it is historical context, not a forecast. The current month and partial opening month are excluded. Uses your activity filters."
+        return text(AppMessages.statsExplorerMonthRangeExplanation(
+            band.count, StatsDisplay.date(band.first, locale: locale, dateFormat: format), StatsDisplay.date(band.last, locale: locale, dateFormat: format),
+            StatsDisplay.shortDate(today, locale: locale), locale: locale))
     }
 
     var body: some View {
@@ -204,16 +261,16 @@ struct StatsMonthExplorerView: View {
         let day = selectedDay
         VStack(alignment: .leading, spacing: 16) {
             StatsExplorerHeadline(value: headline.value, unit: headline.unit,
-                                  caption: "\(longMonth(current.start)) · through \(StatsDisplay.shortDate(today, locale: locale))", note: sentence)
+                                  caption: text(AppMessages.statsExplorerMonthCaption(longMonth(current.start), StatsDisplay.shortDate(today, locale: locale), locale: locale)), note: sentence)
             controls
             VStack(alignment: .leading, spacing: 8) {
                 chart(day)
                 StatsSportLegend(categories: sports)
             }
             StatsExplorerActivities(
-                heading: "\(StatsDisplay.shortDate(day.day, locale: locale)) · \(measure(day.bySport.values.reduce(0, +))) · \(day.activities.count) \(day.activities.count == 1 ? "activity" : "activities")",
+                heading: text(AppMessages.statsExplorerPeriodHeading(StatsDisplay.shortDate(day.day, locale: locale), measure(day.bySport.values.reduce(0, +)), activityCount(day.activities.count, locale: locale), locale: locale)),
                 activities: day.activities, metric: metric, identifierPrefix: "stats-month-activity-", openActivity: openActivity,
-                emptyText: "No matching activities on this day.",
+                emptyText: text(AppMessages.statsExplorerMonthEmptyDay(locale: locale)),
                 step: { offset in
                     let reachable = days.filter { $0.day <= today }
                     if let index = reachable.firstIndex(where: { $0.day == day.day }) {
@@ -232,7 +289,7 @@ struct StatsMonthExplorerView: View {
         }
     }
     private var comparisonPicker: some View {
-        StatsComparisonPicker(title: "Comparison month",
+        StatsComparisonPicker(title: text(AppMessages.statsExplorerMonthComparison(locale: locale)),
                               options: explorer.rows.dropFirst().map { ($0.start, longMonth($0.start)) },
                               selection: Binding(get: { comparison.start }, set: { savedComparison = $0 }),
                               identifier: "stats-month-comparison")
@@ -248,8 +305,8 @@ struct StatsMonthExplorerView: View {
         let monthLabel = monthName(current.start)
         let ticks = [1, 8, 15, 22, 29].filter { $0 <= count }.map { StatsExplorerTick(x: Double($0), label: String($0)) }
         return StatsExplorerChart(
-            lineTitle: "\(StatsDisplay.option(StatsToggleOption(rawValue: metric.rawValue) ?? .distance)) accumulated",
-            barTitle: "Daily \(StatsDisplay.option(StatsToggleOption(rawValue: metric.rawValue) ?? .distance).lowercased())",
+            lineTitle: text(AppMessages.statsExplorerAccumulated(metric.name(locale: locale), locale: locale)),
+            barTitle: text(AppMessages.statsExplorerDaily(metric.lowercasedName(locale: locale), locale: locale)),
             lines: lines, band: band,
             columns: days.enumerated().map { index, item in
                 .init(key: item.day, label: "\(monthLabel) \(index + 1)", tickLabel: String(index + 1), x1: Double(index) + 0.6, x2: Double(index) + 1.4,
@@ -257,23 +314,26 @@ struct StatsMonthExplorerView: View {
             },
             domain: 0...(Double(count) + 0.5), ticks: ticks, selected: day.day,
             select: { savedDay = $0 },
-            boundary: (Double(StatsDates.parts(today).day!) + 0.5, "As of \(StatsDisplay.shortDate(today, locale: locale))"),
+            boundary: (Double(StatsDates.parts(today).day!) + 0.5, text(AppMessages.statsExplorerAsOf(StatsDisplay.shortDate(today, locale: locale), locale: locale))),
             formatValue: measure,
             formatAxis: { axisText($0, step: $1, metric: metric, units: units, locale: locale) })
             .accessibilityIdentifier("stats-month-chart")
     }
 
     private var table: some View {
-        StatsExplorerTable(title: "Recent months", headers: ["Month", "Through day \(StatsDates.parts(today).day!)", "Full month"],
-                           rows: explorer.rows, note: "Comparisons use the same day of each month. Shorter months use their last day.") { row in
+        StatsExplorerTable(title: text(AppMessages.statsExplorerMonthTableTitle(locale: locale)),
+                           headers: [text(AppMessages.statsExplorerHeaderMonth(locale: locale)),
+                                     text(AppMessages.statsExplorerMonthThroughDay(String(StatsDates.parts(today).day!), locale: locale)),
+                                     text(AppMessages.statsExplorerMonthFull(locale: locale))],
+                           rows: explorer.rows, note: text(AppMessages.statsExplorerMonthTableNote(locale: locale))) { row in
             if row.start == current.start {
-                Text("\(longMonth(row.start)) so far").fontWeight(.medium).frame(minHeight: 32, alignment: .leading)
+                Text(AppMessages.statsExplorerSoFar(longMonth(row.start), locale: locale)).fontWeight(.medium).frame(minHeight: 32, alignment: .leading)
             } else {
                 Button { savedComparison = row.start } label: {
-                    Text("\(longMonth(row.start))\(row.start == comparison.start ? " · comparing" : "")").frame(minHeight: 32, alignment: .leading)
+                    Text(row.start == comparison.start ? text(AppMessages.statsExplorerComparing(longMonth(row.start), locale: locale)) : longMonth(row.start)).frame(minHeight: 32, alignment: .leading)
                 }
                 .buttonStyle(.plain).foregroundStyle(row.start == comparison.start ? AppTheme.accent : .primary)
-                .accessibilityLabel("Compare \(longMonth(row.start))")
+                .accessibilityLabel(Text(AppMessages.statsExplorerCompare(longMonth(row.start), locale: locale)))
                 .accessibilityAddTraits(row.start == comparison.start ? .isSelected : [])
             }
             Text(measure(row.elapsed))
@@ -326,38 +386,46 @@ struct StatsYearExplorerView: View {
         StatsDates.date(day).formatted(Date.FormatStyle(locale: locale, calendar: StatsDates.calendar, timeZone: .gmt).month(.abbreviated))
     }
     private func yearText(_ row: StatsPeriodHistoryComparison) -> String { String(StatsDates.parts(row.start).year!) }
+    /// A comparison row's year with its states, each added as a complete phrase.
+    private func rowLabel(_ row: StatsPeriodHistoryComparison) -> String {
+        var label = yearText(row)
+        if row.start == comparison?.start { label = text(AppMessages.statsExplorerComparing(label, locale: locale)) }
+        if row.incomplete { label = text(AppMessages.statsExplorerPartialHistory(label, locale: locale)) }
+        return label
+    }
     private var sentence: String {
-        guard let comparison else { return explorer.activities.isEmpty ? "No activities recorded yet." : "Your first recorded year." }
+        guard let comparison else { return text(explorer.activities.isEmpty ? AppMessages.statsExplorerYearNoActivities(locale: locale) : AppMessages.statsExplorerYearFirst(locale: locale)) }
         let difference = current.elapsed - comparison.elapsed
-        if difference == 0 { return "Level with \(comparedYear) at this point." }
-        if StatsDisplay.value(abs(difference), metric: metric, units: units, locale: locale).allSatisfy({ "0.,\u{a0} ".contains($0) }) {
-            return "About level with \(comparedYear) at this point."
-        }
-        return "\(measure(abs(difference))) \(difference > 0 ? "ahead of" : "behind") \(comparedYear) at this point."
+        return comparisonSentence(
+            difference: difference, amount: measure(abs(difference)),
+            roundsToZero: StatsDisplay.value(abs(difference), metric: metric, units: units, locale: locale).allSatisfy({ "0.,\u{a0} ".contains($0) }),
+            period: String(comparedYear), locale: locale)
     }
     private var rangeExplanation: String {
-        guard let band = explorer.band else { return "Historical range needs at least two completed years of activity history." }
-        return "The minimum–maximum cumulative totals at each calendar date, based on \(band.count) completed years (\(StatsDates.parts(band.first).year!)–\(StatsDates.parts(band.last).year!)). These are the 0th–100th percentiles. The current year and partial opening year are excluded. The band continues beyond \(StatsDisplay.shortDate(today, locale: locale)) through the end of past years; it is historical context, not a forecast. February 29 uses February 28 in non-leap years. Uses your activity filters."
+        guard let band = explorer.band else { return text(AppMessages.statsExplorerYearRangeUnavailable(locale: locale)) }
+        return text(AppMessages.statsExplorerYearRangeExplanation(
+            band.count, String(StatsDates.parts(band.first).year!), String(StatsDates.parts(band.last).year!),
+            StatsDisplay.shortDate(today, locale: locale), locale: locale))
     }
 
     var body: some View {
         let headline = metric.headline(current.elapsed, units: units, locale: locale)
         VStack(alignment: .leading, spacing: 16) {
             StatsExplorerHeadline(value: headline.value, unit: headline.unit,
-                                  caption: "\(String(year)) so far · through \(StatsDisplay.shortDate(today, locale: locale))", note: sentence)
+                                  caption: text(AppMessages.statsExplorerYearCaption(String(year), StatsDisplay.shortDate(today, locale: locale), locale: locale)), note: sentence)
             if comparison != nil { controls }
             if let month = selectedMonth {
                 VStack(alignment: .leading, spacing: 8) {
                     chart(month)
                     StatsSportLegend(categories: sports)
-                    if comparison != nil { Text("Paired bars: \(String(year)) / \(String(comparedYear)) (faded)").font(.caption).foregroundStyle(.secondary) }
-                    Text("Completed months compare in full; \(monthName(today)) compares through \(StatsDisplay.shortDate(today, locale: locale)) in both years.").font(.caption).foregroundStyle(.secondary)
+                    if comparison != nil { Text(AppMessages.statsExplorerYearPairedBars(String(year), String(comparedYear), locale: locale)).font(.caption).foregroundStyle(.secondary) }
+                    Text(AppMessages.statsExplorerYearCompletedNote(monthName(today), StatsDisplay.shortDate(today, locale: locale), locale: locale)).font(.caption).foregroundStyle(.secondary)
                 }
                 let rows = activities(in: month)
                 StatsExplorerActivities(
-                    heading: "\(StatsDisplay.month(month.start, locale: locale)) · \(measure(rows.reduce(0) { $0 + $1.value(metric) })) · \(rows.count) \(rows.count == 1 ? "activity" : "activities")",
+                    heading: text(AppMessages.statsExplorerPeriodHeading(StatsDisplay.month(month.start, locale: locale), measure(rows.reduce(0) { $0 + $1.value(metric) }), activityCount(rows.count, locale: locale), locale: locale)),
                     activities: rows, metric: metric, identifierPrefix: "stats-year-activity-", openActivity: openActivity,
-                    emptyText: "No matching activities in this month.",
+                    emptyText: text(AppMessages.statsExplorerYearEmptyMonth(locale: locale)),
                     step: { offset in
                         if let index = months.firstIndex(where: { $0.start == month.start }) {
                             savedMonth = months[min(max(0, index + offset), months.count - 1)].start
@@ -381,7 +449,7 @@ struct StatsYearExplorerView: View {
         }
     }
     private var comparisonPicker: some View {
-        StatsComparisonPicker(title: "Comparison year", options: explorer.rows.dropFirst().map { ($0.start, yearText($0)) },
+        StatsComparisonPicker(title: text(AppMessages.statsExplorerYearComparison(locale: locale)), options: explorer.rows.dropFirst().map { ($0.start, yearText($0)) },
                               selection: Binding(get: { comparison?.start ?? 0 }, set: { savedComparison = $0 }),
                               identifier: "stats-year-comparison")
     }
@@ -397,9 +465,9 @@ struct StatsYearExplorerView: View {
         let cutoff = offset(date.month!) + Double(date.day!) - 1
         let ticks = months.indices.map { StatsExplorerTick(x: (offset($0 + 1) + offset($0 + 2) - 1) / 2, label: monthName(months[$0].start)) }
         return StatsExplorerChart(
-            lineTitle: "\(StatsDisplay.option(StatsToggleOption(rawValue: metric.rawValue) ?? .distance)) accumulated",
-            barTitle: comparison == nil ? "Monthly \(StatsDisplay.option(StatsToggleOption(rawValue: metric.rawValue) ?? .distance).lowercased())"
-                : "Monthly \(StatsDisplay.option(StatsToggleOption(rawValue: metric.rawValue) ?? .distance).lowercased()) · \(String(year)) / \(String(comparedYear))",
+            lineTitle: text(AppMessages.statsExplorerAccumulated(metric.name(locale: locale), locale: locale)),
+            barTitle: text(comparison == nil ? AppMessages.statsExplorerMonthly(metric.lowercasedName(locale: locale), locale: locale)
+                           : AppMessages.statsExplorerMonthlyCompared(metric.lowercasedName(locale: locale), String(year), String(comparedYear), locale: locale)),
             lines: lines,
             band: showRange ? (explorer.band?.points.map { StatsExplorerBandPoint(x: Double($0.x), low: $0.low, high: $0.high) } ?? []) : [],
             columns: months.enumerated().map { index, item in
@@ -408,7 +476,7 @@ struct StatsYearExplorerView: View {
                       previous: comparison == nil ? nil : item.previous, incomplete: item.inProgress)
             },
             domain: 0...365, ticks: ticks, selected: selected.start, select: { savedMonth = $0 },
-            boundary: (min(365, cutoff + 0.5), "As of \(StatsDisplay.shortDate(today, locale: locale))"),
+            boundary: (min(365, cutoff + 0.5), text(AppMessages.statsExplorerAsOf(StatsDisplay.shortDate(today, locale: locale), locale: locale))),
             comparisonLabel: comparison == nil ? nil : String(comparedYear),
             formatValue: measure,
             formatAxis: { axisText($0, step: $1, metric: metric, units: units, locale: locale) })
@@ -416,17 +484,20 @@ struct StatsYearExplorerView: View {
     }
 
     private var table: some View {
-        StatsExplorerTable(title: "Recorded years", headers: ["Year", "Through \(StatsDisplay.shortDate(today, locale: locale))", "Full year"],
-                           rows: explorer.rows, note: "Comparisons use the same calendar date in each year.") { row in
+        StatsExplorerTable(title: text(AppMessages.statsExplorerYearTableTitle(locale: locale)),
+                           headers: [text(AppMessages.statsExplorerHeaderYear(locale: locale)),
+                                     text(AppMessages.statsExplorerYearThrough(StatsDisplay.shortDate(today, locale: locale), locale: locale)),
+                                     text(AppMessages.statsExplorerYearFull(locale: locale))],
+                           rows: explorer.rows, note: text(AppMessages.statsExplorerYearTableNote(locale: locale))) { row in
             if row.start == current.start {
-                Text("\(yearText(row)) so far").fontWeight(.medium).frame(minHeight: 32, alignment: .leading)
+                Text(AppMessages.statsExplorerSoFar(yearText(row), locale: locale)).fontWeight(.medium).frame(minHeight: 32, alignment: .leading)
             } else {
                 Button { savedComparison = row.start } label: {
-                    Text("\(yearText(row))\(row.start == comparison?.start ? " · comparing" : "")\(row.incomplete ? " · partial history" : "")")
+                    Text(rowLabel(row))
                         .frame(minHeight: 32, alignment: .leading)
                 }
                 .buttonStyle(.plain).foregroundStyle(row.start == comparison?.start ? AppTheme.accent : .primary)
-                .accessibilityLabel("Compare \(yearText(row))")
+                .accessibilityLabel(Text(AppMessages.statsExplorerCompare(yearText(row), locale: locale)))
                 .accessibilityAddTraits(row.start == comparison?.start ? .isSelected : [])
             }
             Text(measure(row.elapsed))
@@ -467,7 +538,7 @@ struct StatsHillinessExplorerView: View {
 
     var body: some View {
         if let data { content(data) } else {
-            Text("No activities with recorded distance and ascent in the last 12 months.").font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 24)
+            Text(AppMessages.statsExplorerHillinessEmpty(locale: locale)).font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 24)
         }
     }
 
@@ -485,40 +556,41 @@ struct StatsHillinessExplorerView: View {
                 return ra == rb ? a.offset < b.offset : ra > rb
             }.map(\.element)
         let label = StatsDisplay.month(month.start, locale: locale)
-        let previousText = data.hasPreviousYear ? "\(number(data.climbing.previous / 100)) \(units.hillinessUnit)" : "no recorded ascent"
+        let previousText = data.hasPreviousYear ? "\(number(data.climbing.previous / 100)) \(units.hillinessUnit)" : text(AppMessages.statsExplorerHillinessNoAscent(locale: locale))
         return VStack(alignment: .leading, spacing: 16) {
             StatsExplorerHeadline(value: number(data.climbing.current / 100), unit: units.hillinessUnit,
-                                  caption: "\(data.sport.name) · last 12 months", note: "Previous 12 months: \(previousText).")
+                                  caption: text(AppMessages.statsExplorerHillinessCaption(data.sport.name, locale: locale)),
+                                  note: text(AppMessages.statsExplorerHillinessPrevious(previousText, locale: locale)))
             if explorer.sports.count > 1 {
-                StatsRangePicker(title: "Hilliness sport", ranges: explorer.sports.map(\.sport), selection: Binding(get: { data.sport }, set: { savedSport = $0; savedMonth = nil }),
+                StatsRangePicker(title: text(AppMessages.statsExplorerHillinessSport(locale: locale)), ranges: explorer.sports.map(\.sport), selection: Binding(get: { data.sport }, set: { savedSport = $0; savedMonth = nil }),
                                  label: \.name)
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("Monthly climbing per distance").font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text(AppMessages.statsExplorerHillinessChartTitle(locale: locale)).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
                 chart(data, months: months, selected: month.start)
-                Text("Dashed: your distance-weighted average over the last 12 months. Faded bars: incomplete months.").font(.caption).foregroundStyle(.secondary)
-                Text("Ascent divided by distance, using activities with both values recorded. Months without recorded distance have no bar.").font(.caption).foregroundStyle(.secondary)
+                Text(AppMessages.statsExplorerHillinessDashedNote(locale: locale)).font(.caption).foregroundStyle(.secondary)
+                Text(AppMessages.statsExplorerHillinessRatioNote(locale: locale)).font(.caption).foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Text("\(label) · \(distance > 0 ? number(ascent / distance) : "—") \(units.hillinessUnit)").font(.subheadline.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 4)
-                    stepButton("chevron.left", "Previous month", enabled: index > 0) { savedMonth = months[index - 1].start }
-                    stepButton("chevron.right", "Next month", enabled: index < months.count - 1) { savedMonth = months[index + 1].start }
+                    stepButton("chevron.left", text(AppMessages.statsExplorerHillinessPreviousMonth(locale: locale)), enabled: index > 0) { savedMonth = months[index - 1].start }
+                    stepButton("chevron.right", text(AppMessages.statsExplorerHillinessNextMonth(locale: locale)), enabled: index < months.count - 1) { savedMonth = months[index + 1].start }
                 }
                 StatsSummaryValues(items: [
-                    .init(label: "Distance", value: StatsDisplay.measurement(distance, metric: .distance, units: units, locale: locale)),
-                    .init(label: "Ascent", value: StatsDisplay.measurement(ascent, metric: .elevation, units: units, locale: locale)),
-                    .init(label: "Measured activities", value: String(selected.count)),
+                    .init(label: text(AppMessages.metricDistance(locale: locale)), value: StatsDisplay.measurement(distance, metric: .distance, units: units, locale: locale)),
+                    .init(label: text(AppMessages.statsExplorerHillinessAscent(locale: locale)), value: StatsDisplay.measurement(ascent, metric: .elevation, units: units, locale: locale)),
+                    .init(label: text(AppMessages.statsExplorerHillinessMeasured(locale: locale)), value: String(selected.count)),
                 ])
-                Text("Hilliest activities").font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                Text("\(Formatters.distance(5000, locale: locale, units: units)) or more · ranked within this month").font(.caption).foregroundStyle(.secondary)
-                if ranked.isEmpty { Text("No qualifying activities in this month.").font(.caption).foregroundStyle(.secondary) }
+                Text(AppMessages.statsExplorerHillinessHilliest(locale: locale)).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text(AppMessages.statsExplorerHillinessThreshold(Formatters.distance(5000, locale: locale, units: units), locale: locale)).font(.caption).foregroundStyle(.secondary)
+                if ranked.isEmpty { Text(AppMessages.statsExplorerHillinessNoQualifying(locale: locale)).font(.caption).foregroundStyle(.secondary) }
                 ForEach(Array(ranked.enumerated()), id: \.offset) { _, activity in
                     let distance = (activity.distance ?? 0) / 1000
                     StatsActivityRow(sport: activity.sport, name: activity.name,
-                                     summary: "\(StatsDisplay.shortDate(activity.day, locale: locale)) · \(StatsDisplay.measurement(distance, metric: .distance, units: units, locale: locale)) · \(StatsDisplay.measurement(activity.elevation ?? 0, metric: .elevation, units: units, locale: locale)) climbed",
+                                     summary: text(AppMessages.statsExplorerHillinessRowSummary(StatsDisplay.shortDate(activity.day, locale: locale), StatsDisplay.measurement(distance, metric: .distance, units: units, locale: locale), StatsDisplay.measurement(activity.elevation ?? 0, metric: .elevation, units: units, locale: locale), locale: locale)),
                                      detail: "\(number((activity.elevation ?? 0) / distance)) \(units.hillinessUnit)",
                                      open: activity.id.map { id in { openActivity(id) } })
                         .background(activity.id != nil && activity.id == inspectedActivityID ? Color.accentColor.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 8))

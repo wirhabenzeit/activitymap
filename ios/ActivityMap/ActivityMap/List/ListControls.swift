@@ -6,6 +6,7 @@ struct ListControls: View {
     var iconOnly = false
     var onNavigationBar = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.locale) private var locale
 
     var body: some View {
         controls
@@ -18,25 +19,25 @@ struct ListControls: View {
         let speedDisplay = store.map { SpeedDisplay.forActivities($0.browsingActivities) } ?? .speed
         return Menu {
             if let store, store.isCombining {
-                Section("Selection") {
-                    Button("Select all filtered activities") { store.selectAllFiltered() }
+                Section(String(localized: AppMessages.listSelection(locale: locale))) {
+                    Button(String(localized: AppMessages.listSelectAllFiltered(locale: locale))) { store.selectAllFiltered() }
                         .disabled(store.onlySelected || store.browsingActivities.isEmpty)
-                    Button("Deselect all filtered activities") { store.deselectAllFiltered() }
+                    Button(String(localized: AppMessages.listDeselectAllFiltered(locale: locale))) { store.deselectAllFiltered() }
                         .disabled(store.visibleSelectedActivityIDs.isEmpty)
                 }
             }
             Button { presentation.sortOpen = true } label: {
-                Label("Sort activities", systemImage: "arrow.up.arrow.down")
+                Label(String(localized: AppMessages.listSortTitle(locale: locale)), systemImage: "arrow.up.arrow.down")
             }
-            .accessibilityValue("\(presentation.settings.sort.field.title(speedDisplay: speedDisplay)), \(presentation.settings.sort.direction.title)")
+            .accessibilityValue(Text(AppMessages.listSortValue(presentation.settings.sort.field.title(speedDisplay: speedDisplay, locale: locale), presentation.settings.sort.direction.title, locale: locale)))
             .accessibilityIdentifier("list-sort-control")
             Button { presentation.displayOpen = true } label: {
-                Label("View and metrics", systemImage: "rectangle.split.3x1")
+                Label(String(localized: AppMessages.listDisplayOpen(locale: locale)), systemImage: "rectangle.split.3x1")
             }
             .accessibilityIdentifier("list-display-control")
             Toggle(isOn: Binding(get: { presentation.settings.summaryMode != .off },
                                  set: { presentation.settings.summaryMode = $0 ? .filtered : .off })) {
-                Label("Show summary", systemImage: "sum")
+                Label(String(localized: AppMessages.listDisplayShowSummary(locale: locale)), systemImage: "sum")
             }
             .accessibilityIdentifier("list-summary-toggle")
         } label: {
@@ -44,15 +45,15 @@ struct ListControls: View {
                 if iconOnly || typeSize.isAccessibilitySize {
                     Image(systemName: "slider.horizontal.3")
                 } else {
-                    Label("View", systemImage: "slider.horizontal.3")
+                    Label(String(localized: AppMessages.navigationView(locale: locale)), systemImage: "slider.horizontal.3")
                 }
             }
             .foregroundStyle(onNavigationBar ? Color.white : AppTheme.accent)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
-        .accessibilityLabel("List view options")
-        .accessibilityValue("Sorted by \(presentation.settings.sort.field.title(speedDisplay: speedDisplay)), \(presentation.settings.sort.direction.title)")
+        .accessibilityLabel(Text(AppMessages.listOptions(locale: locale)))
+        .accessibilityValue(Text(AppMessages.listSortSortedBy(presentation.settings.sort.field.title(speedDisplay: speedDisplay, locale: locale), presentation.settings.sort.direction.title, locale: locale)))
     }
 }
 
@@ -61,6 +62,7 @@ struct ListOptionsSheets: ViewModifier {
     @Bindable var presentation: ActivityListPresentation
     var availableWidth: CGFloat = 390
     var speedDisplay: SpeedDisplay = .speed
+    @Environment(\.locale) private var locale
 
     private var metricsFitColumns: Bool {
         ActivityTableLayout.metricsFit(presentation.settings, availableWidth: availableWidth)
@@ -72,28 +74,28 @@ struct ListOptionsSheets: ViewModifier {
             NavigationStack {
                 Form {
                     Section {
-                        Picker("Direction", selection: $presentation.settings.sort.direction) {
+                        Picker(String(localized: AppMessages.listSortDirection(locale: locale)), selection: $presentation.settings.sort.direction) {
                             ForEach(ActivitySortDirection.allCases) { direction in
                                 Text(presentation.settings.sort.field == .selection
-                                     ? (direction == .descending ? "Selected first" : "Unselected first")
+                                     ? String(localized: direction == .descending ? AppMessages.listSortSelectedFirst(locale: locale) : AppMessages.listSortUnselectedFirst(locale: locale))
                                      : direction.title).tag(direction)
                             }
                         }
-                        Button("No sort — use Activity ID descending") {
+                        Button(String(localized: AppMessages.listSortNone(locale: locale))) {
                             presentation.settings.sort = ActivityListSort()
                         }
                     } footer: {
-                        Text("Unknown values appear last in both directions. Equal values use Activity ID descending.")
+                        Text(AppMessages.listSortFooter(locale: locale))
                     }
                     Section {
-                        Picker("Sort by", selection: $presentation.settings.sort.field) {
-                            ForEach(ActivitySortField.allCases) { Text($0.title(speedDisplay: speedDisplay)).tag($0) }
+                        Picker(String(localized: AppMessages.listSortBy(locale: locale)), selection: $presentation.settings.sort.field) {
+                            ForEach(ActivitySortField.allCases) { Text($0.title(speedDisplay: speedDisplay, locale: locale)).tag($0) }
                         }
                         .pickerStyle(.inline)
                     }
                 }
-                .navigationTitle("Sort activities")
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { presentation.sortOpen = false } } }
+                .navigationTitle(Text(AppMessages.listSortTitle(locale: locale)))
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(String(localized: AppMessages.actionDone(locale: locale))) { presentation.sortOpen = false } } }
             }
         }
         .sheet(isPresented: $presentation.displayOpen) {
@@ -120,20 +122,20 @@ struct ListOptionsSheets: ViewModifier {
                         .padding(3)
                         .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 11))
                         .accessibilityIdentifier("list-layout-picker")
-                    } header: { Text("View") }
+                    } header: { Text(AppMessages.navigationView(locale: locale)) }
                     footer: {
                         Text(metricsFitColumns
-                             ? "Columns aligns values under sortable headers. Details wraps labelled metrics beneath each activity."
-                             : "These metrics need Details at this window width. Choose fewer metrics to use Columns.")
+                             ? AppMessages.listDisplayColumnsFooter(locale: locale)
+                             : AppMessages.listDisplayDetailsRequired(locale: locale))
                     }
-                    Section("Density") {
-                        Picker("Density", selection: $presentation.settings.density) {
+                    Section(String(localized: AppMessages.listDisplayDensity(locale: locale))) {
+                        Picker(String(localized: AppMessages.listDisplayDensity(locale: locale)), selection: $presentation.settings.density) {
                             ForEach(ActivityListDensity.allCases) { Text($0.title).tag($0) }
                         }
                     }
                     Section {
                         ForEach(ActivityListMetric.allCases) { metric in
-                            Toggle(metric.title(speedDisplay: speedDisplay), isOn: Binding(
+                            Toggle(metric.title(speedDisplay: speedDisplay, locale: locale), isOn: Binding(
                                 get: { presentation.settings.visibleMetrics.contains(metric) },
                                 set: { visible in
                                     if visible { presentation.settings.visibleMetrics.insert(metric) }
@@ -143,16 +145,16 @@ struct ListOptionsSheets: ViewModifier {
                                     }
                                 }))
                         }
-                        Button("Restore default display") {
+                        Button(String(localized: AppMessages.listDisplayRestore(locale: locale))) {
                             presentation.settings.visibleMetrics = [.distance, .elapsedTime, .elevationGain]
                             presentation.settings.density = .comfortable
                             presentation.settings.width = .columns
                         }
-                    } header: { Text("Metrics") }
-                    footer: { Text("Your selection is shared by both views. Adding more metrics than Columns can fit switches to Details. Name, sport and local date always stay visible. Larger accessibility text stacks metrics for readability.") }
+                    } header: { Text(AppMessages.listDisplayMetrics(locale: locale)) }
+                    footer: { Text(AppMessages.listDisplayMetricsFooter(locale: locale)) }
                 }
-                .navigationTitle("List display")
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { presentation.displayOpen = false } } }
+                .navigationTitle(Text(AppMessages.listDisplayTitle(locale: locale)))
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(String(localized: AppMessages.actionDone(locale: locale))) { presentation.displayOpen = false } } }
             }
         }
     }

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "files": {
+    "src/components/merge/merge-activities-dialog.tsx": 0,
+    "src/lib/activity-merge/eligibility.ts": 1,
+    "src/components/share-button.tsx": 0,
+    "src/components/share/create-share-dialog.tsx": 0,
+    "src/components/share/manage-shares-dialog.tsx": 0,
+    "ios/ActivityMap/ActivityMap/Sidebar/FilterPanel.swift": 0,
+    "ios/ActivityMap/ActivityMap/Stats/StatsExplorers.swift": 0,
+    "ios/ActivityMap/ActivityMap/List/ListControls.swift": 0
+  }
+}

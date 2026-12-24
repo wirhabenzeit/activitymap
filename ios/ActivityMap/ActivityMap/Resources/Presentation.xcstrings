@@ -8928,6 +8928,1962 @@
           }
         }
       }
+    },
+    "merge.close": {
+      "comment": "Web Merge dialog. Accessible name of the dialog close button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close merge"
+          }
+        }
+      }
+    },
+    "merge.actionLabel": {
+      "comment": "Web selection bar: accessible name and tooltip of the icon-only Merge button. The native menu item is merge.action.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Merge %lld selected activity"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Merge %lld selected activities"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "merge.submitWeb": {
+      "comment": "Web Merge dialog. Visible submit button; native keeps the short navigation-bar label merge.submit with merge.submitHint.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge on Strava"
+          }
+        }
+      }
+    },
+    "merge.submitting": {
+      "comment": "Web Merge dialog. Submit button while the upload is running.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merging…"
+          }
+        }
+      }
+    },
+    "merge.downloadFile": {
+      "comment": "Web Merge dialog. Downloads the merged recording without uploading it. Native shares the file instead (merge.shareFile).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download FIT"
+          }
+        }
+      }
+    },
+    "merge.preparingDownload": {
+      "comment": "Web Merge dialog. Download button while the merged file is being built.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing…"
+          }
+        }
+      }
+    },
+    "merge.failed.duplicateDownload": {
+      "comment": "Web Merge dialog. Duplicate rejection recovery. uploadPage is merge.failed.uploadPageLink rendered as a link. Native uses merge.failed.duplicate with a separate button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava treats the merged activity as a duplicate of an original. Download the merged file, delete the originals on Strava, then upload the file on %@."
+          }
+        }
+      }
+    },
+    "merge.failed.uploadPageLink": {
+      "comment": "Web Merge dialog. Link text inserted into merge.failed.duplicateDownload.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava’s upload page"
+          }
+        }
+      }
+    },
+    "merge.photos.openHint": {
+      "comment": "Web Merge dialog. Tooltip of a photo thumbnail that opens the full-size image.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open full size to save"
+          }
+        }
+      }
+    },
+    "merge.photos.alt": {
+      "comment": "Web Merge dialog. Alternative text of a photo without a caption; name is the verbatim activity name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo from %@"
+          }
+        }
+      }
+    },
+    "merge.photos.altOriginal": {
+      "comment": "Web Merge dialog. Alternative text of a photo without a caption when the activity name is unknown.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo from an original"
+          }
+        }
+      }
+    },
+    "sharing.close": {
+      "comment": "Web share dialog. Accessible name of the dialog close button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close Share activities"
+          }
+        }
+      }
+    },
+    "sharing.shareCount": {
+      "comment": "Web share dialog. Title of the configuration step.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Share %lld activity"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Share %lld activities"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "sharing.shareSelectedCount": {
+      "comment": "Web selection bar: accessible name and tooltip of the icon-only Share button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Share %lld selected activity"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Share %lld selected activities"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "sharing.tooMany": {
+      "comment": "Web share dialog. Blocks creating a link for more than the server limit.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A link can share up to 200 activities. Choose a smaller group."
+          }
+        }
+      }
+    },
+    "sharing.createFailed": {
+      "comment": "Web share dialog. Error toast title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not create share link"
+          }
+        }
+      }
+    },
+    "sharing.tryAgain": {
+      "comment": "Web share dialog. Error toast description when the server gave no reason.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please try again."
+          }
+        }
+      }
+    },
+    "sharing.copyNow": {
+      "comment": "Web share dialog. Created-link step. Native uses sharing.shareOrCopyItNowTheFullLink for its sheet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy it now. For your privacy, the full link is only shown once."
+          }
+        }
+      }
+    },
+    "sharing.copy": {
+      "comment": "Web share dialog. Copies the created link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        }
+      }
+    },
+    "sharing.copied": {
+      "comment": "Web share dialog. Copy button after the link was copied.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        }
+      }
+    },
+    "sharing.emptySelection": {
+      "comment": "Web share dialog. Shown when the dialog opens without any activity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open an activity’s details to share just that activity. To share a group from the map, turn on Combine selections and select the activities you want to include."
+          }
+        }
+      }
+    },
+    "sharing.anyoneCanView": {
+      "comment": "Web share dialog. Description of the configuration step.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anyone with this link can view these activities on a map until it expires or you revoke it."
+          }
+        }
+      }
+    },
+    "sharing.activitiesToShare": {
+      "comment": "Web share dialog. Accessible name of the list of activities in the link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activities to share"
+          }
+        }
+      }
+    },
+    "sharing.scopeDisclosure": {
+      "comment": "Web share dialog. Complete disclosure of shared and excluded fields.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shares route, elevation profile, name, sport, date and time, distance, moving time, elevation gain and average speed. Heart rate, power, calories, social information, descriptions and photos are excluded. Private Strava activities are omitted from the shared map."
+          }
+        }
+      }
+    },
+    "sharing.endsHidden": {
+      "comment": "Web share dialog. Explains the Show start and finish switch; meters is the trim distance.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otherwise the first and last %lld m are hidden."
+          }
+        }
+      }
+    },
+    "sharing.revokedTitle": {
+      "comment": "Web share dialog. Success toast title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share link revoked"
+          }
+        }
+      }
+    },
+    "sharing.revokedDescription": {
+      "comment": "Web share dialog. Success toast description.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link no longer grants access."
+          }
+        }
+      }
+    },
+    "sharing.revokeFailed": {
+      "comment": "Web share dialog. Error toast title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not revoke share link"
+          }
+        }
+      }
+    },
+    "sharing.revokeImmediate": {
+      "comment": "Web share dialog. Description of the Your links view.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revoking a link takes effect immediately."
+          }
+        }
+      }
+    },
+    "sharing.revokedAt": {
+      "comment": "Web share dialog. Link row detail; date is a formatted timestamp.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revoked %@"
+          }
+        }
+      }
+    },
+    "sharing.expiredAt": {
+      "comment": "Web share dialog. Link row detail; date is a formatted timestamp.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expired %@"
+          }
+        }
+      }
+    },
+    "sharing.expiresAt": {
+      "comment": "Web share dialog. Link row detail; date is a formatted timestamp.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expires %@"
+          }
+        }
+      }
+    },
+    "sharing.detailWithEnds": {
+      "comment": "Web share dialog. Link row detail for a link that shows route ends; detail is one of the complete status messages.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Start and finish shown"
+          }
+        }
+      }
+    },
+    "filters.summaryActive": {
+      "comment": "Native Filters panel. Navigation subtitle; summary is the complete result-count message.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld active"
+          }
+        }
+      }
+    },
+    "filters.onlySelected": {
+      "comment": "Native Filters panel. Toggle that limits browsing to the selection.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only selected activities"
+          }
+        }
+      }
+    },
+    "filters.matchingText": {
+      "comment": "Native Filters panel. Chip for the active text filter; text is the verbatim search text.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matching “%@”"
+          }
+        }
+      }
+    },
+    "filters.removeText": {
+      "comment": "Native Filters panel. Accessible name of the chip remove button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove text filter: %@"
+          }
+        }
+      }
+    },
+    "filters.all": {
+      "comment": "Native Filters panel. Selects every sport.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        }
+      }
+    },
+    "filters.none": {
+      "comment": "Native Filters panel. Deselects every sport.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
+    "filters.selectAllSports": {
+      "comment": "Native Filters panel. Accessible name of All.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select all sports"
+          }
+        }
+      }
+    },
+    "filters.deselectAllSports": {
+      "comment": "Native Filters panel. Accessible name of None.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deselect all sports"
+          }
+        }
+      }
+    },
+    "filters.sportTypesSelected": {
+      "comment": "Native Filters panel. Accessible name of the selected/total sport-type ratio.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld sport types selected"
+          }
+        }
+      }
+    },
+    "filters.specificSportTypes": {
+      "comment": "Native Filters panel. Disclosure group listing individual sport types.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Specific sport types"
+          }
+        }
+      }
+    },
+    "filters.groupHint": {
+      "comment": "Native Filters panel. Accessibility hint of a sport group chip.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle this group. Use Specific sport types for individual choices."
+          }
+        }
+      }
+    },
+    "filters.dates.range": {
+      "comment": "Native Filters panel. Date preset picker.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Range"
+          }
+        }
+      }
+    },
+    "filters.dates.from": {
+      "comment": "Native Filters panel. Custom range start day.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From"
+          }
+        }
+      }
+    },
+    "filters.dates.through": {
+      "comment": "Native Filters panel. Custom range end day (inclusive).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Through"
+          }
+        }
+      }
+    },
+    "filters.dates.invalid": {
+      "comment": "Native Filters panel. Custom range validation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The end day must be on or after the start day. The applied range is unchanged."
+          }
+        }
+      }
+    },
+    "filters.dates.apply": {
+      "comment": "Native Filters panel. Applies the custom range.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply Date Range"
+          }
+        }
+      }
+    },
+    "filters.dates.applied": {
+      "comment": "Native Filters panel. Shows the applied day range; start and end are ISO day keys.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applied: %@ through %@, inclusive"
+          }
+        }
+      }
+    },
+    "filters.dates.clear": {
+      "comment": "Native Filters panel. Removes the date filter.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Date Range"
+          }
+        }
+      }
+    },
+    "filters.dates.header": {
+      "comment": "Native Filters panel. Date section header.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activity-Local Dates"
+          }
+        }
+      }
+    },
+    "filters.dates.footer": {
+      "comment": "Native Filters panel. Date section footer.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each activity uses the day where it took place. Full calendar periods include both ends."
+          }
+        }
+      }
+    },
+    "filters.measurements.header": {
+      "comment": "Native Filters panel. Header of the numeric range filters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measurements"
+          }
+        }
+      }
+    },
+    "filters.measurements.footer": {
+      "comment": "Native Filters panel. Footer of the numeric range filters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to an outer edge to leave that end unlimited. Active ranges exclude activities without a recorded measurement."
+          }
+        }
+      }
+    },
+    "filters.details.footer": {
+      "comment": "Native Filters panel. Footer of the commute/private/flagged filters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any includes unknown values. Yes and No match only recorded true or false values."
+          }
+        }
+      }
+    },
+    "filters.part.text": {
+      "comment": "Native Filters panel. Title of the text and place filter part on the iPad rail.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text and place"
+          }
+        }
+      }
+    },
+    "filters.part.selection": {
+      "comment": "Native Filters panel. Title of the selection filter part on the iPad rail.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected activities"
+          }
+        }
+      }
+    },
+    "filters.part.dates": {
+      "comment": "Native Filters panel. Title of the date filter part on the iPad rail.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dates"
+          }
+        }
+      }
+    },
+    "filters.part.duration": {
+      "comment": "Native Filters panel. Title of the elapsed-duration range filter.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duration"
+          }
+        }
+      }
+    },
+    "filters.part.elevation": {
+      "comment": "Native Filters panel. Title of the elevation-gain range filter.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elevation"
+          }
+        }
+      }
+    },
+    "filters.reset": {
+      "comment": "Native Filters panel. Visible reset button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        }
+      }
+    },
+    "filters.resetAll": {
+      "comment": "Native Filters panel. Accessible name of the browsing reset button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset all filters"
+          }
+        }
+      }
+    },
+    "list.options": {
+      "comment": "Native List view options. Accessible name of the options menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List view options"
+          }
+        }
+      }
+    },
+    "list.selection": {
+      "comment": "Native List view options. Menu section shown while combining selections.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selection"
+          }
+        }
+      }
+    },
+    "list.selectAllFiltered": {
+      "comment": "Native List view options. Adds every filtered activity to the selection.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select all filtered activities"
+          }
+        }
+      }
+    },
+    "list.deselectAllFiltered": {
+      "comment": "Native List view options. Removes every filtered activity from the selection.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deselect all filtered activities"
+          }
+        }
+      }
+    },
+    "list.sort.title": {
+      "comment": "Native List view options. Menu item and sheet title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort activities"
+          }
+        }
+      }
+    },
+    "list.sort.value": {
+      "comment": "Native List view options. Accessibility value of the sort menu item.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@"
+          }
+        }
+      }
+    },
+    "list.sort.sortedBy": {
+      "comment": "Native List view options. Accessibility value of the options menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorted by %@, %@"
+          }
+        }
+      }
+    },
+    "list.sort.direction": {
+      "comment": "Native List view options. Sort direction picker.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direction"
+          }
+        }
+      }
+    },
+    "list.sort.selectedFirst": {
+      "comment": "Native List view options. Descending direction when sorting by selection.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected first"
+          }
+        }
+      }
+    },
+    "list.sort.unselectedFirst": {
+      "comment": "Native List view options. Ascending direction when sorting by selection.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unselected first"
+          }
+        }
+      }
+    },
+    "list.sort.none": {
+      "comment": "Native List view options. Restores the default order.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No sort — use Activity ID descending"
+          }
+        }
+      }
+    },
+    "list.sort.footer": {
+      "comment": "Native List view options. Sort sheet footer.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown values appear last in both directions. Equal values use Activity ID descending."
+          }
+        }
+      }
+    },
+    "list.sort.by": {
+      "comment": "Native List view options. Sort field picker.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort by"
+          }
+        }
+      }
+    },
+    "list.display.open": {
+      "comment": "Native List view options. Menu item that opens the display sheet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View and metrics"
+          }
+        }
+      }
+    },
+    "list.display.title": {
+      "comment": "Native List view options. Display sheet title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List display"
+          }
+        }
+      }
+    },
+    "list.display.showSummary": {
+      "comment": "Native List view options. Toggles the summary row.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show summary"
+          }
+        }
+      }
+    },
+    "list.display.columnsFooter": {
+      "comment": "Native List view options. Explains the two layouts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columns aligns values under sortable headers. Details wraps labelled metrics beneath each activity."
+          }
+        }
+      }
+    },
+    "list.display.detailsRequired": {
+      "comment": "Native List view options. Shown when Columns cannot fit the chosen metrics.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These metrics need Details at this window width. Choose fewer metrics to use Columns."
+          }
+        }
+      }
+    },
+    "list.display.density": {
+      "comment": "Native List view options. Row density section and picker.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Density"
+          }
+        }
+      }
+    },
+    "list.display.metrics": {
+      "comment": "Native List view options. Header of the visible-metric toggles.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metrics"
+          }
+        }
+      }
+    },
+    "list.display.metricsFooter": {
+      "comment": "Native List view options. Footer of the visible-metric toggles.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your selection is shared by both views. Adding more metrics than Columns can fit switches to Details. Name, sport and local date always stay visible. Larger accessibility text stacks metrics for readability."
+          }
+        }
+      }
+    },
+    "list.display.restore": {
+      "comment": "Native List view options. Restores default metrics, density and layout.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore default display"
+          }
+        }
+      }
+    },
+    "stats.thisWeek.typicalFirstDay": {
+      "comment": "Stats This week tile. Comparison context on the first day of the week; weekday is the locale’s full weekday name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vs a typical %@"
+          }
+        }
+      }
+    },
+    "stats.thisWeek.typicalRange": {
+      "comment": "Stats This week tile. Comparison context; first and last are the locale’s abbreviated weekday names.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vs typical %@–%@"
+          }
+        }
+      }
+    },
+    "stats.explorer.unit.activities": {
+      "comment": "Native expanded Stats page. Small unit beside a headline activity count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "activities"
+          }
+        }
+      }
+    },
+    "stats.explorer.periodHeading": {
+      "comment": "Native expanded Stats page. Heading of the selected period’s activities; activities is the complete selection.count message.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ · %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.weekOf": {
+      "comment": "Native expanded Stats page. Names a week by its first day.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week of %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.sportPeriod": {
+      "comment": "Native expanded Stats page. Accessible name of a table cell.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.incomplete": {
+      "comment": "Native expanded Stats page. Table row for a period that has not finished.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · incomplete"
+          }
+        }
+      }
+    },
+    "stats.explorer.soFar": {
+      "comment": "Native expanded Stats page. Table row of the current month or year.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ so far"
+          }
+        }
+      }
+    },
+    "stats.explorer.comparing": {
+      "comment": "Native expanded Stats page. Table row of the period currently compared.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · comparing"
+          }
+        }
+      }
+    },
+    "stats.explorer.partialHistory": {
+      "comment": "Native expanded Stats page. Table row of a year whose history starts part-way through.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · partial history"
+          }
+        }
+      }
+    },
+    "stats.explorer.compare": {
+      "comment": "Native expanded Stats page. Accessible name of a table row that selects the comparison period.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.asOf": {
+      "comment": "Native expanded Stats page. Chart boundary marking today.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As of %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.total": {
+      "comment": "Native expanded Stats page. Table column of period totals.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total"
+          }
+        }
+      }
+    },
+    "stats.explorer.header.week": {
+      "comment": "Native expanded Stats page. Table column header.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week"
+          }
+        }
+      }
+    },
+    "stats.explorer.header.month": {
+      "comment": "Native expanded Stats page. Table column header.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month"
+          }
+        }
+      }
+    },
+    "stats.explorer.header.year": {
+      "comment": "Native expanded Stats page. Table column header.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year"
+          }
+        }
+      }
+    },
+    "stats.explorer.level": {
+      "comment": "Native expanded Stats page. Headline comparison with an earlier month or year.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level with %@ at this point."
+          }
+        }
+      }
+    },
+    "stats.explorer.aboutLevel": {
+      "comment": "Native expanded Stats page. Headline comparison when the difference rounds to zero.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About level with %@ at this point."
+          }
+        }
+      }
+    },
+    "stats.explorer.ahead": {
+      "comment": "Native expanded Stats page. Headline comparison; amount is a formatted measurement.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ahead of %@ at this point."
+          }
+        }
+      }
+    },
+    "stats.explorer.behind": {
+      "comment": "Native expanded Stats page. Headline comparison; amount is a formatted measurement.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ behind %@ at this point."
+          }
+        }
+      }
+    },
+    "stats.explorer.accumulated": {
+      "comment": "Native expanded Stats page. Chart series title; metric is a stats.metric name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ accumulated"
+          }
+        }
+      }
+    },
+    "stats.explorer.daily": {
+      "comment": "Native expanded Stats page. Chart series title; metric is a lower-cased stats.metric name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.monthly": {
+      "comment": "Native expanded Stats page. Chart series title; metric is a lower-cased stats.metric name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.monthlyCompared": {
+      "comment": "Native expanded Stats page. Chart series title for paired years; metric is a lower-cased stats.metric name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly %@ · %@ / %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.volume.captionWeeks": {
+      "comment": "Native expanded Stats page. Training volume. Headline caption.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "over 12 weeks · %@ – %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.volume.captionMonths": {
+      "comment": "Native expanded Stats page. Training volume. Headline caption.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "over 12 months · %@ – %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.volume.captionYears": {
+      "comment": "Native expanded Stats page. Training volume. Headline caption.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "over your recorded years · %@ – %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.volume.grouping": {
+      "comment": "Native expanded Stats page. Training volume. Accessible name of the week/month/year picker.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume grouping"
+          }
+        }
+      }
+    },
+    "stats.explorer.volume.byWeek": {
+      "comment": "Native expanded Stats page. Training volume. Chart heading.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume by week"
+          }
+        }
+      }
+    },
+    "stats.explorer.volume.byMonth": {
+      "comment": "Native expanded Stats page. Training volume. Chart heading.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume by month"
+          }
+        }
+      }
+    },
+    "stats.explorer.volume.byYear": {
+      "comment": "Native expanded Stats page. Training volume. Chart heading.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume by year"
+          }
+        }
+      }
+    },
+    "stats.explorer.volume.dashedWeeks": {
+      "comment": "Native expanded Stats page. Training volume. Legend of the trend line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dashed: 4-week average"
+          }
+        }
+      }
+    },
+    "stats.explorer.volume.dashedMonths": {
+      "comment": "Native expanded Stats page. Training volume. Legend of the trend line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dashed: 4-month average"
+          }
+        }
+      }
+    },
+    "stats.explorer.volume.dashedYears": {
+      "comment": "Native expanded Stats page. Training volume. Legend of the trend line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dashed: 4-year average"
+          }
+        }
+      }
+    },
+    "stats.explorer.volume.fadedNote": {
+      "comment": "Native expanded Stats page. Training volume. Chart note.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faded bars show incomplete periods. The average uses completed periods."
+          }
+        }
+      }
+    },
+    "stats.explorer.volume.tableTitle": {
+      "comment": "Native expanded Stats page. Training volume. Data table title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Period totals"
+          }
+        }
+      }
+    },
+    "stats.explorer.volume.tableNote": {
+      "comment": "Native expanded Stats page. Training volume. Data table note.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a period to see its activities."
+          }
+        }
+      }
+    },
+    "stats.explorer.month.rangeUnavailable": {
+      "comment": "Native expanded Stats page. This month. Explains a missing historical band.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historical range needs at least two completed months of activity history."
+          }
+        }
+      }
+    },
+    "stats.explorer.month.rangeExplanation": {
+      "comment": "Native expanded Stats page. This month. Explains the historical band; count is at least two.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The 5th–95th percentile of cumulative totals at each day of the month, based on %lld completed months from %@ to %@. The band shows those past months through the end of the month, including days beyond %@; it is historical context, not a forecast. The current month and partial opening month are excluded. Uses your activity filters."
+          }
+        }
+      }
+    },
+    "stats.explorer.month.caption": {
+      "comment": "Native expanded Stats page. This month. Headline caption.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · through %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.month.emptyDay": {
+      "comment": "Native expanded Stats page. This month. Empty selected day.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching activities on this day."
+          }
+        }
+      }
+    },
+    "stats.explorer.month.comparison": {
+      "comment": "Native expanded Stats page. This month. Accessible name of the comparison picker.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparison month"
+          }
+        }
+      }
+    },
+    "stats.explorer.month.tableTitle": {
+      "comment": "Native expanded Stats page. This month. Data table title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent months"
+          }
+        }
+      }
+    },
+    "stats.explorer.month.throughDay": {
+      "comment": "Native expanded Stats page. This month. Table column header; day is the day of the month.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Through day %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.month.full": {
+      "comment": "Native expanded Stats page. This month. Table column header.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full month"
+          }
+        }
+      }
+    },
+    "stats.explorer.month.tableNote": {
+      "comment": "Native expanded Stats page. This month. Data table note.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparisons use the same day of each month. Shorter months use their last day."
+          }
+        }
+      }
+    },
+    "stats.explorer.year.noActivities": {
+      "comment": "Native expanded Stats page. Year to date. Headline note without any history.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No activities recorded yet."
+          }
+        }
+      }
+    },
+    "stats.explorer.year.first": {
+      "comment": "Native expanded Stats page. Year to date. Headline note without an earlier year.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your first recorded year."
+          }
+        }
+      }
+    },
+    "stats.explorer.year.rangeUnavailable": {
+      "comment": "Native expanded Stats page. Year to date. Explains a missing historical band.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historical range needs at least two completed years of activity history."
+          }
+        }
+      }
+    },
+    "stats.explorer.year.rangeExplanation": {
+      "comment": "Native expanded Stats page. Year to date. Explains the historical band; count is at least two, first and last are years.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The minimum–maximum cumulative totals at each calendar date, based on %lld completed years (%@–%@). These are the 0th–100th percentiles. The current year and partial opening year are excluded. The band continues beyond %@ through the end of past years; it is historical context, not a forecast. February 29 uses February 28 in non-leap years. Uses your activity filters."
+          }
+        }
+      }
+    },
+    "stats.explorer.year.caption": {
+      "comment": "Native expanded Stats page. Year to date. Headline caption.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ so far · through %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.year.pairedBars": {
+      "comment": "Native expanded Stats page. Year to date. Chart legend.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired bars: %@ / %@ (faded)"
+          }
+        }
+      }
+    },
+    "stats.explorer.year.completedNote": {
+      "comment": "Native expanded Stats page. Year to date. Chart note.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed months compare in full; %@ compares through %@ in both years."
+          }
+        }
+      }
+    },
+    "stats.explorer.year.emptyMonth": {
+      "comment": "Native expanded Stats page. Year to date. Empty selected month.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching activities in this month."
+          }
+        }
+      }
+    },
+    "stats.explorer.year.comparison": {
+      "comment": "Native expanded Stats page. Year to date. Accessible name of the comparison picker.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparison year"
+          }
+        }
+      }
+    },
+    "stats.explorer.year.tableTitle": {
+      "comment": "Native expanded Stats page. Year to date. Data table title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded years"
+          }
+        }
+      }
+    },
+    "stats.explorer.year.through": {
+      "comment": "Native expanded Stats page. Year to date. Table column header.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Through %@"
+          }
+        }
+      }
+    },
+    "stats.explorer.year.full": {
+      "comment": "Native expanded Stats page. Year to date. Table column header.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full year"
+          }
+        }
+      }
+    },
+    "stats.explorer.year.tableNote": {
+      "comment": "Native expanded Stats page. Year to date. Data table note.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparisons use the same calendar date in each year."
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.empty": {
+      "comment": "Native expanded Stats page. Hilliness. Empty state.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No activities with recorded distance and ascent in the last 12 months."
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.caption": {
+      "comment": "Native expanded Stats page. Hilliness. Headline caption.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · last 12 months"
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.previous": {
+      "comment": "Native expanded Stats page. Hilliness. Headline note; value is a formatted rate or stats.explorer.hilliness.noAscent.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous 12 months: %@."
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.noAscent": {
+      "comment": "Native expanded Stats page. Hilliness. Inserted into stats.explorer.hilliness.previous when the earlier year has no ascent.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no recorded ascent"
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.sport": {
+      "comment": "Native expanded Stats page. Hilliness. Accessible name of the sport picker.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilliness sport"
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.chartTitle": {
+      "comment": "Native expanded Stats page. Hilliness. Chart heading.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly climbing per distance"
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.dashedNote": {
+      "comment": "Native expanded Stats page. Hilliness. Chart legend.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dashed: your distance-weighted average over the last 12 months. Faded bars: incomplete months."
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.ratioNote": {
+      "comment": "Native expanded Stats page. Hilliness. Chart note.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ascent divided by distance, using activities with both values recorded. Months without recorded distance have no bar."
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.previousMonth": {
+      "comment": "Native expanded Stats page. Hilliness. Accessible name of the step-back button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous month"
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.nextMonth": {
+      "comment": "Native expanded Stats page. Hilliness. Accessible name of the step-forward button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next month"
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.ascent": {
+      "comment": "Native expanded Stats page. Hilliness. Summary value label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ascent"
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.measured": {
+      "comment": "Native expanded Stats page. Hilliness. Summary value label: activities with distance and ascent.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measured activities"
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.hilliest": {
+      "comment": "Native expanded Stats page. Hilliness. Ranking heading.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilliest activities"
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.threshold": {
+      "comment": "Native expanded Stats page. Hilliness. Ranking qualification; distance is a formatted measurement.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ or more · ranked within this month"
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.noQualifying": {
+      "comment": "Native expanded Stats page. Hilliness. Empty ranking.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No qualifying activities in this month."
+          }
+        }
+      }
+    },
+    "stats.explorer.hilliness.rowSummary": {
+      "comment": "Native expanded Stats page. Hilliness. Ranked activity summary; values are formatted.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ · %@ climbed"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

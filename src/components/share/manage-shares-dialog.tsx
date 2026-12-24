@@ -19,16 +19,10 @@ import { cn } from '~/lib/utils';
 
 export const MY_SHARE_LINKS_QUERY_KEY = ['my-share-links'] as const;
 
-const STATUS_STYLE: Record<
-  ShareLinkSummaryDTO['status'],
-  { label: string; className: string }
-> = {
-  active: {
-    label: 'Active',
-    className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  },
-  expired: { label: 'Expired', className: 'bg-muted text-muted-foreground' },
-  revoked: { label: 'Revoked', className: 'bg-muted text-muted-foreground' },
+const STATUS_STYLE: Record<ShareLinkSummaryDTO['status'], string> = {
+  active: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+  expired: 'bg-muted text-muted-foreground',
+  revoked: 'bg-muted text-muted-foreground',
 };
 
 export function formatActivityCount(count: number) {
@@ -45,10 +39,15 @@ export function formatTimestamp(value: string) {
 function describeShare(share: ShareLinkSummaryDTO) {
   if (share.status === 'revoked') {
     return share.revokedAt
-      ? `Revoked ${formatTimestamp(share.revokedAt)}`
-      : 'Revoked';
+      ? message('sharing.revokedAt', {
+          date: formatTimestamp(share.revokedAt),
+        })
+      : message('sharing.status.revoked');
   }
-  return `${share.status === 'expired' ? 'Expired' : 'Expires'} ${formatTimestamp(share.expiresAt)}`;
+  const date = formatTimestamp(share.expiresAt);
+  return share.status === 'expired'
+    ? message('sharing.expiredAt', { date })
+    : message('sharing.expiresAt', { date });
 }
 
 /**
@@ -76,8 +75,8 @@ export function ManageSharesDialog({ onBack }: { onBack: () => void }) {
     onMutate: (id) => setRevokingId(id),
     onSuccess: () => {
       toast({
-        title: 'Share link revoked',
-        description: 'The link no longer grants access.',
+        title: message('sharing.revokedTitle'),
+        description: message('sharing.revokedDescription'),
       });
       void queryClient.invalidateQueries({
         queryKey: MY_SHARE_LINKS_QUERY_KEY,
@@ -85,7 +84,7 @@ export function ManageSharesDialog({ onBack }: { onBack: () => void }) {
     },
     onError: (error: unknown) => {
       toast({
-        title: 'Could not revoke share link',
+        title: message('sharing.revokeFailed'),
         description:
           error instanceof Error
             ? error.message
@@ -161,12 +160,12 @@ export function ManageSharesDialog({ onBack }: { onBack: () => void }) {
             onClick={onBack}
           >
             <ArrowLeft />
-            <span className="sr-only">Back</span>
+            <span className="sr-only">{message('action.back')}</span>
           </Button>
           <DialogTitle>{message('sharing.yourLinks')}</DialogTitle>
         </div>
         <DialogDescription>
-          Revoking a link takes effect immediately.
+          {message('sharing.revokeImmediate')}
         </DialogDescription>
       </AppDialogHeader>
 
@@ -180,14 +179,14 @@ export function ManageSharesDialog({ onBack }: { onBack: () => void }) {
                 size="sm"
                 onClick={() => void sharesQuery.refetch()}
               >
-                Try again
+                {message('action.retry')}
               </Button>
             )}
           </div>
         ) : (
           <ul className="divide-y rounded-md border">
             {shares?.map((share) => {
-              const status = STATUS_STYLE[share.status];
+              const detail = describeShare(share);
               return (
                 <li
                   key={share.id}
@@ -206,16 +205,16 @@ export function ManageSharesDialog({ onBack }: { onBack: () => void }) {
                       <span
                         className={cn(
                           'rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium',
-                          status.className,
+                          STATUS_STYLE[share.status],
                         )}
                       >
-                        {status.label}
+                        {message(`sharing.status.${share.status}`)}
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {describeShare(share)}
-                      {share.fields.showRouteEnds &&
-                        ' · Start and finish shown'}
+                      {share.fields.showRouteEnds
+                        ? message('sharing.detailWithEnds', { detail })
+                        : detail}
                     </p>
                   </div>
                   {share.status === 'active' && (

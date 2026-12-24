@@ -2126,6 +2126,486 @@ nonisolated enum AppMessages {
     static func statsRecapEntryHide(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("stats.recap.entry.hide", defaultValue: "Hide the \(year) recap banner", table: "Presentation", locale: locale, comment: "Yearly recap, how the Stats dashboard offers it.")
     }
+    static func mergeClose(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.close", defaultValue: "Close merge", table: "Presentation", locale: locale, comment: "Web Merge dialog. Accessible name of the dialog close button.")
+    }
+    static func mergeActionLabel(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.actionLabel", defaultValue: "Merge \(count) selected activities", table: "Presentation", locale: locale, comment: "Web selection bar: accessible name and tooltip of the icon-only Merge button. The native menu item is merge.action.")
+    }
+    static func mergeSubmitWeb(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.submitWeb", defaultValue: "Merge on Strava", table: "Presentation", locale: locale, comment: "Web Merge dialog. Visible submit button; native keeps the short navigation-bar label merge.submit with merge.submitHint.")
+    }
+    static func mergeSubmitting(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.submitting", defaultValue: "Merging…", table: "Presentation", locale: locale, comment: "Web Merge dialog. Submit button while the upload is running.")
+    }
+    static func mergeDownloadFile(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.downloadFile", defaultValue: "Download FIT", table: "Presentation", locale: locale, comment: "Web Merge dialog. Downloads the merged recording without uploading it. Native shares the file instead (merge.shareFile).")
+    }
+    static func mergePreparingDownload(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.preparingDownload", defaultValue: "Preparing…", table: "Presentation", locale: locale, comment: "Web Merge dialog. Download button while the merged file is being built.")
+    }
+    static func mergeFailedDuplicateDownload(_ uploadPage: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.failed.duplicateDownload", defaultValue: "Strava treats the merged activity as a duplicate of an original. Download the merged file, delete the originals on Strava, then upload the file on \(uploadPage).", table: "Presentation", locale: locale, comment: "Web Merge dialog. Duplicate rejection recovery. uploadPage is merge.failed.uploadPageLink rendered as a link. Native uses merge.failed.duplicate with a separate button.")
+    }
+    static func mergeFailedUploadPageLink(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.failed.uploadPageLink", defaultValue: "Strava’s upload page", table: "Presentation", locale: locale, comment: "Web Merge dialog. Link text inserted into merge.failed.duplicateDownload.")
+    }
+    static func mergePhotosOpenHint(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.photos.openHint", defaultValue: "Open full size to save", table: "Presentation", locale: locale, comment: "Web Merge dialog. Tooltip of a photo thumbnail that opens the full-size image.")
+    }
+    static func mergePhotosAlt(_ name: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.photos.alt", defaultValue: "Photo from \(name)", table: "Presentation", locale: locale, comment: "Web Merge dialog. Alternative text of a photo without a caption; name is the verbatim activity name.")
+    }
+    static func mergePhotosAltOriginal(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("merge.photos.altOriginal", defaultValue: "Photo from an original", table: "Presentation", locale: locale, comment: "Web Merge dialog. Alternative text of a photo without a caption when the activity name is unknown.")
+    }
+    static func sharingClose(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.close", defaultValue: "Close Share activities", table: "Presentation", locale: locale, comment: "Web share dialog. Accessible name of the dialog close button.")
+    }
+    static func sharingShareCount(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.shareCount", defaultValue: "Share \(count) activities", table: "Presentation", locale: locale, comment: "Web share dialog. Title of the configuration step.")
+    }
+    static func sharingShareSelectedCount(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.shareSelectedCount", defaultValue: "Share \(count) selected activities", table: "Presentation", locale: locale, comment: "Web selection bar: accessible name and tooltip of the icon-only Share button.")
+    }
+    static func sharingTooMany(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.tooMany", defaultValue: "A link can share up to 200 activities. Choose a smaller group.", table: "Presentation", locale: locale, comment: "Web share dialog. Blocks creating a link for more than the server limit.")
+    }
+    static func sharingCreateFailed(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.createFailed", defaultValue: "Could not create share link", table: "Presentation", locale: locale, comment: "Web share dialog. Error toast title.")
+    }
+    static func sharingTryAgain(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.tryAgain", defaultValue: "Please try again.", table: "Presentation", locale: locale, comment: "Web share dialog. Error toast description when the server gave no reason.")
+    }
+    static func sharingCopyNow(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.copyNow", defaultValue: "Copy it now. For your privacy, the full link is only shown once.", table: "Presentation", locale: locale, comment: "Web share dialog. Created-link step. Native uses sharing.shareOrCopyItNowTheFullLink for its sheet.")
+    }
+    static func sharingCopy(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.copy", defaultValue: "Copy", table: "Presentation", locale: locale, comment: "Web share dialog. Copies the created link.")
+    }
+    static func sharingCopied(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.copied", defaultValue: "Copied", table: "Presentation", locale: locale, comment: "Web share dialog. Copy button after the link was copied.")
+    }
+    static func sharingEmptySelection(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.emptySelection", defaultValue: "Open an activity’s details to share just that activity. To share a group from the map, turn on Combine selections and select the activities you want to include.", table: "Presentation", locale: locale, comment: "Web share dialog. Shown when the dialog opens without any activity.")
+    }
+    static func sharingAnyoneCanView(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.anyoneCanView", defaultValue: "Anyone with this link can view these activities on a map until it expires or you revoke it.", table: "Presentation", locale: locale, comment: "Web share dialog. Description of the configuration step.")
+    }
+    static func sharingActivitiesToShare(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.activitiesToShare", defaultValue: "Activities to share", table: "Presentation", locale: locale, comment: "Web share dialog. Accessible name of the list of activities in the link.")
+    }
+    static func sharingScopeDisclosure(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.scopeDisclosure", defaultValue: "Shares route, elevation profile, name, sport, date and time, distance, moving time, elevation gain and average speed. Heart rate, power, calories, social information, descriptions and photos are excluded. Private Strava activities are omitted from the shared map.", table: "Presentation", locale: locale, comment: "Web share dialog. Complete disclosure of shared and excluded fields.")
+    }
+    static func sharingEndsHidden(_ meters: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.endsHidden", defaultValue: "Otherwise the first and last \(meters) m are hidden.", table: "Presentation", locale: locale, comment: "Web share dialog. Explains the Show start and finish switch; meters is the trim distance.")
+    }
+    static func sharingRevokedTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.revokedTitle", defaultValue: "Share link revoked", table: "Presentation", locale: locale, comment: "Web share dialog. Success toast title.")
+    }
+    static func sharingRevokedDescription(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.revokedDescription", defaultValue: "The link no longer grants access.", table: "Presentation", locale: locale, comment: "Web share dialog. Success toast description.")
+    }
+    static func sharingRevokeFailed(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.revokeFailed", defaultValue: "Could not revoke share link", table: "Presentation", locale: locale, comment: "Web share dialog. Error toast title.")
+    }
+    static func sharingRevokeImmediate(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.revokeImmediate", defaultValue: "Revoking a link takes effect immediately.", table: "Presentation", locale: locale, comment: "Web share dialog. Description of the Your links view.")
+    }
+    static func sharingRevokedAt(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.revokedAt", defaultValue: "Revoked \(date)", table: "Presentation", locale: locale, comment: "Web share dialog. Link row detail; date is a formatted timestamp.")
+    }
+    static func sharingExpiredAt(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.expiredAt", defaultValue: "Expired \(date)", table: "Presentation", locale: locale, comment: "Web share dialog. Link row detail; date is a formatted timestamp.")
+    }
+    static func sharingExpiresAt(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.expiresAt", defaultValue: "Expires \(date)", table: "Presentation", locale: locale, comment: "Web share dialog. Link row detail; date is a formatted timestamp.")
+    }
+    static func sharingDetailWithEnds(_ detail: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.detailWithEnds", defaultValue: "\(detail) · Start and finish shown", table: "Presentation", locale: locale, comment: "Web share dialog. Link row detail for a link that shows route ends; detail is one of the complete status messages.")
+    }
+    static func filtersSummaryActive(_ summary: String, _ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.summaryActive", defaultValue: "\(summary) · \(count) active", table: "Presentation", locale: locale, comment: "Native Filters panel. Navigation subtitle; summary is the complete result-count message.")
+    }
+    static func filtersOnlySelected(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.onlySelected", defaultValue: "Only selected activities", table: "Presentation", locale: locale, comment: "Native Filters panel. Toggle that limits browsing to the selection.")
+    }
+    static func filtersMatchingText(_ text: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.matchingText", defaultValue: "Matching “\(text)”", table: "Presentation", locale: locale, comment: "Native Filters panel. Chip for the active text filter; text is the verbatim search text.")
+    }
+    static func filtersRemoveText(_ text: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.removeText", defaultValue: "Remove text filter: \(text)", table: "Presentation", locale: locale, comment: "Native Filters panel. Accessible name of the chip remove button.")
+    }
+    static func filtersAll(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.all", defaultValue: "All", table: "Presentation", locale: locale, comment: "Native Filters panel. Selects every sport.")
+    }
+    static func filtersNone(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.none", defaultValue: "None", table: "Presentation", locale: locale, comment: "Native Filters panel. Deselects every sport.")
+    }
+    static func filtersSelectAllSports(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.selectAllSports", defaultValue: "Select all sports", table: "Presentation", locale: locale, comment: "Native Filters panel. Accessible name of All.")
+    }
+    static func filtersDeselectAllSports(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.deselectAllSports", defaultValue: "Deselect all sports", table: "Presentation", locale: locale, comment: "Native Filters panel. Accessible name of None.")
+    }
+    static func filtersSportTypesSelected(_ selected: Int, _ total: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.sportTypesSelected", defaultValue: "\(selected) of \(total) sport types selected", table: "Presentation", locale: locale, comment: "Native Filters panel. Accessible name of the selected/total sport-type ratio.")
+    }
+    static func filtersSpecificSportTypes(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.specificSportTypes", defaultValue: "Specific sport types", table: "Presentation", locale: locale, comment: "Native Filters panel. Disclosure group listing individual sport types.")
+    }
+    static func filtersGroupHint(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.groupHint", defaultValue: "Toggle this group. Use Specific sport types for individual choices.", table: "Presentation", locale: locale, comment: "Native Filters panel. Accessibility hint of a sport group chip.")
+    }
+    static func filtersDatesRange(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.dates.range", defaultValue: "Range", table: "Presentation", locale: locale, comment: "Native Filters panel. Date preset picker.")
+    }
+    static func filtersDatesFrom(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.dates.from", defaultValue: "From", table: "Presentation", locale: locale, comment: "Native Filters panel. Custom range start day.")
+    }
+    static func filtersDatesThrough(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.dates.through", defaultValue: "Through", table: "Presentation", locale: locale, comment: "Native Filters panel. Custom range end day (inclusive).")
+    }
+    static func filtersDatesInvalid(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.dates.invalid", defaultValue: "The end day must be on or after the start day. The applied range is unchanged.", table: "Presentation", locale: locale, comment: "Native Filters panel. Custom range validation.")
+    }
+    static func filtersDatesApply(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.dates.apply", defaultValue: "Apply Date Range", table: "Presentation", locale: locale, comment: "Native Filters panel. Applies the custom range.")
+    }
+    static func filtersDatesApplied(_ start: String, _ end: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.dates.applied", defaultValue: "Applied: \(start) through \(end), inclusive", table: "Presentation", locale: locale, comment: "Native Filters panel. Shows the applied day range; start and end are ISO day keys.")
+    }
+    static func filtersDatesClear(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.dates.clear", defaultValue: "Clear Date Range", table: "Presentation", locale: locale, comment: "Native Filters panel. Removes the date filter.")
+    }
+    static func filtersDatesHeader(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.dates.header", defaultValue: "Activity-Local Dates", table: "Presentation", locale: locale, comment: "Native Filters panel. Date section header.")
+    }
+    static func filtersDatesFooter(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.dates.footer", defaultValue: "Each activity uses the day where it took place. Full calendar periods include both ends.", table: "Presentation", locale: locale, comment: "Native Filters panel. Date section footer.")
+    }
+    static func filtersMeasurementsHeader(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.measurements.header", defaultValue: "Measurements", table: "Presentation", locale: locale, comment: "Native Filters panel. Header of the numeric range filters.")
+    }
+    static func filtersMeasurementsFooter(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.measurements.footer", defaultValue: "Drag to an outer edge to leave that end unlimited. Active ranges exclude activities without a recorded measurement.", table: "Presentation", locale: locale, comment: "Native Filters panel. Footer of the numeric range filters.")
+    }
+    static func filtersDetailsFooter(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.details.footer", defaultValue: "Any includes unknown values. Yes and No match only recorded true or false values.", table: "Presentation", locale: locale, comment: "Native Filters panel. Footer of the commute/private/flagged filters.")
+    }
+    static func filtersPartText(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.part.text", defaultValue: "Text and place", table: "Presentation", locale: locale, comment: "Native Filters panel. Title of the text and place filter part on the iPad rail.")
+    }
+    static func filtersPartSelection(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.part.selection", defaultValue: "Selected activities", table: "Presentation", locale: locale, comment: "Native Filters panel. Title of the selection filter part on the iPad rail.")
+    }
+    static func filtersPartDates(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.part.dates", defaultValue: "Dates", table: "Presentation", locale: locale, comment: "Native Filters panel. Title of the date filter part on the iPad rail.")
+    }
+    static func filtersPartDuration(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.part.duration", defaultValue: "Duration", table: "Presentation", locale: locale, comment: "Native Filters panel. Title of the elapsed-duration range filter.")
+    }
+    static func filtersPartElevation(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.part.elevation", defaultValue: "Elevation", table: "Presentation", locale: locale, comment: "Native Filters panel. Title of the elevation-gain range filter.")
+    }
+    static func filtersReset(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.reset", defaultValue: "Reset", table: "Presentation", locale: locale, comment: "Native Filters panel. Visible reset button.")
+    }
+    static func filtersResetAll(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.resetAll", defaultValue: "Reset all filters", table: "Presentation", locale: locale, comment: "Native Filters panel. Accessible name of the browsing reset button.")
+    }
+    static func listOptions(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.options", defaultValue: "List view options", table: "Presentation", locale: locale, comment: "Native List view options. Accessible name of the options menu.")
+    }
+    static func listSelection(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.selection", defaultValue: "Selection", table: "Presentation", locale: locale, comment: "Native List view options. Menu section shown while combining selections.")
+    }
+    static func listSelectAllFiltered(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.selectAllFiltered", defaultValue: "Select all filtered activities", table: "Presentation", locale: locale, comment: "Native List view options. Adds every filtered activity to the selection.")
+    }
+    static func listDeselectAllFiltered(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.deselectAllFiltered", defaultValue: "Deselect all filtered activities", table: "Presentation", locale: locale, comment: "Native List view options. Removes every filtered activity from the selection.")
+    }
+    static func listSortTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.sort.title", defaultValue: "Sort activities", table: "Presentation", locale: locale, comment: "Native List view options. Menu item and sheet title.")
+    }
+    static func listSortValue(_ field: String, _ direction: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.sort.value", defaultValue: "\(field), \(direction)", table: "Presentation", locale: locale, comment: "Native List view options. Accessibility value of the sort menu item.")
+    }
+    static func listSortSortedBy(_ field: String, _ direction: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.sort.sortedBy", defaultValue: "Sorted by \(field), \(direction)", table: "Presentation", locale: locale, comment: "Native List view options. Accessibility value of the options menu.")
+    }
+    static func listSortDirection(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.sort.direction", defaultValue: "Direction", table: "Presentation", locale: locale, comment: "Native List view options. Sort direction picker.")
+    }
+    static func listSortSelectedFirst(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.sort.selectedFirst", defaultValue: "Selected first", table: "Presentation", locale: locale, comment: "Native List view options. Descending direction when sorting by selection.")
+    }
+    static func listSortUnselectedFirst(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.sort.unselectedFirst", defaultValue: "Unselected first", table: "Presentation", locale: locale, comment: "Native List view options. Ascending direction when sorting by selection.")
+    }
+    static func listSortNone(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.sort.none", defaultValue: "No sort — use Activity ID descending", table: "Presentation", locale: locale, comment: "Native List view options. Restores the default order.")
+    }
+    static func listSortFooter(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.sort.footer", defaultValue: "Unknown values appear last in both directions. Equal values use Activity ID descending.", table: "Presentation", locale: locale, comment: "Native List view options. Sort sheet footer.")
+    }
+    static func listSortBy(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.sort.by", defaultValue: "Sort by", table: "Presentation", locale: locale, comment: "Native List view options. Sort field picker.")
+    }
+    static func listDisplayOpen(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.display.open", defaultValue: "View and metrics", table: "Presentation", locale: locale, comment: "Native List view options. Menu item that opens the display sheet.")
+    }
+    static func listDisplayTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.display.title", defaultValue: "List display", table: "Presentation", locale: locale, comment: "Native List view options. Display sheet title.")
+    }
+    static func listDisplayShowSummary(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.display.showSummary", defaultValue: "Show summary", table: "Presentation", locale: locale, comment: "Native List view options. Toggles the summary row.")
+    }
+    static func listDisplayColumnsFooter(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.display.columnsFooter", defaultValue: "Columns aligns values under sortable headers. Details wraps labelled metrics beneath each activity.", table: "Presentation", locale: locale, comment: "Native List view options. Explains the two layouts.")
+    }
+    static func listDisplayDetailsRequired(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.display.detailsRequired", defaultValue: "These metrics need Details at this window width. Choose fewer metrics to use Columns.", table: "Presentation", locale: locale, comment: "Native List view options. Shown when Columns cannot fit the chosen metrics.")
+    }
+    static func listDisplayDensity(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.display.density", defaultValue: "Density", table: "Presentation", locale: locale, comment: "Native List view options. Row density section and picker.")
+    }
+    static func listDisplayMetrics(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.display.metrics", defaultValue: "Metrics", table: "Presentation", locale: locale, comment: "Native List view options. Header of the visible-metric toggles.")
+    }
+    static func listDisplayMetricsFooter(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.display.metricsFooter", defaultValue: "Your selection is shared by both views. Adding more metrics than Columns can fit switches to Details. Name, sport and local date always stay visible. Larger accessibility text stacks metrics for readability.", table: "Presentation", locale: locale, comment: "Native List view options. Footer of the visible-metric toggles.")
+    }
+    static func listDisplayRestore(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("list.display.restore", defaultValue: "Restore default display", table: "Presentation", locale: locale, comment: "Native List view options. Restores default metrics, density and layout.")
+    }
+    static func statsThisWeekTypicalFirstDay(_ weekday: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.thisWeek.typicalFirstDay", defaultValue: "vs a typical \(weekday)", table: "Presentation", locale: locale, comment: "Stats This week tile. Comparison context on the first day of the week; weekday is the locale’s full weekday name.")
+    }
+    static func statsThisWeekTypicalRange(_ first: String, _ last: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.thisWeek.typicalRange", defaultValue: "vs typical \(first)–\(last)", table: "Presentation", locale: locale, comment: "Stats This week tile. Comparison context; first and last are the locale’s abbreviated weekday names.")
+    }
+    static func statsExplorerUnitActivities(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.unit.activities", defaultValue: "activities", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Small unit beside a headline activity count.")
+    }
+    static func statsExplorerPeriodHeading(_ period: String, _ total: String, _ activities: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.periodHeading", defaultValue: "\(period) · \(total) · \(activities)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Heading of the selected period’s activities; activities is the complete selection.count message.")
+    }
+    static func statsExplorerWeekOf(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.weekOf", defaultValue: "Week of \(date)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Names a week by its first day.")
+    }
+    static func statsExplorerSportPeriod(_ sport: String, _ period: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.sportPeriod", defaultValue: "\(sport), \(period)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Accessible name of a table cell.")
+    }
+    static func statsExplorerIncomplete(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.incomplete", defaultValue: "\(period) · incomplete", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table row for a period that has not finished.")
+    }
+    static func statsExplorerSoFar(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.soFar", defaultValue: "\(period) so far", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table row of the current month or year.")
+    }
+    static func statsExplorerComparing(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.comparing", defaultValue: "\(period) · comparing", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table row of the period currently compared.")
+    }
+    static func statsExplorerPartialHistory(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.partialHistory", defaultValue: "\(period) · partial history", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table row of a year whose history starts part-way through.")
+    }
+    static func statsExplorerCompare(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.compare", defaultValue: "Compare \(period)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Accessible name of a table row that selects the comparison period.")
+    }
+    static func statsExplorerAsOf(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.asOf", defaultValue: "As of \(date)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Chart boundary marking today.")
+    }
+    static func statsExplorerTotal(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.total", defaultValue: "Total", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table column of period totals.")
+    }
+    static func statsExplorerHeaderWeek(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.header.week", defaultValue: "Week", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table column header.")
+    }
+    static func statsExplorerHeaderMonth(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.header.month", defaultValue: "Month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table column header.")
+    }
+    static func statsExplorerHeaderYear(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.header.year", defaultValue: "Year", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table column header.")
+    }
+    static func statsExplorerLevel(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.level", defaultValue: "Level with \(period) at this point.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Headline comparison with an earlier month or year.")
+    }
+    static func statsExplorerAboutLevel(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.aboutLevel", defaultValue: "About level with \(period) at this point.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Headline comparison when the difference rounds to zero.")
+    }
+    static func statsExplorerAhead(_ amount: String, _ period: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.ahead", defaultValue: "\(amount) ahead of \(period) at this point.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Headline comparison; amount is a formatted measurement.")
+    }
+    static func statsExplorerBehind(_ amount: String, _ period: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.behind", defaultValue: "\(amount) behind \(period) at this point.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Headline comparison; amount is a formatted measurement.")
+    }
+    static func statsExplorerAccumulated(_ metric: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.accumulated", defaultValue: "\(metric) accumulated", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Chart series title; metric is a stats.metric name.")
+    }
+    static func statsExplorerDaily(_ metric: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.daily", defaultValue: "Daily \(metric)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Chart series title; metric is a lower-cased stats.metric name.")
+    }
+    static func statsExplorerMonthly(_ metric: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.monthly", defaultValue: "Monthly \(metric)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Chart series title; metric is a lower-cased stats.metric name.")
+    }
+    static func statsExplorerMonthlyCompared(_ metric: String, _ year: String, _ compared: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.monthlyCompared", defaultValue: "Monthly \(metric) · \(year) / \(compared)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Chart series title for paired years; metric is a lower-cased stats.metric name.")
+    }
+    static func statsExplorerVolumeCaptionWeeks(_ from: String, _ to: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.volume.captionWeeks", defaultValue: "over 12 weeks · \(from) – \(to)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Headline caption.")
+    }
+    static func statsExplorerVolumeCaptionMonths(_ from: String, _ to: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.volume.captionMonths", defaultValue: "over 12 months · \(from) – \(to)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Headline caption.")
+    }
+    static func statsExplorerVolumeCaptionYears(_ from: String, _ to: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.volume.captionYears", defaultValue: "over your recorded years · \(from) – \(to)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Headline caption.")
+    }
+    static func statsExplorerVolumeGrouping(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.volume.grouping", defaultValue: "Volume grouping", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Accessible name of the week/month/year picker.")
+    }
+    static func statsExplorerVolumeByWeek(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.volume.byWeek", defaultValue: "Volume by week", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Chart heading.")
+    }
+    static func statsExplorerVolumeByMonth(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.volume.byMonth", defaultValue: "Volume by month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Chart heading.")
+    }
+    static func statsExplorerVolumeByYear(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.volume.byYear", defaultValue: "Volume by year", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Chart heading.")
+    }
+    static func statsExplorerVolumeDashedWeeks(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.volume.dashedWeeks", defaultValue: "Dashed: 4-week average", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Legend of the trend line.")
+    }
+    static func statsExplorerVolumeDashedMonths(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.volume.dashedMonths", defaultValue: "Dashed: 4-month average", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Legend of the trend line.")
+    }
+    static func statsExplorerVolumeDashedYears(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.volume.dashedYears", defaultValue: "Dashed: 4-year average", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Legend of the trend line.")
+    }
+    static func statsExplorerVolumeFadedNote(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.volume.fadedNote", defaultValue: "Faded bars show incomplete periods. The average uses completed periods.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Chart note.")
+    }
+    static func statsExplorerVolumeTableTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.volume.tableTitle", defaultValue: "Period totals", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Data table title.")
+    }
+    static func statsExplorerVolumeTableNote(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.volume.tableNote", defaultValue: "Select a period to see its activities.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Data table note.")
+    }
+    static func statsExplorerMonthRangeUnavailable(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.month.rangeUnavailable", defaultValue: "Historical range needs at least two completed months of activity history.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Explains a missing historical band.")
+    }
+    static func statsExplorerMonthRangeExplanation(_ count: Int, _ from: String, _ to: String, _ today: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.month.rangeExplanation", defaultValue: "The 5th–95th percentile of cumulative totals at each day of the month, based on \(count) completed months from \(from) to \(to). The band shows those past months through the end of the month, including days beyond \(today); it is historical context, not a forecast. The current month and partial opening month are excluded. Uses your activity filters.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Explains the historical band; count is at least two.")
+    }
+    static func statsExplorerMonthCaption(_ month: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.month.caption", defaultValue: "\(month) · through \(date)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Headline caption.")
+    }
+    static func statsExplorerMonthEmptyDay(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.month.emptyDay", defaultValue: "No matching activities on this day.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Empty selected day.")
+    }
+    static func statsExplorerMonthComparison(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.month.comparison", defaultValue: "Comparison month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Accessible name of the comparison picker.")
+    }
+    static func statsExplorerMonthTableTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.month.tableTitle", defaultValue: "Recent months", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Data table title.")
+    }
+    static func statsExplorerMonthThroughDay(_ day: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.month.throughDay", defaultValue: "Through day \(day)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Table column header; day is the day of the month.")
+    }
+    static func statsExplorerMonthFull(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.month.full", defaultValue: "Full month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Table column header.")
+    }
+    static func statsExplorerMonthTableNote(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.month.tableNote", defaultValue: "Comparisons use the same day of each month. Shorter months use their last day.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Data table note.")
+    }
+    static func statsExplorerYearNoActivities(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.noActivities", defaultValue: "No activities recorded yet.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Headline note without any history.")
+    }
+    static func statsExplorerYearFirst(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.first", defaultValue: "Your first recorded year.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Headline note without an earlier year.")
+    }
+    static func statsExplorerYearRangeUnavailable(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.rangeUnavailable", defaultValue: "Historical range needs at least two completed years of activity history.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Explains a missing historical band.")
+    }
+    static func statsExplorerYearRangeExplanation(_ count: Int, _ first: String, _ last: String, _ today: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.rangeExplanation", defaultValue: "The minimum–maximum cumulative totals at each calendar date, based on \(count) completed years (\(first)–\(last)). These are the 0th–100th percentiles. The current year and partial opening year are excluded. The band continues beyond \(today) through the end of past years; it is historical context, not a forecast. February 29 uses February 28 in non-leap years. Uses your activity filters.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Explains the historical band; count is at least two, first and last are years.")
+    }
+    static func statsExplorerYearCaption(_ year: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.caption", defaultValue: "\(year) so far · through \(date)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Headline caption.")
+    }
+    static func statsExplorerYearPairedBars(_ year: String, _ compared: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.pairedBars", defaultValue: "Paired bars: \(year) / \(compared) (faded)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Chart legend.")
+    }
+    static func statsExplorerYearCompletedNote(_ month: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.completedNote", defaultValue: "Completed months compare in full; \(month) compares through \(date) in both years.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Chart note.")
+    }
+    static func statsExplorerYearEmptyMonth(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.emptyMonth", defaultValue: "No matching activities in this month.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Empty selected month.")
+    }
+    static func statsExplorerYearComparison(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.comparison", defaultValue: "Comparison year", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Accessible name of the comparison picker.")
+    }
+    static func statsExplorerYearTableTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.tableTitle", defaultValue: "Recorded years", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Data table title.")
+    }
+    static func statsExplorerYearThrough(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.through", defaultValue: "Through \(date)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Table column header.")
+    }
+    static func statsExplorerYearFull(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.full", defaultValue: "Full year", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Table column header.")
+    }
+    static func statsExplorerYearTableNote(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.tableNote", defaultValue: "Comparisons use the same calendar date in each year.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Data table note.")
+    }
+    static func statsExplorerHillinessEmpty(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.empty", defaultValue: "No activities with recorded distance and ascent in the last 12 months.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Empty state.")
+    }
+    static func statsExplorerHillinessCaption(_ sport: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.caption", defaultValue: "\(sport) · last 12 months", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Headline caption.")
+    }
+    static func statsExplorerHillinessPrevious(_ value: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.previous", defaultValue: "Previous 12 months: \(value).", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Headline note; value is a formatted rate or stats.explorer.hilliness.noAscent.")
+    }
+    static func statsExplorerHillinessNoAscent(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.noAscent", defaultValue: "no recorded ascent", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Inserted into stats.explorer.hilliness.previous when the earlier year has no ascent.")
+    }
+    static func statsExplorerHillinessSport(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.sport", defaultValue: "Hilliness sport", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Accessible name of the sport picker.")
+    }
+    static func statsExplorerHillinessChartTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.chartTitle", defaultValue: "Monthly climbing per distance", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Chart heading.")
+    }
+    static func statsExplorerHillinessDashedNote(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.dashedNote", defaultValue: "Dashed: your distance-weighted average over the last 12 months. Faded bars: incomplete months.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Chart legend.")
+    }
+    static func statsExplorerHillinessRatioNote(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.ratioNote", defaultValue: "Ascent divided by distance, using activities with both values recorded. Months without recorded distance have no bar.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Chart note.")
+    }
+    static func statsExplorerHillinessPreviousMonth(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.previousMonth", defaultValue: "Previous month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Accessible name of the step-back button.")
+    }
+    static func statsExplorerHillinessNextMonth(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.nextMonth", defaultValue: "Next month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Accessible name of the step-forward button.")
+    }
+    static func statsExplorerHillinessAscent(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.ascent", defaultValue: "Ascent", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Summary value label.")
+    }
+    static func statsExplorerHillinessMeasured(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.measured", defaultValue: "Measured activities", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Summary value label: activities with distance and ascent.")
+    }
+    static func statsExplorerHillinessHilliest(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.hilliest", defaultValue: "Hilliest activities", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Ranking heading.")
+    }
+    static func statsExplorerHillinessThreshold(_ distance: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.threshold", defaultValue: "\(distance) or more · ranked within this month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Ranking qualification; distance is a formatted measurement.")
+    }
+    static func statsExplorerHillinessNoQualifying(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.noQualifying", defaultValue: "No qualifying activities in this month.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Empty ranking.")
+    }
+    static func statsExplorerHillinessRowSummary(_ date: String, _ distance: String, _ elevation: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.hilliness.rowSummary", defaultValue: "\(date) · \(distance) · \(elevation) climbed", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Ranked activity summary; values are formatted.")
+    }
 }
 
 nonisolated enum SportPresentation {
