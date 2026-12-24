@@ -14,14 +14,8 @@ export const GET = withAuthenticatedApiV1(
     if (!library) return notAuthenticated(context.requestId);
     return createSyncChangesHandler({
       resolveActor: context.actor,
-      activitiesRepo: library.activitiesRepo,
-      photosRepo: library.photosRepo,
-      changesRepo: library.changesRepo,
       changesPage: library.changesPage,
       cursorBackend: library.cursorBackend,
-      itemByteBudget: 2 * 1024 * 1024,
-      freshnessRepo: library.freshnessRepo,
-      placesRepo: library.placesRepo,
       onError: (error, requestId) => {
         logger.error('GET /api/v1/sync/changes failed', { error, requestId });
       },

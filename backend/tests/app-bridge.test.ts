@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
+import test, { after, mock } from 'node:test';
 
 import { convexTest } from 'convex-test';
-import test, { after, mock } from 'node:test';
 
 import { createStreamSummariesHandler } from '../../src/app/api/v1/stream-summaries/handler';
 import { createSyncBootstrapHandler } from '../../src/app/api/v1/sync/bootstrap/handler';
@@ -244,12 +244,8 @@ void test('v1 sync, summaries, streams, lists and status are served by backend/'
   });
   const changes = createSyncChangesHandler({
     resolveActor: async () => actor,
-    activitiesRepo: preview.activitiesRepo,
-    photosRepo: preview.photosRepo,
-    changesRepo: preview.changesRepo,
+    changesPage: preview.changesPage,
     cursorBackend: preview.cursorBackend,
-    freshnessRepo: preview.freshnessRepo,
-    placesRepo: preview.placesRepo,
   });
   const delta = await json<{
     items: {
