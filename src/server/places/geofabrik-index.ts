@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { catalogueRegionSchema } from './catalogue-artifact';
+import { GeofabrikRefused, isConnectionRefused } from './geofabrik-refusal';
 
 /**
  * Geofabrik's machine-readable list of extracts: ID, parent, download URLs
@@ -126,10 +127,23 @@ export function parseGeofabrikIndex(value: unknown): GeofabrikIndex {
   return { extracts, byRegion };
 }
 
+/** Ask Geofabrik; throws `GeofabrikRefused` when it refuses this machine. */
+async function ask(fetcher: typeof fetch, url: string, init: RequestInit) {
+  try {
+    return await fetcher(url, init);
+  } catch (error) {
+    if (!isConnectionRefused(error)) throw error;
+    throw new GeofabrikRefused(
+      'Geofabrik refuses this address; run this again from another machine',
+      { cause: error },
+    );
+  }
+}
+
 export async function fetchGeofabrikIndex(
   fetcher: typeof fetch = fetch,
 ): Promise<GeofabrikIndex> {
-  const response = await fetcher(GEOFABRIK_INDEX_URL, {
+  const response = await ask(fetcher, GEOFABRIK_INDEX_URL, {
     redirect: 'error',
     signal: AbortSignal.timeout(120_000),
   });
@@ -156,7 +170,7 @@ export async function geofabrikFileSize(
 ): Promise<number | null> {
   if (!url.startsWith('https://download.geofabrik.de/'))
     throw new Error('Expected a download.geofabrik.de URL');
-  const response = await fetcher(url, {
+  const response = await ask(fetcher, url, {
     method: 'HEAD',
     redirect: 'manual',
     signal: AbortSignal.timeout(60_000),

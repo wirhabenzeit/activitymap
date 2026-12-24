@@ -17,6 +17,10 @@ import {
   selectEpoch,
 } from '../../src/server/places/geofabrik-index';
 import {
+  GEOFABRIK_REFUSED_EXIT,
+  GeofabrikRefused,
+} from '../../src/server/places/geofabrik-refusal';
+import {
   manifestRegions,
   regionOverridesSchema,
   resolvedRegionsDocument,
@@ -40,7 +44,7 @@ const { values } = parseArgs({
 });
 if (values.help) {
   console.log(
-    'Resolve the regions and the Geofabrik date of the next catalogue:\n  pnpm places:resolve [--no-demand] [--date YYMMDD] [--overrides <file>]\nPrints { date, regions: [{ region, pbf, poly, reason }], added, skipped, counts }. A demanded region the catalogue cannot take (its coverage, or the region limit) is skipped and named. --no-demand keeps the live regions and the overrides only; --date pins the extract date; --overrides defaults to config/place-regions.json.\nRequires ACTIVITYMAP_CONVEX_SITE, ACTIVITYMAP_PLACES_KEY_ID and ACTIVITYMAP_PLACES_SIGNING_KEY (the catalogue read key).',
+    "Resolve the regions and the Geofabrik date of the next catalogue:\n  pnpm places:resolve [--no-demand] [--date YYMMDD] [--overrides <file>]\nPrints { date, regions: [{ region, pbf, poly, reason }], added, skipped, counts }. A demanded region the catalogue cannot take (its coverage, or the region limit) is skipped and named. --no-demand keeps the live regions and the overrides only; --date pins the extract date; --overrides defaults to config/place-regions.json.\nRequires ACTIVITYMAP_CONVEX_SITE, ACTIVITYMAP_PLACES_KEY_ID and ACTIVITYMAP_PLACES_SIGNING_KEY (the catalogue read key). Exits with 75 when Geofabrik refuses this machine's connections: the same command works from another one.",
   );
   process.exit(0);
 }
@@ -48,6 +52,12 @@ if (values.date !== undefined && !/^\d{6}$/.test(values.date))
   throw new Error('--date must be YYMMDD');
 const reader = convexCatalogueReader();
 if (!reader) throw new Error('ACTIVITYMAP_CONVEX_SITE is not configured');
+
+function exitIfRefused(error: unknown): never {
+  if (!(error instanceof GeofabrikRefused)) throw error;
+  console.error(error.message);
+  process.exit(GEOFABRIK_REFUSED_EXIT);
+}
 
 const overrides = regionOverridesSchema.parse(
   JSON.parse(
@@ -66,7 +76,7 @@ if (!metadata)
   );
 const live = manifestRegions(catalogueManifestSchema.parse(metadata.manifest));
 console.error(`Live catalogue: ${live.length} regions`);
-const index = await fetchGeofabrikIndex();
+const index = await fetchGeofabrikIndex().catch(exitIfRefused);
 const demand = values['no-demand'] ? null : await readDemandTiles(reader);
 const dates = values.date ? [values.date] : epochCandidates(new Date());
 
@@ -88,7 +98,7 @@ const demanded = await selectRegions({
       `No dated extract of ${extract.region} on ${dates.join(', ')}`,
     );
   },
-});
+}).catch(exitIfRefused);
 // `places:combine` needs two regions.
 if (demanded.regions.length < 2)
   throw new Error('The overrides leave fewer than two regions');
@@ -102,6 +112,6 @@ const date = await selectEpoch({
   extracts: selection.regions.map(({ extract }) => extract),
   dates,
   exists: async (url) => (await geofabrikFileSize(url)) !== null,
-});
+}).catch(exitIfRefused);
 console.error(`Geofabrik date: ${date}`);
 console.log(JSON.stringify(resolvedRegionsDocument(selection, date), null, 2));

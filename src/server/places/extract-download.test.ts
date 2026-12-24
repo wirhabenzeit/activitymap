@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-
 import test from 'node:test';
 
 import { downloadExtract } from './extract-download';
+import { GeofabrikRefused } from './geofabrik-refusal';
 
 const URL_LATEST =
   'https://download.geofabrik.de/europe/alpland-latest.osm.pbf';
@@ -150,28 +150,74 @@ void test('connections that add nothing end the download', () =>
     assert.ok(calls.length >= 5 && calls.length <= 40, String(calls.length));
   }));
 
-void test('a machine Geofabrik never answers gives up early', () =>
+const unansweredLimits = {
+  retryMs: 1,
+  retryMaxMs: 20,
+  unansweredMs: 100,
+  noProgressMs: 60_000,
+};
+/** What `fetch` throws on a runner without IPv6 that Geofabrik refuses. */
+const refusal = () =>
+  new TypeError('fetch failed', {
+    cause: new AggregateError(
+      ['ENETUNREACH', 'ECONNREFUSED'].map((code) =>
+        Object.assign(new Error(`connect ${code}`), { code }),
+      ),
+    ),
+  });
+
+void test('a machine Geofabrik refuses gives up early, as a refusal', () =>
   inDirectory(async (path) => {
     let calls = 0;
     const refused = (() => {
       calls++;
-      return Promise.reject(new TypeError('fetch failed'));
+      // One connection that fails otherwise does not hide the refusals.
+      return Promise.reject(
+        calls % 2 ? refusal() : new TypeError('fetch failed'),
+      );
     }) as typeof fetch;
     const started = performance.now();
     await assert.rejects(
       downloadExtract(URL_DATED, path, {
         fetcher: refused,
-        limits: {
-          retryMs: 1,
-          retryMaxMs: 20,
-          unansweredMs: 100,
-          noProgressMs: 60_000,
-        },
+        limits: unansweredLimits,
       }),
-      /answered no connection/,
+      GeofabrikRefused,
     );
     assert.ok(calls >= 4, String(calls));
     assert.ok(performance.now() - started < 5_000);
+  }));
+
+void test('only a refusal of the first connections counts as one', () =>
+  inDirectory(async (path) => {
+    const failsOtherwise = (error: Error) => {
+      assert.ok(!(error instanceof GeofabrikRefused), String(error));
+      return true;
+    };
+    await assert.rejects(
+      downloadExtract(URL_DATED, path, {
+        fetcher: () => Promise.reject(new TypeError('fetch failed')),
+        limits: unansweredLimits,
+      }),
+      (error: Error) =>
+        failsOtherwise(error) &&
+        error.message.includes('answered no connection'),
+    );
+    await rm(path);
+    // This address was served before: another runner is not the remedy.
+    const { fetcher } = server(content, [{ bytes: 300, end: 'error' }]);
+    let connections = 0;
+    await assert.rejects(
+      downloadExtract(URL_DATED, path, {
+        fetcher: (input, init) =>
+          connections++ === 0
+            ? fetcher(input, init)
+            : Promise.reject(refusal()),
+        limits: { ...unansweredLimits, noProgressMs: 150 },
+      }),
+      (error: Error) =>
+        failsOtherwise(error) && error.message.includes('made no progress'),
+    );
   }));
 
 void test('the overall limit ends a slow download', () =>

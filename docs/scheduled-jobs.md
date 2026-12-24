@@ -126,7 +126,8 @@ at 03:17 UTC (`17 3 * * 1`), and by hand with `workflow_dispatch` (inputs
 `demand` and `date`). The schedule does nothing until the repository
 variable `PLACES_REFRESH_SCHEDULED` is `true`.
 
-The jobs resolve the regions, prepare one per runner, combine them, dry-run
+The jobs resolve the regions, prepare one per runner (again on a fresh runner
+when Geofabrik refuses the first), combine them, dry-run
 the publication with the catalogue's read-only key (`places-read`
 environment) and apply it with the catalogue's write key after a reviewer
 approves (`places-production` environment). Neither key can read or write a
