@@ -553,7 +553,7 @@ final class ActivityStore {
     }
 
     /// Logout, account or deployment transition.
-    func clearScope() {
+    func clearScope(keepingPhotosFor scope: StoreScope? = nil) {
         browsingPreferences?.save(filters: filters)
         browsingPreferences?.save(camera: mapContext.camera)
         browsingPreferences?.activate(nil)
@@ -566,7 +566,7 @@ final class ActivityStore {
         placeHistoryComplete = false
         placeLibrarySnapshot = nil
         photos = []
-        photoImages.reset()
+        photoImages.reset(keeping: scope)
         elevationCursor = nil
         elevationScrubOwner = nil
         stats.clearScope()

@@ -187,8 +187,11 @@ final class SyncController: StreamSummarySessionRejectionHandling {
         } == true
         if !retainsVisibleState {
             editing.clearRefreshModels()
-            clearVisible()
             let scope = next.flatMap { $0.user.stravaConnected && $0.user.authentication.sessionExpiresAt > now() ? $0.scope : nil }
+            // Every launch and sign-in passes here before the cache loads.
+            // The account being loaded keeps its downloaded photos, so they
+            // are still there offline; any other account's are removed.
+            clearVisible(keepingPhotosFor: scope)
             activities.restoreBrowsingScope(scope)
         }
         if !sameCredential { retryAt = nil }
@@ -654,7 +657,7 @@ final class SyncController: StreamSummarySessionRejectionHandling {
         guard current == generation, !Task.isCancelled else { throw CancellationError() }
     }
 
-    private func clearVisible() {
+    private func clearVisible(keepingPhotosFor scope: StoreScope? = nil) {
         firstSummaryCount = nil
         firstSummaryError = nil
         firstSummaryRetryable = true
@@ -666,7 +669,7 @@ final class SyncController: StreamSummarySessionRejectionHandling {
         photoCacheConfigured = false
         summaries.reset()
         places.reset()
-        activities.clearScope()
+        activities.clearScope(keepingPhotosFor: scope)
         photos = []
         checkpoint = nil
     }
