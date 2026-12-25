@@ -70,7 +70,18 @@ final class FilterPanelUITests: XCTestCase {
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         XCUIDevice.shared.orientation = .portrait
-        app.buttons["browse-filters"].firstMatch.tap()
+        // A tap sent while the rotation is still animating goes to where the
+        // button was in landscape, so wait until it has stopped moving.
+        let filters = app.buttons["browse-filters"].firstMatch
+        let settled = Date().addingTimeInterval(5)
+        var lastFrame = CGRect.null
+        while Date() < settled {
+            let frame = filters.exists ? filters.frame : .null
+            if app.frame.height > app.frame.width, !frame.isNull, frame == lastFrame { break }
+            lastFrame = frame
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        filters.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(close.frame.minY, app.frame.height * 0.35, "Portrait still opens at half height")
     }
