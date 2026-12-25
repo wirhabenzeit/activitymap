@@ -116,6 +116,14 @@ export function nativeTestProfile(name = 'full') {
   };
 }
 
+// The budgets above fit GitHub's hosted runners. The local Mac runs this in a
+// small VM, where launching the app alone has outlasted the hosted PR budget.
+export function nativeTestTimeoutMs(profile, env = process.env) {
+  return env.RUNNER_ENVIRONMENT === 'self-hosted'
+    ? Math.max(profile.runtimeTimeoutMs, 30 * 60 * 1000)
+    : profile.runtimeTimeoutMs;
+}
+
 // Native-sheet and full-content Back contracts below target iOS 27. iOS 26
 // retains ordinary map/photo and calendar-scroll regressions. Ineligibility is
 // reported for each requested selector, never counted as skipped or passing.
@@ -263,6 +271,7 @@ export async function runNativeHarness({
   bootAttemptTimeoutMs = 330000,
 }) {
   const selectedProfile = nativeTestProfile(profile);
+  const runtimeTimeoutMs = nativeTestTimeoutMs(selectedProfile);
   assert.equal(
     platform,
     'darwin',
@@ -313,7 +322,7 @@ export async function runNativeHarness({
   let ownedSimulator = false;
   const manifest = {
     profile: selectedProfile.name,
-    runtimeTimeoutMs: selectedProfile.runtimeTimeoutMs,
+    runtimeTimeoutMs,
     suites: selectedProfile.suites,
     startedAt: new Date().toISOString(),
     phases: {},
@@ -510,7 +519,7 @@ export async function runNativeHarness({
           cwd: root,
           log: join(output, 'xcodebuild-test.log'),
           // The full matrix has its own runtime budget, separate from cold builds.
-          timeoutMs: selectedProfile.runtimeTimeoutMs,
+          timeoutMs: runtimeTimeoutMs,
           signal: abort.signal,
           echo: false,
         },
@@ -556,6 +565,15 @@ export async function runNativeHarness({
     );
   } catch (error) {
     manifest.error = error.stack ?? String(error);
+    // Tells a starved machine from a hung app. The second sample has real CPU use.
+    if (manifest.phases.test)
+      await run('top', ['-l', '2', '-n', '25', '-o', 'cpu'], {
+        log: join(output, 'load.log'),
+        timeoutMs: 30000,
+        echo: false,
+      }).catch((loadError) =>
+        console.error(`Machine load: ${loadError.message}`),
+      );
     // Preserve readable failure details even when xcodebuild itself exits nonzero.
     for (const [kind, filename] of [
       ['summary', 'test-summary.json'],
