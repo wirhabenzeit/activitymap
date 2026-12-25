@@ -2,14 +2,27 @@ name: Full iOS runtime
 
 on:
   workflow_dispatch:
-  # The PR profile runs four UI journeys; this runs the rest every night.
+  # Pull requests run only the unit suites; this adds the UI journeys. Weekly,
+  # because the hosted Xcode 27 runners are scarce.
   schedule:
-    - cron: '23 2 * * *'
+    - cron: '23 2 * * 1'
 
 permissions:
   contents: read
 
 jobs:
+  # Compiles a client generated from the OpenAPI document. The app does not use it.
+  swift-client:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Generate and compile the Swift client
+        run: bash scripts/verify-swift-client.sh
+
   ios-full:
     runs-on: xcode-27
     # Boot overlaps the 28m cold build; then 90m of tests, with setup/upload
