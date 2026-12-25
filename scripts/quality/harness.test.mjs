@@ -29,7 +29,6 @@ import {
 } from './browser-harness.mjs';
 import { waitForFixtureRoute } from './browser-support.mjs';
 import {
-  nativePRUISelectors,
   nativeSuiteEligibility,
   nativeSuites,
   nativeTestProfile,
@@ -96,26 +95,17 @@ test('native runtime eligibility reports iOS 27 sheet and content Back coverage 
   assert.throws(() => nativeSuiteEligibility('unknown'), /iOS 26/);
 });
 
-test('native profiles retain all unit suites and select exactly the intended PR UI journeys', () => {
+test('the PR profile is every unit suite and the full profile adds the UI suites', () => {
   const pr = nativeTestProfile('pr');
   const full = nativeTestProfile();
-  const unitSuites = nativeSuites.filter((suite) =>
-    suite.startsWith('ActivityMapTests/'),
+  assert(pr.suites.length > 0);
+  assert.deepEqual(
+    pr.suites,
+    nativeSuites.filter((suite) => suite.startsWith('ActivityMapTests/')),
   );
-  const expectedUI = [
-    'ActivityMapUITests/FilterPanelUITests/testListSearchNarrowsRowsAndBecomesAFilterChip',
-    'ActivityMapUITests/ActivityPlacesUITests/testOfflineMapProfileStyleAndSelection',
-    'ActivityMapUITests/ActivityActionUITests/testGPXSharePresentsNativelyAndCleansUpRepeatedCancellationAndDeparture',
-    'ActivityMapUITests/ActivityContinuationUITests/testListTopPullOpensPrevious',
-  ];
-  assert.equal(unitSuites.length, 46);
-  assert.deepEqual(nativePRUISelectors, expectedUI);
-  assert.deepEqual(pr.suites, [...unitSuites, ...expectedUI]);
-  assert.equal(new Set(pr.suites).size, 50);
   assert.equal(pr.name, 'pr');
-  assert.equal(pr.runtimeTimeoutMs, 12 * 60 * 1000);
+  assert.equal(pr.runtimeTimeoutMs, 8 * 60 * 1000);
   assert.deepEqual(full.suites, nativeSuites);
-  assert.equal(full.suites.length, 56);
   assert.equal(full.name, 'full');
   assert.equal(full.runtimeTimeoutMs, 90 * 60 * 1000);
   assert.deepEqual(nativeTestProfile('full'), full);
@@ -127,41 +117,20 @@ test('native profiles retain all unit suites and select exactly the intended PR 
   );
 });
 
-test('native PR eligibility names excluded methods precisely and retains ordinary iOS 26 regressions', () => {
+test('native PR eligibility excludes only the iOS 27 suite on iOS 26', () => {
   const result = nativeSuiteEligibility('26.2', 'pr');
-  const excluded = [
-    ...nativePRUISelectors.filter((selector) =>
-      selector.includes('/ActivityContinuationUITests/'),
-    ),
-    'ActivityMapTests/DetailBackGestureTests',
-    ...nativePRUISelectors.filter((selector) =>
-      selector.includes('/StatsUITests/'),
-    ),
-  ];
   assert.deepEqual(
-    result.ineligibleSuites.map((item) => item.suite),
-    excluded,
+    result.ineligibleSuites.map((item) => [
+      item.suite,
+      item.actual,
+      item.requires,
+    ]),
+    [['ActivityMapTests/DetailBackGestureTests', '26.2', 'iOS 27+']],
   );
-  assert(
-    result.ineligibleSuites.every(
-      (item) => item.actual === '26.2' && item.requires === 'iOS 27+',
-    ),
-  );
-  assert.equal(result.suites.length, 48);
-  assert(
-    result.suites.includes(
-      'ActivityMapTests/StatsCalendarScrollRenderingTests',
-    ),
-  );
-  assert(result.suites.includes('ActivityMapTests/StatsCalendarLayoutTests'));
   assert.deepEqual(
-    result.suites.filter((suite) => suite.startsWith('ActivityMapUITests/')),
-    nativePRUISelectors.filter(
-      (selector) =>
-        selector.includes('/ActivityPlacesUITests/') ||
-        selector.includes('/FilterPanelUITests/') ||
-        selector.includes('/ActivityActionUITests/') ||
-        selector.includes('/ListSelectionUITests/'),
+    result.suites,
+    nativeTestProfile('pr').suites.filter(
+      (suite) => suite !== 'ActivityMapTests/DetailBackGestureTests',
     ),
   );
   assert.deepEqual(nativeSuiteEligibility('27.0', 'pr'), {
@@ -1171,7 +1140,22 @@ test('browser harness, fixtures, CI workflow and quality docs stay aligned', asy
     assert(match, `Missing CI job: ${name}`);
     return match[1];
   };
+  const fullWorkflow = await readFile(
+    join(repoRoot, '.github/workflows/browser-full.yml'),
+    'utf8',
+  );
+  assert.match(
+    fullWorkflow,
+    /run: pnpm test:browser\n/,
+    'browser-full.yml must run every browser scenario',
+  );
   const browserRuntimeJob = jobSection('browser-runtime');
+  const prScenarios = browserRuntimeJob
+    .match(/run: pnpm test:browser (.+)\n/)?.[1]
+    .split(' ');
+  assert(prScenarios?.length, 'browser-runtime must name its scenarios');
+  for (const scenario of prScenarios)
+    assert(browserSuites[scenario], `Unknown CI browser scenario: ${scenario}`);
   const libraryOwnerJob = jobSection('library-owner-browser');
 
   const ciBrowserCommands = [
@@ -1218,7 +1202,7 @@ test('browser harness, fixtures, CI workflow and quality docs stay aligned', asy
   }
 });
 
-test('native suite lists, PR selectors, Swift sources and quality docs stay aligned', async () => {
+test('native suite lists, Swift sources and quality docs stay aligned', async () => {
   const unitSuites = nativeSuites.filter((suite) =>
     suite.startsWith('ActivityMapTests/'),
   );
@@ -1235,12 +1219,6 @@ test('native suite lists, PR selectors, Swift sources and quality docs stay alig
     nativeSuites.length,
     'nativeSuites must not contain duplicates',
   );
-  assert.equal(
-    new Set(nativePRUISelectors).size,
-    nativePRUISelectors.length,
-    'nativePRUISelectors must not contain duplicates',
-  );
-
   const readSwiftSources = async (target) => {
     const dir = join(repoRoot, 'ios/ActivityMap', target);
     const files = (await readdir(dir)).filter((file) =>
@@ -1263,58 +1241,12 @@ test('native suite lists, PR selectors, Swift sources and quality docs stay alig
       `Native suite ${selector} was not found in ios/ActivityMap/${target}`,
     );
   }
-  for (const selector of nativePRUISelectors) {
-    const [target, suiteName, methodName, ...extra] = selector.split('/');
-    assert.equal(extra.length, 0, `Invalid PR UI selector: ${selector}`);
-    assert(
-      nativeSuites.includes(`${target}/${suiteName}`),
-      `PR UI selector ${selector} must belong to a suite in nativeSuites`,
-    );
-    const suiteDecl = new RegExp(`\\b(?:struct|class)\\s+${suiteName}\\b`);
-    const methodDecl = new RegExp(`\\bfunc\\s+${methodName}\\s*\\(`);
-    assert(
-      swiftByTarget[target].some(
-        (source) => suiteDecl.test(source) && methodDecl.test(source),
-      ),
-      `PR UI selector ${selector} was not found in ios/ActivityMap/${target}`,
-    );
-  }
-
   const docs = await readFile(join(repoRoot, 'docs/quality-checks.md'), 'utf8');
-  const pr = nativeTestProfile('pr');
-  const full = nativeTestProfile('full');
-
-  // Verify quick reference and native runtime counts match the harness profiles.
-  assert(
-    docs.includes(
-      `all ${unitSuites.length} selected unit/app-hosted suites and ${nativePRUISelectors.length} focused real UI smoke methods (${pr.suites.length} selectors)`,
-    ),
-    'Quick reference PR native selector counts drifted from native-harness.mjs',
-  );
-  assert(
-    docs.includes(
-      `all ${unitSuites.length} unit/app-hosted suites and all ${uiSuites.length} selected UI suites (${full.suites.length} selectors)`,
-    ),
-    'Quick reference full native selector counts drifted from native-harness.mjs',
-  );
-  assert(
-    docs.includes(`all ${unitSuites.length} selected app-hosted suites`),
-    'Native runtime section unit suite count drifted from native-harness.mjs',
-  );
-
-  // Every PR UI method must be documented verbatim.
-  for (const selector of nativePRUISelectors) {
-    const shortSelector = selector.replace(/^ActivityMapUITests\//, '');
-    assert(
-      docs.includes(`\`${shortSelector}\``),
-      `docs/quality-checks.md is missing PR UI selector: ${shortSelector}`,
-    );
-  }
 
   // The documented unit and UI suite lists must match nativeSuites without stale entries.
   const unitSection = docs
     .split(
-      `The shared unit/app-hosted selection covers all ${unitSuites.length} \`ActivityMapTests\` suites:`,
+      'The shared unit/app-hosted selection covers these `ActivityMapTests` suites:',
     )[1]
     ?.split('The full UI selection additionally exercises')[0];
   assert(
@@ -1332,7 +1264,7 @@ test('native suite lists, PR selectors, Swift sources and quality docs stay alig
 
   const uiSection = docs
     .split(
-      `The full UI selection additionally exercises every method across all ${uiSuites.length}\n\`ActivityMapUITests\` suites:`,
+      'The full UI selection additionally exercises every method in these\n`ActivityMapUITests` suites:',
     )[1]
     ?.split('\n\n')[0];
   assert(
