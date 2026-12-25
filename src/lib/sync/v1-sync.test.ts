@@ -9,12 +9,13 @@ import type { PhotoDTO } from '~/contracts/v1/photo.ts';
 import { syncedActivityPlaces } from '~/lib/activity-places';
 import type { Actor } from '~/server/auth/actor.ts';
 import type { Activity, Photo } from '~/server/records';
-import type { PlaceMatchingRepository } from '~/server/repositories/place-matching';
 import { encodeSyncCursor } from '~/server/sync/cursor.ts';
 import {
   type FakeChange,
+  type FakePlaces,
+  fakeBootstrapPage,
   fakeChangesPage,
-} from '~/server/sync/fake-changes-feed.ts';
+} from '~/server/sync/fake-sync-library.ts';
 
 import { SyncOwnerMismatchError } from './owner.ts';
 import type { FetchLike } from './v1-client.ts';
@@ -138,32 +139,15 @@ class FakeServer {
     });
   }
 
-  activitiesRepo() {
-    return {
-      findPageByAthlete: async (
-        athleteId: number,
-        { afterId = 0, limit }: { afterId?: number; limit: number },
-      ) =>
-        [...this.activities.values()]
-          .filter((a) => a.athlete === athleteId && a.id > afterId)
-          .sort((a, b) => a.id - b.id)
-          .slice(0, limit),
-    };
+  bootstrapPage(places?: FakePlaces) {
+    return fakeBootstrapPage({
+      activities: () => this.activities.values(),
+      latestSequence: () => this.changes.at(-1)?.sequence ?? 0,
+      places,
+    });
   }
 
-  photosRepo() {
-    return {
-      findPageByAthlete: async () => [] as Photo[],
-    };
-  }
-
-  changesRepo() {
-    return {
-      latestSequence: async () => this.changes.at(-1)?.sequence ?? 0,
-    };
-  }
-
-  changesPage(places?: Pick<PlaceMatchingRepository, 'sync'>) {
+  changesPage(places?: FakePlaces) {
     return fakeChangesPage({
       changes: () => this.changes,
       activities: () => this.activities.values(),
@@ -174,17 +158,16 @@ class FakeServer {
 
 function buildFetchImpl(
   server: FakeServer,
-  placesRepo?: Pick<PlaceMatchingRepository, 'sync'>,
+  placesRepo?: FakePlaces,
 ): FetchLike {
   const deps = {
     now: () => NOW,
     resolveActor: async () => ACTOR,
-    activitiesRepo: server.activitiesRepo(),
-    photosRepo: server.photosRepo(),
-    changesRepo: server.changesRepo(),
-    placesRepo,
   };
-  const bootstrapGET = createSyncBootstrapHandler(deps);
+  const bootstrapGET = createSyncBootstrapHandler({
+    ...deps,
+    bootstrapPage: server.bootstrapPage(placesRepo),
+  });
   const changesGET = createSyncChangesHandler({
     ...deps,
     changesPage: server.changesPage(placesRepo),
@@ -674,11 +657,18 @@ void test('a legacy cache upgrades once when the server supports place sync, pre
   const server = new FakeServer();
   server.upsertActivity(buildActivity({ id: 1 }));
   const { deps, activities, states } = createFakeStore();
-  await runV1Sync({
-    scope: SCOPE,
-    store: deps,
-    fetchImpl: buildFetchImpl(server),
-  });
+  // A cache from before place sync: its bootstrap carried no matching version.
+  const current = buildFetchImpl(server);
+  const legacy: FetchLike = async (input, init) => {
+    const response = await current(input, init);
+    if (!input.includes('/bootstrap')) return response;
+    const body = (await response.json()) as {
+      data: { freshness: { placeMatchingVersion?: string } };
+    };
+    delete body.data.freshness.placeMatchingVersion;
+    return Response.json(body);
+  };
+  await runV1Sync({ scope: SCOPE, store: deps, fetchImpl: legacy });
   assert.equal(states.get(SCOPE)?.placesSyncReady, false);
   const version = 'c'.repeat(64);
   const network = buildFetchImpl(server, {
@@ -735,20 +725,8 @@ void test('REST sync rejects a 409 for another athlete without rebootstrapping o
   const bootstrapGET = createSyncBootstrapHandler({
     now: () => NOW,
     resolveActor: async () => activeActor,
-    activitiesRepo: {
-      findPageByAthlete: (athleteId, opts) =>
-        serverFor(activeActor)
-          .activitiesRepo()
-          .findPageByAthlete(athleteId, opts),
-    },
-    photosRepo: {
-      findPageByAthlete: () =>
-        serverFor(activeActor).photosRepo().findPageByAthlete(),
-    },
-    changesRepo: {
-      latestSequence: () =>
-        serverFor(activeActor).changesRepo().latestSequence(),
-    },
+    bootstrapPage: (actor, args) =>
+      serverFor(activeActor).bootstrapPage()(actor, args),
   });
   const changesGET = createSyncChangesHandler({
     now: () => NOW,

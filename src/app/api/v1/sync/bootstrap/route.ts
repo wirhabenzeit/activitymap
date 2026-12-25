@@ -14,14 +14,9 @@ export const GET = withAuthenticatedApiV1(
     if (!library) return notAuthenticated(context.requestId);
     return createSyncBootstrapHandler({
       resolveActor: context.actor,
-      activitiesRepo: library.activitiesRepo,
-      photosRepo: library.photosRepo,
-      changesRepo: library.changesRepo,
       cursorBackend: library.cursorBackend,
       bootstrapPage: library.bootstrapPage,
       defaultPageSize: 500,
-      freshnessRepo: library.freshnessRepo,
-      placesRepo: library.placesRepo,
       onError: (error, requestId) => {
         logger.error('GET /api/v1/sync/bootstrap failed', { error, requestId });
       },

@@ -8,8 +8,9 @@ import type { Activity, Photo } from '~/server/records';
 import { encodeSyncCursor } from '~/server/sync/cursor.ts';
 import {
   type FakeChange,
+  fakeBootstrapPage,
   fakeChangesPage,
-} from '~/server/sync/fake-changes-feed.ts';
+} from '~/server/sync/fake-sync-library.ts';
 
 import {
   type FetchLike,
@@ -135,36 +136,12 @@ class FakeServer {
     });
   }
 
-  activitiesRepo() {
-    return {
-      findPageByAthlete: async (
-        athleteId: number,
-        { afterId = 0, limit }: { afterId?: number; limit: number },
-      ) =>
-        [...this.activities.values()]
-          .filter((a) => a.athlete === athleteId && a.id > afterId)
-          .sort((a, b) => a.id - b.id)
-          .slice(0, limit),
-    };
-  }
-
-  photosRepo() {
-    return {
-      findPageByAthlete: async (
-        athleteId: number,
-        { afterId = '', limit }: { afterId?: string; limit: number },
-      ) =>
-        [...this.photos.values()]
-          .filter((p) => p.athlete_id === athleteId && p.unique_id > afterId)
-          .sort((a, b) => (a.unique_id < b.unique_id ? -1 : 1))
-          .slice(0, limit),
-    };
-  }
-
-  changesRepo() {
-    return {
-      latestSequence: async () => this.changes.at(-1)?.sequence ?? 0,
-    };
+  bootstrapPage() {
+    return fakeBootstrapPage({
+      activities: () => this.activities.values(),
+      photos: () => this.photos.values(),
+      latestSequence: () => this.changes.at(-1)?.sequence ?? 0,
+    });
   }
 
   changesPage() {
@@ -183,11 +160,11 @@ function buildFetchImpl(
   const deps = {
     now: () => NOW,
     resolveActor: async () => actor,
-    activitiesRepo: server.activitiesRepo(),
-    photosRepo: server.photosRepo(),
-    changesRepo: server.changesRepo(),
   };
-  const bootstrapGET = createSyncBootstrapHandler(deps);
+  const bootstrapGET = createSyncBootstrapHandler({
+    ...deps,
+    bootstrapPage: server.bootstrapPage(),
+  });
   const changesGET = createSyncChangesHandler({
     ...deps,
     changesPage: server.changesPage(),

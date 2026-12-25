@@ -605,9 +605,8 @@ are excluded from reads.
 
 A daily cron compacts changes older than 90 days in 256-row batches. Deletion
 and each owner's removed-sequence floor commit together. Rows whose head has
-already been erased are removed without blocking other owners. `retention`
-returns the persisted floor without a cutoff argument. `changes` checks the
-floor in the same transaction as reading the page. If compaction overtakes a
+already been erased are removed without blocking other owners. `changesPage` checks the persisted floor in the same transaction as reading
+the page. If compaction overtakes a
 cursor after preflight, the bridge and changes handler propagate
 `409 sync_rebootstrap_required`, asking the client to bootstrap again.
 

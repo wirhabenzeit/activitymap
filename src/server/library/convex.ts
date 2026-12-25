@@ -257,7 +257,6 @@ function convexAdapter(actor: Actor, transport: Transport) {
   const getHead = () => (head ??= query({ kind: 'head' }, headSchema));
   const getVersion = async () =>
     (await getHead()).matchingVersion ?? cursorBackend;
-  const projected = new Map<string, ActivityDTO>();
 
   const captureActivities = (rows: ActivityDTO[]) =>
     rows.map((row) => {
@@ -266,7 +265,6 @@ function convexAdapter(actor: Actor, transport: Transport) {
         (row.placeMatches && row.placeMatches.userId !== userId)
       )
         throw new Error('Convex activity scope mismatch');
-      projected.set(row.id, row);
       return activityRow(row);
     });
   const capturePhotos = (rows: PhotoDTO[]) =>
@@ -438,36 +436,6 @@ function convexAdapter(actor: Actor, transport: Transport) {
             (row) => row.unique_id,
           ),
         );
-      },
-    },
-    changesRepo: {
-      async latestSequence(candidate: number) {
-        assertAthlete(candidate);
-        return (await getHead()).sequence;
-      },
-    },
-    freshnessRepo: {
-      async lastCompletedAt(candidate: number) {
-        assertAthlete(candidate);
-        const { lastSummaryReconciledAt } = await getHead();
-        return lastSummaryReconciledAt === null
-          ? null
-          : new Date(lastSummaryReconciledAt);
-      },
-    },
-    placesRepo: {
-      async sync(candidate: Actor, ids: string[]) {
-        assertActor(candidate);
-        const version = await getVersion();
-        return {
-          version,
-          results: new Map(
-            ids.flatMap((id) => {
-              const row = projected.get(id);
-              return row ? [[id, matchFor(row, version)]] : [];
-            }),
-          ),
-        };
       },
     },
     streams: {

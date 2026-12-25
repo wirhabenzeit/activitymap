@@ -162,14 +162,9 @@ function adapter(
 function bootstrapHandler(preview: ReturnType<typeof adapter>) {
   return createSyncBootstrapHandler({
     resolveActor: async () => actor,
-    activitiesRepo: preview.activitiesRepo,
-    photosRepo: preview.photosRepo,
-    changesRepo: preview.changesRepo,
     cursorBackend: preview.cursorBackend,
     bootstrapPage: preview.bootstrapPage,
     defaultPageSize: 500,
-    freshnessRepo: preview.freshnessRepo,
-    placesRepo: preview.placesRepo,
   });
 }
 
@@ -324,13 +319,8 @@ void test('a stale epoch in the preview configuration fails closed', async (t) =
   const errors: unknown[] = [];
   const response = await createSyncBootstrapHandler({
     resolveActor: async () => actor,
-    activitiesRepo: preview.activitiesRepo,
-    photosRepo: preview.photosRepo,
-    changesRepo: preview.changesRepo,
     cursorBackend: preview.cursorBackend,
     bootstrapPage: preview.bootstrapPage,
-    freshnessRepo: preview.freshnessRepo,
-    placesRepo: preview.placesRepo,
     onError: (error) => errors.push(error),
   })(new Request('https://app.test/api/v1/sync/bootstrap'));
   assert.equal(response.status, 500);

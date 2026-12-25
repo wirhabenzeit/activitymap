@@ -28,7 +28,6 @@ const cursor = v.union(id, v.null());
 const resource = v.union(v.literal('activities'), v.literal('photos'));
 const operation = v.union(
   v.object({ kind: v.literal('head') }),
-  v.object({ kind: v.literal('retention') }),
   v.object({
     kind: v.literal('bootstrap'),
     resource,
@@ -40,16 +39,10 @@ const operation = v.union(
   // List pages for the v1 activity/photo endpoints.
   v.object({ kind: v.literal('activities'), after: cursor, limit: v.number() }),
   v.object({ kind: v.literal('photos'), after: cursor, limit: v.number() }),
-  v.object({ kind: v.literal('photoIds'), ids: v.array(id) }),
   // The photos of whole activities, for the parity check.
   v.object({ kind: v.literal('activityPhotos'), ids: v.array(id) }),
   v.object({ kind: v.literal('status'), after: cursor }),
   v.object({ kind: v.literal('statusSummary') }),
-  v.object({
-    kind: v.literal('changes'),
-    after: v.number(),
-    limit: v.number(),
-  }),
   v.object({
     kind: v.literal('changesPage'),
     after: v.number(),
@@ -205,13 +198,7 @@ export const read = internalQuery({
   handler: async (ctx, { operation: op, ...scope }) => {
     const owner = await requireOwner(ctx, scope);
     // Item/summary queries depend on assignment, not the frequently updated head.
-    const feed = [
-      'head',
-      'bootstrap',
-      'changes',
-      'changesPage',
-      'retention',
-    ].includes(op.kind)
+    const feed = ['head', 'bootstrap', 'changesPage'].includes(op.kind)
       ? await requireHead(ctx, owner._id)
       : null;
     const head = {
@@ -225,8 +212,6 @@ export const read = internalQuery({
     )
       throw new Error('Invalid sync page limit');
     switch (op.kind) {
-      case 'retention':
-        return feed!.retentionFloor;
       case 'head':
         return head;
       case 'bootstrap': {
@@ -238,7 +223,6 @@ export const read = internalQuery({
         const { items, more } = await bootstrapPage(ctx, owner, op);
         return { ...response, items, more };
       }
-      case 'changes':
       case 'changesPage': {
         if (
           !Number.isSafeInteger(op.after) ||
@@ -254,21 +238,10 @@ export const read = internalQuery({
             q.eq('owner', owner._id).gt('sequence', op.after),
           )
           .take(op.limit);
-        if (op.kind === 'changesPage') {
-          return {
-            head,
-            ...(await resolvedChangesPage(ctx, owner, rows, op.after)),
-          };
-        }
-        return rows.map(
-          ({ sequence, entityType, entityId, operation, changedAt }) => ({
-            sequence,
-            entityType,
-            entityId,
-            operation,
-            changedAt,
-          }),
-        );
+        return {
+          head,
+          ...(await resolvedChangesPage(ctx, owner, rows, op.after)),
+        };
       }
       case 'summaries': {
         if (op.ids.length > 48) throw new Error('Too many summary IDs');
@@ -306,11 +279,6 @@ export const read = internalQuery({
         if (op.limit > PHOTO_PAGE_LIMIT)
           throw new Error('Invalid list page size');
         return photoPage(ctx, owner, op.after, op.limit);
-      }
-      case 'photoIds': {
-        if (op.ids.length > PHOTO_PAGE_LIMIT)
-          throw new Error('Too many photo IDs');
-        return photosByIds(ctx, owner, op.ids);
       }
       case 'activityPhotos': {
         // Up to MAX_PHOTOS_PER_ACTIVITY documents of a few KiB per activity.
