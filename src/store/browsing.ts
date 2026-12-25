@@ -1,7 +1,7 @@
 import type { PaginationState } from '@tanstack/react-table';
 import { create } from 'zustand';
 
-import type { PlaceKindFilter, PlaceSort } from '~/lib/place-history';
+import type { PlaceKindFilter } from '~/lib/place-history';
 import type { HistoryRange } from '~/lib/stats/history';
 import type { Sport } from '~/lib/stats/tile-data';
 import type { StatsTileID } from '~/settings/stats-tiles.generated';
@@ -9,7 +9,7 @@ import type { StatsTileID } from '~/settings/stats-tiles.generated';
 export type BrowsingValues = {
   'list:pagination': PaginationState;
   'places:kind': PlaceKindFilter;
-  'places:sort': PlaceSort;
+  'places:pagination': PaginationState;
   'stats:options': Partial<Record<StatsTileID, string>>;
   'stats:calendarDay': number | null;
   'stats:monthDay': number | null;

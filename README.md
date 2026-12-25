@@ -37,7 +37,7 @@ The screenshots show a synthetic sample library, not a real account.
 
 ### Places (web)
 
-- Every peak, pass and hut you have visited, sortable by elevation, visits and last visit, following the activity filters
+- Every peak, pass and hut you have visited, sortable by elevation, visits and last visit, with the same table options as Activities, following the activity filters
 - For each place, visits per year and sport, time of year, and the activities that went there
 
 ### Stats

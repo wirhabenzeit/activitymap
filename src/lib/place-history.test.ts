@@ -30,13 +30,17 @@ void test('places sort both ways with unknown elevations last and ties by name',
     place('Berg', 0, 9),
     place('Alp', null),
   ];
-  const order = (key: Parameters<typeof sortPlaces>[1]['key'], desc: boolean) =>
-    sortPlaces(places, { key, descending: desc }).map(({ name }) => name);
+  const order = (id: string, desc: boolean) =>
+    sortPlaces(places, [{ id, desc }]).map(({ name }) => name);
   assert.deepEqual(order('elevation', true), ['Zug', 'Berg', 'Alp', 'Älpli']);
   assert.deepEqual(order('elevation', false), ['Berg', 'Zug', 'Alp', 'Älpli']);
   assert.deepEqual(order('visits', true), ['Berg', 'Älpli', 'Zug', 'Alp']);
   assert.deepEqual(order('latest', true), ['Älpli', 'Alp', 'Berg', 'Zug']);
   assert.deepEqual(order('name', false), ['Alp', 'Älpli', 'Berg', 'Zug']);
+  assert.deepEqual(
+    sortPlaces(places, []).map(({ name }) => name),
+    order('latest', true),
+  );
   assert.deepEqual(order('name', true), ['Zug', 'Berg', 'Älpli', 'Alp']);
 });
 

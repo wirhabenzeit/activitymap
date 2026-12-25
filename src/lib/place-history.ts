@@ -1,34 +1,41 @@
 import type { Activity } from '~/lib/activity';
+import { placeKindLabel } from '~/lib/activity-places';
 import type { LibraryPlace } from '~/lib/place-library';
 import { type CategorySetting, aliasMap } from '~/settings/category';
 
 export type PlaceKindFilter = 'all' | LibraryPlace['kinds'][number];
-export type PlaceSortKey = 'name' | 'elevation' | 'visits' | 'latest';
-export type PlaceSort = { key: PlaceSortKey; descending: boolean };
+export type PlaceSorting = readonly { id: string; desc: boolean }[];
+const DEFAULT_SORTING: PlaceSorting = [{ id: 'latest', desc: true }];
 
-const sortValue = {
-  name: () => 0,
-  elevation: (place: LibraryPlace) => place.elevationM,
-  visits: (place: LibraryPlace) => place.activityCount,
-  latest: (place: LibraryPlace) => Date.parse(place.latestVisit),
-} satisfies Record<PlaceSortKey, (place: LibraryPlace) => number | null>;
+const sortValues: Record<string, (place: LibraryPlace) => number | null> = {
+  elevation: (place) => place.elevationM,
+  visits: (place) => place.activityCount,
+  latest: (place) => Date.parse(place.latestVisit),
+  first: (place) => Date.parse(place.firstVisit),
+};
 
-/** Unknown elevations stay last in both directions; ties go by name. */
+/** Sorts by one table column. Unknown elevations stay last in both directions;
+ * ties go by name. */
 export function sortPlaces(
   places: readonly LibraryPlace[],
-  { key, descending }: PlaceSort,
+  sorting: PlaceSorting,
 ): LibraryPlace[] {
+  const { id, desc } = sorting[0] ?? DEFAULT_SORTING[0]!;
   const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
-  const direction = descending ? -1 : 1;
-  const value = sortValue[key];
+  const direction = desc ? -1 : 1;
+  const value = sortValues[id];
+  const byText = (a: string, b: string, column: string) =>
+    id === column ? collator.compare(a, b) * direction : 0;
   return [...places].sort((a, b) => {
-    const x = value(a);
-    const y = value(b);
+    const x = value?.(a) ?? null;
+    const y = value?.(b) ?? null;
     if (x === null || y === null) {
       if (x !== y) return x === null ? 1 : -1;
     } else if (x !== y) return (x - y) * direction;
     return (
-      collator.compare(a.name, b.name) * (key === 'name' ? direction : 1) ||
+      byText(placeKindLabel(a), placeKindLabel(b), 'kind') ||
+      byText(a.name, b.name, 'name') ||
+      collator.compare(a.name, b.name) ||
       (a.id < b.id ? -1 : 1)
     );
   });

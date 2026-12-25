@@ -15,13 +15,12 @@ import {
   ClearFiltersButton,
 } from '~/components/list/browsing-empty-state';
 import { ActivityCardContent } from '~/components/list/card';
+import { DataTable } from '~/components/list/data-table';
 import {
   detailPresentation,
   inspectedActivity,
 } from '~/components/list/inspection';
-import { ListDetailTransition } from '~/components/list/list-detail-transition';
 import { PlaceSymbol } from '~/components/place-symbol';
-import { Button } from '~/components/ui/button';
 import { useActiveFilterCount } from '~/hooks/use-active-filter-count';
 import { useBrowsingIDs } from '~/hooks/use-browsing-activities';
 import { useBrowsingState } from '~/hooks/use-browsing-context';
@@ -39,24 +38,19 @@ import {
   openPlace,
   subscribeBrowsingHistory,
 } from '~/lib/browsing-history';
+import { type PlaceKindFilter, sortPlaces } from '~/lib/place-history';
 import {
-  type PlaceKindFilter,
-  type PlaceSort,
-  type PlaceSortKey,
-  sortPlaces,
-} from '~/lib/place-history';
-import {
+  type LibraryPlace,
   type PlaceLibrary,
   buildPlaceLibrary,
   normalizePlaceSearch,
 } from '~/lib/place-library';
-import { semanticAction } from '~/lib/presentation/icons';
-import { message } from '~/lib/presentation/messages';
 import { cn } from '~/lib/utils';
+import { useShallowStore } from '~/store';
 import { useHeaderSearch } from '~/store/header-search';
 
+import { placeColumns } from './columns';
 import { PlacePage } from './place-page';
-import { PlacesTable } from './places-table';
 import { inspectedPlace } from './url';
 
 const kinds: { value: PlaceKindFilter; label: string }[] = [
@@ -65,7 +59,12 @@ const kinds: { value: PlaceKindFilter; label: string }[] = [
   { value: 'pass', label: 'Passes' },
   { value: 'hut', label: 'Huts' },
 ];
-const DEFAULT_SORT: PlaceSort = { key: 'latest', descending: true };
+const nouns = {
+  one: 'Place',
+  many: 'places',
+  previous: 'Previous place',
+  next: 'Next place',
+};
 
 /** The `/places` view, rendered by `AppViews`: the places visited by the
  * activities the shared filters include. Kind, sorting and header search only
@@ -91,7 +90,7 @@ export default function PlacesView() {
   );
 
   const [kind, setKind] = useBrowsingState('places:kind', 'all');
-  const [sort, setSort] = useBrowsingState('places:sort', DEFAULT_SORT);
+  const tableState = useShallowStore((state) => state.placesList);
   const { searching, query, endSearch } = useHeaderSearch(
     useShallow((state) => ({
       searching: state.active,
@@ -102,19 +101,16 @@ export default function PlacesView() {
   const narrowing = useDeferredValue(
     searching ? normalizePlaceSearch(query) : '',
   );
-  const rows = useMemo(
+  const listed = useMemo(
     () =>
-      sortPlaces(
-        visited.searchEntries
-          .filter(
-            ({ name, place }) =>
-              (kind === 'all' || place.kinds.includes(kind)) &&
-              name.includes(narrowing),
-          )
-          .map(({ place }) => place),
-        sort,
-      ),
-    [visited, kind, narrowing, sort],
+      visited.searchEntries
+        .filter(
+          ({ name, place }) =>
+            (kind === 'all' || place.kinds.includes(kind)) &&
+            name.includes(narrowing),
+        )
+        .map(({ place }) => place),
+    [visited, kind, narrowing],
   );
 
   const href = useSyncExternalStore(
@@ -144,13 +140,15 @@ export default function PlacesView() {
     firstRef.current = () => {
       const typed = normalizePlaceSearch(query);
       const first = typed
-        ? rows.find(({ name }) => normalizePlaceSearch(name).includes(typed))
+        ? sortPlaces(listed, tableState.sorting).find(({ name }) =>
+            normalizePlaceSearch(name).includes(typed),
+          )
         : undefined;
       if (!first) return;
       openPlace(first.id);
       endSearch();
     };
-  }, [query, rows, endSearch]);
+  }, [query, listed, tableState.sorting, endSearch]);
   useEffect(() => {
     useHeaderSearch.setState({ openFirstPlace: () => firstRef.current() });
     return () => useHeaderSearch.setState({ openFirstPlace: null });
@@ -165,19 +163,6 @@ export default function PlacesView() {
     },
     [containerRef],
   );
-  const origin = useRef<HTMLElement | null>(null);
-  const lastPlace = useRef<string | null>(null);
-  useEffect(() => {
-    if (placeId) lastPlace.current = placeId;
-  }, [placeId]);
-  const findRow = useCallback(
-    () =>
-      root.current?.querySelector<HTMLElement>(
-        `[data-place-id="${lastPlace.current}"] button`,
-      ) ?? null,
-    [],
-  );
-
   // Returning from an activity restores the place page's scroll and focus.
   const visit = useRef<{ id: number; top: number } | null>(null);
   const openVisit = (id: number) => {
@@ -198,19 +183,17 @@ export default function PlacesView() {
 
   const showPlace = useShowPlace(activities);
   const showOnMap = useShowOnMap(activities);
-  const index = rows.findIndex(({ id }) => id === placeId);
-  const step = (direction: -1 | 1) => {
-    const next = rows[index + direction];
-    if (index < 0 || !next) return;
-    // Closing returns focus to the row of the place shown last.
-    origin.current = null;
-    openPlace(next.id);
-  };
-  const changeSort = (key: PlaceSortKey) =>
-    setSort((current) => ({
-      key,
-      descending: current.key === key ? !current.descending : key !== 'name',
-    }));
+  const show = useCallback(
+    (place: LibraryPlace, destination: 'map' | 'list') => {
+      if (library.userId)
+        showPlace(
+          { id: place.id, name: place.name, userId: library.userId },
+          destination,
+        );
+    },
+    [library.userId, showPlace],
+  );
+  const columns = useMemo(() => placeColumns(show), [show]);
 
   return (
     <div
@@ -219,11 +202,29 @@ export default function PlacesView() {
       className="h-full w-full bg-muted"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <ListDetailTransition
-        detailId={activity ? `${placeId}:${activity.id}` : (placeId ?? '')}
-        label={activity ? undefined : 'Place detail'}
-        closeLabel="Close place details"
-        nested={Boolean(activity)}
+      <DataTable
+        browsingKey="places"
+        browsingDataReady={loaded}
+        className="h-full"
+        columns={columns}
+        data={listed}
+        sortRows={sortPlaces}
+        rowAttribute="data-place-id"
+        rowNouns={nouns}
+        panelColumn="latest"
+        activeId={ready && place ? place.id : ''}
+        onRowClick={(row) => openPlace(row.original.id)}
+        detailStepping
+        detailPresentation={detailPresentation(width)}
+        detailBackLabel={activity ? `Back to ${place?.name}` : 'Back to places'}
+        onDetailBack={() =>
+          activity ? closeActivityInspection('places') : closePlace()
+        }
+        detailProps={{
+          label: activity ? undefined : 'Place detail',
+          closeLabel: 'Close place details',
+          nested: Boolean(activity),
+        }}
         detail={
           !ready || !place ? undefined : activity ? (
             <ActivityCardContent
@@ -243,145 +244,82 @@ export default function PlacesView() {
               matching={matching}
               filtered={filtered}
               onOpenActivity={openVisit}
-              onShow={(destination) => {
-                if (library.userId)
-                  showPlace(
-                    { id: place.id, name: place.name, userId: library.userId },
-                    destination,
-                  );
-              }}
+              onShow={(destination) => show(place, destination)}
             />
           )
         }
-        onBack={() =>
-          activity ? closeActivityInspection('places') : closePlace()
-        }
-        backLabel={activity ? `Back to ${place?.name}` : 'Back to places'}
-        returnFocus={origin}
-        findReturnFocus={findRow}
-        presentation={detailPresentation(width)}
-        onStep={activity ? undefined : step}
-        navigation={
-          !activity && index >= 0 ? (
-            <Stepper index={index} count={rows.length} onStep={step} />
-          ) : undefined
-        }
-      >
-        <div className="flex items-center border-b bg-background px-2 py-1.5">
-          <div
-            role="group"
-            aria-label="Kind of place"
-            className="flex rounded-lg bg-muted p-0.5"
-          >
-            {kinds.map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={kind === value}
-                className={cn(
-                  'flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
-                  kind === value &&
-                    'bg-background font-semibold text-foreground shadow-sm',
-                )}
-                onClick={() => setKind(value)}
+        listHeader={
+          <>
+            <KindSwitch kind={kind} onChange={setKind} />
+            {filtered && activities && (
+              <div
+                data-testid="places-scope"
+                className="flex items-center justify-between gap-3 border-b bg-header-background/10 px-3 py-1.5 text-xs"
               >
-                {value !== 'all' && (
-                  <PlaceSymbol kind={value} className="size-3.5" />
-                )}
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        {filtered && activities && (
-          <div
-            data-testid="places-scope"
-            className="flex items-center justify-between gap-3 border-b bg-header-background/10 px-3 py-1.5 text-xs"
-          >
-            <span>
-              Visits on <strong>{browsingIDs.length}</strong> of{' '}
-              {activities.length} activities
-            </span>
-            <ClearFiltersButton className="shrink-0 text-xs" />
-          </div>
-        )}
-        {rows.length > 0 ? (
-          <PlacesTable
-            places={rows}
-            activeId={place ? placeId : null}
-            sort={sort}
-            onSort={changeSort}
-            onOpen={(id, element) => {
-              origin.current = element;
-              openPlace(id);
-            }}
-          />
-        ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto bg-background">
-            {!loaded ? (
-              <p
-                role="status"
-                className="p-8 text-center text-sm text-muted-foreground"
-              >
-                {message('status.browsing.loadingYourActivityLibrary')}
-              </p>
-            ) : browsingIDs.length === 0 ? (
-              <BrowsingEmptyState libraryCount={activities.length} />
-            ) : (
-              <p role="status" className="p-8 text-center text-sm">
-                {visited.places.length
-                  ? 'No matching places'
-                  : countStatuses(visited, WAITING) > 0
-                    ? 'Places on these activities have not been checked yet. They appear after matching and the next sync.'
-                    : filtered
-                      ? 'No visited places on these activities'
-                      : 'No visited peaks, passes or huts yet'}
-              </p>
+                <span>
+                  Visits on <strong>{browsingIDs.length}</strong> of{' '}
+                  {activities.length} activities
+                </span>
+                <ClearFiltersButton className="shrink-0 text-xs" />
+              </div>
             )}
-          </div>
-        )}
-        <PlacesFooter count={rows.length} library={visited} />
-      </ListDetailTransition>
+          </>
+        }
+        emptyState={
+          activities && browsingIDs.length > 0 ? (
+            <p role="status" className="p-8 text-center text-sm">
+              {visited.places.length
+                ? 'No matching places'
+                : countStatuses(visited, WAITING) > 0
+                  ? 'Places on these activities have not been checked yet. They appear after matching and the next sync.'
+                  : filtered
+                    ? 'No visited places on these activities'
+                    : 'No visited peaks, passes or huts yet'}
+            </p>
+          ) : (
+            <BrowsingEmptyState libraryCount={activities?.length ?? 0} />
+          )
+        }
+        status={<PlacesStatus count={listed.length} library={visited} />}
+        {...tableState}
+      />
     </div>
   );
 }
 
-function Stepper({
-  index,
-  count,
-  onStep,
+function KindSwitch({
+  kind,
+  onChange,
 }: {
-  index: number;
-  count: number;
-  onStep: (direction: -1 | 1) => void;
+  kind: PlaceKindFilter;
+  onChange: (kind: PlaceKindFilter) => void;
 }) {
-  const Previous = semanticAction('previousActivity').Icon;
-  const Next = semanticAction('nextActivity').Icon;
   return (
-    <div className="flex items-center gap-1 text-xs tabular-nums">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-8"
-        aria-label="Previous place"
-        disabled={index === 0}
-        onClick={() => onStep(-1)}
+    <div className="flex items-center border-b bg-background px-2 py-1.5">
+      <div
+        role="group"
+        aria-label="Kind of place"
+        className="flex rounded-lg bg-muted p-0.5"
       >
-        <Previous className="size-4" aria-hidden />
-      </Button>
-      <span aria-label={`Place ${index + 1} of ${count}`}>
-        {index + 1}/{count}
-      </span>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-8"
-        aria-label="Next place"
-        disabled={index === count - 1}
-        onClick={() => onStep(1)}
-      >
-        <Next className="size-4" aria-hidden />
-      </Button>
+        {kinds.map(({ value, label }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={kind === value}
+            className={cn(
+              'flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+              kind === value &&
+                'bg-background font-semibold text-foreground shadow-sm',
+            )}
+            onClick={() => onChange(value)}
+          >
+            {value !== 'all' && (
+              <PlaceSymbol kind={value} className="size-3.5" />
+            )}
+            {label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -394,7 +332,7 @@ const countStatuses = (
   statuses: readonly string[],
 ) => statuses.reduce((sum, status) => sum + (statusCounts[status] ?? 0), 0);
 
-function PlacesFooter({
+function PlacesStatus({
   count,
   library,
 }: {
@@ -406,9 +344,9 @@ function PlacesFooter({
   const activities = (n: number) =>
     `${n} ${n === 1 ? 'activity' : 'activities'}`;
   return (
-    <footer
+    <div
       data-testid="places-footer"
-      className="flex min-h-11 flex-wrap items-center gap-x-1.5 border-t bg-muted px-3 py-2 text-xs text-muted-foreground tabular-nums"
+      className="flex flex-wrap items-center gap-x-1.5 px-1 text-xs text-muted-foreground tabular-nums"
     >
       <span role="status">
         {count} {count === 1 ? 'place' : 'places'}
@@ -419,6 +357,6 @@ function PlacesFooter({
           · {activities(unchecked)} without place data
         </span>
       )}
-    </footer>
+    </div>
   );
 }

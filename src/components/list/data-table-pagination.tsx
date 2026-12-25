@@ -29,6 +29,9 @@ interface DataTablePaginationProps<TData extends RowData> {
   /** Ordinary filter-eligible IDs, the same projection the Map selection bar
    * uses. Header-search narrowing is deliberately excluded. */
   selectionVisibleIDs?: readonly number[];
+  /** Shown in place of the selection controls, for rows without a selection. */
+  status?: ReactNode;
+  rowNoun?: string;
 }
 
 export function DataTablePagination<TData extends RowData>({
@@ -37,31 +40,46 @@ export function DataTablePagination<TData extends RowData>({
   hiddenByFit,
   selectionActions,
   selectionVisibleIDs,
+  status,
+  rowNoun,
 }: DataTablePaginationProps<TData>) {
   const filtered = table.getFilteredRowModel().rows.length;
 
   return (
     <div
-      data-selection-bar
-      data-selection-footer
+      {...(status == null && {
+        'data-selection-bar': true,
+        'data-selection-footer': true,
+      })}
       className={cn(
         '@container/list-pagination flex flex-wrap items-center gap-y-1 border-t border-border bg-muted px-2 py-1',
         className,
       )}
     >
       <div className="flex min-w-0 grow basis-32 items-center gap-1">
-        <CombineSelectionButton />
-        <SelectionCount
-          filterIDs={selectionVisibleIDs}
-          filteredCount={filtered}
-        />
+        {status ?? (
+          <>
+            <CombineSelectionButton />
+            <SelectionCount
+              filterIDs={selectionVisibleIDs}
+              filteredCount={filtered}
+            />
+          </>
+        )}
       </div>
-      <div className="flex shrink-0 items-center empty:hidden">
-        {selectionActions}
-        <ClearSelectionButton />
-      </div>
+      {status == null && (
+        <div className="flex shrink-0 items-center empty:hidden">
+          {selectionActions}
+          <ClearSelectionButton />
+        </div>
+      )}
       <div className="ms-auto flex shrink-0 items-center gap-2">
-        <DataTableViewOptions table={table} hiddenByFit={hiddenByFit} />
+        <DataTableViewOptions
+          table={table}
+          hiddenByFit={hiddenByFit}
+          selectable={status == null}
+          rowNoun={rowNoun}
+        />
         {table.getPageCount() > 1 && (
           <div className="flex shrink-0 items-center gap-4">
             <div className="flex items-center gap-1 @xl/list-pagination:gap-2">

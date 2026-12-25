@@ -24,11 +24,11 @@ export function activityURL(url: string, id: number) {
 /** The caller supplies the filtered, sorted row model before pagination. */
 export function inspectionStep<T extends { id: string }>(
   rows: T[],
-  activeId: number,
+  activeId: string,
   direction: -1 | 1,
   pageSize: number,
 ) {
-  const current = rows.findIndex((row) => Number(row.id) === activeId);
+  const current = rows.findIndex((row) => row.id === activeId);
   const index = current + direction;
   if (current < 0 || index < 0 || index >= rows.length) return;
   return { row: rows[index]!, pageIndex: Math.floor(index / pageSize) };

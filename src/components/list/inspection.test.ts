@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+
 import { sortActivities } from '~/lib/activity-presentation';
+
 import {
   activityURL,
   detailPresentation,
@@ -36,20 +38,20 @@ void test('stepping follows filtered sort order and crosses page boundaries both
     rows.map((row) => row.id),
     ['4', '2', '5', '1'],
   );
-  assert.deepEqual(inspectionStep(rows, 2, 1, 2), {
+  assert.deepEqual(inspectionStep(rows, '2', 1, 2), {
     row: rows[2],
     pageIndex: 1,
   });
-  assert.deepEqual(inspectionStep(rows, 5, -1, 2), {
+  assert.deepEqual(inspectionStep(rows, '5', -1, 2), {
     row: rows[1],
     pageIndex: 0,
   });
-  assert.equal(inspectionStep(rows, 4, -1, 2), undefined);
-  assert.equal(inspectionStep(rows, 1, 1, 2), undefined);
-  assert.equal(inspectionStep(rows, 3, 1, 2), undefined);
-  assert.equal(inspectionStep([], 1, 1, 200), undefined);
+  assert.equal(inspectionStep(rows, '4', -1, 2), undefined);
+  assert.equal(inspectionStep(rows, '1', 1, 2), undefined);
+  assert.equal(inspectionStep(rows, '3', 1, 2), undefined);
+  assert.equal(inspectionStep([], '1', 1, 200), undefined);
   const descending = [...rows].reverse();
-  assert.equal(inspectionStep(descending, 1, 1, 200)?.row.id, '5');
+  assert.equal(inspectionStep(descending, '1', 1, 200)?.row.id, '5');
 });
 
 void test('inspection URLs preserve unrelated query parameters and reject malformed identities', () => {

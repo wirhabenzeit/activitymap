@@ -166,6 +166,25 @@ const expectNames = async (expected, reason) => {
 };
 const row = (name) => page.locator('[data-place-id]', { hasText: name });
 const button = (name) => page.getByRole('button', { name, exact: true });
+const sortBy = (title) => button(`Sort by ${title}`).click();
+const table = page.locator('[data-testid="places-view"] #table-main');
+const headers = () =>
+  table
+    .locator('thead tr')
+    .first()
+    .locator('th')
+    .evaluateAll((cells) => cells.map((cell) => cell.textContent));
+/** Choose an entry of the shared table's View menu, then close it. */
+const view = async (submenu, role, name) => {
+  await page
+    .getByTestId('places-view')
+    .getByRole('button', { name: 'View', exact: true })
+    .click();
+  await page.getByRole('menuitem', { name: submenu }).press('ArrowRight');
+  await page.getByRole(role, { name, exact: true }).click();
+  while (await page.getByRole('menu').count())
+    await page.keyboard.press('Escape');
+};
 const nav = (name) =>
   page.getByRole('navigation').getByRole('link', { name, exact: true });
 const search = () => new URL(page.url()).search;
@@ -197,12 +216,12 @@ try {
   );
   assert.deepEqual(
     await row('Säntis').locator('td').allTextContents(),
-    ['Säntis', '2502 m', '6', '22/08/2026'],
+    ['Säntis', '2502 m', '6', '22/08/2026', '06/03/2021'],
     'one visit per activity, however often the route passed',
   );
 
   // Sorting and kinds.
-  await button('Elevation').click();
+  await sortBy('Elevation');
   const byElevation = [
     'Tödi',
     'Säntis',
@@ -212,12 +231,12 @@ try {
     'Berghaus Tierwis',
   ];
   await expectNames(byElevation);
-  await button('Elevation').click();
+  await sortBy('Elevation');
   await expectNames(
     [...byElevation.slice(0, 5).reverse(), 'Berghaus Tierwis'],
     'unknown elevation stays last',
   );
-  await button('Visits').click();
+  await sortBy('Visits');
   await expectNames([
     'Säntis',
     'Berghaus Tierwis',
@@ -229,10 +248,48 @@ try {
   await button('Passes').click();
   await expectNames(['Klausenpass', 'Pragelpass']);
   await button('All').click();
-  await button('Last visit').click();
+  await sortBy('Last visit');
+  await expectNames(all);
+
+  // The Activities table's options: columns, width, density and summary.
+  assert.deepEqual(await headers(), [
+    'Name',
+    'Elevation',
+    'Visits',
+    'Last visit',
+    'First visit',
+  ]);
+  await view('Metrics', 'menuitemcheckbox', 'Kind');
+  await view('Metrics', 'menuitemcheckbox', 'First visit');
+  assert.deepEqual(await headers(), [
+    'Name',
+    'Elevation',
+    'Visits',
+    'Last visit',
+    'Kind',
+  ]);
+  assert.equal(await row('Tierwis').locator('td').nth(4).textContent(), 'Hut');
+  await sortBy('Kind');
+  assert.equal((await names())[0], 'Berghaus Tierwis');
+  await sortBy('Last visit');
+  await view('Summary row', 'menuitemradio', 'Filtered places');
+  assert.deepEqual(
+    await table.locator('thead tr').nth(1).locator('th').allTextContents(),
+    ['Filtered places · 6', '≤3613 m', '15', '', ''],
+  );
+  const height = async () => (await row('Tödi').boundingBox()).height;
+  const compact = await height();
+  await view('Table density', 'menuitemradio', 'Spacious');
+  assert.ok((await height()) > compact, 'density changes the row height');
+  await shot('list-options');
+  await view('Table density', 'menuitemradio', 'Compact');
+  await view('Summary row', 'menuitemradio', 'Off');
+  await view('Metrics', 'menuitemcheckbox', 'Kind');
+  await view('Metrics', 'menuitemcheckbox', 'First visit');
+  await shot('list-desktop');
 
   // A place: keyboard and mouse, stepping, focus and history.
-  await row('Säntis').getByRole('button').focus();
+  await row('Säntis').focus();
   await page.keyboard.press('Enter');
   const detail = page.getByTestId('place-page');
   await detail.waitFor();
@@ -255,7 +312,7 @@ try {
   await detail.waitFor({ state: 'detached' });
   assert.equal(search(), '');
   assert.equal(
-    await page.evaluate(() => document.activeElement.textContent),
+    await page.evaluate(() => document.activeElement.cells[0].textContent),
     'Klausenpass',
     'focus returns to the place shown last',
   );
@@ -383,6 +440,10 @@ try {
   await shot('place-phone');
   await button('Back to places').click();
   await detail.waitFor({ state: 'detached' });
+  const fit = await table.evaluate(({ parentElement: scroller }) => ({
+    table: scroller.scrollWidth,
+    width: scroller.clientWidth,
+  }));
   const overflow = await page.evaluate(() => ({
     header: [...document.querySelectorAll('header a, header button')].every(
       (element) => {
@@ -390,18 +451,21 @@ try {
         return left >= 0 && right <= innerWidth;
       },
     ),
-    table: document.querySelector('[data-testid="places-scroll"]').scrollWidth,
-    width: document.querySelector('[data-testid="places-scroll"]').clientWidth,
   }));
   await shot('list-phone');
   assert.ok(overflow.header, 'header controls fit a phone');
   assert.ok(
     await row('Klausenpass')
-      .locator('td span.truncate')
+      .locator('td div.truncate')
       .evaluate((element) => element.scrollWidth <= element.clientWidth),
     'an ordinary name fits beside the filter rail',
   );
-  assert.equal(overflow.table, overflow.width, 'no sideways scrolling');
+  assert.equal(fit.table, fit.width, 'no sideways scrolling');
+  assert.deepEqual(
+    await headers(),
+    ['Name', 'Elevation', 'Visits', 'Last visit'],
+    'a phone keeps every sorting column',
+  );
   await page.setViewportSize({ width: 360, height: 740 });
   const settings = await page.locator('[data-account-button]').boundingBox();
   assert.ok(settings.x + settings.width <= 360, 'header fits 360 px');
@@ -416,25 +480,31 @@ try {
   await page.goto(`${origin}/places#unmatched`);
   await page.getByText('have not been checked yet').waitFor();
 
-  // A large library renders in bounded steps, and a deep place is reachable.
+  // A large library is paged, and a place on a later page is reachable.
   await page.goto('about:blank');
   await page.goto(`${origin}/places#large`);
   await row('Peak 0000').waitFor();
   assert.equal((await names()).length, 200);
-  await page
-    .getByTestId('places-scroll')
-    .evaluate((element) => element.scrollTo(0, element.scrollHeight));
-  await page.waitForFunction(
-    () => document.querySelectorAll('[data-place-id]').length > 200,
-  );
+  await page.getByText('1/8', { exact: true }).waitFor();
+  await button('Go to next page').click();
+  await page.getByText('2/8', { exact: true }).waitFor();
+  await nav('Activities').click();
+  await nav('Places').click();
+  await page.getByText('2/8', { exact: true }).waitFor();
+  await view(/per page/, 'menuitemradio', '50');
+  await page.getByText(/^\d+\/30$/).waitFor();
+  assert.equal((await names()).length, 50);
   await page.keyboard.press('/');
   await find.fill('Peak 1234');
   await expectNames(['Peak 1234']);
   await find.press('Enter');
   await detail.getByRole('heading', { name: 'Peak 1234' }).waitFor();
   await row('Peak 1234').waitFor();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await detail.getByRole('heading', { name: 'Peak 1234' }).waitFor();
   const inView = await row('Peak 1234').evaluate((element) => {
-    const scroller = element.closest('[data-testid="places-scroll"]');
+    const scroller = element.closest('#table-main').parentElement;
     const bounds = scroller.getBoundingClientRect();
     const { top, bottom } = element.getBoundingClientRect();
     return top >= bounds.top && bottom <= bounds.bottom + 1;
