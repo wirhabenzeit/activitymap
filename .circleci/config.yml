@@ -1,0 +1,101 @@
+version: 2.1
+
+# Fallback macOS CI for when GitHub-hosted Apple Silicon / Xcode 27 capacity is unavailable.
+# Parameters default to false so normal pushes/PRs consume 0 CircleCI credits;
+# jobs only run when triggered via the CircleCI API by .github/workflows/circleci-fallback.yml.
+
+parameters:
+  run_swift_client:
+    type: boolean
+    default: false
+  run_ios_app:
+    type: boolean
+    default: false
+  target_sha:
+    type: string
+    default: ""
+
+commands:
+  verify_revision:
+    steps:
+      - run:
+          name: Verify requested revision
+          command: |
+            expected="<< pipeline.parameters.target_sha >>"
+            actual="$(git rev-parse HEAD)"
+            echo "Checked out $actual"
+            if [ -n "$expected" ] && [ "$actual" != "$expected" ]; then
+              echo "Branch moved past requested SHA ($expected); fetching exact revision."
+              git fetch --no-tags --depth=1 origin "$expected"
+              git checkout --detach "$expected"
+            fi
+  ensure_node_22:
+    steps:
+      - run:
+          name: Ensure Node.js 22
+          command: |
+            if command -v node >/dev/null 2>&1 && node -e "process.exit(Number(process.versions.node.split('.')[0]) === 22 ? 0 : 1)"; then
+              echo "Using preinstalled $(node -v)"
+              exit 0
+            fi
+            if [ -s "$HOME/.nvm/nvm.sh" ]; then
+              . "$HOME/.nvm/nvm.sh"
+              nvm install 22
+              echo "export PATH=\"$(dirname "$(which node)"):\$PATH\"" >> "$BASH_ENV"
+              exit 0
+            fi
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install node@22
+            echo 'export PATH="/opt/homebrew/opt/node@22/bin:$PATH"' >> "$BASH_ENV"
+
+jobs:
+  swift-client:
+    macos:
+      xcode: "27.3.0"
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - verify_revision
+      - ensure_node_22
+      - run:
+          name: Generate and compile the Swift client
+          command: bash scripts/verify-swift-client.sh
+
+  ios-app:
+    macos:
+      xcode: "27.3.0"
+    resource_class: m4pro.medium
+    environment:
+      IOS_TEST_PROFILE: pr
+    steps:
+      - checkout
+      - verify_revision
+      - ensure_node_22
+      - run:
+          name: Record the toolchain
+          command: |
+            xcodebuild -version
+            xcodebuild -showsdks | grep -i iphonesimulator
+            xcrun simctl list runtimes
+      - run:
+          name: Verify Swift stream DTOs and compact codecs
+          command: |
+            git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+            bash scripts/verify-stream-dtos.sh origin/main
+            bash scripts/verify-compact-stream-codec.sh
+      - run:
+          name: Run iOS unit and UI smoke regressions on an owned simulator
+          no_output_timeout: 30m
+          command: node scripts/quality/native-harness.mjs
+      - store_artifacts:
+          path: output/quality/ios
+          destination: ios-runtime
+
+workflows:
+  swift-client-fallback:
+    when: << pipeline.parameters.run_swift_client >>
+    jobs:
+      - swift-client
+  ios-app-fallback:
+    when: << pipeline.parameters.run_ios_app >>
+    jobs:
+      - ios-app
