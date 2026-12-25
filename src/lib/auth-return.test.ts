@@ -5,6 +5,7 @@ import { connectFailure, displayEmail, safeReturnPath } from './auth-return.ts';
 
 void test('the originating app view, including its query, is the return path', () => {
   assert.equal(safeReturnPath('/list'), '/list');
+  assert.equal(safeReturnPath('/places'), '/places');
   assert.equal(safeReturnPath('/stats/tiles'), '/stats/tiles');
   assert.equal(safeReturnPath('/map?activities=1,2'), '/map?activities=1,2');
 });

@@ -1,12 +1,16 @@
 import { activityURL, inspectedActivity } from '~/components/list/inspection';
+import { inspectedPlace, placeURL } from '~/components/places/url';
 import { recapURL, recapYearOf } from '~/components/stats/recap/url';
 import { focusedTile, tileFocusURL } from '~/components/stats/tiles/focus';
 import type { StatsTileID } from '~/settings/stats-tiles.generated';
 
-type Surface = 'list' | 'stats';
+type Surface = 'list' | 'stats' | 'places';
 type HistoryMetadata = {
   activityListDetail?: { returnTo: string };
   statsActivityDetail?: { returnTo: string };
+  placesActivityDetail?: { returnTo: string };
+  /** `depth` counts the entries back to the list: a place, then an activity. */
+  placeDetail?: { returnTo: string; depth: number };
   statsTileFocus?: { dashboardURL: string };
   statsRecap?: { returnTo: string };
 };
@@ -37,6 +41,21 @@ function metadata(): HistoryMetadata {
     result.activityListDetail = state.activityListDetail;
   if ('statsActivityDetail' in state && validReturn(state.statsActivityDetail))
     result.statsActivityDetail = state.statsActivityDetail;
+  if (
+    'placesActivityDetail' in state &&
+    validReturn(state.placesActivityDetail)
+  )
+    result.placesActivityDetail = state.placesActivityDetail;
+  if (
+    'placeDetail' in state &&
+    validReturn(state.placeDetail) &&
+    'depth' in state.placeDetail &&
+    (state.placeDetail.depth === 1 || state.placeDetail.depth === 2)
+  )
+    result.placeDetail = {
+      returnTo: state.placeDetail.returnTo,
+      depth: state.placeDetail.depth,
+    };
   if ('statsRecap' in state && validReturn(state.statsRecap))
     result.statsRecap = state.statsRecap;
   if (
@@ -68,16 +87,22 @@ function write(
   else window.history.replaceState(state, '', href);
   notify('change');
 }
-const inspectionKey = (surface: Surface) =>
-  surface === 'list' ? 'activityListDetail' : 'statsActivityDetail';
+const inspectionKeys = {
+  list: 'activityListDetail',
+  stats: 'statsActivityDetail',
+  places: 'placesActivityDetail',
+} as const satisfies Record<Surface, keyof HistoryMetadata>;
+const inspectionKey = (surface: Surface) => inspectionKeys[surface];
 export function openActivityInspection(surface: Surface, id: number) {
   const current = inspectedActivity(window.location.search);
   if (current === id) return;
   const state = metadata();
-  if (!current)
+  if (!current) {
     state[inspectionKey(surface)] = {
       returnTo: activityURL(window.location.href, 0),
     };
+    if (state.placeDetail) state.placeDetail.depth = 2;
+  }
   // Stepping replaces one inspection session; direct links gain no invented parent.
   write(
     current ? 'replace' : 'push',
@@ -92,6 +117,30 @@ export function closeActivityInspection(surface: Surface) {
     state[inspectionKey(surface)] = undefined;
     write('replace', activityURL(window.location.href, 0), state);
   }
+}
+/** Opening a place pushes one entry; another place replaces it, also from
+ * under an activity opened in the first. */
+export function openPlace(id: string) {
+  const search = window.location.search;
+  const current = inspectedPlace(search);
+  if (current === id && !inspectedActivity(search)) return;
+  const state = metadata();
+  if (!current)
+    state.placeDetail = {
+      returnTo: placeURL(window.location.href, null),
+      depth: 1,
+    };
+  delete state.placesActivityDetail;
+  write(
+    current ? 'replace' : 'push',
+    placeURL(window.location.href, id),
+    state,
+  );
+}
+export function closePlace() {
+  const state = metadata();
+  if (state.placeDetail) window.history.go(-state.placeDetail.depth);
+  else write('replace', placeURL(window.location.href, null));
 }
 export function openTileFocus(id: StatsTileID) {
   write('push', tileFocusURL(window.location.href, id), {

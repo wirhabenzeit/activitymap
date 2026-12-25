@@ -56,7 +56,7 @@ export const AppHeader = () => {
         <Separator
           orientation="vertical"
           color="white"
-          className="mx-2 h-8 bg-header-foreground"
+          className="mx-1 h-8 bg-header-foreground sm:mx-2"
         />
         {active ? (
           <HeaderSearchBar />

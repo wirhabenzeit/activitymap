@@ -55,6 +55,11 @@ identically named places with kind and elevation. Current sync bundles
 contain display names only, so alternate-name search awaits a future additive
 metadata change; this slice changes no server contract or database schema.
 
+The web Places view (`/places`, #462) lists the places visited by the activities
+the shared filters include: visit counts and last visit are those activities'.
+Its kind switch, sorting and search concern only that list. A place's page always
+covers the whole library and marks which visits the filters include.
+
 The compact place detail uses the all-date/all-sport index.
 Opening it does not change selection or camera; Show activities / Show on map are
 explicit filter/navigation actions and preserve the existing other activity
