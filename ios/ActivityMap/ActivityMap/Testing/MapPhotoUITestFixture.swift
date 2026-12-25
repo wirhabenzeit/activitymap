@@ -9,6 +9,7 @@ import UIKit
 /// controllers or reads the real library, token, or image-cache directory.
 struct MapPhotoUITestFixture: View {
     @State private var fixture: MapPhotoUITestState
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     init(resultsPresented: Bool) {
         _fixture = State(initialValue: MapPhotoUITestState(resultsPresented: resultsPresented))
@@ -38,6 +39,9 @@ struct MapPhotoUITestFixture: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        // A landscape phone has no top inset, which put these controls on the
+        // screen's edge: on iOS 27.3 a tap there did not reach "Hide ride".
+        .padding(.top, verticalSizeClass == .compact ? 24 : 0)
         .background(MapPhotoPresentationProbe { fixture.samplePresentations(from: $0) }.frame(width: 0, height: 0))
         .task { await fixture.prepare() }
     }

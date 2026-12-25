@@ -12,7 +12,9 @@ permissions:
 jobs:
   ios-full:
     runs-on: xcode-27
-    timeout-minutes: 75
+    # Boot overlaps the 28m cold build; then 90m of tests, with setup/upload
+    # headroom.
+    timeout-minutes: 135
     env:
       IOS_TEST_PROFILE: full
     steps:

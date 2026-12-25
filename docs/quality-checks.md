@@ -227,8 +227,8 @@ selectors, versus 56 total selectors in the full profile).
 | Limit                                       | PR profile | Full profile |
 | ------------------------------------------- | ---------- | ------------ |
 | Cold `build-for-testing`                    | 28 minutes | 28 minutes   |
-| `test-without-building`                     | 12 minutes | 45 minutes   |
-| CI job, including setup and artifact upload | 50 minutes | 75 minutes   |
+| `test-without-building`                     | 12 minutes | 90 minutes   |
+| CI job, including setup and artifact upload | 50 minutes | 135 minutes  |
 
 The PR profile retains four UI journeys and all 46 selected app-hosted suites.
 It previously ran twelve; on November 16 those took about 11 of the 14 test
@@ -275,9 +275,19 @@ large text, no GPS, summary, dark, landscape and RTL), each retaining the same
 assertions and its own per-test deadline. The former single method exhausted
 XCTest's rounded two-minute allowance during its fifth app launch on the hosted
 runner. The 20 October full run also reached its old 35-minute runtime cap during
-the last Stats method. The full profile now has 45 minutes for runtime and a
-75-minute workflow budget covering the separate cold build, simulator startup
-and artifact upload. PR smoke and individual-test deadlines are unchanged.
+the last Stats method. A 45-minute runtime budget followed, but the selection
+grew to 75 UI methods and no nightly run from 17 November to 21 December 2026
+finished inside it: hosted runners completed 45 to 53 UI methods before the
+deadline, so the suites that sort last (Recap, Stats) never ran there and their
+failures went unseen. On 24 December the full profile took 43 minutes of test
+time on a local Mac. It now has 90 minutes for runtime and a 135-minute workflow
+budget covering the separate cold build, simulator startup and artifact upload.
+PR smoke and individual-test deadlines are unchanged.
+
+A UI method declared `async` that fails with `continueAfterFailure = false`
+ends the test runner; xcodebuild restarts it with the next method and does not
+repeat the failed one, so `-retry-tests-on-failure` gives those methods
+(`MapPhotoUITests`, `MapRotationUITests`) a single attempt.
 
 Before the profile split and Sport mix test-helper correction, the full selection
 passed locally on 20 October 2026 with Xcode 27.1 and an iPhone 18 Pro / iOS 27.0 simulator: 261 logical tests,
