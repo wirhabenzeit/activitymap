@@ -8,45 +8,60 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request replaces the running checks.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Pushes to main run only `quality` and `convex-schema`: the pull request
+# already tested the merge result. browser-full.yml (nightly) and ios-full.yml
+# (weekly) run everything on main.
 jobs:
   changes:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     outputs:
-      native: ${{ steps.native.outputs.changed }}
+      native: ${{ steps.paths.outputs.native }}
+      web: ${{ steps.paths.outputs.web }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Detect changes affecting native checks
-        id: native
+      - name: Detect changes affecting native and browser checks
+        id: paths
         env:
-          CHANGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CHANGE_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           native=true
-          if [[ -n "$CHANGE_BASE" && ! "$CHANGE_BASE" =~ ^0+$ ]] &&
-             git cat-file -e "$CHANGE_BASE^{commit}" &&
-             git diff --name-only -z --no-renames "$CHANGE_BASE" HEAD > "$RUNNER_TEMP/native-changed-paths"; then
+          web=true
+          if git cat-file -e "$CHANGE_BASE^{commit}" &&
+             git diff --name-only -z --no-renames "$CHANGE_BASE" HEAD > "$RUNNER_TEMP/changed-paths"; then
             native=false
+            web=false
             while IFS= read -r -d '' path; do
+              # Generated Swift is committed under ios/ and `quality` fails when
+              # it is stale, so contracts and generators need no entry here.
               case "$path" in
-                # Web-only files under shared/ that nothing in ios/ or the
-                # native generators reads. Must precede the shared/* match.
-                shared/map-styles/*|shared/README.md|shared/stats-rules.md)
+                shared/map-styles/*|shared/*.md|ios/*.md)
                   ;;
-                ios/*|shared/*|src/contracts/*|openapi/*|src/lib/streams/*|src/server/strava/stream*)
-                  native=true; break ;;
-                scripts/quality/native-harness.mjs|scripts/quality/process.mjs|scripts/quality/harness.test.mjs)
-                  native=true; break ;;
-                scripts/*swift*|scripts/*ios*|scripts/*compact*|scripts/verify-stream-dtos.sh|scripts/proofs/*|scripts/fixtures/compact-stream-corpus.ts|scripts/testflight/*)
-                  native=true; break ;;
-                scripts/generate-api-dtos-swift.ts|scripts/generate-map-catalog-swift.ts|scripts/generate-stats-tiles.ts|scripts/generate-presentation.mjs)
-                  native=true; break ;;
-                .github/workflows/ci.yml|.github/workflows/ios-full.yml|.github/workflows/testflight.yml)
-                  native=true; break ;;
+                ios/*|shared/*|scripts/proofs/*|scripts/verify-stream-dtos.sh|scripts/verify-compact-stream-codec.sh)
+                  native=true ;;
+                scripts/quality/native-harness.mjs|scripts/quality/process.mjs|.github/workflows/ci.yml)
+                  native=true ;;
               esac
-            done < "$RUNNER_TEMP/native-changed-paths"
+              case "$path" in
+                # The browser harness reads this fixture.
+                ios/ActivityMap/ActivityMapTests/Gallery/*.json)
+                  web=true ;;
+                ios/*|docs/*|*.md|scripts/testflight/*|scripts/proofs/*|scripts/quality/native-harness.mjs)
+                  ;;
+                *)
+                  web=true ;;
+              esac
+            done < "$RUNNER_TEMP/changed-paths"
           fi
-          echo "changed=$native" >> "$GITHUB_OUTPUT"
+          echo "native=$native" >> "$GITHUB_OUTPUT"
+          echo "web=$web" >> "$GITHUB_OUTPUT"
 
   quality:
     runs-on: ubuntu-24.04
@@ -89,8 +104,10 @@ jobs:
       - run: pnpm exec tsx --conditions=react-server --tsconfig backend/convex/tsconfig.json --test backend/tests/sync.test.ts backend/tests/app-bridge.test.ts backend/tests/mirror.test.ts backend/tests/viewer.test.ts backend/tests/library.test.ts backend/tests/ingestion.test.ts backend/tests/commands.test.ts backend/tests/auth-store.test.ts backend/tests/live-places.test.ts backend/tests/admin.test.ts
 
   browser-runtime:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -101,8 +118,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Provision the pinned Chromium and Linux libraries
         run: pnpm test:browser:install --with-deps
-      - name: Run fixture-only composed browser regressions
-        run: pnpm test:browser
+      # The slow scenarios (list, stats, recap, mapPace, routeFraming) run in
+      # browser-full.yml.
+      - name: Run the short composed browser scenarios
+        run: pnpm test:browser accessibility reconciliation sharing account presentation retiredLinks
       - name: Run shared REST sync integrity vectors
         run: pnpm test:sync-integrity
       - name: Verify simulated merge cleanup without live Strava writes
@@ -112,7 +131,7 @@ jobs:
       - name: Verify local place autocomplete, filters and details
         run: pnpm test:place-search-ui
       - name: Upload browser logs, traces, screenshots and result counts
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: browser-runtime-${{ github.run_attempt }}
@@ -121,6 +140,8 @@ jobs:
           retention-days: 7
 
   library-owner-browser:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -136,28 +157,16 @@ jobs:
       - name: Verify committed library updates, offline recovery and account cleanup
         run: pnpm test:library-owner
       - name: Preserve browser traces, requests and server logs
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: library-owner-browser
           path: output/library-owner/
           if-no-files-found: warn
 
-  swift-client:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - name: Generate and compile the Swift client
-        run: bash scripts/verify-swift-client.sh
-
-  # Builds the real app and runs unit/app-hosted suites plus focused UI smoke
-  # journeys on an owned simulator. The manual ios-full workflow runs the full
-  # UI matrix. The api-dtos:check step in `quality` only compares generated text, and
-  # `swift-client` above compiles a separate OpenAPI-generated package, so
-  # this job additionally catches runtime failures and requires nonzero tests.
+  # Builds the real app and runs the unit/app-hosted suites on an owned
+  # simulator. UI journeys run only in ios-full.yml. When GitHub assigns no
+  # runner, `pnpm ci:local <PR>` runs the same profile on the local Mac.
   #
   # The minimum deployment target is iOS 26. The iOS 27 SDK is still needed
   # to compile optional, availability-guarded APIs such as cross-fade navigation.
@@ -166,12 +175,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.native == 'true'
     runs-on: xcode-27
-    concurrency:
-      group: ios-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    # Boot (up to 2 x 6m attempts) overlaps the 28m cold build; then 12m of
+    # Boot (up to 2 x 6m attempts) overlaps the 28m cold build; then 8m of
     # tests, with setup/upload headroom.
-    timeout-minutes: 50
+    timeout-minutes: 46
     env:
       IOS_TEST_PROFILE: pr
     steps:
@@ -208,7 +214,7 @@ jobs:
           bash scripts/verify-stream-dtos.sh origin/main
       - name: Verify compact summary codecs and encoded cache round trips
         run: bash scripts/verify-compact-stream-codec.sh
-      - name: Run iOS unit and UI smoke regressions on an owned simulator
+      - name: Run iOS unit regressions on an owned simulator
         id: native
         run: node scripts/quality/native-harness.mjs
       - name: Save successful build even when runtime tests fail

@@ -70,7 +70,18 @@ final class FilterPanelUITests: XCTestCase {
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         XCUIDevice.shared.orientation = .portrait
-        app.buttons["browse-filters"].firstMatch.tap()
+        // A tap sent while the rotation is still animating goes to where the
+        // button was in landscape, so wait until it has stopped moving.
+        let filters = app.buttons["browse-filters"].firstMatch
+        let settled = Date().addingTimeInterval(5)
+        var lastFrame = CGRect.null
+        while Date() < settled {
+            let frame = filters.exists ? filters.frame : .null
+            if app.frame.height > app.frame.width, !frame.isNull, frame == lastFrame { break }
+            lastFrame = frame
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        filters.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(close.frame.minY, app.frame.height * 0.35, "Portrait still opens at half height")
     }
@@ -111,16 +122,10 @@ final class FilterPanelUITests: XCTestCase {
     }
 
     func testCompactSheetScrollsToLastFilterAndKeepsResetInHeader() {
-        continueAfterFailure = false
-        XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        app.launchArguments = ["--stats-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
+        // The List's sheet: on Stats, Filters holds the sport scope alone and
+        // has neither an activity count nor the filters below Sports.
+        let app = launchSheet(orientation: .portrait)
         defer { app.terminate() }
-
-        let filters = app.buttons["browse-filters"].firstMatch
-        XCTAssertTrue(filters.waitForExistence(timeout: 15), app.debugDescription)
-        filters.tap()
         let count = app.filterResultCount
         let reset = app.buttons["filter-reset"]
         let done = app.buttons["filters-done"]
@@ -139,16 +144,22 @@ final class FilterPanelUITests: XCTestCase {
         XCTAssertTrue(count.label.hasPrefix("0 of ") && count.label.hasSuffix(" · 1 active"), count.label)
         let headerY = count.frame.minY
 
-        let form = app.collectionViews.firstMatch
+        // The List behind the sheet is a collection view too, and the form's
+        // first rows leave the hierarchy once scrolled away: find it now.
+        let form = app.collectionViews.containing(.button, identifier: "Deselect all sports").firstMatch
         XCTAssertTrue(form.exists, app.debugDescription)
+        let formFrame = form.frame
+        func point(_ y: CGFloat) -> XCUICoordinate {
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: formFrame.midX, dy: formFrame.minY + formFrame.height * y))
+        }
         let lastFooter = app.staticTexts["Any includes unknown values. Yes and No match only recorded true or false values."]
         for _ in 0..<12 {
-            if lastFooter.exists && lastFooter.isHittable && form.frame.contains(lastFooter.frame) { break }
+            if lastFooter.exists && lastFooter.isHittable && formFrame.contains(lastFooter.frame) { break }
             // Drag inside the form; the grabber remains available to resize.
-            form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
-                .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+            point(0.8).press(forDuration: 0.05, thenDragTo: point(0.25))
         }
-        XCTAssertTrue(lastFooter.exists && lastFooter.isHittable && form.frame.contains(lastFooter.frame), app.debugDescription)
+        XCTAssertTrue(lastFooter.exists && lastFooter.isHittable && formFrame.contains(lastFooter.frame), app.debugDescription)
         XCTAssertEqual(done.frame.minY, sheetY, accuracy: 1, "Scrolling must keep the sheet compact")
         XCTAssertEqual(count.frame.minY, headerY, accuracy: 1, "The result count stays pinned")
         XCTAssertTrue(reset.isEnabled, "Reset stays enabled at the bottom of the form")

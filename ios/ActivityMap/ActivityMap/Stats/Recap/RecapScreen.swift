@@ -117,9 +117,12 @@ private struct RecapHeader: View {
     private(set) var beganAtTop = true
     static let hold = 0.25
     private var start: (point: CGPoint, time: Date)?
+    private var lifted = false
     /// Only the first report of a touch counts; a card may scroll during it.
+    /// The same point again after a lift is another touch, not that report.
     func begin(_ value: DragGesture.Value, atTop: Bool) {
-        guard start?.point != value.startLocation else { return }
+        guard lifted || start?.point != value.startLocation else { return }
+        lifted = false
         start = (value.startLocation, value.time)
         used = false
         beganAtTop = atTop
@@ -127,8 +130,17 @@ private struct RecapHeader: View {
     /// By the touch's own times: a busy device may see a hold only as it ends.
     func lift(_ value: DragGesture.Value) {
         if let start, value.time.timeIntervalSince(start.time) >= Self.hold { used = true }
+        lifted = true
     }
-    func end() { start = nil; used = false }
+    /// Whether the touch that just ended was a hold or a swipe, for the tap or
+    /// button it also triggers. Asking uses the answer up: a quick tap can
+    /// fire its button before its own first report, and within the half
+    /// second before `end`, and must not be taken for the hold before it.
+    func takeUsed() -> Bool {
+        defer { used = false }
+        return used
+    }
+    func end() { start = nil; used = false; lifted = false }
 }
 
 /// An activity opened from a card, above the paused story.
@@ -246,7 +258,7 @@ private struct RecapPlayer: View {
             // Each card keeps its own clock, so a leaving one stays as it was.
             TimelineView(.animation(paused: !clock.isRunning)) { timeline in
                 RecapCard(id: card, story: story, openActivity: { id in
-                    if !touch.used { inspected = Inspection(id: id) }
+                    if !touch.takeUsed() { inspected = Inspection(id: id) }
                 })
                     .environment(\.recapTime, reduceMotion ? .infinity : clock.time(at: timeline.date))
             }
@@ -261,7 +273,7 @@ private struct RecapPlayer: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stageWidth = $0 }
         // Buttons on a card take their own taps before this one.
         .gesture(SpatialTapGesture().onEnded { value in
-            if !touch.used { show(index + (value.location.x < stageWidth / 3 ? -1 : 1)) }
+            if !touch.takeUsed() { show(index + (value.location.x < stageWidth / 3 ? -1 : 1)) }
         })
         .simultaneousGesture(gesture)
         .accessibilityElement(children: .contain)

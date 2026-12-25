@@ -97,34 +97,22 @@ export const nativeSuites = [
   'ActivityMapUITests/ActivityRowMenuUITests',
 ];
 
-// Four fast journeys that each cover a different surface (map and selection,
-// list filtering, navigation, native share). The remaining UI journeys run in
-// the full profile (see ios-full.yml), which also runs nightly.
-export const nativePRUISelectors = [
-  'ActivityMapUITests/FilterPanelUITests/testListSearchNarrowsRowsAndBecomesAFilterChip',
-  'ActivityMapUITests/ActivityPlacesUITests/testOfflineMapProfileStyleAndSelection',
-  'ActivityMapUITests/ActivityActionUITests/testGPXSharePresentsNativelyAndCleansUpRepeatedCancellationAndDeparture',
-  'ActivityMapUITests/ActivityContinuationUITests/testListTopPullOpensPrevious',
-];
-
 export function nativeTestProfile(name = 'full') {
   assert(['pr', 'full'].includes(name), `Unknown IOS_TEST_PROFILE: ${name}`);
   return {
     name,
+    // Pull requests run the unit/app-hosted suites, which take about 30 seconds.
+    // The UI journeys take 40 seconds or more each and run in the full profile
+    // (see ios-full.yml).
     suites:
       name === 'pr'
-        ? [
-            ...nativeSuites.filter((suite) =>
-              suite.startsWith('ActivityMapTests/'),
-            ),
-            ...nativePRUISelectors,
-          ]
+        ? nativeSuites.filter((suite) => suite.startsWith('ActivityMapTests/'))
         : [...nativeSuites],
-    // Keep runtime separate from compilation; every selected UI journey must run.
-    // The PR profile is the app-hosted suites plus four UI journeys (about six
-    // minutes on a hosted runner); the full profile's twelve-plus UI journeys
-    // need far more. Keep individual test deadlines unchanged so hangs still fail.
-    runtimeTimeoutMs: (name === 'pr' ? 12 : 45) * 60 * 1000,
+    // Keep runtime separate from compilation. The full profile has 75 UI
+    // methods: they took 43 minutes on a local Mac, and hosted runners managed
+    // 45 to 53 of them in the former 45 minutes, so every nightly run was cut
+    // off. Keep individual test deadlines unchanged so hangs still fail.
+    runtimeTimeoutMs: (name === 'pr' ? 8 : 90) * 60 * 1000,
   };
 }
 

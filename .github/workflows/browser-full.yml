@@ -1,0 +1,35 @@
+name: Full browser runtime
+
+on:
+  workflow_dispatch:
+  # Pull requests run only the short scenarios; this runs all of them.
+  schedule:
+    - cron: '43 2 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  browser-full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Provision the pinned Chromium and Linux libraries
+        run: pnpm test:browser:install --with-deps
+      - name: Run every composed browser scenario
+        run: pnpm test:browser
+      - name: Upload browser logs, traces, screenshots and result counts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-full-${{ github.run_attempt }}
+          path: output/quality/browser/
+          if-no-files-found: warn
+          retention-days: 7
