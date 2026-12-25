@@ -79,14 +79,21 @@ struct ListScreen: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }
-            ForEach(activities) { activity in
-                ActivityRowView(store: store, activity: activity, availableWidth: width,
-                                isInspected: activity.id == inspectedID, speedDisplay: speedDisplay)
-                    .listRowInsets(EdgeInsets(top: verticalSizeClass == .compact ? 2 : 4, leading: 8,
-                                              bottom: verticalSizeClass == .compact ? 2 : 4, trailing: 8))
-                    .alignmentGuide(.listRowSeparatorLeading) { _ in 44 }
-                    .listRowBackground(ActivityRowBackground(selected: store.selectedActivityIDs.contains(activity.id),
-                                                            inspected: activity.id == inspectedID))
+            // A List finds a row by walking its section from the first row, so
+            // one long section costs more the further down it is scrolled.
+            // Short sections keep that walk bounded (#229).
+            ForEach(ActivityRowChunk.chunks(of: activities)) { chunk in
+                Section {
+                    ForEach(chunk.activities) { activity in
+                        ActivityRowView(store: store, activity: activity, availableWidth: width,
+                                        isInspected: activity.id == inspectedID, speedDisplay: speedDisplay)
+                            .listRowInsets(EdgeInsets(top: verticalSizeClass == .compact ? 2 : 4, leading: 8,
+                                                      bottom: verticalSizeClass == .compact ? 2 : 4, trailing: 8))
+                            .alignmentGuide(.listRowSeparatorLeading) { _ in 44 }
+                            .listRowBackground(ActivityRowBackground(selected: store.selectedActivityIDs.contains(activity.id),
+                                                                    inspected: activity.id == inspectedID))
+                    }
+                }
             }
             if let emptyState {
                 BrowsingEmptyView(state: emptyState, recover: recover, scrolls: false)
@@ -124,6 +131,20 @@ struct ListScreen: View {
         .modifier(ListOptionsSheets(presentation: store.listPresentation, availableWidth: width, speedDisplay: speedDisplay))
     }
 
+}
+
+/// A run of consecutive rows, identified by its position so that scrolling
+/// state survives a change of the rows inside it.
+struct ActivityRowChunk: Identifiable {
+    static let size = 50
+    let id: Int
+    let activities: ArraySlice<Activity>
+
+    static func chunks(of activities: [Activity]) -> [ActivityRowChunk] {
+        stride(from: 0, to: activities.count, by: size).map { start in
+            ActivityRowChunk(id: start / size, activities: activities[start..<min(start + size, activities.count)])
+        }
+    }
 }
 
 /// Root-page controls remain available beside an adjacent inspector and

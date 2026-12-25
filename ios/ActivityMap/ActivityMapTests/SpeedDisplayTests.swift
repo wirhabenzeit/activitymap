@@ -45,6 +45,15 @@ import Testing
         #expect(ActivityListSort(field: .description, direction: .descending).sorted(models).map(\.id) == [4, 1, 6, 3, 5, 2])
     }
 
+    @Test func listRowsAreChunkedInOrderWithoutLoss() {
+        let models = (1...(2 * ActivityRowChunk.size + 3)).map { ActivityStoreSelectionTests.activity($0) }
+        let chunks = ActivityRowChunk.chunks(of: models)
+        #expect(chunks.map(\.id) == [0, 1, 2])
+        #expect(chunks.map(\.activities.count) == [ActivityRowChunk.size, ActivityRowChunk.size, 3])
+        #expect(chunks.flatMap(\.activities).map(\.id) == models.map(\.id))
+        #expect(ActivityRowChunk.chunks(of: []).isEmpty)
+    }
+
     @Test func tableSortAndDetailSemantics() throws {
         let activities = try [10.0 / 3, 2.5, 0].enumerated().map { index, speed in
             try StoredModelMapper.activity(Fixtures.activity(["id": String(index + 1), "sport_type": "Run", "average_speed": speed]))
