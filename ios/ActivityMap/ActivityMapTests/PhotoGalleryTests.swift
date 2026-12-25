@@ -60,6 +60,36 @@ struct PhotoGalleryTests {
         await #expect(throws: PhotoByteCache.Failure.self) { try await offline.data(photoID: model.id, url: url, revision: reopened) }
     }
 
+    @Test func retiringBeforeALoadKeepsOnlyTheLoadingAccountsBytes() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let scope = StoreScope(deployment: URL(string: "https://activitymap.test")!, userID: "1")
+        let folder = root.appending(path: PhotoByteCache.digest(scope.key))
+        let model = Self.photo()
+        let url = try #require(model.variant(.full)?.url)
+        let cache = PhotoByteCache(root: root, fetch: { _ in Data([1, 2, 3]) })
+        let first = UUID()
+        try await cache.configure(scope: scope, photos: [model], revision: first)
+        _ = try await cache.data(photoID: model.id, url: url, revision: first)
+
+        // What a launch does before its cache load: nothing is served yet,
+        // and the account's own bytes are still there for it.
+        let offline = PhotoByteCache(root: root, fetch: { _ in throw URLError(.notConnectedToInternet) })
+        let relaunched = UUID()
+        try await offline.retire(keeping: scope, revision: relaunched)
+        await #expect(throws: PhotoByteCache.Failure.self) { try await offline.data(photoID: model.id, url: url, revision: relaunched) }
+        try await offline.configure(scope: scope, photos: [model], revision: relaunched)
+        #expect(try await offline.data(photoID: model.id, url: url, revision: relaunched) == Data([1, 2, 3]))
+
+        // Another account, or none, removes them.
+        try await offline.retire(keeping: StoreScope(deployment: scope.deployment, userID: "2"), revision: UUID())
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+        try await offline.configure(scope: scope, photos: [model], revision: relaunched)
+        #expect(FileManager.default.fileExists(atPath: folder.path))
+        try await offline.retire(keeping: nil, revision: UUID())
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+    }
+
     @Test func boundsAndChangedURLsAreReconciled() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

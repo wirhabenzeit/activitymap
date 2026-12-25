@@ -18,8 +18,8 @@ deployment. The Convex backend has its own checks and tests
 | `pnpm test:activity-places-ui`         | Standalone Chromium check for selected-route place markers and elevation annotations with synthetic bundles                                                                                              |
 | `pnpm test:place-search-ui`            | Standalone Chromium check for local place autocomplete, filters and details                                                                                                                              |
 | `pnpm test:library-owner`              | Isolated browser check (separate `library-owner-browser` CI job) for committed library updates, offline recovery and account cleanup                                                                     |
-| `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app; run all 46 selected unit/app-hosted suites and 4 focused real UI smoke methods (50 selectors) on iOS 27                                                                          |
-| `pnpm test:ios`                        | Build and run the full native selection: all 46 unit/app-hosted suites and all 10 selected UI suites (56 selectors) on iOS 27                                                                            |
+| `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app; run all 47 selected unit/app-hosted suites and 4 focused real UI smoke methods (51 selectors) on iOS 27                                                                          |
+| `pnpm test:ios`                        | Build and run the full native selection: all 47 unit/app-hosted suites and all 10 selected UI suites (57 selectors) on iOS 27                                                                            |
 | `pnpm format:check`                    | Nonmutating Prettier check of changed tracked and untracked files                                                                                                                                        |
 | `pnpm format:check --base origin/main` | Check committed/local changes against their merge base; use the actual base branch for stacked PRs                                                                                                       |
 | `pnpm format:check src/path.ts`        | Check explicit files                                                                                                                                                                                     |
@@ -159,7 +159,7 @@ IOS_TEST_PROFILE=pr pnpm test:ios
 IOS_TEST_PROFILE=full pnpm test:ios
 ```
 
-The shared unit/app-hosted selection covers all 46 `ActivityMapTests` suites:
+The shared unit/app-hosted selection covers all 47 `ActivityMapTests` suites:
 
 - `AdaptiveInspectionTests`, `BrowsingPreferencesTests`,
   `BrowsingReconciliationTests`: native push/panel retention, browsing
@@ -195,6 +195,15 @@ The shared unit/app-hosted selection covers all 46 `ActivityMapTests` suites:
   Catch-up batching uses 206 activities to cover three batches, a partial final
   batch, ordering, repeat-start idempotence and offline reads. The redundant
   5,000-activity run repeated these same assertions without a performance bound.
+- `PersistedLibraryJourneyTests`: the same lifecycle across launches of one
+  installation. Each launch builds a new SwiftData container, photo cache,
+  store, controller and lifecycle over the same files: an offline launch shows
+  the saved library and its downloaded photo, reconnecting applies one delta
+  from the saved cursor, an expired cursor rebootstraps once (and a rebootstrap
+  that fails partway keeps the saved library), and sign-out, an account switch
+  and a confirmed account deletion leave nothing of the departed account in the
+  SwiftData file, the photo directory or, after deletion, the browsing
+  preferences.
 - `LibraryLifecycleTests`: the shell's session and sync lifecycle (launch,
   foreground refresh, polling, cancellation, account transitions and
   first-summary alerts). A suspended verification cancelled on backgrounding
@@ -221,8 +230,8 @@ places overview clustering, the seven-state activity action matrix,
 cached-elevation GPX export, compact/focused Stats and calendar panning/anchor
 retention, map/photo interactions, sheet rotation, all fifteen continuation
 journeys, the recap's touch controls and layouts, and List selection/Back behavior. Those additional journeys are not
-certified by a passing PR smoke run (which runs 4 PR UI methods across 50 total
-selectors, versus 56 total selectors in the full profile).
+certified by a passing PR smoke run (which runs 4 PR UI methods across 51 total
+selectors, versus 57 total selectors in the full profile).
 
 | Limit                                       | PR profile | Full profile |
 | ------------------------------------------- | ---------- | ------------ |
@@ -230,7 +239,7 @@ selectors, versus 56 total selectors in the full profile).
 | `test-without-building`                     | 12 minutes | 45 minutes   |
 | CI job, including setup and artifact upload | 50 minutes | 75 minutes   |
 
-The PR profile retains four UI journeys and all 46 selected app-hosted suites.
+The PR profile retains four UI journeys and all 47 selected app-hosted suites.
 It previously ran twelve; on November 16 those took about 11 of the 14 test
 minutes (35-99 seconds each) and runs reached their deadline on slow hosted
 runners. The eight journeys moved to the full profile are the two header-search
