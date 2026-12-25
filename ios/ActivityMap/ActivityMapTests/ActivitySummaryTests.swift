@@ -123,7 +123,7 @@ struct ActivitySummaryTests {
         #expect(store.activitySummary?.activityCount == 1 && store.activitySummary?[.distance].value == 1500)
         store.clearScope()
         #expect(store.activitySummary?.activityCount == 0 && prefs.settings.summaryMode == .filtered)
-        #expect(store.routeGeometry.buildCount == 1, "Only scope clearing updates route geometry; aggregation never traverses routes")
+        #expect(store.routeGeometry.buildCount == 0, "Aggregation never traverses routes, and clearing an empty route snapshot installs nothing")
     }
 
     @Test func aggregationUsesIDsOnceAndNeverInstantiatedOrVisibleCells() throws {

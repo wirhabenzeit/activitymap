@@ -33,6 +33,18 @@ import Testing
         }
     }
 
+    // Kept in this suite because the native harness runs it on every pull request.
+    @Test func textSortIgnoresCaseKeepsUnknownLastAndBreaksTiesByNewestID() {
+        let descriptions: [String?] = ["b", nil, "A", "b", nil, "a"]
+        let models = descriptions.enumerated().map { index, description in
+            var model = ActivityStoreSelectionTests.activity(index + 1)
+            model.description = description
+            return model
+        }
+        #expect(ActivityListSort(field: .description, direction: .ascending).sorted(models).map(\.id) == [6, 3, 4, 1, 5, 2])
+        #expect(ActivityListSort(field: .description, direction: .descending).sorted(models).map(\.id) == [4, 1, 6, 3, 5, 2])
+    }
+
     @Test func tableSortAndDetailSemantics() throws {
         let activities = try [10.0 / 3, 2.5, 0].enumerated().map { index, speed in
             try StoredModelMapper.activity(Fixtures.activity(["id": String(index + 1), "sport_type": "Run", "average_speed": speed]))
