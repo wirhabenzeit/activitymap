@@ -4,7 +4,7 @@ Baseline [38e63cdd](https://github.com/wirhabenzeit/activitymap/tree/38e63cdd), 
 
 This records a reproducible local measurement of a synthetic mixed library and its compact summary catch-up. It establishes engineering costs and delivery counts only. It does **not** establish a physical-device budget, SwiftData or IndexedDB allocation, production compact writes, or production summary delivery, and it does not close either issue.
 
-No user data, production deployment, database, credential or external request was used. The corpus is generated from the existing deterministic fixtures.
+The synthetic measurements used no user data, production deployment, database, credential or external request; the corpus is generated from the existing deterministic fixtures. The one exception is the read-only [production check of 24 December](#production-check--24-december-2026), which recorded aggregate counts only.
 
 ## Reproduce
 
@@ -126,7 +126,29 @@ The issue text and its linked evidence predate the move to Convex, so several #2
 - **Write path is per recording.** `backend/convex/recordingWorker.ts` publishes `recordingSummary(streams)`. `backend/recording/summary.ts` always attempts the compact envelope and falls back to the valid rounded arrays when the values cannot be represented. There is no application-side storage-format flag, no bulk converter and no reverse converter on current `main`; the Postgres conversion script was removed with the Postgres path in `129ce3aa` (11 November 2026).
 - **Rollback semantics changed.** #230's "legacy writes, bounded reverse conversion, zero-compact-row check" sequence belonged to the Postgres JSONB flag. Today both representations are valid per row and readers accept both, so a mixed library is the normal compatible state rather than a failed conversion. The current safeguards are the per-recording legacy fallback plus dual-format readers. Restoring a bulk conversion or rollback tool would be new work, not a verification of existing tooling.
 - **Documentation gap.** #230 links a "conversion/rollback runbook" to [compact-stream-summaries.md](../compact-stream-summaries.md). That document no longer contains conversion or rollback steps; the section was dropped in `39e78f1d` with the Postgres migration. This is a missing runbook, not evidence that rollback was tested.
-- **Still unverified.** Deployed reader/writer versions, actual compact-write counts, scanned/converted/skipped/failed counts and current Convex cron lease/auth evidence are all unrecorded. The historical 40/40 run and the synthetic totals here do not supply them.
+- **Still unverified by the synthetic run.** Deployed versions, compact-write counts and job health were unrecorded on 14 December. The production check below records them; conversion counts no longer apply because there is no converter.
+
+## Production check · 24 December 2026
+
+Read-only, against the production Convex deployment and the GitHub deployment record. Only format names, sizes, statuses and timestamps were read out; no activity content was recorded. The procedure is in [compact-stream-summaries.md](../compact-stream-summaries.md#checking-stored-formats-in-production).
+
+| Question                         | Observation                                                                                                                                                                             |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deployed versions                | Production web and the `Production Convex deploy` workflow both ran for `b55cd303`, the head of `main`, on 24 December 2026.                                                            |
+| Stored summary format            | 16,000 of 16,000 sampled `recordings` hold `polyline-v1`, `algorithm_version` 1. None holds the legacy array format and none has a null summary.                                        |
+| Sample                           | The 8,000 oldest (created 8–11 November 2026) and the 8,000 newest (11 November–24 December). The CLI reads at most 8,000 documents from either end.                                    |
+| Not sampled                      | Recordings between the two samples. All of them were created on 11 November, during the import that followed the move to Convex, by the same writer. The table's total was not counted. |
+| Stored summary size              | Mean 2,729 bytes of JSON per summary; median 2,832, p90 3,810, p99 4,255, largest 5,176.                                                                                                |
+| Ingestion jobs                   | The newest 8,000 `ingestionJobs` are all `idle`; none is `failed` or `blocked`.                                                                                                         |
+| Scheduled jobs (`jobHeartbeats`) | All six recorded jobs last succeeded within their interval: the hourly ones within the hour, the daily ones within the day.                                                             |
+
+What this settles for [#230](https://github.com/wirhabenzeit/activitymap/issues/230):
+
+- **Compact writes are real.** Every sampled production recording is compact, including each day's new activities up to the day of the check.
+- **No conversion is outstanding.** Production data was written by the Convex writer from the start, so there are no Postgres-era array rows to convert, and the fallback to arrays was not taken in the sample.
+- **The synthetic corpus is about the right size.** Its compact DTOs averaged 2,720 bytes at 5,000 activities (largest 4,776); stored production summaries, without the DTO's metadata, average 2,729 (largest 5,176). The synthetic payload and delivery counts are therefore a fair estimate for a real library of that size.
+
+What it does not settle: the unsampled middle of the table, compressed transfer size over the deployed HTTP path, and web or native cache allocation on a device.
 
 ## Mixed-version risks (ADR 0001)
 
@@ -143,13 +165,12 @@ Still required by [#229](https://github.com/wirhabenzeit/activitymap/issues/229)
 - Actual SwiftData disk growth and retained/peak memory for an approximately 5,000-activity library, repeated sync, revision invalidation and deletion/rebootstrap. Include repeated photo, detail and route browsing, and the #634 offline map retention, #639 session changes and #640 List/detail layouts.
 - Agreed numeric budgets. This document accepts none.
 
-Still required by [#230](https://github.com/wirhabenzeit/activitymap/issues/230), none satisfied here:
+Still required by [#230](https://github.com/wirhabenzeit/activitymap/issues/230) after the production check:
 
-- Deployed reader/writer versions and configuration, drained older invocations, and proof of actual compact writes.
-- Conversion/reconciliation counts with a current, applicable procedure. The issue's Postgres-era conversion and zero-compact-row checklist needs restating for Convex before it can pass or fail.
-- Confirmation that current Convex cron authentication, shared rate budgets, leases/retries and deletion/deauthorization fencing are intact.
-- A representative real corpus (private data excluded), server read/encode cost, PostgreSQL TOAST (now Convex document storage), deployed compressed transfer, bootstrap/delta plus batch totals over the deployed HTTP path, and persistent web/native cache allocation.
-- The delivery decision against those production measurements. This synthetic evidence leaves the existing separate background batches in place: 50 requests at 5,000, zero warm requests and one request per changed activity are bounded, and nothing here justifies embedding summaries in bootstrap/delta. That is a working recommendation, not #230 acceptance.
+- Compressed transfer over the deployed HTTP path for one real library (bootstrap, delta and summary batches), and persistent web and native cache allocation. The native part is measured with #229.
+- The delivery decision. The recommendation is to keep the separate background batches: 50 requests at 5,000 activities, none when warm and one per changed activity are bounded, production summaries are the size the synthetic run assumed, and nothing here justifies embedding summaries in bootstrap or delta.
+
+No longer applicable: conversion and reverse-conversion counts, resumable checkpoints and the zero-compact-row rollback check. They described the Postgres storage flag; Convex has no converter and its readers accept both formats per recording.
 
 ## Limits
 

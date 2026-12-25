@@ -49,7 +49,7 @@ export function convexSyncBridge(
     const result = await timeRequestWork(
       operation.kind === 'changesPage'
         ? 'sync_page'
-        : ['head', 'retention', 'changes'].includes(operation.kind)
+        : operation.kind === 'head'
           ? 'sync_metadata'
           : 'sync_entities',
       () =>

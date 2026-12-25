@@ -286,8 +286,8 @@ enum StatsDisplay {
     static func measurement(_ value: Double, metric: StatsMetric, units: UnitSystem = .metric, locale: Locale = .current) -> String {
         "\(self.value(value, metric: metric, units: units, locale: locale)) \(metric == .count ? "activities" : metric.displayUnit(units: units))"
     }
-    static func weekday(_ day: Int, locale: Locale = .current) -> String {
-        StatsDates.date(day).formatted(Date.FormatStyle(locale: locale, calendar: StatsDates.calendar, timeZone: .gmt).weekday(.abbreviated))
+    static func weekday(_ day: Int, locale: Locale = .current, width: Date.FormatStyle.Symbol.Weekday = .abbreviated) -> String {
+        StatsDates.date(day).formatted(Date.FormatStyle(locale: locale, calendar: StatsDates.calendar, timeZone: .gmt).weekday(width))
     }
     static func date(_ day: Int, locale: Locale = .current, dateFormat: PreferredDateFormat = .system) -> String {
         Formatters.shortDate(StatsDates.date(day), timeZone: .gmt, locale: locale, dateFormat: dateFormat)

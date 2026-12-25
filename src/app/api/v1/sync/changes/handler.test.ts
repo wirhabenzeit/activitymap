@@ -1,16 +1,19 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import { responseEnvelope } from '~/contracts/v1/envelope.ts';
 import { errorEnvelopeSchema } from '~/contracts/v1/error.ts';
 import { syncChangesPageDTOSchema } from '~/contracts/v1/sync.ts';
 import type { Actor } from '~/server/auth/actor.ts';
-import type { Activity, Photo, SyncChange } from '~/server/records';
+import type { Activity, Photo } from '~/server/records';
 import { encodeSyncCursor } from '~/server/sync/cursor.ts';
 import { SyncRebootstrapRequiredError } from '~/server/sync/errors';
+import {
+  type FakeChange,
+  fakeChangesPage,
+} from '~/server/sync/fake-changes-feed.ts';
 
-import { createSyncChangesHandler } from './handler.ts';
+import { type ChangesSnapshot, createSyncChangesHandler } from './handler.ts';
 
 const now = new Date('2026-09-20T12:00:00.000Z');
 const ACTOR: Actor = {
@@ -23,23 +26,29 @@ function encode(sequence: number, athleteId = ACTOR.athleteId, issuedAt = now) {
   return encodeSyncCursor({ sequence, athleteId, issuedAt });
 }
 
-void test('atomic delta snapshot avoids separate reads and preserves an unchanged cursor deadline', async () => {
-  const unexpected = async (): Promise<never> => {
-    throw new Error('separate read');
-  };
+/** A request the handler must refuse before it reads the backend. */
+const neverRead = async (): Promise<never> => {
+  throw new Error('The backend must not be read');
+};
+
+/** A backend page: nothing new unless `lastSequence` says the feed moved. */
+function pageOf(snapshot: Partial<ChangesSnapshot> = {}) {
+  return async (
+    _actor: Actor,
+    { after }: { after: number },
+  ): Promise<ChangesSnapshot> => ({
+    items: [],
+    lastSequence: after,
+    freshness: { lastSummaryReconciledAt: null },
+    ...snapshot,
+  });
+}
+
+void test('one backend read serves the page and an unchanged cursor keeps its deadline', async () => {
   let calls = 0;
   const handler = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: { findManyByIds: unexpected },
-    photosRepo: { findManyByIds: unexpected },
-    changesRepo: {
-      latestSequence: unexpected,
-      findAfter: unexpected,
-      retentionFloor: unexpected,
-    },
-    freshnessRepo: { lastCompletedAt: unexpected },
-    placesRepo: { sync: unexpected },
     changesPage: async (actor, args) => {
       calls++;
       assert.equal(actor, ACTOR);
@@ -155,62 +164,14 @@ function buildPhoto(overrides: Partial<Photo> & { unique_id: string }): Photo {
 }
 
 function buildChange(
-  overrides: Partial<SyncChange> & { sequence: number },
-): SyncChange {
+  overrides: Partial<FakeChange> & { sequence: number },
+): FakeChange {
   return {
     athleteId: ACTOR.athleteId,
     entityType: 'activity',
     entityId: '1',
     operation: 'upsert',
-    changedAt: now,
     ...overrides,
-  };
-}
-
-function fakeActivitiesRepo(rows: Activity[]) {
-  return {
-    async findManyByIds(ids: number[]) {
-      const idSet = new Set(ids);
-      return rows.filter((row) => idSet.has(row.id));
-    },
-  };
-}
-
-function fakePhotosRepo(rows: Photo[]) {
-  return {
-    async findManyByIds(ids: string[]) {
-      const idSet = new Set(ids);
-      return rows.filter((row) => idSet.has(row.unique_id));
-    },
-  };
-}
-
-function fakeChangesRepo(opts: {
-  changes: SyncChange[];
-  latestSequence?: number;
-}) {
-  return {
-    async findAfter(
-      athleteId: number,
-      afterSequence: number,
-      { limit = 500 }: { limit?: number } = {},
-    ) {
-      return opts.changes
-        .filter((c) => c.athleteId === athleteId && c.sequence > afterSequence)
-        .sort((a, b) => a.sequence - b.sequence)
-        .slice(0, limit);
-    },
-    async latestSequence(athleteId: number) {
-      return (
-        opts.latestSequence ??
-        Math.max(
-          0,
-          ...opts.changes
-            .filter((change) => change.athleteId === athleteId)
-            .map((change) => change.sequence),
-        )
-      );
-    },
   };
 }
 
@@ -218,9 +179,7 @@ void test('GET /api/v1/sync/changes returns 401 without an actor', async () => {
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => null,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes: [] }),
+    changesPage: neverRead,
   });
 
   const response = await GET(
@@ -233,9 +192,7 @@ void test('GET /api/v1/sync/changes requires a cursor', async () => {
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes: [] }),
+    changesPage: neverRead,
   });
 
   const response = await GET(
@@ -251,9 +208,7 @@ void test('GET /api/v1/sync/changes returns 409 sync_rebootstrap_required for a 
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes: [] }),
+    changesPage: neverRead,
   });
 
   const response = await GET(
@@ -269,9 +224,7 @@ void test('GET /api/v1/sync/changes returns 409 when the cursor retention window
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes: [] }),
+    changesPage: neverRead,
   });
 
   const expiredAt = new Date(now.getTime() - 91 * 24 * 60 * 60 * 1000);
@@ -290,9 +243,7 @@ void test('GET /api/v1/sync/changes returns 409 for a cursor issued to another a
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes: [] }),
+    changesPage: neverRead,
   });
 
   const response = await GET(
@@ -318,9 +269,7 @@ void test('GET /api/v1/sync/changes offline-expiry boundary: a cursor exactly at
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes: [] }),
+    changesPage: neverRead,
     retentionDays: 90,
   });
 
@@ -342,9 +291,7 @@ void test('GET /api/v1/sync/changes offline-expiry boundary: a cursor one millis
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes: [], latestSequence: 0 }),
+    changesPage: pageOf(),
     retentionDays: 90,
   });
 
@@ -358,26 +305,6 @@ void test('GET /api/v1/sync/changes offline-expiry boundary: a cursor one millis
   );
 
   assert.equal(response.status, 200);
-});
-
-void test('GET /api/v1/sync/changes returns 409 for a cursor beyond the athlete high-water mark', async () => {
-  const GET = createSyncChangesHandler({
-    now: () => now,
-    resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes: [], latestSequence: 3 }),
-  });
-
-  const response = await GET(
-    new Request(
-      `https://example.test/api/v1/sync/changes?cursor=${encodeURIComponent(encode(4))}`,
-    ),
-  );
-  const body = (await response.json()) as { error: { code: string } };
-
-  assert.equal(response.status, 409);
-  assert.equal(body.error.code, 'sync_rebootstrap_required');
 });
 
 void test('GET /api/v1/sync/changes returns ordered upserts and tombstones after the cursor', async () => {
@@ -406,9 +333,11 @@ void test('GET /api/v1/sync/changes returns ordered upserts and tombstones after
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([activity]),
-    photosRepo: fakePhotosRepo([photo]),
-    changesRepo: fakeChangesRepo({ changes }),
+    changesPage: fakeChangesPage({
+      changes: () => changes,
+      activities: () => [activity],
+      photos: () => [photo],
+    }),
   });
 
   const response = await GET(
@@ -456,22 +385,13 @@ void test('GET /api/v1/sync/changes returns ordered upserts and tombstones after
   );
 });
 
-void test('GET /api/v1/sync/changes drops an upsert whose current row is already gone (a later delete supersedes it)', async () => {
-  const changes = [
-    buildChange({
-      sequence: 1,
-      entityType: 'activity',
-      entityId: '99',
-      operation: 'upsert',
-    }),
-  ];
+void test('GET /api/v1/sync/changes advances the cursor past changes the backend left out of the page', async () => {
+  // The backend leaves out an upsert whose row is already gone (a later
+  // delete supersedes it) and still reports the sequence it read up to.
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    // Row 99 no longer exists (already deleted since this change record was written).
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes }),
+    changesPage: pageOf({ lastSequence: 1 }),
   });
 
   const response = await GET(
@@ -480,12 +400,21 @@ void test('GET /api/v1/sync/changes drops an upsert whose current row is already
     ),
   );
   const body = (await response.json()) as {
-    data: { items: unknown[]; nextCursor: string };
+    data: {
+      items: unknown[];
+      nextCursor: string;
+      retention: { cursorValidUntil: string };
+    };
   };
 
   assert.deepEqual(body.data.items, []);
   // The cursor still advances past the dropped change, so it is never re-delivered.
   assert.equal(body.data.nextCursor, encode(1));
+  assert.equal(
+    body.data.retention.cursorValidUntil,
+    new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+    'a newly issued cursor is valid for the whole retention window',
+  );
 });
 
 void test('GET /api/v1/sync/changes returns the same cursor back when there is nothing new (poll, do not error)', async () => {
@@ -493,10 +422,11 @@ void test('GET /api/v1/sync/changes returns the same cursor back when there is n
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes: [], latestSequence: 5 }),
-    freshnessRepo: { lastCompletedAt: async () => reconciledAt },
+    changesPage: fakeChangesPage({
+      changes: () => [],
+      latestSequence: 5,
+      lastSummaryReconciledAt: reconciledAt,
+    }),
   });
 
   const issuedAt = new Date(now.getTime() - 24 * 60 * 60 * 1000);
@@ -541,9 +471,10 @@ void test('GET /api/v1/sync/changes replaying the same page is idempotent (same 
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([activity]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes }),
+    changesPage: fakeChangesPage({
+      changes: () => changes,
+      activities: () => [activity],
+    }),
   });
 
   const cursor = encode(0);
@@ -574,9 +505,7 @@ void test('GET /api/v1/sync/changes pagination boundary: a page exactly filling 
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes, latestSequence: limit }),
+    changesPage: fakeChangesPage({ changes: () => changes }),
   });
 
   const first = await GET(
@@ -619,9 +548,10 @@ void test('GET /api/v1/sync/changes holds up for a large account: thousands of c
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo(activities),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes, latestSequence: TOTAL }),
+    changesPage: fakeChangesPage({
+      changes: () => changes,
+      activities: () => activities,
+    }),
   });
 
   const seenSequences: number[] = [];
@@ -665,108 +595,12 @@ void test('GET /api/v1/sync/changes holds up for a large account: thousands of c
   );
 });
 
-void test('GET /api/v1/sync/changes never hydrates an activity or photo now owned by another athlete', async () => {
-  const changes = [
-    buildChange({
-      sequence: 1,
-      entityType: 'activity',
-      entityId: '7',
-      operation: 'upsert',
-    }),
-    buildChange({
-      sequence: 2,
-      entityType: 'photo',
-      entityId: 'p7',
-      operation: 'upsert',
-    }),
-  ];
+void test('a cursor the backend refuses (beyond its head or below its retention floor) is 409 sync_rebootstrap_required, not 500', async () => {
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    // The change rows are in this athlete's feed, but the rows they name
-    // currently belong to athlete 2002.
-    activitiesRepo: fakeActivitiesRepo([
-      buildActivity({ id: 7, athlete: 2002 }),
-    ]),
-    photosRepo: fakePhotosRepo([
-      buildPhoto({ unique_id: 'p7', athlete_id: 2002 }),
-    ]),
-    changesRepo: fakeChangesRepo({ changes }),
-  });
-
-  const response = await GET(
-    new Request(
-      `https://example.test/api/v1/sync/changes?cursor=${encodeURIComponent(encode(0))}`,
-    ),
-  );
-  const body = (await response.json()) as {
-    data: { items: unknown[]; nextCursor: string };
-  };
-
-  assert.equal(response.status, 200);
-  assert.deepEqual(body.data.items, []);
-  assert.equal(body.data.nextCursor, encode(2));
-});
-
-void test('byte-bounded pages resume before the first deferred upsert', async () => {
-  const GET = createSyncChangesHandler({
-    now: () => now,
-    resolveActor: async () => ACTOR,
-    itemByteBudget: 2_000,
-    activitiesRepo: fakeActivitiesRepo([
-      buildActivity({ id: 1 }),
-      buildActivity({ id: 2, description: 'é'.repeat(900) }),
-    ]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({
-      changes: [
-        buildChange({ sequence: 1 }),
-        buildChange({ sequence: 4, entityId: '8' }), // Current row is gone.
-        buildChange({ sequence: 9, entityId: '2' }),
-        buildChange({ sequence: 10, entityId: '8', operation: 'delete' }),
-      ],
-    }),
-  });
-  const fetchPage = async (cursor: string) => {
-    const response = await GET(
-      new Request(`https://example.test/api/v1/sync/changes?cursor=${cursor}`),
-    );
-    assert.equal(response.status, 200);
-    return responseEnvelope(syncChangesPageDTOSchema).parse(
-      await response.json(),
-    ).data;
-  };
-
-  const first = await fetchPage(encode(0));
-  assert.deepEqual(
-    first.items.map((item) => item.sequence),
-    ['1'],
-  );
-  assert.equal(first.nextCursor, encode(4));
-  const second = await fetchPage(first.nextCursor);
-  assert.deepEqual(
-    second.items.map((item) => item.sequence),
-    ['9'],
-  );
-  const third = await fetchPage(second.nextCursor);
-  assert.deepEqual(
-    third.items.map((item) => item.sequence),
-    ['10'],
-  );
-});
-
-void test('compaction between retention preflight and changes read returns rebootstrap rather than 500', async () => {
-  const GET = createSyncChangesHandler({
-    now: () => now,
-    resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: {
-      retentionFloor: async () => 0,
-      latestSequence: async () => 2,
-      findAfter: async () => {
-        throw new SyncRebootstrapRequiredError();
-      },
+    changesPage: async () => {
+      throw new SyncRebootstrapRequiredError();
     },
     onError: () => assert.fail('Cursor expiry is not an internal error'),
   });
@@ -779,13 +613,32 @@ void test('compaction between retention preflight and changes read returns reboo
   assert.equal(body.error.retryable, false);
 });
 
+void test('a backend failure is a retryable 500 that reports the error', async () => {
+  const failure = new Error('Convex sync bridge unavailable (503)');
+  const reported: unknown[] = [];
+  const GET = createSyncChangesHandler({
+    now: () => now,
+    resolveActor: async () => ACTOR,
+    changesPage: async () => {
+      throw failure;
+    },
+    onError: (error) => reported.push(error),
+  });
+  const response = await GET(
+    new Request(`https://example.test/api/v1/sync/changes?cursor=${encode(1)}`),
+  );
+  assert.equal(response.status, 500);
+  const body = errorEnvelopeSchema.parse(await response.json());
+  assert.equal(body.error.code, 'internal_error');
+  assert.equal(body.error.retryable, true);
+  assert.deepEqual(reported, [failure]);
+});
+
 void test('GET /api/v1/sync/changes exposes owner identity, tags foreign-athlete cursor 409s, and enforces X-ActivityMap-Expected-User (#646)', async () => {
   const GET = createSyncChangesHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo({ changes: [] }),
+    changesPage: pageOf(),
   });
 
   const mismatchHeader = await GET(

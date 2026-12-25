@@ -156,16 +156,6 @@ export type MobileLoginCode = {
   consumedAt: Date | null;
 };
 
-/** One entry of a library's change feed. */
-export type SyncChange = {
-  sequence: number;
-  athleteId: number;
-  entityType: 'activity' | 'photo';
-  entityId: string;
-  operation: 'upsert' | 'delete';
-  changedAt: Date;
-};
-
 /** An activity's stored recording and its fetch state. */
 export type StoredStreams = {
   summary: StoredStreamSummary | null;

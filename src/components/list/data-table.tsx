@@ -71,6 +71,10 @@ declare module '@tanstack/react-table' {
     minWidth?: number;
     title: string;
   }
+  interface TableMeta<TFeatures extends TableFeatures, TData extends RowData> {
+    /** Ordinary filter-eligible IDs for the shared hidden-selection count. */
+    selectionVisibleIDs?: readonly number[];
+  }
 }
 /* eslint-enable @typescript-eslint/no-unused-vars */
 
@@ -235,6 +239,7 @@ export const DataTable = React.memo(function DataTable<
     data: sortedData,
     columns,
     getRowId: (row) => row.id.toString(),
+    meta: { selectionVisibleIDs },
     onSortingChange: setSorting,
     ...(browsingKey && { onPaginationChange: setPagination }),
     onColumnVisibilityChange: setColumnVisibility,

@@ -1,4 +1,5 @@
 import type { SportType } from '~/contracts/sport';
+import { message } from '~/lib/presentation/messages';
 
 /**
  * Which activities can be merged into one (issue: merge consecutive
@@ -240,21 +241,32 @@ export function describeMergeBlocker(
 ): string {
   switch (blocker.code) {
     case 'too_few':
-      return `Select at least ${blocker.min} activities to merge.`;
+      return message('merge.block.tooFew', { minimum: blocker.min });
     case 'too_many':
-      return `At most ${blocker.max} activities can be merged at once.`;
+      return message('merge.block.tooMany', { maximum: blocker.max });
     case 'manual':
-      return `“${nameOf(blocker.id)}” was entered manually and has no recording to merge.`;
+      return message('merge.block.manual', { name: nameOf(blocker.id) });
     case 'missing_time':
-      return `“${nameOf(blocker.id)}” has no elapsed time.`;
+      return message('merge.block.missingTime', {
+        name: nameOf(blocker.id),
+      });
     case 'overlap':
-      return `“${nameOf(blocker.first)}” and “${nameOf(blocker.second)}” overlap in time.`;
+      return message('merge.block.overlap', {
+        first: nameOf(blocker.first),
+        second: nameOf(blocker.second),
+      });
     case 'gap_too_long':
-      return `The break after “${nameOf(blocker.after)}” is ${formatGap(blocker.seconds)}, longer than ${formatGap(MERGE_MAX_GAP_SECONDS)}.`;
+      return message('merge.block.gapTooLong', {
+        name: nameOf(blocker.after),
+        duration: formatGap(blocker.seconds),
+        maximum: formatGap(MERGE_MAX_GAP_SECONDS),
+      });
     case 'mixed_gps':
-      return 'Activities with and without GPS cannot be merged.';
+      return message('merge.block.mixedGPS');
     case 'not_consecutive':
-      return `${blocker.between.length === 1 ? 'Another activity starts' : `${blocker.between.length} other activities start`} between the selected ones. Select consecutive activities.`;
+      return message('merge.block.notConsecutive', {
+        count: blocker.between.length,
+      });
   }
 }
 
@@ -265,17 +277,28 @@ export function describeMergeWarning(
 ): string {
   switch (warning.code) {
     case 'long_gap':
-      return `${formatGap(warning.seconds)} break after “${nameOf(warning.after)}”, counted as stopped time.`;
+      return message('merge.warn.longGap', {
+        duration: formatGap(warning.seconds),
+        name: nameOf(warning.after),
+      });
     case 'jump':
-      return `“${nameOf(warning.after)}” ends ${(warning.meters / 1000).toFixed(1)} km from where the next part starts. The route will jump across the gap.`;
+      return message('merge.warn.jump', {
+        name: nameOf(warning.after),
+        distance: `${(warning.meters / 1000).toFixed(1)} km`,
+      });
     case 'mixed_sports':
-      return `The parts have different sports (${warning.sports.join(', ')}). Pick the sport for the merged activity.`;
+      return message('merge.warn.mixedSports', {
+        sports: warning.sports.join(', '),
+      });
     case 'private_part':
-      return 'At least one part is private. Strava gives uploads your default privacy setting; check the merged activity’s privacy on Strava.';
+      return message('merge.warn.privatePart');
     case 'photos':
-      return `${warning.count} ${warning.count === 1 ? 'photo' : 'photos'} cannot be uploaded through Strava’s API. Download them below and add them to the merged activity in the Strava app.`;
+      return message('merge.warn.photos', { count: warning.count });
     case 'social':
-      return `Kudos and comments stay with the originals (${warning.kudos} kudos, ${warning.comments} comments) and are lost when you delete them.`;
+      return message('merge.warn.social', {
+        kudos: warning.kudos,
+        comments: warning.comments,
+      });
   }
 }
 

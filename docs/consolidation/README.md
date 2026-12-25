@@ -8,6 +8,8 @@ See the [controls review](controls.md) for A03 and A04, including the action til
 
 See the [Phase 4.3 web accessibility journeys](phase4-accessibility.md) for keyboard, emulated touch, enlarged text and RTL row-menu evidence on Map and List, including the fixed viewport overflow and the remaining physical-device and assistive-technology gaps.
 
+See the [device session checklist](phase4-device-session.md) for the one sitting that covers the remaining physical-device, assistive-technology and measured-performance checks, and the [performance evidence](phase4-performance.md) for the synthetic measurements and the production check of 24 December.
+
 See the [codebase audit](codebase-audit.md) for ranked data-ownership, Map/List and presentation findings C01–C16 at fc8d9912 ([#643](https://github.com/wirhabenzeit/activitymap/issues/643)).
 
 See the [matched web, iPhone and iPad comparison](matched.md) for seven scenes using the same 20 activities, including the remaining Map and detail checks.

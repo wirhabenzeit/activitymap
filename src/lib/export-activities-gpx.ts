@@ -114,6 +114,19 @@ export async function buildActivitiesGPXArchive(
   };
 }
 
+/** What the finished archive lacks, in the order the result names it. */
+export function gpxArchiveShortfalls(
+  archive: Pick<GPXArchive, 'exported' | 'withElevation' | 'skipped'>,
+  selection: { selectedCount: number; matchedCount: number },
+) {
+  return {
+    /** Selected activities absent from the loaded library: no file. */
+    notLoaded: Math.max(0, selection.selectedCount - selection.matchedCount),
+    skipped: archive.skipped,
+    missingElevation: archive.exported - archive.withElevation,
+  };
+}
+
 export function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

@@ -4,8 +4,12 @@ import test from 'node:test';
 import { createSyncBootstrapHandler } from '~/app/api/v1/sync/bootstrap/handler.ts';
 import { createSyncChangesHandler } from '~/app/api/v1/sync/changes/handler.ts';
 import type { Actor } from '~/server/auth/actor.ts';
-import type { Activity, Photo, SyncChange } from '~/server/records';
+import type { Activity, Photo } from '~/server/records';
 import { encodeSyncCursor } from '~/server/sync/cursor.ts';
+import {
+  type FakeChange,
+  fakeChangesPage,
+} from '~/server/sync/fake-changes-feed.ts';
 
 import {
   type FetchLike,
@@ -102,16 +106,13 @@ function buildActivity(
 class FakeServer {
   activities = new Map<number, Activity>();
   photos = new Map<string, Photo>();
-  changes: SyncChange[] = [];
+  changes: FakeChange[] = [];
   private nextSequence = 1;
 
-  private recordChange(
-    entry: Omit<SyncChange, 'sequence' | 'athleteId' | 'changedAt'>,
-  ) {
+  private recordChange(entry: Omit<FakeChange, 'sequence' | 'athleteId'>) {
     this.changes.push({
       sequence: this.nextSequence++,
       athleteId: ACTOR.athleteId,
-      changedAt: NOW,
       ...entry,
     });
   }
@@ -144,10 +145,6 @@ class FakeServer {
           .filter((a) => a.athlete === athleteId && a.id > afterId)
           .sort((a, b) => a.id - b.id)
           .slice(0, limit),
-      findManyByIds: async (ids: number[]) => {
-        const idSet = new Set(ids);
-        return [...this.activities.values()].filter((a) => idSet.has(a.id));
-      },
     };
   }
 
@@ -161,28 +158,21 @@ class FakeServer {
           .filter((p) => p.athlete_id === athleteId && p.unique_id > afterId)
           .sort((a, b) => (a.unique_id < b.unique_id ? -1 : 1))
           .slice(0, limit),
-      findManyByIds: async (ids: string[]) => {
-        const idSet = new Set(ids);
-        return [...this.photos.values()].filter((p) => idSet.has(p.unique_id));
-      },
     };
   }
 
   changesRepo() {
     return {
       latestSequence: async () => this.changes.at(-1)?.sequence ?? 0,
-      findAfter: async (
-        athleteId: number,
-        afterSequence: number,
-        { limit = 500 }: { limit?: number } = {},
-      ) =>
-        this.changes
-          .filter(
-            (c) => c.athleteId === athleteId && c.sequence > afterSequence,
-          )
-          .sort((a, b) => a.sequence - b.sequence)
-          .slice(0, limit),
     };
+  }
+
+  changesPage() {
+    return fakeChangesPage({
+      changes: () => this.changes,
+      activities: () => this.activities.values(),
+      photos: () => this.photos.values(),
+    });
   }
 }
 
@@ -198,7 +188,10 @@ function buildFetchImpl(
     changesRepo: server.changesRepo(),
   };
   const bootstrapGET = createSyncBootstrapHandler(deps);
-  const changesGET = createSyncChangesHandler(deps);
+  const changesGET = createSyncChangesHandler({
+    ...deps,
+    changesPage: server.changesPage(),
+  });
 
   return async (input, init) => {
     const url = new URL(input, 'https://example.test');

@@ -84,10 +84,7 @@ function ShareLinksDialog({
           )}
         </DialogTrigger>
       )}
-      <AppDialogContent
-        closeLabel={`Close ${message('sharing.shareActivities')}`}
-        layout="sections"
-      >
+      <AppDialogContent closeLabel={message('sharing.close')} layout="sections">
         {view === 'create' ? (
           <CreateShareDialog
             activities={draft}
@@ -163,7 +160,7 @@ export function SelectionShareButton({
   return (
     <ShareLinksDialog
       activities={scope}
-      label={`Share ${scope.length} selected ${scope.length === 1 ? 'activity' : 'activities'}`}
+      label={message('sharing.shareSelectedCount', { count: scope.length })}
     />
   );
 }

@@ -23,6 +23,7 @@ import {
 import {
   buildActivitiesGPXArchive,
   downloadBlob,
+  gpxArchiveShortfalls,
 } from '~/lib/export-activities-gpx';
 import { runGPXExport } from '~/lib/gpx-export-session';
 import { message } from '~/lib/presentation/messages';
@@ -212,14 +213,19 @@ export function SelectionDownloadButton({
             return;
           }
           downloadBlob(archive.blob, archive.fileName);
-          const missing = archive.exported - archive.withElevation;
+          const { notLoaded, skipped, missingElevation } = gpxArchiveShortfalls(
+            archive,
+            { selectedCount, matchedCount },
+          );
           const notes = [
-            missing > 0 &&
-              message('export.zip.missingElevation', { count: missing }),
-            archive.skipped > 0 &&
-              message('export.zip.skippedNoRoute', {
-                count: archive.skipped,
+            notLoaded > 0 &&
+              message('export.zip.notLoaded', { count: notLoaded }),
+            missingElevation > 0 &&
+              message('export.zip.missingElevation', {
+                count: missingElevation,
               }),
+            skipped > 0 &&
+              message('export.zip.skippedNoRoute', { count: skipped }),
           ].filter(Boolean);
           toast({
             title: message('export.zip.downloadedTitle', {
