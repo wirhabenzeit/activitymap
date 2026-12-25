@@ -82,7 +82,7 @@ struct ListScreen: View {
             // A List finds a row by walking its section from the first row, so
             // one long section costs more the further down it is scrolled.
             // Short sections keep that walk bounded (#229).
-            ForEach(ActivityRowChunk.chunks(of: activities)) { chunk in
+            ForEach(ActivityRowChunk.chunks(of: activities, ranks: store.listRanks)) { chunk in
                 Section {
                     ForEach(chunk.activities) { activity in
                         ActivityRowView(store: store, activity: activity, availableWidth: width,
@@ -133,17 +133,30 @@ struct ListScreen: View {
 
 }
 
-/// A run of consecutive rows, identified by its position so that scrolling
-/// state survives a change of the rows inside it.
+/// A run of consecutive rows that are neighbours in the unfiltered list. A
+/// row's group follows from its own rank there, so filtering or searching
+/// removes rows from a group without moving any row to another group; the
+/// List would otherwise rebuild and animate most rows on every filter change.
 struct ActivityRowChunk: Identifiable {
     static let size = 50
     let id: Int
     let activities: ArraySlice<Activity>
 
-    static func chunks(of activities: [Activity]) -> [ActivityRowChunk] {
-        stride(from: 0, to: activities.count, by: size).map { start in
-            ActivityRowChunk(id: start / size, activities: activities[start..<min(start + size, activities.count)])
+    static func chunks(of activities: [Activity], ranks: [Int: Int]) -> [ActivityRowChunk] {
+        guard !activities.isEmpty else { return [] }
+        func key(_ index: Int) -> Int { (ranks[activities[index].id] ?? index) / size }
+        var chunks: [ActivityRowChunk] = [], seen = Set<Int>(), start = 0, current = key(0)
+        for index in 1...activities.count {
+            let next = index < activities.count ? key(index) : nil
+            guard next != current else { continue }
+            // An order that disagrees with the ranks can revisit a group;
+            // identities must still be unique.
+            let id = seen.insert(current).inserted ? current : -(start + 1)
+            chunks.append(ActivityRowChunk(id: id, activities: activities[start..<index]))
+            start = index
+            if let next { current = next }
         }
+        return chunks
     }
 }
 

@@ -56,12 +56,51 @@ import Testing
     }
 
     @Test func listRowsAreChunkedInOrderWithoutLoss() {
-        let models = (1...(2 * ActivityRowChunk.size + 3)).map { ActivityStoreSelectionTests.activity($0) }
-        let chunks = ActivityRowChunk.chunks(of: models)
+        let size = ActivityRowChunk.size
+        let models = (1...(2 * size + 3)).map { ActivityStoreSelectionTests.activity($0) }
+        let ranks = Dictionary(uniqueKeysWithValues: models.enumerated().map { ($1.id, $0) })
+        let chunks = ActivityRowChunk.chunks(of: models, ranks: ranks)
         #expect(chunks.map(\.id) == [0, 1, 2])
-        #expect(chunks.map(\.activities.count) == [ActivityRowChunk.size, ActivityRowChunk.size, 3])
+        #expect(chunks.map(\.activities.count) == [size, size, 3])
         #expect(chunks.flatMap(\.activities).map(\.id) == models.map(\.id))
-        #expect(ActivityRowChunk.chunks(of: []).isEmpty)
+        #expect(ActivityRowChunk.chunks(of: [], ranks: ranks).isEmpty)
+    }
+
+    @Test func filteringNeverMovesAListRowToAnotherChunk() {
+        let size = ActivityRowChunk.size
+        let models = (1...(3 * size)).map { ActivityStoreSelectionTests.activity($0) }
+        let ranks = Dictionary(uniqueKeysWithValues: models.enumerated().map { ($1.id, $0) })
+        func membership(_ rows: [Activity]) -> [Int: Int] {
+            Dictionary(uniqueKeysWithValues: ActivityRowChunk.chunks(of: rows, ranks: ranks).flatMap { chunk in
+                chunk.activities.map { ($0.id, chunk.id) }
+            })
+        }
+        let all = membership(models)
+        // Dropping the whole middle chunk and every third row elsewhere.
+        let filtered = models.filter { !(size < $0.id && $0.id <= 2 * size) && $0.id % 3 != 0 }
+        let narrowed = membership(filtered)
+        #expect(narrowed.count == filtered.count)
+        #expect(narrowed.allSatisfy { all[$0.key] == $0.value })
+        #expect(Set(narrowed.values) == [0, 2])
+
+        // A row order that disagrees with the ranks still yields unique chunks without loss.
+        let shuffled = [models[0], models[size], models[1], models[size + 1]]
+        let chunks = ActivityRowChunk.chunks(of: shuffled, ranks: ranks)
+        #expect(Set(chunks.map(\.id)).count == chunks.count)
+        #expect(chunks.flatMap(\.activities).map(\.id) == shuffled.map(\.id))
+    }
+
+    @Test func listRanksFollowTheSortAndIgnoreFilters() {
+        let presentation = ActivityListPresentation(defaults: nil)
+        presentation.settings.sort = ActivityListSort(field: .id, direction: .ascending)
+        let store = ActivityStore(activities: [3, 1, 2].map { ActivityStoreSelectionTests.activity($0, sport: $0 == 2 ? .ride : .run) },
+                                  listPresentation: presentation)
+        #expect(store.listRanks == [1: 0, 2: 1, 3: 2])
+        store.toggleCategory(SportType.ride.category)
+        #expect(store.listedActivities.count < 3)
+        #expect(store.listRanks == [1: 0, 2: 1, 3: 2])
+        presentation.settings.sort.direction = .descending
+        #expect(store.listRanks == [3: 0, 2: 1, 1: 2])
     }
 
     @Test func tableSortAndDetailSemantics() throws {
