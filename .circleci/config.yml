@@ -13,7 +13,7 @@ parameters:
     default: false
   target_sha:
     type: string
-    default: ""
+    default: ''
 
 commands:
   verify_revision:
@@ -50,7 +50,7 @@ commands:
 jobs:
   swift-client:
     macos:
-      xcode: "27.3.0"
+      xcode: '27.3.0'
     resource_class: m4pro.medium
     steps:
       - checkout
@@ -62,7 +62,7 @@ jobs:
 
   ios-app:
     macos:
-      xcode: "27.3.0"
+      xcode: '27.3.0'
     resource_class: m4pro.medium
     environment:
       IOS_TEST_PROFILE: pr
