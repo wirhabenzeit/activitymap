@@ -18,8 +18,9 @@ deployment. The Convex backend has its own checks and tests
 | `pnpm test:activity-places-ui`         | Standalone Chromium check for selected-route place markers and elevation annotations with synthetic bundles                                                                                              |
 | `pnpm test:place-search-ui`            | Standalone Chromium check for local place autocomplete, filters and details                                                                                                                              |
 | `pnpm test:library-owner`              | Isolated browser check (separate `library-owner-browser` CI job) for committed library updates, offline recovery and account cleanup                                                                     |
-| `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app; run all 46 selected unit/app-hosted suites and 4 focused real UI smoke methods (50 selectors) on iOS 27                                                                          |
-| `pnpm test:ios`                        | Build and run the full native selection: all 46 unit/app-hosted suites and all 10 selected UI suites (56 selectors) on iOS 27                                                                            |
+| `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app and run the selected unit/app-hosted suites on iOS 27                                                                                                                             |
+| `pnpm ci:local <PR>`                   | Run the native PR profile on the local Mac when GitHub assigned no runner; see [Local Mac fallback](#local-mac-fallback)                                                                                 |
+| `pnpm test:ios`                        | Build the app and run the full native selection, including every selected UI suite, on iOS 27                                                                                                            |
 | `pnpm format:check`                    | Nonmutating Prettier check of changed tracked and untracked files                                                                                                                                        |
 | `pnpm format:check --base origin/main` | Check committed/local changes against their merge base; use the actual base branch for stacked PRs                                                                                                       |
 | `pnpm format:check src/path.ts`        | Check explicit files                                                                                                                                                                                     |
@@ -50,10 +51,13 @@ failure, test failure, timeout and SIGINT/SIGTERM clean that copy. A preexisting
 developer fixture remains untouched and causes the scenario to fail safely. The checkout's environment and source
 files are never used as scratch storage.
 
-The CI `browser-runtime` job runs `pnpm test:browser` (eleven composed fixture
-scenarios: `accessibility`, `reconciliation`, `list`, `mapPace`, `routeFraming`,
-`sharing`, `stats`, `recap`, `account`, `presentation` and `retiredLinks`) followed by four isolated standalone Chromium
-proofs: `pnpm test:sync-integrity`, `pnpm test:merge-ui`,
+On pull requests with web changes, the CI `browser-runtime` job runs the short
+composed scenarios (`accessibility`, `reconciliation`, `sharing`, `account`,
+`presentation` and `retiredLinks`). The slow ones (`list`, `mapPace`,
+`routeFraming`, `stats` and `recap`) take most of the time and run nightly on main
+in [Full browser runtime](../.github/workflows/browser-full.yml), which runs all
+eleven with `pnpm test:browser` and can be requested for any branch. The job then
+runs four isolated standalone Chromium proofs: `pnpm test:sync-integrity`, `pnpm test:merge-ui`,
 `pnpm test:activity-places-ui` and `pnpm test:place-search-ui`. The separate
 `library-owner-browser` CI job runs `pnpm test:library-owner` for committed
 IndexedDB library updates, offline recovery and account cleanup.
@@ -124,42 +128,48 @@ The `xcode-27` runner and local Xcode 27+ run
 dependency install is needed. `IOS_TEST_PROFILE` selects `pr` or `full`; the
 local default is `full`, and any other value fails before a simulator is created.
 
-Pull-request CI and pushes to main explicitly use `IOS_TEST_PROFILE=pr` when
-native-related files change. A cheap Ubuntu diff check covers iOS sources, shared
-fixtures/catalogs, contracts/OpenAPI, stream codecs, native/testflight tooling and
-the relevant workflows. Web-only changes skip the native app job; an unavailable
-or invalid comparison conservatively runs it. This builds the real app and runs
-all selected unit/app-hosted suites plus the following real UI smoke methods on
-iOS 27:
+Pull-request CI uses `IOS_TEST_PROFILE=pr` when native-related files change: iOS
+sources, shared fixtures and catalogs, the stream codec proofs, the native harness
+and `ci.yml`. Generated Swift is committed under `ios/`, and `quality` fails when it
+is stale, so contract and generator changes reach the job through their output. An
+invalid comparison runs the job. It builds the real app and runs the unit and
+app-hosted suites, which take about 30 seconds.
 
-- Header search narrowing the List by name or visited place, and Filter making
-  it a text filter shown as a chip:
-  `FilterPanelUITests/testListSearchNarrowsRowsAndBecomesAFilterChip`.
-- Offline matched places on the map/profile, repeated encounters, style replacement and selection preservation:
-  `ActivityPlacesUITests/testOfflineMapProfileStyleAndSelection`.
-- Native GPX sharing, repeated cancellation and departure cleanup:
-  `ActivityActionUITests/testGPXSharePresentsNativelyAndCleansUpRepeatedCancellationAndDeparture`.
-- List previous-activity pull:
-  `ActivityContinuationUITests/testListTopPullOpensPrevious`.
-
-This is a smoke boundary, not the complete UI matrix: each pull request pays
-for four fast journeys (about three minutes) so the job stays near half an hour.
+No UI journey runs on a pull request, and pushes to main run no Mac job. The four
+journeys that used to run took 187 of the 217 test seconds.
 The [Full iOS runtime workflow](../.github/workflows/ios-full.yml) runs every
-method in the selected UI suites, including header-search place selection and
-combined filters, places overview clustering, the Map next-activity pull, Stats
-calendar/native-edge Back, compact Sport mix and the List selection journeys.
-It runs nightly on the default branch and can be requested at any time with
+method in the selected UI suites and compiles the generated OpenAPI Swift client.
+It runs weekly on the default branch and can be requested at any time with
 **Actions → Full iOS runtime → Run workflow**, selecting the branch or tag to
-test. It explicitly uses `IOS_TEST_PROFILE=full` and runs the same
-unit/app-hosted selection. A nightly failure is the signal for a regression a PR
-smoke run could not see. Run either profile locally with:
+test. Request it for changes to navigation, gestures or sheets, because nothing
+else in CI covers them before the weekly run. Run either profile locally with:
 
 ```sh
 IOS_TEST_PROFILE=pr pnpm test:ios
 IOS_TEST_PROFILE=full pnpm test:ios
 ```
 
-The shared unit/app-hosted selection covers all 46 `ActivityMapTests` suites:
+### Local Mac fallback
+
+GitHub cancels `ios-app` after about 15 minutes if it cannot assign a runner. The
+job then has no steps, only the annotation "The job was not acquired by Runner".
+Run the same profile on the local Mac:
+
+```sh
+pnpm ci:local <PR>                 # only if ios-app got no runner
+pnpm ci:local <PR> --force         # without that check
+pnpm ci:local <PR> --suite=full    # the full profile, including UI journeys
+```
+
+It dispatches `mac-ci.yml` in the private `wirhabenzeit/local-map-ci` repository
+for the pull request's current head, waits for the result and records it on that
+commit as the status `ios-app (local Mac)`. A newer push has a new commit and needs
+a new run. The local run tests the branch as pushed, not merged with main, so the
+command refuses a branch that is behind main; update it first. The Mac must be
+awake with its poller running, which starts a disposable VM for each queued job.
+GitHub still shows the original `ios-app` job as cancelled.
+
+The shared unit/app-hosted selection covers these `ActivityMapTests` suites:
 
 - `AdaptiveInspectionTests`, `BrowsingPreferencesTests`,
   `BrowsingReconciliationTests`: native push/panel retention, browsing
@@ -212,7 +222,7 @@ The shared unit/app-hosted selection covers all 46 `ActivityMapTests` suites:
   availability, result navigation, continuation, gallery state and image
   request/cache behavior.
 
-The full UI selection additionally exercises every method across all 10
+The full UI selection additionally exercises every method in these
 `ActivityMapUITests` suites: `ActivityPlacesUITests`, `FilterPanelUITests`,
 `ActivityActionUITests`, `StatsUITests`, `MapPhotoUITests`,
 `MapRotationUITests`, `ActivityContinuationUITests`,
@@ -220,22 +230,16 @@ The full UI selection additionally exercises every method across all 10
 places overview clustering, the seven-state activity action matrix,
 cached-elevation GPX export, compact/focused Stats and calendar panning/anchor
 retention, map/photo interactions, sheet rotation, all fifteen continuation
-journeys, the recap's touch controls and layouts, and List selection/Back behavior. Those additional journeys are not
-certified by a passing PR smoke run (which runs 4 PR UI methods across 50 total
-selectors, versus 56 total selectors in the full profile).
+journeys, the recap's touch controls and layouts, and List selection/Back behavior. No UI journey runs on a
+pull request.
 
 | Limit                                       | PR profile | Full profile |
 | ------------------------------------------- | ---------- | ------------ |
 | Cold `build-for-testing`                    | 28 minutes | 28 minutes   |
-| `test-without-building`                     | 12 minutes | 45 minutes   |
-| CI job, including setup and artifact upload | 50 minutes | 75 minutes   |
+| `test-without-building`                     | 8 minutes  | 90 minutes   |
+| CI job, including setup and artifact upload | 46 minutes | 135 minutes  |
 
-The PR profile retains four UI journeys and all 46 selected app-hosted suites.
-It previously ran twelve; on November 16 those took about 11 of the 14 test
-minutes (35-99 seconds each) and runs reached their deadline on slow hosted
-runners. The eight journeys moved to the full profile are the two header-search
-methods, places overview, Map next pull, Stats calendar, compact Sport mix and
-the two List selection journeys. The simulator boots while the app builds (a
+The simulator boots while the app builds (a
 hosted boot takes two to five minutes); a boot that exceeds 330 seconds is
 retried once from a freshly erased device, and a boot failure is reported after
 the build so the build cache is still saved. A failing UI journey is rerun once
@@ -266,8 +270,8 @@ test execution, and enabled per-test timeouts configured with a 90-second defaul
 and a 180-second maximum. XCTest rounds execution allowances up to whole minutes;
 the maximum caps a test's preferred allowance rather than granting extra time to
 every test. See [Apple's allowance documentation](https://developer.apple.com/documentation/xctest/xctestcase/executiontimeallowance).
-The wrapper requires a positive passing count, zero failures/skips, positive
-passing cases in every selected suite and execution of each selected PR method.
+The wrapper requires a positive passing count, zero failures/skips, and positive
+passing cases in every selected suite.
 An interrupted or failed full run is not counted as passing coverage.
 
 The action accessibility matrix has seven independent UI methods (standard,
@@ -275,9 +279,19 @@ large text, no GPS, summary, dark, landscape and RTL), each retaining the same
 assertions and its own per-test deadline. The former single method exhausted
 XCTest's rounded two-minute allowance during its fifth app launch on the hosted
 runner. The 20 October full run also reached its old 35-minute runtime cap during
-the last Stats method. The full profile now has 45 minutes for runtime and a
-75-minute workflow budget covering the separate cold build, simulator startup
-and artifact upload. PR smoke and individual-test deadlines are unchanged.
+the last Stats method. A 45-minute runtime budget followed, but the selection
+grew to 75 UI methods and no nightly run from 17 November to 21 December 2026
+finished inside it: hosted runners completed 45 to 53 UI methods before the
+deadline, so the suites that sort last (Recap, Stats) never ran there and their
+failures went unseen. On 24 December the full profile took 43 minutes of test
+time on a local Mac. It now has 90 minutes for runtime and a 135-minute workflow
+budget covering the separate cold build, simulator startup and artifact upload.
+Individual-test deadlines are unchanged.
+
+A UI method declared `async` that fails with `continueAfterFailure = false`
+ends the test runner; xcodebuild restarts it with the next method and does not
+repeat the failed one, so `-retry-tests-on-failure` gives those methods
+(`MapPhotoUITests`, `MapRotationUITests`) a single attempt.
 
 Before the profile split and Sport mix test-helper correction, the full selection
 passed locally on 20 October 2026 with Xcode 27.1 and an iPhone 18 Pro / iOS 27.0 simulator: 261 logical tests,
@@ -291,7 +305,7 @@ and repeatedly scrolled an expansion control farther behind the navigation bar.
 The helper now excludes the obstructing navigation bar from its viewport;
 standard and large-text Sport mix run independently with the same assertions.
 Both Sport mix journeys now run in the full profile alongside the rest of
-`StatsUITests`, available nightly and through the manual workflow after merge.
+`StatsUITests`, available weekly and through the manual workflow after merge.
 
 The wrapper creates an iPhone 17 Pro on the newest available iOS 26+ runtime,
 boots it, and deletes only that owned device on completion/failure. Counts above
@@ -317,7 +331,7 @@ Evidence in `output/quality/ios/<timestamp>/` records the profile and
 selection, separate `xcodebuild-build.log` and `xcodebuild-test.log`, toolchain,
 boot logs, summary, per-test tree and `Results.xcresult`. Open the bundle in Xcode
 for attachments and failures. Both workflows upload evidence even when a job
-fails. The separate `swift-client` job remains compile-only.
+fails. The compile-only `swift-client` job runs with the weekly full workflow.
 
 The selection deliberately excludes broad app-hosted SwiftUI accessibility
 traversal checks: that host can yield an empty AX tree and cannot substitute for
