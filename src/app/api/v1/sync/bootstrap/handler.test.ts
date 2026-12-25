@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import { toActivityDTO } from '~/contracts/v1/activity';
@@ -11,6 +10,7 @@ import type { Activity, Photo } from '~/server/records';
 import { encodeScopedBootstrapCursor } from '~/server/sync/bootstrap-cursor';
 import { encodeBootstrapCursor } from '~/server/sync/bootstrap-cursor.ts';
 import { decodeSyncCursor } from '~/server/sync/cursor.ts';
+import { fakeBootstrapPage } from '~/server/sync/fake-sync-library.ts';
 
 import { createSyncBootstrapHandler } from './handler.ts';
 
@@ -22,21 +22,13 @@ const ACTOR: Actor = {
   authentication: 'cookie',
 };
 
-void test('native snapshot keeps byte-limited continuations and the first high-water without extra reads', async () => {
-  const unexpected = async (): Promise<never> => {
-    throw new Error('Unexpected separate repository read');
-  };
+void test('the snapshot keeps byte-limited continuations and the first high-water', async () => {
   const requests: { resource: string; afterKey?: string; limit: number }[] = [];
   const GET = createSyncBootstrapHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
     cursorBackend: 'preview-owner',
     defaultPageSize: 250,
-    activitiesRepo: { findPageByAthlete: unexpected },
-    photosRepo: { findPageByAthlete: unexpected },
-    changesRepo: { latestSequence: unexpected },
-    freshnessRepo: { lastCompletedAt: unexpected },
-    placesRepo: { sync: unexpected },
     bootstrapPage: async (actor, args) => {
       assert.deepEqual(actor, ACTOR);
       requests.push(args);
@@ -188,51 +180,25 @@ function buildPhoto(overrides: Partial<Photo> & { unique_id: string }): Photo {
   };
 }
 
-function fakeActivitiesRepo(rows: Activity[]) {
-  return {
-    async findPageByAthlete(
-      athleteId: number,
-      { afterId = 0, limit }: { afterId?: number; limit: number },
-    ) {
-      return rows
-        .filter((row) => row.athlete === athleteId && row.id > afterId)
-        .sort((a, b) => a.id - b.id)
-        .slice(0, limit);
-    },
-  };
-}
-
-function fakePhotosRepo(rows: Photo[]) {
-  return {
-    async findPageByAthlete(
-      athleteId: number,
-      { afterId = '', limit }: { afterId?: string; limit: number },
-    ) {
-      return rows
-        .filter(
-          (row) => row.athlete_id === athleteId && row.unique_id > afterId,
-        )
-        .sort((a, b) => (a.unique_id < b.unique_id ? -1 : 1))
-        .slice(0, limit);
-    },
-  };
-}
-
-function fakeChangesRepo(latestSequence: number) {
-  return {
-    async latestSequence() {
-      return latestSequence;
-    },
-  };
+function page(library: {
+  activities?: Activity[];
+  photos?: Photo[];
+  sequence?: number;
+  lastSummaryReconciledAt?: Date;
+}) {
+  return fakeBootstrapPage({
+    activities: () => library.activities ?? [],
+    photos: () => library.photos ?? [],
+    latestSequence: () => library.sequence ?? 0,
+    lastSummaryReconciledAt: library.lastSummaryReconciledAt,
+  });
 }
 
 void test('GET /api/v1/sync/bootstrap returns 401 without an actor', async () => {
   const GET = createSyncBootstrapHandler({
     now: () => now,
     resolveActor: async () => null,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo(0),
+    bootstrapPage: page({}),
   });
 
   const response = await GET(
@@ -249,9 +215,7 @@ void test('GET /api/v1/sync/bootstrap first page returns a snapshotCursor at the
   const GET = createSyncBootstrapHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo(activities),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo(17),
+    bootstrapPage: page({ activities, sequence: 17 }),
   });
 
   const response = await GET(
@@ -276,13 +240,10 @@ void test('GET /api/v1/sync/bootstrap first page returns a snapshotCursor at the
 
 void test('GET /api/v1/sync/bootstrap does not repeat snapshotCursor on later pages, and paginates activities by keyset, not offset', async () => {
   const activities = [1, 2, 3].map((id) => buildActivity({ id }));
-  const activitiesRepo = fakeActivitiesRepo(activities);
   const GET = createSyncBootstrapHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo,
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo(5),
+    bootstrapPage: page({ activities, sequence: 5 }),
   });
 
   const first = await GET(
@@ -335,9 +296,7 @@ void test('GET /api/v1/sync/bootstrap resource=photos paginates independently of
   const GET = createSyncBootstrapHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo(photos),
-    changesRepo: fakeChangesRepo(0),
+    bootstrapPage: page({ photos }),
   });
 
   const response = await GET(
@@ -368,9 +327,10 @@ void test('GET /api/v1/sync/bootstrap resource=photos first page does not mint i
   const GET = createSyncBootstrapHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([buildPhoto({ unique_id: 'a' })]),
-    changesRepo: fakeChangesRepo(9),
+    bootstrapPage: page({
+      photos: [buildPhoto({ unique_id: 'a' })],
+      sequence: 9,
+    }),
   });
 
   const response = await GET(
@@ -387,9 +347,7 @@ void test('GET /api/v1/sync/bootstrap rejects a malformed cursor', async () => {
   const GET = createSyncBootstrapHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo(0),
+    bootstrapPage: page({}),
   });
 
   const response = await GET(
@@ -410,9 +368,7 @@ void test('GET /api/v1/sync/bootstrap rejects a cursor encoded for the wrong res
   const GET = createSyncBootstrapHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([buildActivity({ id: 1 })]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo(0),
+    bootstrapPage: page({ activities: [buildActivity({ id: 1 })] }),
   });
 
   const response = await GET(
@@ -431,10 +387,7 @@ void test('GET /api/v1/sync/bootstrap includes retention and completed-summary f
   const GET = createSyncBootstrapHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo([]),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo(0),
-    freshnessRepo: { lastCompletedAt: async () => reconciledAt },
+    bootstrapPage: page({ lastSummaryReconciledAt: reconciledAt }),
     retentionDays: 90,
   });
 
@@ -472,9 +425,7 @@ void test('GET /api/v1/sync/bootstrap pagination boundary: a page exactly fillin
   const GET = createSyncBootstrapHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo(activities),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo(0),
+    bootstrapPage: page({ activities }),
   });
 
   const first = await GET(
@@ -510,9 +461,7 @@ void test('GET /api/v1/sync/bootstrap holds up for a large account: thousands of
   const GET = createSyncBootstrapHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: fakeActivitiesRepo(activities),
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo(0),
+    bootstrapPage: page({ activities }),
   });
 
   const seenIds: number[] = [];
@@ -558,14 +507,10 @@ void test('GET /api/v1/sync/bootstrap returns owner identity and rejects mismatc
   const GET = createSyncBootstrapHandler({
     now: () => now,
     resolveActor: async () => ACTOR,
-    activitiesRepo: {
-      findPageByAthlete: async () => {
-        repoTouched = true;
-        return [];
-      },
+    bootstrapPage: async (actor, args) => {
+      repoTouched = true;
+      return page({})(actor, args);
     },
-    photosRepo: fakePhotosRepo([]),
-    changesRepo: fakeChangesRepo(0),
   });
 
   const mismatch = await GET(

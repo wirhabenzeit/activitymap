@@ -11,7 +11,7 @@ import { SyncRebootstrapRequiredError } from '~/server/sync/errors';
 import {
   type FakeChange,
   fakeChangesPage,
-} from '~/server/sync/fake-changes-feed.ts';
+} from '~/server/sync/fake-sync-library.ts';
 
 import { type ChangesSnapshot, createSyncChangesHandler } from './handler.ts';
 

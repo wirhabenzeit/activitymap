@@ -123,20 +123,26 @@ Retired afterwards (24 December 2026):
   `backend/tests/sync.test.ts`. `src/server/library/convex.test.ts` covers the
   adapter's ownership and ordering checks. The handler tests keep cursor
   validation, expiry, cursor issue and error mapping.
-  **Left for a later backend change:** the `changes`, `retention` and
-  `photoIds` bridge operations in `backend/convex/sync.ts` no longer have a
-  caller in the app. They stay until this build is deployed, as
-  `backend/README.md` asks for bridge removals.
 
-Deferred:
+Retired afterwards (25 December 2026):
 
-- **Legacy `/api/v1/sync/bootstrap` fallback.** The bootstrap handler has the
-  same kind of branch for a missing `bootstrapPage`
-  (`buildActivitiesPage`, `buildPhotosPage` and its `changesRepo`,
-  `freshnessRepo` and `placesRepo` reads). It is unreachable for the same
-  reason: the route always passes `library.bootstrapPage`, which returns a
+- **Legacy `/api/v1/sync/bootstrap` fallback.** The bootstrap handler's
+  repository-based branch for a missing `bootstrapPage` is removed, with
+  `buildActivitiesPage`, `buildPhotosPage`, the handler's repository
+  dependencies and the adapter reads only that branch used (`changesRepo`,
+  `freshnessRepo` and `placesRepo`). `bootstrapPage` is now a required
+  dependency. It was unreachable for the same reason as the changes
+  fallback: the route always passes `library.bootstrapPage`, which returns a
   page or throws.
-  **Responsible area:** web sync/API (`src/app/api/v1/sync/bootstrap/handler.ts`).
-  **Prerequisite:** port the handler tests and the client sync tests
-  (`v1-client.test.ts`, `v1-sync.test.ts`, `sqlite-client-proof.test.ts`) that
-  drive bootstrap through those repositories to a fake `bootstrapPage`.
+  **Coverage:** the handler tests and the client sync tests
+  (`v1-client.test.ts`, `v1-sync.test.ts`, `sqlite-client-proof.test.ts`) now
+  drive bootstrap through `fakeBootstrapPage`
+  (`src/server/sync/fake-sync-library.ts`), which follows the backend's
+  `bootstrap` operation.
+- **Bridge operations without a caller.** `changes`, `retention` and
+  `photoIds` are removed from `internal.sync.read` in
+  `backend/convex/sync.ts`. The app stopped sending them with the changes
+  fallback above, and production ran that build (commit `7076d1ae`) before
+  the removal, as `backend/README.md` asks for bridge removals. The backend
+  tests that read the feed through them now read `changesPage` or the stored
+  rows.

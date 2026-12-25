@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-
-import { convexTest } from 'convex-test';
 import test, { after, mock } from 'node:test';
+
+import { type TestConvex, convexTest } from 'convex-test';
 
 import syncFixtures from '../../shared/sync-integrity-fixtures.v1.json';
 import { createSyncChangesHandler } from '../../src/app/api/v1/sync/changes/handler';
@@ -42,6 +42,12 @@ const modules = {
 
 // convex-test 0.0.59's finishAllScheduledFunctions leaves MessageChannels open
 // under node:test. Drain its scheduler directly; fail on stuck/failed jobs.
+/** The sequence below which the test owner's changes were compacted. */
+const retentionFloor = (convex: TestConvex<typeof schema>) =>
+  convex.run(
+    async (ctx) => (await ctx.db.query('ownerHeads').first())!.retentionFloor,
+  );
+
 async function drainScheduled(convex: ReturnType<typeof convexTest>) {
   for (let i = 0; i < 100; i++) {
     mock.timers.runAll();
@@ -408,10 +414,11 @@ void test('publishes only the assigned owner’s current source, recording and c
     }),
     false,
   );
-  const delta = await convex.query(internal.sync.read, {
-    ...scope,
-    operation: { kind: 'changes', after: 4, limit: 500 },
-  });
+  const delta = await convex.run(async (ctx) =>
+    (await ctx.db.query('changes').collect())
+      .filter((row) => row.sequence > 4)
+      .sort((a, b) => a.sequence - b.sequence),
+  );
   assert.deepEqual(
     delta.map(({ sequence, operation }) => [sequence, operation]),
     [
@@ -486,7 +493,7 @@ void test('signed bridge derives scope from the actor and old routing epochs can
   await assert.rejects(convexSyncBridge(actor, tamper)!.assignment);
 
   // Compaction can advance the floor after the client's separate preflight.
-  assert.equal(await bridge.read({ kind: 'retention' }, scope.epoch), 0);
+  assert.equal(await retentionFloor(convex), 0);
   await convex.mutation(testWrites.applySource, {
     ...source,
     dto: fixture,
@@ -498,7 +505,7 @@ void test('signed bridge derives scope from the actor and old routing epochs can
     });
   });
   await convex.mutation(internal.maintenance.compactChanges, {});
-  const staleRead = { kind: 'changes', after: 0, limit: 10 };
+  const staleRead = { kind: 'changesPage', after: 0, limit: 10 };
   await assert.rejects(
     bridge.read(staleRead, scope.epoch),
     SyncRebootstrapRequiredError,
@@ -762,24 +769,27 @@ void test('retention drains bounded batches, preserves recent changes and reject
     256,
   );
   await drainScheduled(convex);
-  const floor = await convex.query(internal.sync.read, {
-    ...scope,
-    operation: { kind: 'retention' },
-  });
-  assert.equal(floor, 260);
+  assert.equal(await retentionFloor(convex), 260);
   await assert.rejects(
     convex.query(internal.sync.read, {
       ...scope,
-      operation: { kind: 'changes', after: 259, limit: 500 },
+      operation: { kind: 'changesPage', after: 259, limit: 500 },
     }),
   );
-  const changes = await convex.query(internal.sync.read, {
-    ...scope,
-    operation: { kind: 'changes', after: 260, limit: 500 },
-  });
   assert.deepEqual(
-    changes.map((row) => row.sequence),
+    await convex.run(async (ctx) =>
+      (await ctx.db.query('changes').collect()).map((row) => row.sequence),
+    ),
     [261],
+  );
+  assert.equal(
+    (
+      await convex.query(internal.sync.read, {
+        ...scope,
+        operation: { kind: 'changesPage', after: 260, limit: 500 },
+      })
+    ).lastSequence,
+    261,
   );
   assert.equal(
     (
@@ -798,13 +808,7 @@ void test('retention drains bounded batches, preserves recent changes and reject
     ),
     0,
   );
-  assert.equal(
-    await convex.query(internal.sync.read, {
-      ...scope,
-      operation: { kind: 'retention' },
-    }),
-    261,
-  );
+  assert.equal(await retentionFloor(convex), 261);
 });
 
 void test('rejected and malformed staged recordings are cleaned without deleting accepted files', async () => {

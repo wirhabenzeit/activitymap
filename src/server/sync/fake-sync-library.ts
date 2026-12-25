@@ -1,10 +1,11 @@
+import type { BootstrapSnapshot } from '~/app/api/v1/sync/bootstrap/handler';
 import type { ChangesSnapshot } from '~/app/api/v1/sync/changes/handler';
+import type { ActivityPlacesResponse } from '~/contracts/activity-places';
 import { toActivityDTO } from '~/contracts/v1/activity';
 import { toPhotoDTO } from '~/contracts/v1/photo';
 import type { SyncChangeItemDTO } from '~/contracts/v1/sync';
 import type { Actor } from '~/server/auth/actor';
 import type { Activity, Photo } from '~/server/records';
-import type { PlaceMatchingRepository } from '~/server/repositories/place-matching';
 import { SyncRebootstrapRequiredError } from '~/server/sync/errors';
 
 /** One entry of a test library's change feed. */
@@ -15,6 +16,85 @@ export type FakeChange = {
   entityId: string;
   operation: 'upsert' | 'delete';
 };
+
+/** A test library's place matches: the current version and each result. */
+export type FakePlaces = {
+  sync(
+    actor: Actor,
+    ids: string[],
+  ): Promise<{ version: string; results: Map<string, ActivityPlacesResponse> }>;
+};
+
+/** The matching version a test library reports when it has no `places`. */
+export const FAKE_MATCHING_VERSION = 'f'.repeat(64);
+
+/**
+ * Test support: the `bootstrapPage` dependency of the bootstrap route over
+ * an in-memory library. It follows the `bootstrap` operation in
+ * `backend/convex/sync.ts`: the owner's rows in key order after the cursor,
+ * read together with the feed's head, and a full page always announces a
+ * further one, which may then be empty.
+ */
+export function fakeBootstrapPage(library: {
+  activities?: () => Iterable<Activity>;
+  photos?: () => Iterable<Photo>;
+  /** The feed's head when the page is read. */
+  latestSequence?: () => number;
+  lastSummaryReconciledAt?: Date;
+  places?: FakePlaces;
+}) {
+  return async (
+    actor: Actor,
+    {
+      resource,
+      afterKey,
+      limit,
+    }: { resource: 'activities' | 'photos'; afterKey?: string; limit: number },
+  ): Promise<BootstrapSnapshot> => {
+    const head = {
+      sequence: library.latestSequence?.() ?? 0,
+      lastSummaryReconciledAt: library.lastSummaryReconciledAt ?? null,
+    };
+    if (resource === 'photos') {
+      const rows = [...(library.photos?.() ?? [])]
+        .filter(
+          (row) =>
+            row.athlete_id === actor.athleteId &&
+            row.unique_id > (afterKey ?? ''),
+        )
+        .sort((a, b) => (a.unique_id < b.unique_id ? -1 : 1))
+        .slice(0, limit);
+      return {
+        ...head,
+        matchingVersion:
+          (await library.places?.sync(actor, []))?.version ??
+          FAKE_MATCHING_VERSION,
+        more: rows.length === limit,
+        page: { resource, items: rows.map(toPhotoDTO) },
+      };
+    }
+    const rows = [...(library.activities?.() ?? [])]
+      .filter(
+        (row) =>
+          row.athlete === actor.athleteId && row.id > Number(afterKey ?? 0),
+      )
+      .sort((a, b) => a.id - b.id)
+      .slice(0, limit);
+    const items = rows.map(toActivityDTO);
+    const matches = await library.places?.sync(
+      actor,
+      items.map((item) => item.id),
+    );
+    for (const item of items)
+      if (matches) item.placeMatches = matches.results.get(item.id);
+    return {
+      ...head,
+      matchingVersion: matches?.version ?? FAKE_MATCHING_VERSION,
+      more: rows.length === limit,
+      page: { resource, items },
+    };
+  };
+}
 
 /**
  * Test support: the `changesPage` dependency of the changes route over an
@@ -31,7 +111,7 @@ export function fakeChangesPage(library: {
   /** The feed's head; the highest recorded sequence when omitted. */
   latestSequence?: number;
   lastSummaryReconciledAt?: Date;
-  places?: Pick<PlaceMatchingRepository, 'sync'>;
+  places?: FakePlaces;
 }) {
   return async (
     actor: Actor,

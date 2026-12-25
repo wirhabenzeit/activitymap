@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
-import { type ActivityDTO, toActivityDTO } from '~/contracts/v1/activity';
+import type { ActivityDTO } from '~/contracts/v1/activity';
 import { makeEnvelope, responseEnvelope } from '~/contracts/v1/envelope';
 import { errorEnvelope } from '~/contracts/v1/error';
-import { type PhotoDTO, toPhotoDTO } from '~/contracts/v1/photo';
+import type { PhotoDTO } from '~/contracts/v1/photo';
 import {
   syncBootstrapPageDTOSchema,
   syncBootstrapQuerySchema,
@@ -14,12 +14,7 @@ import {
 } from '~/server/api/expected-owner';
 import type { Actor } from '~/server/auth/actor';
 import { requestIdFor } from '~/server/http/request-id';
-import type { ActivitiesRepository } from '~/server/repositories/activities';
-import type { ChangesRepository } from '~/server/repositories/changes';
 import { DEFAULT_RETENTION_DAYS } from '~/server/repositories/changes';
-import type { PhotosRepository } from '~/server/repositories/photos';
-import type { PlaceMatchingRepository } from '~/server/repositories/place-matching';
-import type { SummaryReconciliationRepository } from '~/server/repositories/summary-reconciliation';
 import {
   decodeScopedBootstrapCursor,
   encodeScopedBootstrapCursor,
@@ -42,11 +37,9 @@ export interface SyncBootstrapHandlerDependencies {
   onError?: (error: unknown, requestId: string) => void;
   /** Resolves the authenticated Actor for a request, or `null` if unauthenticated. Wired in `route.ts` via `~/server/auth/actor.ts`'s `resolveActor`. */
   resolveActor: (request: Request) => Promise<Actor | null>;
-  activitiesRepo: Pick<ActivitiesRepository, 'findPageByAthlete'>;
-  photosRepo: Pick<PhotosRepository, 'findPageByAthlete'>;
   cursorBackend?: string;
-  /** Optional backend-native snapshot read; keeps its high-water and page atomic. */
-  bootstrapPage?: (
+  /** One page with the feed's head, read together so they are consistent. */
+  bootstrapPage: (
     actor: Actor,
     args: {
       resource: 'activities' | 'photos';
@@ -55,9 +48,6 @@ export interface SyncBootstrapHandlerDependencies {
     },
   ) => Promise<BootstrapSnapshot>;
   defaultPageSize?: number;
-  changesRepo: Pick<ChangesRepository, 'latestSequence'>;
-  placesRepo?: Pick<PlaceMatchingRepository, 'sync'>;
-  freshnessRepo?: Pick<SummaryReconciliationRepository, 'lastCompletedAt'>;
   /** Overridable only for tests; production always uses `DEFAULT_RETENTION_DAYS`. */
   retentionDays?: number;
 }
@@ -83,14 +73,9 @@ export function createSyncBootstrapHandler({
   now = () => new Date(),
   onError = () => undefined,
   resolveActor,
-  activitiesRepo,
-  photosRepo,
-  changesRepo,
   cursorBackend,
   bootstrapPage,
   defaultPageSize,
-  freshnessRepo = { lastCompletedAt: async () => null },
-  placesRepo,
   retentionDays = DEFAULT_RETENTION_DAYS,
 }: SyncBootstrapHandlerDependencies) {
   return async function GET(request: Request): Promise<Response> {
@@ -190,90 +175,43 @@ export function createSyncBootstrapHandler({
       }
 
       const nowValue = now();
-      const snapshot = bootstrapPage
-        ? await bootstrapPage(actor, { resource, afterKey, limit })
-        : null;
-      if (snapshot && snapshot.page.resource !== resource)
+      const snapshot = await bootstrapPage(actor, {
+        resource,
+        afterKey,
+        limit,
+      });
+      if (snapshot.page.resource !== resource)
         throw new Error('Bootstrap resource mismatch');
-      const snapshotCursor = isFirstPage
-        ? encodeSyncCursor({
-            sequence: snapshot
-              ? snapshot.sequence
-              : await changesRepo.latestSequence(actor.athleteId),
-            athleteId: actor.athleteId,
-            issuedAt: nowValue,
-            backend: cursorBackend,
-          })
-        : null;
-      const retention = {
-        retentionDays,
-        cursorValidUntil: new Date(
-          nowValue.getTime() + retentionDays * 24 * 60 * 60 * 1000,
-        ).toISOString(),
-      };
-      const freshness = {
-        lastSummaryReconciledAt:
-          (snapshot
-            ? snapshot.lastSummaryReconciledAt
-            : await freshnessRepo.lastCompletedAt(actor.athleteId)
-          )?.toISOString() ?? null,
-      };
-
-      const last = snapshot?.page.items.at(-1);
+      const last = snapshot.page.items.at(-1);
       const lastKey = last && ('id' in last ? last.id : last.unique_id);
-      if (snapshot?.more && !lastKey)
+      if (snapshot.more && !lastKey)
         throw new Error('Empty advancing bootstrap page');
-      const payload = snapshot
-        ? {
-            ...snapshot.page,
-            nextCursor:
-              snapshot.more && lastKey
-                ? encodeScopedBootstrapCursor(lastKey, cursorScope)
-                : null,
-            snapshotCursor,
-            retention,
-            freshness: {
-              ...freshness,
-              placeMatchingVersion: snapshot.matchingVersion,
-            },
-          }
-        : resource === 'activities'
-          ? await buildActivitiesPage({
-              activitiesRepo,
+      const payload = {
+        ...snapshot.page,
+        nextCursor:
+          snapshot.more && lastKey
+            ? encodeScopedBootstrapCursor(lastKey, cursorScope)
+            : null,
+        snapshotCursor: isFirstPage
+          ? encodeSyncCursor({
+              sequence: snapshot.sequence,
               athleteId: actor.athleteId,
-              afterKey,
-              limit,
-              snapshotCursor,
-              cursorScope,
-              retention,
-              freshness,
+              issuedAt: nowValue,
+              backend: cursorBackend,
             })
-          : await buildPhotosPage({
-              photosRepo,
-              athleteId: actor.athleteId,
-              afterKey,
-              limit,
-              snapshotCursor,
-              cursorScope,
-              retention,
-              freshness,
-            });
-
-      if (placesRepo && !snapshot) {
-        const matches = await placesRepo.sync(
-          actor,
-          payload.resource === 'activities'
-            ? payload.items.map((item) => item.id)
-            : [],
-        );
-        Object.assign(payload.freshness, {
-          placeMatchingVersion: matches.version,
-        });
-        if (payload.resource === 'activities') {
-          for (const item of payload.items)
-            item.placeMatches = matches.results.get(item.id);
-        }
-      }
+          : null,
+        retention: {
+          retentionDays,
+          cursorValidUntil: new Date(
+            nowValue.getTime() + retentionDays * 24 * 60 * 60 * 1000,
+          ).toISOString(),
+        },
+        freshness: {
+          lastSummaryReconciledAt:
+            snapshot.lastSummaryReconciledAt?.toISOString() ?? null,
+          placeMatchingVersion: snapshot.matchingVersion,
+        },
+      };
 
       const body = responseEnvelope(syncBootstrapPageDTOSchema).parse(
         makeEnvelope({ ...payload, owner: syncOwnerFor(actor) }, nowValue),
@@ -289,91 +227,5 @@ export function createSyncBootstrapHandler({
         { status: 500 },
       );
     }
-  };
-}
-
-type RetentionMeta = { retentionDays: number; cursorValidUntil: string };
-type FreshnessMeta = { lastSummaryReconciledAt: string | null };
-
-async function buildActivitiesPage({
-  activitiesRepo,
-  athleteId,
-  afterKey,
-  limit,
-  snapshotCursor,
-  cursorScope,
-  retention,
-  freshness,
-}: {
-  activitiesRepo: Pick<ActivitiesRepository, 'findPageByAthlete'>;
-  athleteId: number;
-  afterKey: string | undefined;
-  limit: number;
-  snapshotCursor: string | null;
-  cursorScope?: string;
-  retention: RetentionMeta;
-  freshness: FreshnessMeta;
-}) {
-  const afterId = afterKey === undefined ? undefined : Number(afterKey);
-  if (afterId !== undefined && !Number.isInteger(afterId)) {
-    throw new Error('Decoded bootstrap cursor is not a valid activity id');
-  }
-
-  const rows = await activitiesRepo.findPageByAthlete(athleteId, {
-    afterId,
-    limit,
-  });
-  const lastRow = rows.at(-1);
-  const nextCursor =
-    rows.length === limit && lastRow
-      ? encodeScopedBootstrapCursor(String(lastRow.id), cursorScope)
-      : null;
-
-  return {
-    resource: 'activities' as const,
-    items: rows.map(toActivityDTO),
-    nextCursor,
-    snapshotCursor,
-    retention,
-    freshness,
-  };
-}
-
-async function buildPhotosPage({
-  photosRepo,
-  athleteId,
-  afterKey,
-  limit,
-  snapshotCursor,
-  cursorScope,
-  retention,
-  freshness,
-}: {
-  photosRepo: Pick<PhotosRepository, 'findPageByAthlete'>;
-  athleteId: number;
-  afterKey: string | undefined;
-  limit: number;
-  snapshotCursor: string | null;
-  cursorScope?: string;
-  retention: RetentionMeta;
-  freshness: FreshnessMeta;
-}) {
-  const rows = await photosRepo.findPageByAthlete(athleteId, {
-    afterId: afterKey,
-    limit,
-  });
-  const lastRow = rows.at(-1);
-  const nextCursor =
-    rows.length === limit && lastRow
-      ? encodeScopedBootstrapCursor(lastRow.unique_id, cursorScope)
-      : null;
-
-  return {
-    resource: 'photos' as const,
-    items: rows.map(toPhotoDTO),
-    nextCursor,
-    snapshotCursor,
-    retention,
-    freshness,
   };
 }
