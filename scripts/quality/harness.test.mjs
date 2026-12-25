@@ -113,7 +113,7 @@ test('the PR profile is every unit suite and the full profile adds the UI suites
   for (const [profile, runner, minutes] of [
     [pr, 'github-hosted', 8],
     [pr, 'self-hosted', 30],
-    [full, 'self-hosted', 90],
+    [full, 'self-hosted', 30],
   ])
     assert.equal(
       nativeTestTimeoutMs(profile, { RUNNER_ENVIRONMENT: runner }),
