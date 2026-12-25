@@ -4,9 +4,8 @@ import MapLibre
 import Testing
 @testable import ActivityMap
 
-// UIKit/state/geometry checks stay app-hosted. AX labels, targets, selection and
-// activation are tested by StatsAccessibilityUITests in a real automation session;
-// iOS 27 does not vend SwiftUI's AX children to an ordinary hosted test process.
+// UIKit/state/geometry checks only. iOS 27 does not vend SwiftUI's AX children
+// to a hosted test process, so AX labels and targets have no automated check.
 @MainActor @Suite(.serialized) struct RenderedStatsDashboardTests {
 
 
@@ -280,8 +279,6 @@ import Testing
             #expect(abs(first.minY - second.minY) < 1 && abs(first.width - (fullWidth - 12) / 2) < 1)
         }
     }
-
-    // compactMetricChoicesKeepTouchTargetsAndAccessibleSelection is exercised by StatsAccessibilityUITests.
 
     @Test(arguments: ["phone", "phone-dark", "small-large-text", "tablet", "landscape"])
     func dashboardRendersRealTilesAndRetainsMetricState(variant: String) async throws {
@@ -1191,7 +1188,6 @@ extension RenderedStatsDashboardTests {
         try await Task.sleep(for: .milliseconds(300))
         let outer = try #require(host.descendants(UIScrollView.self).first)
         #expect(outer.contentSize.width <= outer.bounds.width + 1)
-        // The compact disclosure's AX presence is checked by StatsUITests.
         try host.capture("parity-support-\(tileID.rawValue)-\(Int(width))")
     }
 
@@ -1218,10 +1214,6 @@ extension RenderedStatsDashboardTests {
             host.close()
         }
     }
-
-    // monthRhythmKeepsZeroAndMissingActivityDaysVisible is exercised by StatsAccessibilityUITests.
-
-    // yearRhythmReadsExactMonthTotalsAndRetainsSelection is exercised by StatsAccessibilityUITests.
 
     private static func coloredRhythmPixels(_ image: UIImage) -> Int {
         guard let source = image.cgImage else { return 0 }

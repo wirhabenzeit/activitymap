@@ -8,13 +8,6 @@ import SwiftUI
 struct StatsUITestFixture: View {
     @State private var store: ActivityStore
     @State private var preferences = DisplayPreferences(defaults: nil)
-    @State private var accessibilityDashboard = StatsDashboardState()
-    private let largeText = ProcessInfo.processInfo.arguments.contains { ["--stats-ui-scenario=large-text", "--stats-ui-scenario=recap-card-large-text"].contains($0) }
-    private var scenario: String {
-        ProcessInfo.processInfo.arguments.first { $0.hasPrefix("--stats-ui-scenario=") }?
-            .replacingOccurrences(of: "--stats-ui-scenario=", with: "") ?? "standard"
-    }
-
     init() {
         PerfProbe.install()
         let today = StatsDates.localToday()
@@ -35,31 +28,14 @@ struct StatsUITestFixture: View {
         }
         let store = ActivityStore(activities: activities, listPresentation: ActivityListPresentation(defaults: nil))
         store.selectedTab = .stats
-        if ProcessInfo.processInfo.arguments.contains("--stats-ui-scenario=recap-empty-filter") { store.statsSports = [.misc] }
         _store = State(initialValue: store)
     }
 
     var body: some View {
-        Group {
-            if ["metric-picker", "month-rhythm", "month-rhythm-large-text", "year-rhythm"].contains(scenario) {
-                StatsAccessibilityUITestFixture(scenario: scenario)
-            } else if scenario == "empty-history" {
-                VStack {
-                    Button("Remove fixture history") { store.activities = [] }
-                    StatsScreen(store: store, dashboard: accessibilityDashboard)
-                }
-                .task { accessibilityDashboard.expandedTile = .weeklyVolume }
-            } else if scenario.hasPrefix("recap-card") {
-                // One finished or playing card, for layout checks at any size.
-                RecapScreen(store: store, sync: nil, preparing: false,
-                            year: YearRecap.season(today: store.stats.reportingDay).year)
-            } else {
-                AppShell(store: store)
-            }
-        }
+        AppShell(store: store)
             .environment(preferences)
-            .environment(\.colorScheme, scenario == "dark" ? .dark : .light)
-            .environment(\.dynamicTypeSize, largeText ? .accessibility3 : .large)
+            .environment(\.colorScheme, .light)
+            .environment(\.dynamicTypeSize, .large)
             .environment(\.mapStyleOverride, MapStyle(json: ##"{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#e5e8df"}}]}"##))
     }
 

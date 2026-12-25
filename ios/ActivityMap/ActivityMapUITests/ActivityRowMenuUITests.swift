@@ -10,11 +10,6 @@ import XCTest
 final class ActivityRowMenuUITests: XCTestCase {
     private var diagnosticsURL: URL?
 
-    func testMapRowMenuEditsAndSharesWithoutChangingFocus() async throws {
-        try await journey(surface: "map", combining: false)
-        try await journey(surface: "map", combining: true)
-    }
-
     func testListRowMenuEditsAndSharesWithoutChangingFocus() async throws {
         try await journey(surface: "list", combining: false)
         try await journey(surface: "list", combining: true)

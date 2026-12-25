@@ -154,10 +154,7 @@ of the active route or Combine mode.
 `ActivityPlacesUITests/testOfflineMapProfileStyleAndSelection` uses production
 map/profile components with synthetic offline data and an inline style. It
 checks marker cards, separate repeated-visit actions, style replacement, focus
-and route-selection preservation. It is included in both native harness profiles.
-The overlapping-route tap journey starts with no selection and verifies places
-from both routes before either is activated, with shared places rendered once.
-The rotation journey covers portrait, both landscape orientations and style changes.
+and route-selection preservation. It is included in the full native profile.
 
 Run `pnpm check` plus the affected native cache/transport suites and places UI
 journey. The broader native PR profile also covers existing browsing, sharing,

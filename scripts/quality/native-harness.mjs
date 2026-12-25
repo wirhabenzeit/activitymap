@@ -109,11 +109,9 @@ export function nativeTestProfile(name = 'full') {
       name === 'pr'
         ? nativeSuites.filter((suite) => suite.startsWith('ActivityMapTests/'))
         : [...nativeSuites],
-    // Keep runtime separate from compilation. The full profile has 75 UI
-    // methods: they took 43 minutes on a local Mac, and hosted runners managed
-    // 45 to 53 of them in the former 45 minutes, so every nightly run was cut
-    // off. Keep individual test deadlines unchanged so hangs still fail.
-    runtimeTimeoutMs: (name === 'pr' ? 8 : 90) * 60 * 1000,
+    // Keep runtime separate from compilation. Individual test deadlines still
+    // catch hangs.
+    runtimeTimeoutMs: (name === 'pr' ? 8 : 30) * 60 * 1000,
   };
 }
 

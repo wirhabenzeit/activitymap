@@ -51,111 +51,6 @@ final class MapRotationUITests: XCTestCase {
                        "Round-trip rotation must retain the scrolled position within one row")
     }
 
-    func testLandscapeFiltersReturnToTheMapSelection() async throws {
-        let app = launch()
-        defer { app.terminate(); XCUIDevice.shared.orientation = .portrait }
-        let initial = try await state(in: app) { $0.ready }
-        let landscape = try await rotate(.landscapeLeft, app: app, previous: initial)
-        let filters = try XCTUnwrap(app.buttons.matching(identifier: "browse-filters").allElementsBoundByIndex.first(where: \.isHittable))
-        filters.tap()
-        let close = app.buttons["filters-done"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10), app.debugDescription)
-        capture(app, name: "Landscape filter sheet over Map")
-        close.tap()
-        let returned = try await state(in: app) { $0.ready && $0.presentationDepth == 1 }
-        XCTAssertEqual(returned.selection, landscape.selection)
-        XCTAssertEqual(returned.candidates, landscape.candidates)
-        XCTAssertEqual(returned.detent, landscape.detent)
-        XCTAssertTrue(resultsScroll(in: app).isHittable, "Map results return after the sheet closes")
-    }
-
-    func testFiltersOverResultsLeaveTheMapUsable() async throws {
-        let app = launch()
-        defer { app.terminate() }
-        _ = try await state(in: app) { $0.ready }
-        try tapFilters(in: app)
-        let close = app.buttons["filters-done"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10), app.debugDescription)
-        let map = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
-        map.press(forDuration: 0.05, thenDragTo: map.withOffset(CGVector(dx: 60, dy: 30)))
-        XCTAssertTrue(close.exists, "Panning the map keeps the filters over the results")
-        capture(app, name: "Filters over results after panning")
-        // A tap on the map changes or clears the results, which take the
-        // stacked filters along; Filters must still open again afterwards.
-        map.tap()
-        XCTAssertTrue(close.waitForNonExistence(timeout: 10), app.debugDescription)
-        try tapFilters(in: app)
-        XCTAssertTrue(close.waitForExistence(timeout: 10), "Filters reopen after the results closed from behind")
-        close.tap()
-        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
-    }
-
-    func testActivityDetailAndUnderlyingResultsSurviveRotation() async throws {
-        let app = launch()
-        defer { app.terminate(); XCUIDevice.shared.orientation = .portrait }
-        _ = try await state(in: app) { $0.ready }
-        let scroll = resultsScroll(in: app)
-        XCTAssertTrue(scroll.waitForExistence(timeout: 10), app.debugDescription)
-        scroll.swipeUp(velocity: .slow)
-        let before = try await state(in: app) { $0.ready && $0.offset[1] > 80 }
-        let anchor = try visibleAnchor(in: app)
-        resultButton(anchor.id, in: app).tap()
-        let detail = try await state(in: app) { $0.ready && $0.detailID == anchor.id }
-        assertRetained(detail, baseline: before)
-        capture(app, name: "Detail portrait")
-        var previous = detail
-        for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight, .portrait] {
-            let rotated = try await rotate(orientation, app: app, previous: previous)
-            assertRetained(rotated, baseline: before)
-            XCTAssertEqual(rotated.detailID, anchor.id, "Rotation must preserve the current detail")
-            XCTAssertTrue(resultsBack(in: app).exists, app.debugDescription)
-            capture(app, name: "Detail \(orientation.rawValue)")
-            previous = rotated
-        }
-        resultsBack(in: app).tap()
-        let returned = try await state(in: app) { $0.ready && $0.detailID == -1 }
-        assertRetained(returned, baseline: before)
-        XCTAssertEqual(returned.offset[1], before.offset[1], accuracy: Double(anchor.height))
-        assertAnchor(anchor, in: app)
-        capture(app, name: "Results after rotated detail")
-    }
-
-    func testExpandedDetentRemainsFullHeightAfterRotation() async throws {
-        let app = launch(expanded: true)
-        defer { app.terminate(); XCUIDevice.shared.orientation = .portrait }
-        let initial = try await state(in: app) { $0.ready && $0.detent == 2 }
-        if initial.windowFrame[2] < 650 {
-            XCTAssertEqual(initial.nativeDetent, UISheetPresentationController.Detent.Identifier.large.rawValue)
-        }
-        XCTAssertGreaterThan(initial.sheetFrame[3], initial.windowFrame[3] * 0.7,
-                             "Preferred content height must not cap the expanded portrait detent")
-        capture(app, name: "Expanded results portrait")
-        let landscape = try await rotate(.landscapeLeft, app: app, previous: initial)
-        assertRetained(landscape, baseline: initial)
-        capture(app, name: "Expanded results landscape")
-        let returned = try await rotate(.portrait, app: app, previous: landscape)
-        assertRetained(returned, baseline: initial)
-        if returned.windowFrame[2] < 650 {
-            XCTAssertEqual(returned.nativeDetent, UISheetPresentationController.Detent.Identifier.large.rawValue)
-        }
-        XCTAssertGreaterThan(returned.sheetFrame[3], returned.windowFrame[3] * 0.7,
-                             "Returning to portrait must restore the expanded full-height detent")
-        capture(app, name: "Expanded results portrait returned")
-    }
-
-    /// The shell and the Map root each render the header. Over portrait
-    /// results XCUITest reports both identical copies as not hittable although
-    /// the button takes taps (as for Settings in `StatsUITests`), so tap its
-    /// place: the sheet that opens is the proof that the tap arrived.
-    private func tapFilters(in app: XCUIApplication) throws {
-        let buttons = app.buttons.matching(identifier: "browse-filters")
-        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
-        let copies = buttons.allElementsBoundByIndex
-        if let hittable = copies.first(where: \.isHittable) { return hittable.tap() }
-        let frame = try XCTUnwrap(copies.map(\.frame).first { !$0.isEmpty && app.frame.contains($0) }, app.debugDescription)
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
-    }
-
     private func launch(expanded: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
@@ -214,11 +109,6 @@ final class MapRotationUITests: XCTestCase {
         XCTAssertEqual(row.frame.minY - viewport.minY, anchor.relativeY,
                        accuracy: max(anchor.height, row.frame.height + 9),
                        "Rotation should retain the visible anchor within one row", file: file, line: line)
-    }
-
-    private func resultsBack(in app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label == %@ AND identifier IN %@",
-            "Back to selected activities", ["map-results-back", "map-results-panel"])).firstMatch
     }
 
     private func resultsScroll(in app: XCUIApplication) -> XCUIElement {

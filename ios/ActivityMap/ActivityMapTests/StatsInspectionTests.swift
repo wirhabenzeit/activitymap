@@ -7,7 +7,6 @@ import Testing
 
 /// Exercise the real NavigationStack and adaptive inspector, including the
 /// second pop back to the retained dashboard. Selection is independent of Stats.
-/// Actual accessible Back/Close controls are exercised by StatsAccessibilityUITests.
 @MainActor @Suite(.serialized) struct StatsInspectionTests {
     @Test func productionShellKeepsStatsInspectionSeparateFromListNavigation() async throws {
         try await inspectionWait { UIApplication.shared.connectedScenes.first is UIWindowScene }
@@ -64,7 +63,7 @@ import Testing
         try await inspectionWait { navigation.viewControllers.count == 3 && navigation.transitionCoordinator == nil }
         #expect(store.selectedTab == .stats && store.selectedActivityIDs == originalSelected && store.activeActivityID == originalActive)
         #expect(store.inspectedActivityID == nil, "Stats inspection must not replace List inspection")
-        #expect(navigation.viewControllers.count == 3) // Real Back labels/taps: StatsAccessibilityUITests.
+        #expect(navigation.viewControllers.count == 3)
         navigation.popViewController(animated: false)
         try await inspectionWait { navigation.viewControllers.count == 2 && state.inspectedActivityID == nil }
         #expect(state.expandedTile == .monthVsLastMonth && state.option(.monthVsLastMonth) == .elevation)
@@ -131,7 +130,6 @@ import Testing
         state.inspectedActivityID = ids[1]
         try await Task.sleep(for: .milliseconds(100))
         #expect(navigation.viewControllers.count == 2 && state.inspectedActivityID == ids[1])
-        // Close target size and activation are checked by StatsAccessibilityUITests.
         viewport.width = 650
         try await inspectionWait { navigation.viewControllers.count == 3 && navigation.transitionCoordinator == nil }
         #expect(state.inspectedActivityID == ids[1])

@@ -30,6 +30,7 @@ const gallery = JSON.parse(
     'utf8',
   ),
 );
+// Sort order for other sports is covered by src/lib/speed-display.test.ts.
 const scenarios = [
   {
     id: 'runs',
@@ -40,26 +41,6 @@ const scenarios = [
       { id: 103, sport: 'Run', speed: 5, name: 'Keep fast run' },
     ],
     ascending: [103, 102, 101],
-  },
-  {
-    id: 'swims',
-    sortLabel: 'Average pace',
-    rows: [
-      { id: 201, sport: 'Swim', speed: 1, name: 'Keep slow swim' },
-      { id: 202, sport: 'Swim', speed: 1.25, name: 'Keep middle swim' },
-      { id: 203, sport: 'Swim', speed: 2, name: 'Keep fast swim' },
-    ],
-    ascending: [203, 202, 201],
-  },
-  {
-    id: 'mixed-speed-control',
-    sortLabel: 'Average speed',
-    rows: [
-      { id: 301, sport: 'Ride', speed: 4, name: 'Keep ride' },
-      { id: 302, sport: 'Run', speed: 2.5, name: 'Keep run' },
-      { id: 303, sport: 'Swim', speed: 1.25, name: 'Keep swim' },
-    ],
-    ascending: [303, 302, 301],
   },
   {
     id: 'filtered-runs',

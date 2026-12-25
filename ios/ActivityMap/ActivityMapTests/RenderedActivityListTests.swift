@@ -10,7 +10,7 @@ extension RenderedRoutePickingTests {
     // The hosted SwiftUI accessibility traversal cannot see this surface on
     // iOS 27: even with visible rows it exposes no element or custom action.
     // ActivityMapUITests/ActivityRowMenuUITests now owns the real long-press
-    // Edit and Export GPX journeys on both surfaces and Combine modes,
+    // Edit and Export GPX journeys on the List in both Combine modes,
     // including the pressed row, active route, selection and cleanup checks.
     // See docs/validation/native-row-menu-2026-12-14.md.
 

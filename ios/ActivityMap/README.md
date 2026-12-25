@@ -18,39 +18,22 @@ the prior completed library. See [matching synchronization](../../docs/on-demand
 
 Swift Package Manager pins the MapLibre globe prerelease `2026.11.2-globe` exactly in the project and `Package.resolved`. Local Xcode state and credentials are intentionally ignored.
 
-## Activity action accessibility tests
+## Activity action UI test
 
-`ActivityMapUITests/ActivityActionUITests` exercises the production scrolling
-activity detail through the real accessibility automation interface. Run it on
-an iPhone and an iPad simulator with the same command below, replacing the
-suite name with `ActivityMapUITests/ActivityActionUITests`.
+`ActivityMapUITests/ActivityActionUITests` opens the native GPX share sheet from the
+production activity detail, cancels it twice and leaves the detail while sharing. It
+checks the exported file is presented and then removed, and the iPad popover anchor.
+Fixture telemetry observes the real files and presenter while UIKit hides background
+accessibility during its modal. The DEBUG-only fixture uses a synthetic activity and
+isolated preferences, with no authentication or network.
 
-Its three journeys cover seven layouts/states (standard, accessibility3 text,
-no GPS, summary geometry, dark, landscape and RTL), meaningful action names,
-disabled route reasons, 44-point targets, ordering after recorded details,
-native GPX sharing, repeated cancellation, leaving detail during sharing,
-iPad popover anchoring, cached sampled elevation and summary invalidation.
-The sampled-elevation journey asserts the actual exported XML and zero stream
-requests. Fixture telemetry observes real export files and the native share
-presenter while UIKit hides background accessibility during its modal.
-
-The DEBUG-only fixture uses synthetic activities, an in-memory store and
-isolated display preferences. It does not restore authentication or download
-anything. It writes only synthetic diagnostics to a unique temporary path
-provided by the test. The full native profile includes all three journeys. The
-PR profile runs only the unit and app-hosted suites.
-
-These journeys replace `RenderedActivityActionTests`' hosted accessibility
-traversal: the iOS 27 hosted tree omitted all SwiftUI nodes even though screenshots
-showed the complete rows. No accessibility assertion is skipped or replaced by
-OCR. Verify three executed UI tests and zero failures/skips in the result bundle.
-This simulator evidence supports #387; it does not certify live VoiceOver or
-physical-device acceptance.
+Action names, disabled reasons, touch targets and layouts have no automated check;
+they belong to the manual accessibility pass (#387).
 
 ## Row menu UI tests
 
 `ActivityMapUITests/ActivityRowMenuUITests` exercises the production row menu
-through physical long presses on Map and List, with Combine both off and on. It
+through physical long presses on the List, with Combine both off and on. It
 checks Edit, Export GPX and the List-only Show on map command; that Edit opens
 the pressed row while another route stays active; and that the native GPX share
 sheet presents the pressed row's file and removes it on dismissal. After every
@@ -79,8 +62,8 @@ acceptance remains with #387. See
 
 ## Map photo UI tests
 
-The three map-photo interaction journeys run in `ActivityMapUITests/MapPhotoUITests`
-through XCTest's UI automation runner. They cover the layers toggle, pin-to-thumbnail
+The map-photo interaction journey runs in `ActivityMapUITests/MapPhotoUITests`
+through XCTest's UI automation runner. It covers the layers toggle, pin-to-thumbnail
 zoom, gallery paging and nearby activities, native viewer presentation/dismissal,
 results preservation, filtering/deletion, and the activity handoff without changing
 route selection. The app-hosted cache and map-policy unit tests remain separate.
@@ -600,8 +583,6 @@ unit/app-hosted suites; pull-request CI uses it when native files change. `full`
 adds every selected UI suite. [Quality checks](../../docs/quality-checks.md#native-runtime)
 lists the suites, time limits and the local Mac fallback.
 
-The seven action-matrix configurations run as independent methods so each has
-its own result and execution allowance.
 Request it through [Full iOS runtime](../../.github/workflows/ios-full.yml) in
 Actions, choosing the branch or tag; it also runs weekly on the default branch. Per-test
 allowances remain configured at 90 seconds by default and 180 seconds maximum
@@ -609,18 +590,9 @@ in both profiles. The wrapper owns a fresh simulator, requires positive passing
 results with zero failures/skips for the selected boundary, and saves logs plus
 an xcresult bundle. Interrupted full runs do not count as passing coverage.
 
-Before the profile split and Sport mix test-helper correction, the full selection
-passed locally on 20 October 2026: 261 logical tests / 376 runtime executions
-across 36 suites, including the then-32 UI methods, with zero failures or skips,
-on an iPhone 18 Pro / iOS 27.0 simulator using Xcode 27.1. The hosted run failed
-the Sport mix scroll-reachability assertion before
-exceeding the former 25-minute whole-test budget and is not a full pass. The
-helper now accounts for navigation-bar obstruction, and standard/large-text
-Sport mix run independently with the same assertions; standard remains in PR
-smoke coverage. See
-[Quality checks](../../docs/quality-checks.md) for exact smoke methods, suite
-boundaries, evidence, timeouts and explicit existing-simulator reuse. Broader
-rendered and physical-device acceptance remains separate.
+See [Quality checks](../../docs/quality-checks.md) for suite boundaries, evidence,
+timeouts and reuse of an existing simulator. Broader rendered and physical-device
+acceptance remains separate.
 
 ## Photo request and decode pipeline
 
@@ -710,10 +682,7 @@ production map/profile components with synthetic offline data and an inline map
 style; it covers marker interaction, repeated visits, style changes and selection
 preservation, plus active-route/Combine display scope. Unit checks include a
 100-result chooser and cancellation when demand shrinks. The journey is
-included in the PR and full native profiles.
+included in the full native profile.
 
 `MapPlaceTests` covers shared layout policy, 10,000-point grouping, contextual
-selection, filters and scope reset. The two overview journeys in
-`ActivityPlacesUITests` cover layer controls, cluster zoom, coincident-place
-choice, visited/unvisited activity behavior, clearing, filters, rotation and
-style replacement using offline synthetic data.
+selection, filters and scope reset.

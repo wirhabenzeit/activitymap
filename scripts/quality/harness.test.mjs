@@ -107,7 +107,7 @@ test('the PR profile is every unit suite and the full profile adds the UI suites
   assert.equal(pr.runtimeTimeoutMs, 8 * 60 * 1000);
   assert.deepEqual(full.suites, nativeSuites);
   assert.equal(full.name, 'full');
-  assert.equal(full.runtimeTimeoutMs, 90 * 60 * 1000);
+  assert.equal(full.runtimeTimeoutMs, 30 * 60 * 1000);
   assert.deepEqual(nativeTestProfile('full'), full);
   for (const name of ['smoke', '', 'FULL', 'unknown'])
     assert.throws(() => nativeTestProfile(name), /Unknown IOS_TEST_PROFILE/);

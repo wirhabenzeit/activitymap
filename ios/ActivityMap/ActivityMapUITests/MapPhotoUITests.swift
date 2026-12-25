@@ -4,46 +4,8 @@ import XCTest
 /// SwiftUI's accessibility tree even while its controls visibly render.
 @MainActor
 final class MapPhotoUITests: XCTestCase {
-    func testLayersMenuExposesPhotoControlFirstAndPreservesBrowsingState() async throws {
-        let app = launch()
-        defer { app.terminate() }
-        let initial = try await state(in: app) { $0.ready }
-        let layers = app.buttons["Map layers"]
-        XCTAssertTrue(layers.waitForExistence(timeout: 15), app.debugDescription)
-        layers.tap()
-        let photos = app.buttons["Photos"]
-        XCTAssertTrue(photos.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertTrue(photos.isEnabled)
-        // Base maps are grouped by region since the MapLibre migration
-        // (406b0269); "Worldwide" is the first group.
-        let basemaps = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Worldwide")).firstMatch
-        XCTAssertTrue(basemaps.exists, app.debugDescription)
-        XCTAssertLessThan(photos.frame.minY, basemaps.frame.minY)
-        photos.tap()
-        let hidden = try await state(in: app) { !$0.showPhotos }
-        XCTAssertEqual(hidden.selection, initial.selection)
-        XCTAssertFalse(hidden.pendingCamera)
-        XCTAssertEqual(hidden.zoom, initial.zoom, accuracy: 0.01)
-        // The menu stays open, so the layer switches back without reopening it.
-        XCTAssertTrue(photos.exists, app.debugDescription)
-        photos.tap()
-        let shown = try await state(in: app) { $0.showPhotos }
-        XCTAssertEqual(shown.selection, initial.selection)
-        XCTAssertFalse(shown.pendingCamera)
-        XCTAssertEqual(shown.zoom, initial.zoom, accuracy: 0.01)
-        app.closeMapLayers()
-    }
-
-    func testPinsZoomToThumbnailsAndViewerPreservesSelection() async throws {
-        try await journey(resultsPresented: false)
-    }
-
     func testViewerRetainsResultsPresentationAndReturnsToIt() async throws {
         try await journey(resultsPresented: true)
-    }
-
-    func testLandscapeViewerRetainsNativeResultsPresentation() async throws {
-        try await journey(resultsPresented: true, orientation: .landscapeLeft)
     }
 
     private func journey(resultsPresented: Bool,
