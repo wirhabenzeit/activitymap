@@ -82,6 +82,8 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
     case map, mapResults = "map-results", mapDetail = "map-detail", mapSecond = "map-second"
     case list, listStep = "list-step", listDetail = "list-detail"
     case listNoRoute = "list-no-route", share
+    case photosDetail = "photos-detail", photoViewer = "photo-viewer"
+    case offlineStatus = "offline-status", offlineDetail = "offline-detail"
     case filters, stats, statsExpanded = "stats-expanded", statsPopulated = "stats-populated"
     case statsDrilldown = "stats-drilldown", statsReturn = "stats-return"
     case settings, settingsDisplay = "settings-display"
@@ -105,7 +107,10 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
 
     @MainActor func stage(_ library: GalleryLibrary.Loaded, scenario: GalleryManifest.Scenario, manifest: GalleryManifest) async throws -> Staged {
         let activities = library.activities
-        let store = ActivityStore(activities: activities, listPresentation: ActivityListPresentation(defaults: nil))
+        // The production image cache, reading the generated gallery photos
+        // where the app would download; scenes without photos never ask it.
+        let store = ActivityStore(activities: activities, listPresentation: ActivityListPresentation(defaults: nil),
+                                  photoImages: try GalleryPhotos.imageCache(manifest))
         // Stats fixture dates are fixed; pin the reporting day so a populated
         // period does not depend on when the gallery runs.
         if let day = scenario.day {
@@ -294,6 +299,65 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
                     Issue.record("Expected confirmed unavailable elevation summary for list-no-route")
                 }
             }, elevationState: elevationState)
+        case .photosDetail:
+            let id = try #require(scenario.detailID)
+            let samples = try #require(scenario.elevation ?? manifest.elevation(for: id))
+            store.streamSummaries = try await GalleryManifest.Elevation.loader(for: String(id), samples: samples)
+            let photos = try await GalleryPhotos.seed(store, manifest: manifest, full: false)
+            try #require(photos.allSatisfy { $0.activityID == String(id) }, "Gallery photos belong to the detail activity")
+            return Staged(root: shell(.list), prepare: { store.inspect(id) },
+                          ready: { store.inspectedActivityID == id && store.streamSummaries?.currentSummary(for: String(id)) != nil },
+                          verifyLoaded: {
+                try #require(store.photos.filter { $0.activityID == String(id) }.count == photos.count)
+            }, elevationState: "loaded", journey: ["photoCount": photos.count])
+        case .photoViewer:
+            let id = try #require(scenario.detailID)
+            let photoID = try #require(scenario.photoID)
+            let photos = try await GalleryPhotos.seed(store, manifest: manifest, full: true)
+            let index = try #require(photos.firstIndex { $0.id == photoID })
+            try #require(index == 1, "photo-viewer opens the second photo")
+            try #require(photos[index].caption?.isEmpty == false, "The second photo carries the caption under review")
+            // The production viewer as the thumbnail presents it. The host
+            // cannot tap, so it opens on the photo instead of pressing Next.
+            return Staged(root: AnyView(PhotoViewer(store: store, activityID: id, initialPhotoID: photoID)),
+                          journey: ["photoCount": photos.count, "photoID": photoID,
+                                    "photoPosition": "\(index + 1) of \(photos.count)"])
+        case .offlineStatus:
+            let offline = try await GalleryOffline.stage(store: store, manifest: manifest)
+            let sync = offline.sync
+            // The sheet reads its saved import status only while the scene is
+            // active, which a hosted view is not told.
+            return Staged(root: AnyView(AccountSheet(destination: .settings, auth: offline.auth, sync: sync,
+                                                     refresh: { await sync.refresh() })
+                                            .environment(\.scenePhase, .active)),
+                          ready: { sync.status == .offline }, verifyLoaded: {
+                offline.removeSavedImportStatus()
+                try #require(sync.status == .offline && sync.hasCompletedCache)
+                try #require(store.activities.count == activities.count, "The saved library did not load offline")
+                // What the status model says, whether or not a view shows it.
+                let presentation = BrowsingPresentation(store: store, sync: sync)
+                try #require(presentation.empty == nil, "A saved library must stay browsable offline")
+                try #require(presentation.statusTitle == String(localized: AppMessages.statusBrowsingOfflineBrowsingSavedActivities()))
+            }, journey: ["offline": true, "syncStatus": "offline", "syncNowEnabled": sync.canRefresh,
+                         "savedActivities": store.activities.count])
+        case .offlineDetail:
+            let id = try #require(scenario.detailID)
+            let samples = try #require(scenario.elevation ?? manifest.elevation(for: id))
+            let offline = try await GalleryOffline.stage(store: store, manifest: manifest, elevation: (id, samples))
+            offline.removeSavedImportStatus()
+            let sync = offline.sync
+            return Staged(root: shell(.list), prepare: { store.inspect(id) },
+                          ready: { store.inspectedActivityID == id && sync.summaries.currentSummary(for: String(id)) != nil },
+                          verifyLoaded: {
+                try #require(sync.status == .offline && sync.summaries.isOffline)
+                try #require(store.streamSummaries === sync.summaries, "The detail must read the offline loader")
+                let summary = try #require(sync.summaries.currentSummary(for: String(id)),
+                                           "Expected the saved elevation summary offline")
+                let profile = try #require(ElevationProfile.decode(summary))
+                try #require(profile.points.map(\.distance) == samples.distance
+                             && profile.points.map(\.altitude) == samples.altitude,
+                             "The saved profile did not match the shared manifest")
+            }, elevationState: "loaded", journey: ["offline": true, "syncStatus": "offline"])
         case .filters:
             store.searchText = scenario.search ?? ""
             store.selectedTab = .list
@@ -655,6 +719,20 @@ struct GalleryManifest: Decodable {
         let day: String?
         let fromID: Int?
         let activityID: Int?
+        let photoID: String?
+    }
+    struct GalleryPhoto: Decodable {
+        let unique_id: String
+        let activity_id: String
+        let caption: String?
+        let created_at: String
+        let file: String
+        let urls: [String: String]
+        let sizes: [String: [Double]]
+    }
+    struct Offline: Decodable {
+        let lastSyncAt: String
+        let ingestionStatusScenario: String
     }
     struct Variant: Decodable {
         let name: String
@@ -671,6 +749,8 @@ struct GalleryManifest: Decodable {
     }
     let scenarios: [Scenario]
     let variants: [Variant]
+    let photos: [GalleryPhoto]?
+    let offline: Offline?
     func elevation(for activityID: Int) -> Elevation? {
         scenarios.first { $0.detailID == activityID && $0.elevation != nil }?.elevation
     }

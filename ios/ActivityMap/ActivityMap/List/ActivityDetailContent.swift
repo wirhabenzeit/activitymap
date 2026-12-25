@@ -205,6 +205,7 @@ struct ActivityDetailHeading: View {
             if !overMap, let paging, paging.position(activity.id) != nil {
                 ActivityDetailStepButtons(previous: paging.canGoPrevious(activity.id) ? paging.previous : nil,
                                           next: paging.canGoNext(activity.id) ? paging.next : nil,
+                                          position: paging.position(activity.id),
                                           onNavigationBar: onNavigationBar)
             }
         }
@@ -242,14 +243,36 @@ struct ActivityDetailSequence {
 struct ActivityDetailStepButtons: View {
     let previous: (() -> Void)?
     let next: (() -> Void)?
+    /// "2 of 20" in the host's own order. Map leaves this out: its group
+    /// header already shows the position beside Back.
+    var position: String? = nil
     var onNavigationBar = false
     var body: some View {
         HStack(spacing: 0) {
-            step(AppMessages.actionPreviousActivity(), icon: ActionPresentation.glyph(.previousActivity), identifier: "activity-previous", action: previous)
-            step(AppMessages.actionNextActivity(), icon: ActionPresentation.glyph(.nextActivity), identifier: "activity-next", action: next)
+            // The navigation bar has room beside the arrows.
+            if onNavigationBar, let position {
+                positionLabel(position).padding(.trailing, AppTheme.Spacing.tight)
+            }
+            HStack(spacing: 0) {
+                step(AppMessages.actionPreviousActivity(), icon: ActionPresentation.glyph(.previousActivity), identifier: "activity-previous", action: previous)
+                step(AppMessages.actionNextActivity(), icon: ActionPresentation.glyph(.nextActivity), identifier: "activity-next", action: next)
+            }
+            // A narrow inspector keeps its width for the title: the position
+            // sits under the arrows, inside their touch targets' height.
+            .overlay(alignment: .bottom) {
+                if !onNavigationBar, let position { positionLabel(position).allowsHitTesting(false) }
+            }
         }
         .buttonStyle(.plain)
         .foregroundStyle(onNavigationBar ? Color.white : AppTheme.accent)
+    }
+
+    private func positionLabel(_ position: String) -> some View {
+        Text(verbatim: position)
+            .font(.caption2).monospacedDigit()
+            .foregroundStyle(onNavigationBar ? Color.white.opacity(0.8) : AppTheme.secondaryText)
+            .lineLimit(1).fixedSize()
+            .accessibilityIdentifier("activity-position")
     }
 
     private func step(_ label: LocalizedStringResource, icon: String, identifier: String,

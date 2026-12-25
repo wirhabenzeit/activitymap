@@ -37,7 +37,8 @@ struct ActivityDetailView: View {
                 if let paging, paging.position(activityID) != nil {
                     ActivityDetailStepButtons(
                         previous: paging.canGoPrevious(activityID) ? paging.previous : nil,
-                        next: paging.canGoNext(activityID) ? paging.next : nil, onNavigationBar: true)
+                        next: paging.canGoNext(activityID) ? paging.next : nil,
+                        position: paging.position(activityID), onNavigationBar: true)
                 }
             }))
     }

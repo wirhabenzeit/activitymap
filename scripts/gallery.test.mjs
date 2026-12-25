@@ -5,6 +5,11 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 
+import {
+  checkGalleryPhoto,
+  galleryPhotoNames,
+} from './generate-gallery-photos.mjs';
+
 const repo = resolve(import.meta.dirname, '..');
 const builder = join(repo, 'scripts/build-gallery-index.mjs');
 function shot(dir, stem, metadata) {
@@ -157,6 +162,10 @@ test('matched web and iOS scenes declare web routes, shared elevation samples an
     ['stats-drilldown', '/stats/tiles'],
     ['stats-return', '/stats/tiles'],
     ['settings-display', '/list'],
+    ['photos-detail', '/list'],
+    ['photo-viewer', '/list'],
+    ['offline-status', '/list'],
+    ['offline-detail', '/list'],
   ]) {
     const scenario = manifest.scenarios.find((s) => s.id === id);
     assert(scenario, `Missing shared scenario: ${id}`);
@@ -185,6 +194,41 @@ test('matched web and iOS scenes declare web routes, shared elevation samples an
   assert.equal(
     manifest.scenarios.find((s) => s.id === 'stats-return').activityID,
     20279947341,
+  );
+  const scene = (id) => manifest.scenarios.find((s) => s.id === id);
+  // Both photo scenes show the same activity; the viewer opens its second photo.
+  assert.equal(manifest.photos.length, 3);
+  assert.equal(scene('photo-viewer').photoID, manifest.photos[1].unique_id);
+  assert.equal(scene('photo-viewer').detailID, scene('photos-detail').detailID);
+  for (const photo of manifest.photos) {
+    assert.match(photo.unique_id, /^gallery-photo-\d$/);
+    for (const url of Object.values(photo.urls)) {
+      const { hostname, pathname } = new URL(url);
+      // `.invalid` never resolves: the bytes can only come from the repository.
+      assert.equal(hostname, 'gallery-photos.invalid');
+      // Throws unless the committed file holds the generated pixels.
+      checkGalleryPhoto(pathname.slice(1));
+    }
+  }
+  assert.deepEqual(
+    manifest.photos.map((p) => new URL(Object.values(p.urls)[0]).pathname),
+    galleryPhotoNames.map((name) => `/${name}`),
+  );
+  for (const id of ['offline-status', 'offline-detail'])
+    assert.equal(scene(id).offline, true, `${id} must be staged offline`);
+  assert.deepEqual(
+    scene('offline-detail').elevation,
+    scene('list-detail').elevation,
+  );
+  const statuses = JSON.parse(
+    readFileSync(
+      join(repo, 'shared/ingestion-status-fixtures.v1.json'),
+      'utf8',
+    ),
+  );
+  assert(
+    JSON.stringify(statuses).includes(manifest.offline.ingestionStatusScenario),
+    'The offline scenes name a missing import-status fixture',
   );
 
   const dir = mkdtempSync(join(tmpdir(), 'gallery-meta-'));

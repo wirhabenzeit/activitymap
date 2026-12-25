@@ -77,6 +77,27 @@ const locale = (process.env.ACTIVITYMAP_GALLERY_LOCALE || 'de-CH').replace(
   '-',
 );
 const timezone = 'Europe/Zurich';
+
+// Synthetic photos: metadata from the shared manifest, bytes from the committed
+// generated files. The page asks for them by URL like any synced photo.
+const photoBytes = new Map(
+  (manifest.photos ?? []).map((photo) => [
+    Object.values(photo.urls)[0],
+    readFileSync(join(repo, 'shared/gallery-photos', photo.file)),
+  ]),
+);
+// The page gets the photo rows; the file name only says where the bytes are.
+const galleryPhotos = (manifest.photos ?? []).map((photo) => ({
+  ...photo,
+  file: undefined,
+}));
+// The last server import status a person saw before going offline.
+const offlineStatus = JSON.parse(
+  readFileSync(join(repo, 'shared/ingestion-status-fixtures.v1.json'), 'utf8'),
+).scenarios.find(
+  (scenario) => scenario.id === manifest.offline.ingestionStatusScenario,
+).status;
+const OFFLINE_SYNC = 'Offline. Sync will resume when you’re back online.';
 const pinnedDay = process.env.ACTIVITYMAP_GALLERY_DAY || '';
 
 // Reuse shared synthetic elevation profiles across List, Map and Stats detail.
@@ -242,6 +263,8 @@ try {
         serviceWorkers: 'block',
       });
       const blockedRequests = [];
+      const servedPhotos = new Set();
+      let wentOffline = false;
       try {
         await context.route('**/*', async (route) => {
           const request = route.request();
@@ -252,6 +275,38 @@ try {
             request.method(),
           );
           const isExternal = url.origin !== base.origin;
+          if (
+            s.photos &&
+            request.method() === 'GET' &&
+            photoBytes.has(url.href)
+          ) {
+            servedPhotos.add(url.href);
+            await route.fulfill({
+              status: 200,
+              contentType: 'image/png',
+              body: photoBytes.get(url.href),
+            });
+            return;
+          }
+          // Settings reads the server's import status while still online.
+          if (
+            s.id === 'offline-status' &&
+            isApi &&
+            request.method() === 'GET' &&
+            url.pathname === '/api/v1/ingestion-status' &&
+            !wentOffline
+          ) {
+            await route.fulfill({
+              status: 200,
+              contentType: 'application/json',
+              body: JSON.stringify({
+                schemaVersion: '1',
+                serverTime: new Date().toISOString(),
+                data: offlineStatus,
+              }),
+            });
+            return;
+          }
           if (isApi || isWrite || (!liveMaps && isExternal)) {
             blockedRequests.push({
               url: url.href,
@@ -276,12 +331,20 @@ try {
         });
 
         await context.addInitScript(
-          ({ activities, scenario, dark, elevationById, offlineMap }) => {
+          ({
+            activities,
+            scenario,
+            dark,
+            elevationById,
+            offlineMap,
+            photos,
+          }) => {
             window.__ACTIVITYMAP_GALLERY__ = {
               activities,
               ...scenario,
               elevationById,
               offlineMap,
+              ...(photos ? { photos } : {}),
             };
             localStorage.setItem('theme', dark ? 'dark' : 'light');
             localStorage.setItem(
@@ -306,6 +369,7 @@ try {
             dark: v.dark,
             elevationById,
             offlineMap: !liveMaps,
+            photos: s.photos ? galleryPhotos : null,
           },
         );
 
@@ -744,7 +808,55 @@ try {
             await page.locator('#display-settings-title').waitFor();
             loadedChecks.settingsSection = 'display';
           }
-          if (s.id === 'list-detail' || s.id === 'list-no-route') {
+          if (s.id === 'offline-status') {
+            await page.locator('[data-account-button]').click();
+            const dialog = page.getByRole('dialog');
+            await dialog.waitFor();
+            // Online first: the import status loads and nothing says offline.
+            const lastKnown = dialog.getByText(/^Last known status · /);
+            await lastKnown.waitFor();
+            assert.equal(
+              await dialog.getByText(OFFLINE_SYNC, { exact: true }).count(),
+              0,
+              `Settings reported offline before the connection dropped in ${s.id}/${v.name}`,
+            );
+            wentOffline = true;
+            await context.setOffline(true);
+            // The dialog reads the browser's own connectivity; nothing is seeded.
+            await dialog.getByText(OFFLINE_SYNC, { exact: true }).waitFor();
+            await dialog.getByText(/^Offline\. Last known status · /).waitFor();
+            await lastKnown.waitFor({ state: 'detached' });
+            const syncNow = dialog.getByRole('button', {
+              name: 'Sync now',
+              exact: true,
+            });
+            assert.equal(
+              await syncNow.isDisabled(),
+              true,
+              `Sync now stayed enabled offline in ${s.id}/${v.name}`,
+            );
+            loadedChecks.offline = !(await page.evaluate(
+              () => navigator.onLine,
+            ));
+            loadedChecks.offlineSyncMessage = true;
+            loadedChecks.offlineLastKnown = true;
+            loadedChecks.syncNowDisabled = true;
+          }
+          if (s.id === 'offline-detail') {
+            // The connection drops before the activity is opened: everything
+            // shown from here on comes from the saved library.
+            wentOffline = true;
+            await context.setOffline(true);
+            await page.waitForFunction(() => navigator.onLine === false);
+            loadedChecks.offline = true;
+          }
+          if (
+            s.id === 'list-detail' ||
+            s.id === 'list-no-route' ||
+            s.id === 'photos-detail' ||
+            s.id === 'photo-viewer' ||
+            s.id === 'offline-detail'
+          ) {
             const activity = activities.find(
               (a) => Number(a.id) === s.detailID,
             );
@@ -763,10 +875,10 @@ try {
             await detail.waitFor();
             await detail.getByText(activity.name, { exact: true }).waitFor();
             loadedChecks.detailName = activity.name;
-            if (s.id === 'list-detail') {
+            if (s.id !== 'list-no-route') {
               assert(
                 s.elevation?.distance?.length,
-                'list-detail requires synthetic elevation samples in shared/gallery-scenarios.json',
+                `${s.id} requires synthetic elevation samples in shared/gallery-scenarios.json`,
               );
               await detail
                 .getByRole('slider', { name: /^Elevation profile,/ })
@@ -793,6 +905,111 @@ try {
               loadedChecks.elevationOmitted = true;
               loadedChecks.showOnMapDisabled = true;
               elevationState = 'unavailable';
+            }
+            if (s.id === 'offline-detail') {
+              // A saved profile is shown as it is: no failure, no retry.
+              assert.equal(
+                await detail.getByRole('alert').count(),
+                0,
+                `Unexpected alert in the offline detail in ${s.id}/${v.name}`,
+              );
+              loadedChecks.savedElevationOffline = true;
+            }
+            if (s.photos) {
+              const section = detail.getByRole('region', {
+                name: 'Activity photos',
+                exact: true,
+              });
+              await section.waitFor();
+              const thumbnails = section.getByRole('button', {
+                name: /^View photo \d+ of \d+/,
+              });
+              assert.equal(
+                await thumbnails.count(),
+                galleryPhotos.length,
+                `Expected ${galleryPhotos.length} photo thumbnails in ${s.id}/${v.name}`,
+              );
+              await section.scrollIntoViewIfNeeded();
+              const loaded = (scope) =>
+                scope
+                  .locator('img')
+                  .evaluateAll(
+                    (images) =>
+                      images.length > 0 &&
+                      images.every(
+                        (image) => image.complete && image.naturalWidth > 0,
+                      ),
+                  );
+              await assert.doesNotReject(async () => {
+                const deadline = Date.now() + 15_000;
+                while (!(await loaded(section))) {
+                  if (Date.now() > deadline)
+                    throw new Error('Photo thumbnails did not load');
+                  await page.waitForTimeout(50);
+                }
+              });
+              loadedChecks.photoCount = galleryPhotos.length;
+              loadedChecks.thumbnailsLoaded = true;
+              if (s.id === 'photo-viewer') {
+                const index = galleryPhotos.findIndex(
+                  (photo) => photo.unique_id === s.photoID,
+                );
+                assert.equal(index, 1, 'photo-viewer opens the second photo');
+                const photo = galleryPhotos[index];
+                // Open on the first photo and press Next, like a person would.
+                await thumbnails.first().click();
+                const viewer = page.getByRole('dialog', {
+                  name: activity.name,
+                  exact: true,
+                });
+                await viewer.waitFor();
+                const count = viewer.getByRole('status').filter({
+                  hasText: /^\d+ of \d+$/,
+                });
+                assert.equal(
+                  await count.innerText(),
+                  `1 of ${galleryPhotos.length}`,
+                );
+                await viewer
+                  .getByRole('button', { name: 'Next photo', exact: true })
+                  .click();
+                await viewer
+                  .getByText(`${index + 1} of ${galleryPhotos.length}`, {
+                    exact: true,
+                  })
+                  .waitFor();
+                await viewer
+                  .getByText(photo.caption, { exact: true })
+                  .waitFor();
+                const slide = viewer.locator(
+                  `[data-photo-slide="${photo.unique_id}"]`,
+                );
+                await slide.getByRole('img', { name: photo.caption }).waitFor();
+                // The outgoing slide leaves once the transition has finished.
+                await page.waitForFunction(
+                  () =>
+                    document.querySelectorAll('[data-photo-slide]').length ===
+                    1,
+                );
+                await assert.doesNotReject(async () => {
+                  const deadline = Date.now() + 15_000;
+                  while (!(await loaded(slide))) {
+                    if (Date.now() > deadline)
+                      throw new Error('Viewer photo did not load');
+                    await page.waitForTimeout(50);
+                  }
+                });
+                loadedChecks.viewerPhotoID = photo.unique_id;
+                loadedChecks.viewerPosition = `${index + 1} of ${galleryPhotos.length}`;
+                loadedChecks.viewerCaption = photo.caption;
+                // The viewer covers the detail: no profile is in this capture.
+                elevationState = null;
+              }
+              assert.deepEqual(
+                [...servedPhotos].sort(),
+                [...photoBytes.keys()].sort(),
+                `Not every synthetic photo was requested in ${s.id}/${v.name}`,
+              );
             }
           }
           if (s.id === 'filters') {
@@ -1007,6 +1224,8 @@ try {
             settingsOnlyBlocked.has(url.pathname)
           )
             return false;
+          // Once offline, a blocked request is the expected outcome.
+          if (wentOffline && url.origin === base.origin) return false;
           return true;
         });
         assert.deepEqual(
@@ -1073,6 +1292,16 @@ try {
                 ...(loadedChecks.settingsSection
                   ? { settingsSection: loadedChecks.settingsSection }
                   : {}),
+                ...(loadedChecks.photoCount
+                  ? { photoCount: loadedChecks.photoCount }
+                  : {}),
+                ...(loadedChecks.viewerPhotoID
+                  ? {
+                      photoID: loadedChecks.viewerPhotoID,
+                      photoPosition: loadedChecks.viewerPosition,
+                    }
+                  : {}),
+                ...(loadedChecks.offline ? { offline: true } : {}),
               },
               elevationState,
               search: s.search ?? '',

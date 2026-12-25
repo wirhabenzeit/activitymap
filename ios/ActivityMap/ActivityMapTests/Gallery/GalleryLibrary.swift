@@ -25,6 +25,16 @@ enum GalleryLibrary {
 
     private struct Export: Decodable { let activities: [ActivityMapAPI.Activity] }
 
+    /// The same library as sync DTOs, for scenes that start from the device's
+    /// saved store instead of an in-memory list.
+    static func loadDTOs() throws -> [ActivityMapAPI.Activity] {
+        let environment = ProcessInfo.processInfo.environment["ACTIVITYMAP_GALLERY_LIBRARY"]
+            .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
+        let curated = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("gallery-activities.json")
+        let url = environment.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil } ?? curated
+        return try ActivityMapAPI.makeDecoder().decode(Export.self, from: Data(contentsOf: url)).activities
+    }
+
     private static func decode(_ data: Data) throws -> [Activity] {
         try ActivityMapAPI.makeDecoder().decode(Export.self, from: data).activities
             .map(StoredModelMapper.activity)

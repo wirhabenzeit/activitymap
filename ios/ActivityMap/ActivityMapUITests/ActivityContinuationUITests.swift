@@ -472,6 +472,9 @@ final class ActivityContinuationUITests: XCTestCase {
         let middle = try XCTUnwrap(ids.dropFirst().first)
         try await open(middle, app: app, list: list)
         var opened = try await state(in: app) { $0.ready && $0.currentID(list: list) == middle }
+        // The List detail names its place in the listed order beside the
+        // step controls, as a VoiceOver element of its own (#351).
+        if list { try assertListPosition(2, of: ids.count, in: app) }
         if profile {
             XCTAssertEqual(opened.profileReady, true, opened.profileSetupError ?? "Profile fixture not ready")
             let chart = try await elevationChart(in: app)
@@ -502,6 +505,7 @@ final class ActivityContinuationUITests: XCTestCase {
         let longStart = profile ? try await elevationChart(in: app).frame.upperPlotPoint : nil
         pullDown(app, frame: rect(short.detailContentFrame), distance: 280, startingAt: longStart)
         let advanced = try await state(in: app) { $0.ready && $0.currentID(list: list) == previous }
+        if list { try assertListPosition(1, of: ids.count, in: app) }
         XCTAssertEqual(advanced.detailOffset, advanced.detailTopOffset, accuracy: 2,
                        "The previous activity must begin at its top")
         XCTAssertEqual(advanced.selection, initial.selection)
@@ -666,6 +670,15 @@ final class ActivityContinuationUITests: XCTestCase {
         let item = app.buttons["browse-destination-menu-\(name)"].firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: 5), app.debugDescription)
         item.tap()
+    }
+
+    private func assertListPosition(_ position: Int, of count: Int, in app: XCUIApplication,
+                                    file: StaticString = #filePath, line: UInt = #line) throws {
+        let expected = NSPredicate(format: "identifier == %@ AND label == %@", "activity-position", "\(position) of \(count)")
+        let label = app.staticTexts.matching(expected).firstMatch
+        XCTAssertTrue(label.waitForExistence(timeout: 5), "Missing List position \(position) of \(count): \(app.debugDescription)",
+                      file: file, line: line)
+        XCTAssertTrue(label.isHittable, "The List position must be visible", file: file, line: line)
     }
 
     private func visibleButton(_ identifier: String, in app: XCUIApplication) throws -> XCUIElement {

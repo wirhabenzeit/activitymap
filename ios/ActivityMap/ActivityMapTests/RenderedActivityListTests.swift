@@ -1311,3 +1311,68 @@ func compactBrowseHeaderBottom(in image: UIImage) throws -> CGFloat {
     #expect(bottom > 0 && bottom < height, "The rendered header has a solid blue top edge and a visible lower boundary")
     return CGFloat(bottom) / scale
 }
+
+extension RenderedRoutePickingTests {
+    /// The List detail states where it is in the order Previous and Next step
+    /// through: the sorted List after filters, on the phone push and in the
+    /// iPad inspector (#351).
+    @Test(arguments: ["phone", "tablet"])
+    func listDetailShowsItsPositionInTheSortedFilteredList(scenario: String) async throws {
+        let tablet = scenario == "tablet"
+        let activities = try (1...12).map { id in
+            try StoredModelMapper.activity(Fixtures.activity([
+                "id": String(id), "sport_type": id.isMultiple(of: 2) ? "Run" : "Ride",
+                "name": id.isMultiple(of: 2) ? "Run \(id)" : "Ride \(id)",
+            ]))
+        }
+        let presentation = ActivityListPresentation(defaults: nil)
+        presentation.settings.sort = .init(field: .id, direction: .descending)
+        let store = ActivityStore(activities: activities, listPresentation: presentation)
+        store.selectedTab = .list
+        let host = try ListHarness(root: NavigationStack {
+            ListScreen(store: store).navigationTitle("Activities").navigationBarTitleDisplayMode(.inline)
+        }.environment(\.horizontalSizeClass, tablet ? .regular : .compact),
+            size: tablet ? CGSize(width: 820, height: 1180) : CGSize(width: 402, height: 874))
+        defer { host.close() }
+        try await listWait { host.descendants(of: UICollectionView.self).first?.visibleCells.isEmpty == false }
+        // Read the pixels: the label has to be visible, not only present.
+        // ActivityContinuationUITests checks the same element for VoiceOver.
+        func position() -> String? {
+            guard var image = host.snapshot().cgImage else { return nil }
+            // The inspector's header: small text reads reliably when it fills the frame.
+            if tablet, let header = image.cropping(to: CGRect(x: image.width / 2, y: 0, width: image.width / 2, height: image.height / 4)) {
+                image = header
+            }
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            try? VNImageRequestHandler(cgImage: image).perform([request])
+            return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+                .compactMap { $0.firstMatch(of: /\b\d+ of \d+\b/).map { String($0.output) } }.first
+        }
+        #expect(position() == nil, "No position without an open detail")
+
+        #expect(store.listedActivities.map(\.id) == Array((1...12).reversed()))
+        store.inspect(9)
+        try await listWait { position() == "4 of 12" }
+
+        // Filtering recounts over the rows that remain, in their sorted order.
+        store.searchText = "Ride"
+        #expect(store.listedActivities.map(\.id) == [11, 9, 7, 5, 3, 1])
+        try await listWait { position() == "2 of 6" }
+
+        // The same sequence Next uses.
+        let next = try #require(ActivityDetailSequence(ids: store.listedActivities.map(\.id), currentID: 9).nextID)
+        store.inspect(next)
+        try await listWait { position() == "3 of 6" }
+        try host.save("list-position-\(scenario)")
+
+        // Reversing the sort mirrors the position.
+        presentation.settings.sort = .init(field: .id, direction: .ascending)
+        try await listWait { position() == "4 of 6" }
+
+        // One row has neither neighbours nor a position.
+        store.searchText = "Ride 7"
+        #expect(store.listedActivities.map(\.id) == [7])
+        try await listWait { store.inspectedActivityID == 7 && position() == nil }
+    }
+}
