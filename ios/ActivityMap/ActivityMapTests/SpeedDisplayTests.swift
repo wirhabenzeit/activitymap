@@ -45,6 +45,16 @@ import Testing
         #expect(ActivityListSort(field: .description, direction: .descending).sorted(models).map(\.id) == [4, 1, 6, 3, 5, 2])
     }
 
+    @Test func durationsKeepTheirUnitsWhenFormattersAreReused() {
+        let english = Locale(identifier: "en_US")
+        for _ in 0..<2 {
+            #expect(Formatters.duration(3900, locale: english) == "1h 5m")
+            #expect(Formatters.duration(2 * 86400 + 3 * 3600, locale: english) == "2d 3h")
+            #expect(Formatters.duration(300, locale: english) == "5m")
+            #expect(Formatters.duration(nil, locale: english) == Formatters.unknown)
+        }
+    }
+
     @Test func listRowsAreChunkedInOrderWithoutLoss() {
         let models = (1...(2 * ActivityRowChunk.size + 3)).map { ActivityStoreSelectionTests.activity($0) }
         let chunks = ActivityRowChunk.chunks(of: models)

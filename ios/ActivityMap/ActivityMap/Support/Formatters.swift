@@ -35,15 +35,29 @@ enum Formatters {
         return normalized.formatted(.number.precision(.fractionLength(decimals)).locale(locale)) + " " + unit
     }
 
+    private static let durationFormatters: NSCache<NSString, DateComponentsFormatter> = {
+        let cache = NSCache<NSString, DateComponentsFormatter>()
+        cache.countLimit = 8
+        return cache
+    }()
+
     static func duration(_ seconds: Int?, locale: Locale = .current) -> String {
         guard let seconds, seconds >= 0 else { return unknown }
+        // Every visible List row formats a duration; building a formatter for
+        // each one was a measurable share of scrolling (#229).
+        let days = seconds >= 86400
+        let key = "\(locale.identifier)|\(days)" as NSString
+        if let formatter = durationFormatters.object(forKey: key) {
+            return formatter.string(from: TimeInterval(seconds)) ?? unknown
+        }
         let formatter = DateComponentsFormatter()
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = locale
         formatter.calendar = calendar
         formatter.unitsStyle = .abbreviated
-        formatter.allowedUnits = seconds >= 86400 ? [.day, .hour] : [.hour, .minute]
+        formatter.allowedUnits = days ? [.day, .hour] : [.hour, .minute]
         formatter.zeroFormattingBehavior = .dropAll
+        durationFormatters.setObject(formatter, forKey: key)
         return formatter.string(from: TimeInterval(seconds)) ?? unknown
     }
 

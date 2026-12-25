@@ -39,15 +39,35 @@ struct BrowseSectionHeading: View {
     }
 }
 
+/// The sport icons are SVG assets. Drawn as vectors they were rendered again
+/// for every List row that scrolled in, so each is rasterised once (#229).
+enum SportSymbolRaster {
+    static let side: CGFloat = 26
+    private static var images: [String: UIImage] = [:]
+
+    static func image(named name: String) -> UIImage {
+        if let image = images[name] { return image }
+        let size = CGSize(width: side, height: side)
+        let image = UIGraphicsImageRenderer(size: size).image { _ in
+            guard let source = UIImage(named: name), source.size.width > 0, source.size.height > 0 else { return }
+            let scale = min(side / source.size.width, side / source.size.height)
+            let fitted = CGSize(width: source.size.width * scale, height: source.size.height * scale)
+            source.draw(in: CGRect(x: (side - fitted.width) / 2, y: (side - fitted.height) / 2,
+                                   width: fitted.width, height: fitted.height))
+        }.withRenderingMode(.alwaysTemplate)
+        images[name] = image
+        return image
+    }
+}
+
 struct BrowseSportSymbol: View {
     let category: ActivityCategory
     var isSelected = false
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            Image(category.assetName)
-                .resizable()
-                .scaledToFit()
+            Image(uiImage: SportSymbolRaster.image(named: category.assetName))
+                .renderingMode(.template)
                 .foregroundStyle(category.color)
                 .frame(width: 26, height: 26)
                 .frame(width: 34, height: 34)
