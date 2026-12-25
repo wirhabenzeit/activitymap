@@ -6,6 +6,7 @@ import {
   findStravaAccountInternal,
   findUserInternal,
 } from '~/server/auth/users';
+import { adminFeatures } from '~/server/config/admin';
 import { logger } from '~/server/logging/logger';
 
 import { createCurrentUserHandler } from './handler';
@@ -43,6 +44,7 @@ export const GET = withAuthenticatedApiV1(
               account?.accessToken ?? account?.access_token,
             ),
             stravaPermissions: stravaPermissionsFromScope(account?.scope),
+            features: adminFeatures(user.athlete_id),
           },
           authentication,
         );

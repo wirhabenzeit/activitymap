@@ -24,6 +24,7 @@ import {
   getAccountInternal,
   getUserInternal,
 } from '~/server/auth/users';
+import { adminFeatures } from '~/server/config/admin';
 import { externalEffectsEnabled } from '~/server/config/external-effects';
 import { previewSignInAthleteId } from '~/server/config/preview-sign-in';
 import { convexLiveUrlFor } from '~/server/library/live-configuration';
@@ -67,10 +68,12 @@ export default async function AppShellLayout({
         )({ userId: user.id })
       : null;
     const liveUrl = user ? await convexLiveUrlFor(user) : null;
+    const features = adminFeatures(user?.athlete_id);
     initialAuth.currentUser = user
       ? {
           ...toCurrentUserDTO(user, account),
           ...(liveUrl && { convexLive: { url: liveUrl } }),
+          ...(features && { features }),
         }
       : null;
   }

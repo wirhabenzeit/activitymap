@@ -48,6 +48,7 @@ import type { Activity } from '~/lib/activity';
 import { MATCHED_PLACES_HIT_LAYER } from '~/lib/activity-places';
 import { sortActivities } from '~/lib/activity-presentation';
 import { syncBuildingExtrusions } from '~/lib/map-buildings';
+import { isOverlayAvailable } from '~/lib/map-catalog';
 import { transformMapRequest } from '~/lib/map-glyphs';
 import { observeMapResize } from '~/lib/map-resize';
 import { parseMapShareParams } from '~/lib/map-share';
@@ -280,7 +281,8 @@ export default function InteractiveMap({
     highlighted,
     setHighlighted,
     baseMap,
-    overlays,
+    chosenOverlays,
+    user,
     mapPosition,
     setPosition,
     hydrateMapState,
@@ -300,7 +302,8 @@ export default function InteractiveMap({
     highlighted: state.highlighted,
     setHighlighted: state.setHighlighted,
     baseMap: state.baseMap,
-    overlays: state.overlayMaps,
+    chosenOverlays: state.overlayMaps,
+    user: state.user,
     mapPosition: state.position,
     setPosition: state.setPosition,
     hydrateMapState: state.hydrateMapState,
@@ -713,6 +716,12 @@ export default function InteractiveMap({
   useEffect(() => {
     tryAutoCenterOnLatestActivity();
   }, [tryAutoCenterOnLatestActivity]);
+
+  // Saved choices and shared links can name an overlay this user cannot use.
+  const overlays = useMemo(
+    () => chosenOverlays.filter((id) => isOverlayAvailable(id, user)),
+    [chosenOverlays, user],
+  );
 
   // Collect all interactive layer IDs from active overlays
   const activeInteractiveLayerIds = useMemo(() => {

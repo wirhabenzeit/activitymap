@@ -1,5 +1,9 @@
 # Skitourenguru ski routes
 
+The overlay is limited to admins (`ACTIVITYMAP_ADMIN_ATHLETE_IDS`) on web and
+iOS until the publishers have agreed to its use. This hides it in the clients
+only. The tile service itself stays public.
+
 One optional overlay covers Switzerland, Austria with Bavaria and South Tyrol,
 the French Alps, and the Pyrenees. The existing swisstopo service remains
 independent. The Swiss Skitourenguru selection overlaps that service.

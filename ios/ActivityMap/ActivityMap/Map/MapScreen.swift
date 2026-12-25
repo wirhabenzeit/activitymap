@@ -136,7 +136,7 @@ struct MapScreen: View {
             picker.invalidateQuery()
         }
         .onChange(of: context.activeOverlays) { _, _ in picker.invalidateQuery() }
-        .onChange(of: context.activeVectorOverlays) { _, _ in picker.invalidateQuery() }
+        .onChange(of: context.visibleVectorOverlays) { _, _ in picker.invalidateQuery() }
         .onChange(of: context.scopeRevision) { _, _ in
             cameraTransitionID = nil
             picker.isPresented = false
@@ -183,7 +183,7 @@ struct MapScreen: View {
         #endif
         let places = renderedPlaces
         let overlays = context.activeOverlays
-        let vectorOverlays = context.activeVectorOverlays
+        let vectorOverlays = context.visibleVectorOverlays
         let pitched = context.isPitched
         return MapLibreView(proxy: proxy, initialCamera: context.camera, style: mapStyle,
             bottomInset: geometry.safeAreaInsets.bottom,
@@ -635,29 +635,31 @@ struct MapScreen: View {
                     let groupedIDs = Set(SharedMapCatalog.overlayGroups.flatMap(\.overlays))
                     ForEach(SharedMapCatalog.overlayGroups) { group in
                         let overlays = SharedMapCatalog.rasterOverlays.filter { group.overlays.contains($0.id) }
-                        let vectorOverlays = SharedMapCatalog.vectorOverlays.filter { group.overlays.contains($0.id) }
+                        let vectorOverlays = context.availableVectorOverlays.filter { group.overlays.contains($0.id) }
                         let active = overlays.filter { overlayBinding($0).wrappedValue }.count
                             + vectorOverlays.filter { vectorOverlayBinding($0).wrappedValue }.count
-                        Menu {
-                            ForEach(overlays) { overlay in
-                                Toggle(overlay.label, isOn: overlayBinding(overlay)).menuActionDismissBehavior(.disabled)
+                        if !overlays.isEmpty || !vectorOverlays.isEmpty {
+                            Menu {
+                                ForEach(overlays) { overlay in
+                                    Toggle(overlay.label, isOn: overlayBinding(overlay)).menuActionDismissBehavior(.disabled)
+                                }
+                                ForEach(vectorOverlays) { overlay in
+                                    Toggle(overlay.label, isOn: vectorOverlayBinding(overlay))
+                                        .menuActionDismissBehavior(.disabled)
+                                        .accessibilityIdentifier("map-overlay-\(overlay.id)")
+                                }
+                            } label: {
+                                Text(group.label)
+                                if active > 0 { Text("\(active) on") }
+                                RegionIcon.image(country: group.country)
                             }
-                            ForEach(vectorOverlays) { overlay in
-                                Toggle(overlay.label, isOn: vectorOverlayBinding(overlay))
-                                    .menuActionDismissBehavior(.disabled)
-                                    .accessibilityIdentifier("map-overlay-\(overlay.id)")
-                            }
-                        } label: {
-                            Text(group.label)
-                            if active > 0 { Text("\(active) on") }
-                            RegionIcon.image(country: group.country)
                         }
                     }
                     ForEach(SharedMapCatalog.rasterOverlays.filter { !groupedIDs.contains($0.id) }) { overlay in
                         Toggle(overlay.label, isOn: overlayBinding(overlay))
                             .menuActionDismissBehavior(.disabled)
                     }
-                    ForEach(SharedMapCatalog.vectorOverlays.filter { !groupedIDs.contains($0.id) }) { overlay in
+                    ForEach(context.availableVectorOverlays.filter { !groupedIDs.contains($0.id) }) { overlay in
                         Toggle(overlay.label, isOn: vectorOverlayBinding(overlay))
                             .menuActionDismissBehavior(.disabled)
                             .accessibilityIdentifier("map-overlay-\(overlay.id)")

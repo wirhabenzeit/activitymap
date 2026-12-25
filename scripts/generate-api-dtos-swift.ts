@@ -262,6 +262,7 @@ const nestedObjectNames = new Map<string, string>([
   ['ErrorEnvelope.error', 'ErrorBody'],
   ['IngestionHistory.reconciliation', 'IngestionReconciliation'],
   ['CurrentUser.stravaPermissions', 'StravaPermissions'],
+  ['CurrentUser.features', 'UserFeatures'],
 ]);
 
 type JSONSchema = Record<string, unknown>;
