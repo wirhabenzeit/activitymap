@@ -33,7 +33,7 @@ export function MainNav() {
   const currentView = navigationView(usePathname());
 
   return (
-    <div className="ml-2 flex sm:mr-4">
+    <div className="ml-1 flex sm:mr-4 sm:ml-2">
       <Link
         href="/"
         aria-label={message('navigation.home')}
@@ -51,7 +51,7 @@ export function MainNav() {
       </Link>
       <nav
         aria-label={message('navigation.view')}
-        className="flex items-center gap-3 text-[13px] font-semibold sm:gap-4 sm:text-sm lg:gap-6"
+        className="flex items-center gap-2.5 text-[13px] font-semibold sm:gap-4 sm:text-sm lg:gap-6"
       >
         {items.map(({ view, href, label }) => (
           <Link

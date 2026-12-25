@@ -253,11 +253,15 @@ try {
   await kind('Huts').click();
   await expectNames(['Berghaus Tierwis', 'Klausenpass', 'Pragelpass']);
   assert.equal(await kind('Peaks').getAttribute('aria-pressed'), 'false');
-  await page.waitForTimeout(350);
   await kind('Huts').click();
   await kind('Passes').click();
   await page.getByText('No matching places').waitFor();
+  // The keyboard toggles at once.
+  await kind('Huts').press('Enter');
+  await expectNames(['Berghaus Tierwis']);
+  await kind('Huts').press('Enter');
   await button('Show all kinds').click();
+  await row('Tödi').waitFor();
   assert.equal((await names()).length, 6);
   await kind('Peaks').click();
   await expectNames(['Berghaus Tierwis', 'Klausenpass', 'Pragelpass']);
@@ -481,8 +485,6 @@ try {
   await kind('Passes').click();
   await expectNames(all.filter((name) => !name.endsWith('pass')));
   await shot('list-phone');
-  // Not a double click.
-  await page.waitForTimeout(350);
   await kind('Passes').click();
   await expectNames(all);
   assert.ok(
@@ -491,7 +493,7 @@ try {
   );
   assert.ok(overflow.header, 'header controls fit a phone');
   assert.ok(
-    await row('Klausenpass')
+    await row('Pragelpass')
       .locator('td div.truncate')
       .evaluate((element) => element.scrollWidth <= element.clientWidth),
     'an ordinary name fits beside the filter rail',

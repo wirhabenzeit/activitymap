@@ -102,7 +102,7 @@ export function placeColumns(
       ),
       cell: ({ row }) => (
         <div className="flex w-full min-w-0 items-center space-x-2">
-          <PlaceBadge place={row.original} />
+          <PlaceBadge place={row.original} plain />
           <div
             className="truncate text-primary hover:underline"
             title={row.original.name}
