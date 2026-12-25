@@ -156,7 +156,14 @@ extension PhotoGalleryTests {
         let host = try PhotoViewHarness(root: PhotoViewer(store: store, activityID: 1, initialPhotoID: "2")
             .environment(\.dynamicTypeSize, scenario == "large-text" ? .accessibility3 : .large), size: size)
         defer { host.close() }
-        try await Task.sleep(for: .milliseconds(400))
+        // The photo is fetched, stored and decoded off the main actor, so wait
+        // for it instead of a fixed delay: a newly booted simulator took over
+        // 400 ms and the image view was not there yet.
+        let deadline = ContinuousClock.now + .seconds(5)
+        while host.descendants(of: PhotoZoomScrollView.self).isEmpty, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        host.host.view.layoutIfNeeded()
         let pager = try #require(host.descendants(of: UIScrollView.self).first {
             $0.contentSize.width > $0.bounds.width * 1.5 && $0.bounds.height > 50
         })

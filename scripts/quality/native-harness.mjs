@@ -122,9 +122,11 @@ export function nativeTestProfile(name = 'full') {
         : [...nativeSuites],
     // Keep runtime separate from compilation; every selected UI journey must run.
     // The PR profile is the app-hosted suites plus four UI journeys (about six
-    // minutes on a hosted runner); the full profile's twelve-plus UI journeys
-    // need far more. Keep individual test deadlines unchanged so hangs still fail.
-    runtimeTimeoutMs: (name === 'pr' ? 12 : 45) * 60 * 1000,
+    // minutes on a hosted runner). The full profile has 75 UI methods: they
+    // took 43 minutes on a local Mac, and hosted runners managed 45 to 53 of
+    // them in the former 45 minutes, so every nightly run was cut off. Keep
+    // individual test deadlines unchanged so hangs still fail.
+    runtimeTimeoutMs: (name === 'pr' ? 12 : 90) * 60 * 1000,
   };
 }
 

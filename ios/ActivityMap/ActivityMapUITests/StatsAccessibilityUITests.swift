@@ -154,14 +154,22 @@ extension StatsUITests {
         XCTAssertTrue(filters.isHittable)
         if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertFalse(settings.isHittable) }
         filters.tap()
-        let noSports = app.buttons["Deselect all sports"]
-        XCTAssertTrue(noSports.waitForExistence(timeout: 5), app.debugDescription)
-        noSports.tap()
+        // On Stats the sheet holds the sport scope alone (0b29ef76): one
+        // switch for each sport group, with no Deselect all.
+        let groups = app.switches.matching(NSPredicate(format: "identifier BEGINSWITH %@", "stats-sport-group-"))
+        XCTAssertTrue(groups.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        let noSports = app.navigationBars.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "0 of ")).firstMatch
+        for _ in 0..<12 where !noSports.exists {
+            let selected = groups.matching(NSPredicate(format: "value == %@", "1")).firstMatch
+            if selected.exists { selected.switches.firstMatch.tap() }
+            else { app.collectionViews.containing(.switch, identifier: nil).firstMatch.swipeUp() }
+        }
+        XCTAssertTrue(noSports.exists, app.debugDescription)
         axCloseFilters(app, filters: filters, scenario: scenario)
         XCTAssertTrue(detail.staticTexts["No matching activities"].waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(detail.staticTexts["Calculating…"].exists)
         filters.tap()
-        let reset = app.buttons["Reset Stats activity filters"]
+        let reset = app.buttons["Reset Stats sport scope"]
         XCTAssertTrue(reset.waitForExistence(timeout: 5), app.debugDescription)
         reset.tap()
         axCloseFilters(app, filters: filters, scenario: scenario)
