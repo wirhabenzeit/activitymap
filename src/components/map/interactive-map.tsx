@@ -25,7 +25,10 @@ import ReactMapGL, {
   type ViewState,
 } from 'react-map-gl/maplibre';
 
-import { SelectionBar } from '~/components/activity-selection-controls';
+import {
+  SELECTION_POSITION_ID,
+  SelectionBar,
+} from '~/components/activity-selection-controls';
 import { usePrefetchStreamSummaries } from '~/components/list/elevation-chart';
 import { LayerSwitcher } from '~/components/map/layer-switcher';
 import { MapControlIconButton } from '~/components/map/map-control-icon-button';
@@ -850,6 +853,9 @@ export default function InteractiveMap({
           className="flex items-center"
           role="group"
           aria-label="Browse selected activities"
+          aria-describedby={
+            detailIndex >= 0 ? SELECTION_POSITION_ID : undefined
+          }
         >
           <Button
             variant="ghost"
@@ -1026,6 +1032,12 @@ export default function InteractiveMap({
               filterIDs={filterIDs}
               activities={activities}
               showActions={detailId === 0}
+              // Counted in the order the steps follow: visible, sorted rows.
+              position={
+                detailIndex >= 0
+                  ? { position: detailIndex + 1, count: resultIds.length }
+                  : undefined
+              }
               backButton={
                 detailId > 0 ? (
                   <Button

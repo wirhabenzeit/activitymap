@@ -161,13 +161,59 @@ try {
       );
       assert.deepEqual((await snapshot()).selected, selectedIDs);
     };
+    // The header counts the open activity in the order the rows are shown,
+    // and keeps the group count for assistive technology and pointers.
+    let shownOrder = [];
+    const groupCount = scenario.search
+      ? `${scenario.ascending.length} of ${selectedIDs.length} selected`
+      : `${selectedIDs.length} selected`;
+    const header = panel.locator('[data-selection-bar]');
+    const positionLabel = header.locator('[data-selection-position]');
+    const assertPosition = async (id) => {
+      const expected = `${shownOrder.indexOf(id) + 1} of ${shownOrder.length}`;
+      await page.waitForFunction(
+        (expected) =>
+          document.querySelector('#map-route-panel [data-selection-position]')
+            ?.textContent === expected,
+        expected,
+      );
+      assert.equal(
+        await panel
+          .getByRole('group', { name: 'Browse selected activities' })
+          .evaluate(
+            (group) =>
+              document.getElementById(group.getAttribute('aria-describedby'))
+                ?.textContent,
+          ),
+        expected,
+        'The stepping controls are described by the position',
+      );
+      assert.equal(
+        await header.locator('[data-selection-group-count]').textContent(),
+        groupCount,
+      );
+      assert.equal(
+        await positionLabel.evaluate((label) =>
+          label.closest('[aria-live]')?.getAttribute('title'),
+        ),
+        groupCount,
+      );
+      assert.equal(
+        await positionLabel.evaluate((label) =>
+          label.closest('[aria-live]')?.getAttribute('aria-live'),
+        ),
+        'polite',
+      );
+    };
     const openRow = async (id) => {
       await panel.locator(`tbody tr[data-activity-id="${id}"]`).click();
       await waitForActive(id);
+      await assertPosition(id);
     };
     const step = async (button, id) => {
       await button.click();
       await waitForActive(id);
+      await assertPosition(id);
     };
     const backToResults = async () => {
       await panel
@@ -179,6 +225,8 @@ try {
       await page
         .locator('[data-detail-presentation]')
         .waitFor({ state: 'hidden' });
+      assert.equal(await positionLabel.count(), 0);
+      assert.match((await header.textContent()) ?? '', new RegExp(groupCount));
     };
 
     try {
@@ -238,6 +286,7 @@ try {
           { id: 'average_speed', desc },
         ]);
         await waitForOrder(expected);
+        shownOrder = expected;
 
         const [first, middle, last] = expected;
         await openRow(first);
@@ -264,6 +313,32 @@ try {
       }
 
       if (scenario.search) {
+        // The fixture has no 48 px filter rail, so 354 px is the Map's width
+        // in the 402 px app. Every header control must share one row there,
+        // with the position unclipped.
+        await page.setViewportSize({ width: 354, height: 874 });
+        await openRow(shownOrder[1]);
+        const narrow = await header.evaluate((bar) => {
+          const label = bar.querySelector('[data-selection-position]');
+          return {
+            // The 44 px controls; "Clear filters" sits in the caption line.
+            tops: [...bar.querySelectorAll('button')]
+              .map((button) => button.getBoundingClientRect())
+              .filter((bounds) => bounds.height >= 44)
+              .map((bounds) => bounds.top),
+            height: bar.getBoundingClientRect().height,
+            clipped: label.scrollWidth > label.clientWidth,
+            overflow: bar.scrollWidth > bar.clientWidth,
+          };
+        });
+        assert.equal(narrow.tops.length, 6, 'Back, Combine, steps, Fit, Clear');
+        assert.equal(new Set(narrow.tops).size, 1, JSON.stringify(narrow));
+        assert(narrow.height <= 49, JSON.stringify(narrow));
+        assert(!narrow.clipped && !narrow.overflow, JSON.stringify(narrow));
+        await page.screenshot({ path: join(output, 'narrow-detail.png') });
+        await backToResults();
+        await page.setViewportSize({ width: 1440, height: 1000 });
+
         assert.equal((await snapshot()).search, scenario.search);
         await page.evaluate(() => window.__MAP_PACE_ORDER_TEST__.setSearch(''));
         await page.waitForFunction(
@@ -283,10 +358,11 @@ try {
         ascending: scenario.ascending,
         descending: [...scenario.ascending].reverse(),
         endpointsAndMiddleNeighbors: true,
+        positionFollowsVisibleOrder: true,
         selectionPreserved: true,
       });
       console.log(
-        `PASS ${scenario.id}: visible ascending/descending order, both endpoints, middle neighbors and preserved selection`,
+        `PASS ${scenario.id}: visible ascending/descending order, both endpoints, middle neighbors, position labels and preserved selection`,
       );
     } catch (error) {
       failure = error;

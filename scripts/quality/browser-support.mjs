@@ -4,9 +4,21 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { chromium } from 'playwright-core';
 
-export function launchBrowser() {
+// The headless shell composites in software by default. That path cuts a
+// hole in the WebGL map canvas for an opaque sticky layer drawn above it, at
+// the wrong offset, which captures show as a white band across the map.
+// Compositing on the GPU path over SwiftShader needs no graphics hardware.
+export const GPU_COMPOSITING_ARGS = [
+  '--enable-gpu',
+  '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader',
+  '--ignore-gpu-blocklist',
+];
+
+export function launchBrowser({ args = [] } = {}) {
   return chromium.launch({
     headless: true,
+    args,
     ...(process.env.CHROME_PATH
       ? { executablePath: process.env.CHROME_PATH }
       : {}),

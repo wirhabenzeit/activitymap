@@ -24,7 +24,10 @@ import {
   unusedPort,
   waitForOwnedServer,
 } from './quality/browser-harness.mjs';
-import { launchBrowser } from './quality/browser-support.mjs';
+import {
+  GPU_COMPOSITING_ARGS,
+  launchBrowser,
+} from './quality/browser-support.mjs';
 import { startCommand } from './quality/process.mjs';
 
 const args = process.argv.slice(2);
@@ -246,7 +249,8 @@ let browser;
 try {
   ownedServer = useIsolatedServer ? await startIsolatedServer() : null;
   const base = new URL(ownedServer ? ownedServer.baseURL : suppliedBaseURL);
-  browser = await launchBrowser();
+  // Captures are visual evidence; see GPU_COMPOSITING_ARGS for the artefact.
+  browser = await launchBrowser({ args: GPU_COMPOSITING_ARGS });
   const browserVersion = browser.version();
 
   for (const v of variants)
