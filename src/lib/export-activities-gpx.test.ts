@@ -4,7 +4,10 @@ import test from 'node:test';
 import polyline from '@mapbox/polyline';
 
 import type { Activity } from './activity';
-import { buildActivitiesGPXArchive } from './export-activities-gpx';
+import {
+  buildActivitiesGPXArchive,
+  gpxArchiveShortfalls,
+} from './export-activities-gpx';
 
 const base = {
   start_date: new Date('2026-12-14T08:00:00.000Z'),
@@ -66,4 +69,17 @@ void test('an archive with no routes is empty rather than an invented file', asy
 
   assert.equal(archive.exported, 0);
   assert.equal(archive.skipped, 2);
+});
+
+void test('the archive result names selected activities that were not loaded', () => {
+  const archive = { exported: 3, withElevation: 1, skipped: 1 };
+  assert.deepEqual(
+    gpxArchiveShortfalls(archive, { selectedCount: 6, matchedCount: 4 }),
+    { notLoaded: 2, skipped: 1, missingElevation: 2 },
+  );
+  assert.equal(
+    gpxArchiveShortfalls(archive, { selectedCount: 4, matchedCount: 4 })
+      .notLoaded,
+    0,
+  );
 });

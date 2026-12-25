@@ -93,6 +93,16 @@ struct ActivityGPXArchiveTests {
         file.remove()
 
         controller.notice = nil
+        controller.export([activities[0]], selected: 3, store: store)
+        while controller.isExporting { await Task.yield() }
+        let partial = try #require(controller.file)
+        controller.file = nil
+        controller.finished(error: nil)
+        #expect(controller.notice == .incomplete(.init(exported: 1, withElevation: 0, skipped: 0, notLoaded: 2)),
+                "Selected activities that are not loaded are named, not dropped silently")
+        partial.remove()
+
+        controller.notice = nil
         controller.export([activities[1]], store: store)
         while controller.isExporting { await Task.yield() }
         #expect(controller.file == nil && controller.notice == .nothing)

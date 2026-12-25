@@ -123,6 +123,28 @@ disappearance, and decode/validate samples off the main actor.
 nondecreasing distance and positive span still require decoded validation. No
 expanded sample arrays are stored or published by persistence or the loader.
 
+## Checking stored formats in production
+
+There is no storage-format flag, bulk converter or rollback step. Each recording
+holds either the compact envelope or, when its values cannot be represented, the
+legacy arrays; readers accept both, so a library with both is valid. To see what
+production holds, tally the format of stored summaries from `backend/`, printing
+the format name only:
+
+```sh
+pnpm exec convex data recordings --deployment artful-mosquito-425 \
+  --limit 8000 --order desc --format jsonLines |
+  jq -r '.summary | if . == null then "null" elif .codec then .codec else "array" end' |
+  sort | uniq -c
+```
+
+`--order asc` reads the oldest instead. The CLI reads at most 8,000 documents
+per call and cannot page, so a table larger than 16,000 is sampled from both
+ends, not counted. An `array` row is expected only for a summary the compact
+codec rejects; a growing number of them means the encoder is rejecting ordinary
+data and needs investigating. The check of 24 December 2026 is recorded in
+[Phase 4 performance evidence](consolidation/phase4-performance.md#production-check--24-december-2026).
+
 ## Measurements and limits
 
 The reproducible [benchmark](compact-stream-summary-benchmark.json) uses ten
