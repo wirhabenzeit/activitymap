@@ -151,7 +151,7 @@ export const createListSlice: StateCreator<
     density: 'sm',
     columnPinning: { start: ['name'], end: [] },
     sorting: [{ id: 'latest', desc: true }],
-    columnVisibility: { kind: false },
+    columnVisibility: {},
     summaryRow: null,
     fitWidth: true,
     ...createListActions(set, 'placesList'),

@@ -2,12 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import type { Activity } from './activity';
-import {
-  ALL_PLACE_KINDS,
-  isolatePlaceKind,
-  placeHistory,
-  sortPlaces,
-} from './place-history';
+import { placeHistory, sortPlaces } from './place-history';
 import type { LibraryPlace } from './place-library';
 
 const place = (
@@ -47,17 +42,6 @@ void test('places sort both ways with unknown elevations last and ties by name',
     order('latest', true),
   );
   assert.deepEqual(order('name', true), ['Zug', 'Berg', 'Älpli', 'Alp']);
-});
-
-void test('isolating a kind twice shows every kind again', () => {
-  const huts = isolatePlaceKind(ALL_PLACE_KINDS, 'hut');
-  assert.deepEqual(huts, { peak: false, pass: false, hut: true });
-  assert.deepEqual(isolatePlaceKind(huts, 'peak'), {
-    peak: true,
-    pass: false,
-    hut: false,
-  });
-  assert.equal(isolatePlaceKind(huts, 'hut'), ALL_PLACE_KINDS);
 });
 
 const activity = (

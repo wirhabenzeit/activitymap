@@ -1,5 +1,6 @@
 'use client';
 
+import type { ColumnFiltersState, Table } from '@tanstack/react-table';
 import {
   useCallback,
   useDeferredValue,
@@ -17,6 +18,7 @@ import {
   detailPresentation,
   inspectedActivity,
 } from '~/components/list/inspection';
+import type { Features } from '~/components/list/table-extensions';
 import { Button } from '~/components/ui/button';
 import { useActiveFilterCount } from '~/hooks/use-active-filter-count';
 import { useBrowsingIDs } from '~/hooks/use-browsing-activities';
@@ -35,11 +37,8 @@ import {
   openPlace,
   subscribeBrowsingHistory,
 } from '~/lib/browsing-history';
-import {
-  ALL_PLACE_KINDS,
-  allPlaceKinds,
-  sortPlaces,
-} from '~/lib/place-history';
+import { matchesPlaceFilters } from '~/lib/place-filters';
+import { sortPlaces } from '~/lib/place-history';
 import {
   type LibraryPlace,
   type PlaceLibrary,
@@ -49,10 +48,12 @@ import {
 import { useShallowStore } from '~/store';
 import { useHeaderSearch } from '~/store/header-search';
 
+import { ClearPlaceFilters } from './column-filters';
 import { placeColumns } from './columns';
 import { PlacePage } from './place-page';
 import { inspectedPlace } from './url';
 
+const NO_FILTERS: ColumnFiltersState = [];
 const nouns = {
   one: 'Place',
   many: 'places',
@@ -61,8 +62,8 @@ const nouns = {
 };
 
 /** The `/places` view, rendered by `AppViews`: the places visited by the
- * activities the shared filters include. Kind, sorting and header search only
- * concern this list; a place's page always covers the whole library. */
+ * activities the shared filters include. Column filters, sorting and header search
+ * only concern this list; a place's page always covers the whole library. */
 export default function PlacesView() {
   const {
     query: { data: activities, hasNextPage, isFetching },
@@ -83,7 +84,7 @@ export default function PlacesView() {
     [activities, matching, library.userId],
   );
 
-  const [kinds, setKinds] = useBrowsingState('places:kinds', ALL_PLACE_KINDS);
+  const [filters, setFilters] = useBrowsingState('places:filters', NO_FILTERS);
   const tableState = useShallowStore((state) => state.placesList);
   const { searching, query, endSearch } = useHeaderSearch(
     useShallow((state) => ({
@@ -98,12 +99,9 @@ export default function PlacesView() {
   const listed = useMemo(
     () =>
       visited.searchEntries
-        .filter(
-          ({ name, place }) =>
-            place.kinds.some((kind) => kinds[kind]) && name.includes(narrowing),
-        )
+        .filter(({ name }) => name.includes(narrowing))
         .map(({ place }) => place),
-    [visited, kinds, narrowing],
+    [visited, narrowing],
   );
 
   const href = useSyncExternalStore(
@@ -133,15 +131,17 @@ export default function PlacesView() {
     firstRef.current = () => {
       const typed = normalizePlaceSearch(query);
       const first = typed
-        ? sortPlaces(listed, tableState.sorting).find(({ name }) =>
-            normalizePlaceSearch(name).includes(typed),
+        ? sortPlaces(listed, tableState.sorting).find(
+            (place) =>
+              matchesPlaceFilters(place, filters) &&
+              normalizePlaceSearch(place.name).includes(typed),
           )
         : undefined;
       if (!first) return;
       openPlace(first.id);
       endSearch();
     };
-  }, [query, listed, tableState.sorting, endSearch]);
+  }, [query, listed, filters, tableState.sorting, endSearch]);
   useEffect(() => {
     useHeaderSearch.setState({ openFirstPlace: () => firstRef.current() });
     return () => useHeaderSearch.setState({ openFirstPlace: null });
@@ -253,13 +253,13 @@ export default function PlacesView() {
                       ? 'No visited places on these activities'
                       : 'No visited peaks, passes or huts yet'}
               </p>
-              {visited.places.length > 0 && !allPlaceKinds(kinds) && (
+              {visited.places.length > 0 && filters.length > 0 && (
                 <Button
                   variant="link"
                   className="h-auto p-0"
-                  onClick={() => setKinds(ALL_PLACE_KINDS)}
+                  onClick={() => setFilters(NO_FILTERS)}
                 >
-                  Show all kinds
+                  Clear table filters
                 </Button>
               )}
             </div>
@@ -267,7 +267,9 @@ export default function PlacesView() {
             <BrowsingEmptyState libraryCount={activities?.length ?? 0} />
           )
         }
-        status={<PlacesStatus count={listed.length} library={visited} />}
+        columnFilters={filters}
+        setColumnFilters={setFilters}
+        status={(table) => <PlacesStatus table={table} library={visited} />}
         {...tableState}
       />
     </div>
@@ -282,21 +284,25 @@ const countStatuses = (
 ) => statuses.reduce((sum, status) => sum + (statusCounts[status] ?? 0), 0);
 
 function PlacesStatus({
-  count,
+  table,
   library,
 }: {
-  count: number;
+  table: Table<Features, LibraryPlace>;
   library: PlaceLibrary;
 }) {
   const waiting = countStatuses(library, WAITING);
+  const count = table.getCoreRowModel().rows.length;
+  const filtered = table.store.state.columnFilters.length > 0;
   return (
     <div
       data-testid="places-footer"
-      className="flex flex-wrap items-center gap-x-1.5 px-1 text-xs text-muted-foreground tabular-nums"
+      className="flex min-h-6 flex-wrap items-center gap-x-1.5 px-1 text-xs text-muted-foreground tabular-nums"
     >
       <span role="status">
+        {filtered && `${table.getFilteredRowModel().rows.length} of `}
         {count} {count === 1 ? 'place' : 'places'}
       </span>
+      {filtered && <ClearPlaceFilters table={table} />}
       {/* Only this makes the list incomplete; activities without place data,
           such as those without GPS, stay that way. */}
       {waiting > 0 && (

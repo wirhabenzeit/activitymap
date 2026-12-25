@@ -5,6 +5,7 @@ import {
   type ColumnFiltersState,
   type ColumnPinningState,
   type ColumnVisibilityState,
+  type Table as ReactTable,
   type Row,
   type RowData,
   type RowSelectionState,
@@ -110,6 +111,8 @@ interface DataTableProps<TData extends RowData> extends ListState, ListActions {
   selected?: number[];
   setSelected?: (updater: Updater<number[]>) => void;
   columnFilters?: ColumnFiltersState;
+  /** For columns with filters of their own. */
+  setColumnFilters?: (updater: Updater<ColumnFiltersState>) => void;
   activeId?: number | string;
   /** Map emphasis is independent of whether a detail is open. */
   highlightedId?: number;
@@ -154,8 +157,8 @@ interface DataTableProps<TData extends RowData> extends ListState, ListActions {
   /** The column that stays beside the name while a detail panel is open. */
   panelColumn?: string;
   emptyState?: React.ReactNode;
-  /** Footer text in place of the selection controls. */
-  status?: React.ReactNode;
+  /** Footer content in place of the selection controls. */
+  status?: (table: ReactTable<Features, TData>) => React.ReactNode;
 }
 
 const activityNouns: RowNouns = {
@@ -193,6 +196,7 @@ export const DataTable = React.memo(function DataTable<
   columns,
   data,
   columnFilters = NO_FILTERS,
+  setColumnFilters,
   columnVisibility,
   sorting,
   selected = NO_SELECTION,
@@ -296,6 +300,12 @@ export const DataTable = React.memo(function DataTable<
     getRowId: (row) => row.id.toString(),
     meta: { selectionVisibleIDs },
     onSortingChange: setSorting,
+    ...(setColumnFilters && {
+      onColumnFiltersChange: (updater: Updater<ColumnFiltersState>) => {
+        setColumnFilters(updater);
+        setPagination((previous) => ({ ...previous, pageIndex: 0 }));
+      },
+    }),
     ...(browsingKey && { onPaginationChange: setPagination }),
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: (updater: Updater<RowSelectionState>) => {
@@ -968,7 +978,7 @@ export const DataTable = React.memo(function DataTable<
           hiddenByFit={hiddenByFit}
           selectionActions={selectionActions}
           selectionVisibleIDs={selectionVisibleIDs}
-          status={status}
+          status={status?.(table)}
           rowNoun={rowNouns.many}
         />
       )}

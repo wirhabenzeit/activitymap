@@ -17,7 +17,6 @@ import { message } from '~/lib/presentation/messages';
 import { workspaceFor } from '~/lib/workspace';
 import { useShallowStore } from '~/store';
 
-import { appViewForPath } from './nav-view';
 import {
   BinaryFilter,
   CategoryFilter,
@@ -28,7 +27,6 @@ import {
   SearchFilter,
   SelectedActivitiesFilter,
 } from './sidebar/filters';
-import { PlaceKindFilter } from './sidebar/place-kinds';
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -48,14 +46,7 @@ export function AppSidebar() {
             <FilterSummary />
           </SidebarGroupContent>
         </SidebarGroup>
-        {workspace === 'stats' ? (
-          <StatsScopePanel />
-        ) : (
-          <>
-            {appViewForPath(pathname) === 'places' && <PlaceKindFilter />}
-            <ActivityFilterPanel />
-          </>
-        )}
+        {workspace === 'stats' ? <StatsScopePanel /> : <ActivityFilterPanel />}
       </SidebarContent>
     </Sidebar>
   );

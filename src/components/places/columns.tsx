@@ -1,4 +1,4 @@
-import type { ColumnDef, Table } from '@tanstack/react-table';
+import type { Column, ColumnDef, Row, Table } from '@tanstack/react-table';
 import { CalendarPlus, Repeat } from 'lucide-react';
 import type { ComponentType } from 'react';
 
@@ -14,12 +14,18 @@ import {
 import { placeKindLabel } from '~/lib/activity-places';
 import { aggregateMetric } from '~/lib/activity-presentation';
 import { formatPreferredDate } from '~/lib/date-preferences';
+import {
+  type PlaceFilterID,
+  type PlaceFilterValues,
+  placeFilters,
+} from '~/lib/place-filters';
 import type { LibraryPlace } from '~/lib/place-library';
 import { numberFormatter } from '~/lib/presentation/formatters';
 import { semanticAction, semanticMetric } from '~/lib/presentation/icons';
 import { message } from '~/lib/presentation/messages';
 import { formatMeasurement } from '~/lib/units';
 
+import { ElevationFilter, KindFilter, VisitsFilter } from './column-filters';
 import { PlaceBadge } from './place-badge';
 
 type PlaceColumn = ColumnDef<Features, LibraryPlace>;
@@ -41,23 +47,36 @@ function Count({ value }: { value: number }) {
   return numberFormatter(useFormattingLocale()).format(value);
 }
 
+const filterBy =
+  <ID extends PlaceFilterID>(id: ID) =>
+  (
+    row: Row<Features, LibraryPlace>,
+    _columnId: string,
+    value: PlaceFilterValues[ID],
+  ) =>
+    placeFilters[id](row.original, value);
+
 /** A right-aligned column under an icon, like the activity metrics. */
 function metric(
   id: string,
   title: string,
   Icon: ComponentType<{ className?: string }>,
-  column: Pick<PlaceColumn, 'cell' | 'footer'> & {
+  column: Pick<PlaceColumn, 'cell' | 'footer' | 'filterFn'> & {
     accessorFn: (place: LibraryPlace) => unknown;
     fitMinWidth?: string;
+    Filter?: ComponentType<{ column: Column<Features, LibraryPlace> }>;
   },
 ): PlaceColumn {
-  const { fitMinWidth, ...definition } = column;
+  const { fitMinWidth, Filter, ...definition } = column;
   return {
     id,
     sortDescFirst: true,
     meta: { title, width: 'minmax(70px, 1fr)', fitMinWidth },
     header: ({ column }) => (
-      <DataTableColumnHeader column={column}>
+      <DataTableColumnHeader
+        column={column}
+        filter={Filter && <Filter column={column} />}
+      >
         <div className="flex w-full justify-end" title={title}>
           <Icon className="h-4 w-4" aria-hidden="true" />
           <span className="sr-only">{title}</span>
@@ -88,13 +107,14 @@ export function placeColumns(
       meta: {
         title: message('activity.edit.name'),
         width: 'minmax(200px, 3fr)',
-        fitMinWidth: '10em',
+        fitMinWidth: '7.5em',
       },
       header: ({ column, table }) => (
         <DataTableColumnHeader column={column}>
           <div className="flex items-center space-x-2">
             <span>{message('activity.edit.name')}</span>
-            <div className="flex-1 text-right">
+            {/* Phones have it in the View menu. */}
+            <div className="hidden flex-1 text-right sm:block">
               <WidthModeToggle table={table} />
             </div>
           </div>
@@ -102,7 +122,6 @@ export function placeColumns(
       ),
       cell: ({ row }) => (
         <div className="flex w-full min-w-0 items-center space-x-2">
-          <PlaceBadge place={row.original} plain />
           <div
             className="truncate text-primary hover:underline"
             title={row.original.name}
@@ -134,8 +153,24 @@ export function placeColumns(
         </div>
       ),
     },
+    {
+      id: 'kind',
+      accessorFn: placeKindLabel,
+      filterFn: filterBy('kind'),
+      meta: { title: 'Kind', width: 'minmax(36px, 0fr)' },
+      header: ({ column, table }) => (
+        <KindFilter column={column} table={table} />
+      ),
+      cell: ({ row }) => (
+        <span title={placeKindLabel(row.original)}>
+          <PlaceBadge place={row.original} plain />
+        </span>
+      ),
+    },
     metric('elevation', 'Elevation', semanticMetric('elev_high').Icon, {
       accessorFn: (place) => place.elevationM,
+      filterFn: filterBy('elevation'),
+      Filter: ElevationFilter,
       cell: ({ row }) => (
         <div className="w-full text-right">
           <Elevation value={row.original.elevationM} />
@@ -149,6 +184,8 @@ export function placeColumns(
     }),
     metric('visits', 'Visits', Repeat, {
       accessorFn: (place) => place.activityCount,
+      filterFn: filterBy('visits'),
+      Filter: VisitsFilter,
       cell: ({ row }) => (
         <div className="w-full text-right">
           <Count value={row.original.activityCount} />
@@ -178,16 +215,5 @@ export function placeColumns(
         </div>
       ),
     }),
-    {
-      id: 'kind',
-      accessorFn: placeKindLabel,
-      meta: { title: 'Kind', width: 'minmax(80px, 1fr)' },
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Kind" />
-      ),
-      cell: ({ row }) => (
-        <div className="w-full text-right">{placeKindLabel(row.original)}</div>
-      ),
-    },
   ];
 }

@@ -185,8 +185,7 @@ const view = async (submenu, role, name) => {
   while (await page.getByRole('menu').count())
     await page.keyboard.press('Escape');
 };
-const kind = (name) =>
-  page.getByTestId('place-kinds').getByRole('button', { name, exact: true });
+const footer = () => page.getByTestId('places-footer').textContent();
 const nav = (name) =>
   page.getByRole('navigation').getByRole('link', { name, exact: true });
 const search = () => new URL(page.url()).search;
@@ -218,7 +217,7 @@ try {
   );
   assert.deepEqual(
     await row('Säntis').locator('td').allTextContents(),
-    ['Säntis', '2502 m', '6', '22/08/2026', '06/03/2021'],
+    ['Säntis', '', '2502 m', '6', '22/08/2026', '06/03/2021'],
     'one visit per activity, however often the route passed',
   );
 
@@ -247,57 +246,62 @@ try {
     'Pragelpass',
     'Tödi',
   ]);
-  // Kinds sit in the filter sidebar and combine, like the sport groups.
+  await sortBy('Last visit');
+
+  // Column filters, beside each header, restrict only this list.
   const badge = page.getByTestId('filter-count-badge');
-  assert.equal(await badge.count(), 0);
   // Filters must not push anything around.
   const layout = () =>
     page.evaluate(() =>
       [
         ...document.querySelectorAll(
-          '[data-testid="place-kinds"] li, [data-category-state], [data-testid="places-view"] thead',
+          '[data-category-state], [data-testid="places-view"] thead, [data-testid="places-footer"]',
         ),
       ].map((element) => element.getBoundingClientRect().top),
     );
   const unfiltered = await layout();
-  await kind('Passes').dblclick();
+  await button('Filter by kind').click();
+  await page.getByRole('checkbox', { name: 'Passes' }).click();
   await expectNames(['Klausenpass', 'Pragelpass']);
-  await kind('Huts').click();
+  assert.match(await footer(), /^2 of 6 places/);
+  await page.getByRole('checkbox', { name: 'Huts' }).click();
   await expectNames(['Berghaus Tierwis', 'Klausenpass', 'Pragelpass']);
-  assert.equal(await kind('Peaks').getAttribute('aria-pressed'), 'false');
-  await kind('Huts').click();
-  await kind('Passes').click();
-  await page.getByText('No matching places').waitFor();
-  // The keyboard toggles at once.
-  await kind('Huts').press('Enter');
-  await expectNames(['Berghaus Tierwis']);
-  await kind('Huts').press('Enter');
-  await button('Show all kinds').click();
-  await row('Tödi').waitFor();
-  assert.equal((await names()).length, 6);
-  await kind('Peaks').click();
-  await expectNames(['Berghaus Tierwis', 'Klausenpass', 'Pragelpass']);
+  await shot('filter-kind');
+  await page.getByRole('checkbox', { name: 'Passes' }).click();
+  await page.getByRole('checkbox', { name: 'Huts' }).click();
+  await expectNames(all, 'no kind ticked shows all');
+  await button('Sort by kind').click();
+  assert.equal((await names())[0], 'Berghaus Tierwis');
+  await page.keyboard.press('Escape');
+  await sortBy('Last visit');
+  await button('Filter by elevation').click();
+  await page.getByLabel('Elevation at least').fill('1948');
+  await expectNames(['Säntis', 'Klausenpass', 'Tödi'], 'unknown never matches');
+  await page.keyboard.press('Escape');
+  await button('Filter by visits').click();
+  await page.getByLabel('Visits at least').fill('2');
+  await expectNames(['Säntis', 'Klausenpass'], 'filters combine');
+  await page.keyboard.press('Escape');
+  assert.equal(await badge.count(), 0, 'the badge counts activity filters');
   assert.match(
     await page.locator('[data-filter-summary]').textContent(),
     /13 of 13 activities/,
-    'a kind never restricts activities',
   );
-  assert.equal(await badge.textContent(), '1');
   assert.deepEqual(await layout(), unfiltered, 'filtering moves nothing');
-  await page
-    .locator('[data-filter-summary]')
-    .getByRole('button', { name: 'Clear filters' })
-    .click();
-  assert.equal((await names()).length, 6);
   await nav('Activities').click();
-  await kind('Peaks').waitFor({ state: 'detached' });
   await nav('Places').click();
-  await sortBy('Last visit');
+  await expectNames(['Säntis', 'Klausenpass'], 'filters survive a view change');
+  await button('Filter by visits (on)').click();
+  await page.getByLabel('Visits at least').fill('99');
+  await page.getByText('No matching places').waitFor();
+  await page.keyboard.press('Escape');
+  await button('Clear table filters').first().click();
   await expectNames(all);
 
   // The Activities table's options: columns, width, density and summary.
   assert.deepEqual(await headers(), [
     'Name',
+    '',
     'Elevation',
     'Visits',
     'Last visit',
@@ -310,16 +314,11 @@ try {
     'Elevation',
     'Visits',
     'Last visit',
-    'Kind',
   ]);
-  assert.equal(await row('Tierwis').locator('td').nth(4).textContent(), 'Hut');
-  await sortBy('Kind');
-  assert.equal((await names())[0], 'Berghaus Tierwis');
-  await sortBy('Last visit');
   await view('Summary row', 'menuitemradio', 'Filtered places');
   assert.deepEqual(
     await table.locator('thead tr').nth(1).locator('th').allTextContents(),
-    ['Filtered places · 6', '≤3613 m', '15', '', ''],
+    ['Filtered places · 6', '≤3613 m', '15', ''],
   );
   const height = async () => (await row('Tödi').boundingBox()).height;
   const compact = await height();
@@ -400,7 +399,7 @@ try {
     );
   });
   await expectNames(['Säntis', 'Tödi']);
-  assert.equal(await row('Säntis').locator('td').nth(2).textContent(), '3');
+  assert.equal(await row('Säntis').locator('td').nth(3).textContent(), '3');
   assert.match(
     await page.locator('[data-filter-summary]').textContent(),
     /4 of 13 activities/,
@@ -510,13 +509,20 @@ try {
       },
     ),
   }));
-  await kind('Passes').click();
-  await expectNames(all.filter((name) => !name.endsWith('pass')));
   await shot('list-phone');
-  await kind('Passes').click();
+  // The Kind header holds every filter where the others have no room.
+  assert.equal(await button('Filter by elevation').isVisible(), false);
+  await button('Filter places').click();
+  await page.getByLabel('Visits at least').fill('2');
+  await page.getByRole('checkbox', { name: 'Peaks' }).click();
+  await expectNames(['Uetliberg', 'Säntis']);
+  await shot('filter-phone');
+  await page.keyboard.press('Escape');
+  await shot('filtered-phone');
+  await button('Clear table filters').click();
   await expectNames(all);
   assert.ok(
-    (await page.getByTestId('places-footer').boundingBox()).height <= 20,
+    (await page.getByTestId('places-footer').boundingBox()).height <= 26,
     'the footer text stays on one line',
   );
   assert.ok(overflow.header, 'header controls fit a phone');
@@ -529,7 +535,7 @@ try {
   assert.equal(fit.table, fit.width, 'no sideways scrolling');
   assert.deepEqual(
     await headers(),
-    ['Name', 'Elevation', 'Visits', 'Last visit'],
+    ['Name', '', 'Elevation', 'Visits', 'Last visit'],
     'a phone keeps every sorting column',
   );
   await page.setViewportSize({ width: 360, height: 740 });
@@ -552,6 +558,25 @@ try {
   await row('Peak 0000').waitFor();
   assert.equal((await names()).length, 200);
   await page.getByText('1/8', { exact: true }).waitFor();
+  // A phone's footer keeps its height beside the pager, filtered or not.
+  await page.setViewportSize({ width: 375, height: 760 });
+  const bar = async () =>
+    (
+      await page
+        .getByTestId('places-footer')
+        .locator('xpath=ancestor::*[contains(@class,"border-t")][1]')
+        .boundingBox()
+    ).height;
+  const paged = await bar();
+  assert.ok(paged <= 56, `footer is one row, not ${paged} px`);
+  await button('Filter places').click();
+  await page.getByLabel('Elevation at least').fill('900');
+  await page.getByText(/^600 of 1500 places/).waitFor();
+  assert.equal(await bar(), paged, 'filtering keeps the footer height');
+  await page.keyboard.press('Escape');
+  await shot('large-phone');
+  await button('Clear table filters').click();
+  await page.setViewportSize({ width: 1280, height: 800 });
   await button('Go to next page').click();
   await page.getByText('2/8', { exact: true }).waitFor();
   await nav('Activities').click();

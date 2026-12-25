@@ -3,30 +3,6 @@ import { placeKindLabel } from '~/lib/activity-places';
 import type { LibraryPlace } from '~/lib/place-library';
 import { type CategorySetting, aliasMap } from '~/settings/category';
 
-type PlaceKind = LibraryPlace['kinds'][number];
-/** The kinds the Places list shows. */
-export type PlaceKinds = Record<PlaceKind, boolean>;
-export const ALL_PLACE_KINDS: PlaceKinds = {
-  peak: true,
-  pass: true,
-  hut: true,
-};
-export const allPlaceKinds = (kinds: PlaceKinds) =>
-  Object.values(kinds).every(Boolean);
-
-/** Only this kind, or every kind again when it already was the only one. */
-export function isolatePlaceKind(
-  kinds: PlaceKinds,
-  only: PlaceKind,
-): PlaceKinds {
-  const isolated = { peak: false, pass: false, hut: false, [only]: true };
-  return kinds.peak === isolated.peak &&
-    kinds.pass === isolated.pass &&
-    kinds.hut === isolated.hut
-    ? ALL_PLACE_KINDS
-    : isolated;
-}
-
 export type PlaceSorting = readonly { id: string; desc: boolean }[];
 const DEFAULT_SORTING: PlaceSorting = [{ id: 'latest', desc: true }];
 

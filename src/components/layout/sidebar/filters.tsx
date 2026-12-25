@@ -60,7 +60,6 @@ import {
   useDisplayUnits,
   useFormattingLocale,
 } from '~/hooks/use-display-preferences';
-import { usePlaceKindRestriction } from '~/hooks/use-place-kind-restriction';
 import { message } from '~/lib/presentation/messages';
 import { measurementScale, measurementUnit } from '~/lib/units';
 import { cn } from '~/lib/utils';
@@ -741,16 +740,11 @@ export function SelectedActivitiesFilter() {
 /** Reset the current workspace without touching the other scopes. */
 function useResetFilters() {
   const pathname = usePathname();
-  const reset = useShallowStore((state) =>
+  return useShallowStore((state) =>
     workspaceFor(pathname) === 'stats'
       ? state.resetStatsScope
       : state.resetFilters,
   );
-  const { resetKinds } = usePlaceKindRestriction();
-  return () => {
-    reset();
-    resetKinds();
-  };
 }
 
 export function ResetFilters() {
@@ -787,8 +781,7 @@ export function FilterSummary() {
 
 function FilterSummaryContent() {
   const result = useFilterResultCount();
-  const { restricted } = usePlaceKindRestriction();
-  const active = useActiveFilterCount() > 0 || restricted;
+  const active = useActiveFilterCount() > 0;
   const resetFilters = useResetFilters();
   if (!result) return null;
   if (result.failed)

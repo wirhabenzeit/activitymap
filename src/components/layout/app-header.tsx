@@ -5,7 +5,6 @@ import * as React from 'react';
 
 import { Separator } from '~/components/ui/separator';
 import { SidebarTrigger, useSidebar } from '~/components/ui/sidebar';
-import { usePlaceKindRestriction } from '~/hooks/use-place-kind-restriction';
 import { message } from '~/lib/presentation/messages';
 import { isStatsRoute } from '~/lib/stats/route';
 import { store, useShallowStore } from '~/store';
@@ -20,11 +19,9 @@ export const AppHeader = () => {
   const pathname = usePathname();
   const { active, begin, end } = useHeaderSearch();
   const { isMobile, setOpenMobile } = useSidebar();
-  const { restricted } = usePlaceKindRestriction();
-  const activityFilters = useShallowStore((state) =>
+  const filterCount = useShallowStore((state) =>
     activeFilterCount(state, isStatsRoute(pathname) ? 'stats' : 'browse'),
   );
-  const filterCount = activityFilters + (restricted ? 1 : 0);
   React.useEffect(() => {
     if (isStatsRoute(pathname)) store.getState().setCombineSelections(false);
   }, [pathname]);

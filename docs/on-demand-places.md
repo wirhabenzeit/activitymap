@@ -57,8 +57,8 @@ metadata change; this slice changes no server contract or database schema.
 
 The web Places view (`/places`, #462) lists the places visited by the activities
 the shared filters include: visit counts and last visit are those activities'.
-Its kind toggles (in the filter sidebar, only there), sorting and search concern
-only that list and never restrict activities. It is the Activities
+Its column filters (kind, minimum elevation, minimum visits), sorting and search
+concern only that list and never restrict activities. It is the Activities
 table (`DataTable`) with place columns, so column choice, scrolling mode, density,
 paging and the summary row work the same; its settings are kept separately in
 `placesList`, and it has no row selection. A place's page always

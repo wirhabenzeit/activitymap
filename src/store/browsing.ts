@@ -1,14 +1,16 @@
-import type { PaginationState } from '@tanstack/react-table';
+import type {
+  ColumnFiltersState,
+  PaginationState,
+} from '@tanstack/react-table';
 import { create } from 'zustand';
 
-import type { PlaceKinds } from '~/lib/place-history';
 import type { HistoryRange } from '~/lib/stats/history';
 import type { Sport } from '~/lib/stats/tile-data';
 import type { StatsTileID } from '~/settings/stats-tiles.generated';
 
 export type BrowsingValues = {
   'list:pagination': PaginationState;
-  'places:kinds': PlaceKinds;
+  'places:filters': ColumnFiltersState;
   'places:pagination': PaginationState;
   'stats:options': Partial<Record<StatsTileID, string>>;
   'stats:calendarDay': number | null;
