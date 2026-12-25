@@ -167,6 +167,8 @@ commit as the status `ios-app (local Mac)`. A newer push has a new commit and ne
 a new run. The local run tests the branch as pushed, not merged with main, so the
 command refuses a branch that is behind main; update it first. The Mac must be
 awake with its poller running, which starts a disposable VM for each queued job.
+The VM is much slower than a hosted runner, so self-hosted runs get at least 30
+minutes for `test-without-building`; `load.log` shows what kept it busy if that fails.
 GitHub still shows the original `ios-app` job as cancelled.
 
 The shared unit/app-hosted selection covers these `ActivityMapTests` suites:
