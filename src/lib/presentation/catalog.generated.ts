@@ -4379,6 +4379,951 @@ export const presentation = {
       "arguments": {
         "year": "string"
       }
+    },
+    "merge.close": {
+      "source": "Close merge",
+      "context": "Web Merge dialog. Accessible name of the dialog close button.",
+      "arguments": {}
+    },
+    "merge.actionLabel": {
+      "source": "Merge {count} selected activities",
+      "context": "Web selection bar: accessible name and tooltip of the icon-only Merge button. The native menu item is merge.action.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "Merge {count} selected activity",
+        "other": "Merge {count} selected activities"
+      }
+    },
+    "merge.submitWeb": {
+      "source": "Merge on Strava",
+      "context": "Web Merge dialog. Visible submit button; native keeps the short navigation-bar label merge.submit with merge.submitHint.",
+      "arguments": {}
+    },
+    "merge.submitting": {
+      "source": "Merging…",
+      "context": "Web Merge dialog. Submit button while the upload is running.",
+      "arguments": {}
+    },
+    "merge.downloadFile": {
+      "source": "Download FIT",
+      "context": "Web Merge dialog. Downloads the merged recording without uploading it. Native shares the file instead (merge.shareFile).",
+      "arguments": {}
+    },
+    "merge.preparingDownload": {
+      "source": "Preparing…",
+      "context": "Web Merge dialog. Download button while the merged file is being built.",
+      "arguments": {}
+    },
+    "merge.failed.duplicateDownload": {
+      "source": "Strava treats the merged activity as a duplicate of an original. Download the merged file, delete the originals on Strava, then upload the file on {uploadPage}.",
+      "context": "Web Merge dialog. Duplicate rejection recovery. uploadPage is merge.failed.uploadPageLink rendered as a link. Native uses merge.failed.duplicate with a separate button.",
+      "arguments": {
+        "uploadPage": "string"
+      }
+    },
+    "merge.failed.uploadPageLink": {
+      "source": "Strava’s upload page",
+      "context": "Web Merge dialog. Link text inserted into merge.failed.duplicateDownload.",
+      "arguments": {}
+    },
+    "merge.photos.openHint": {
+      "source": "Open full size to save",
+      "context": "Web Merge dialog. Tooltip of a photo thumbnail that opens the full-size image.",
+      "arguments": {}
+    },
+    "merge.photos.alt": {
+      "source": "Photo from {name}",
+      "context": "Web Merge dialog. Alternative text of a photo without a caption; name is the verbatim activity name.",
+      "arguments": {
+        "name": "string"
+      }
+    },
+    "merge.photos.altOriginal": {
+      "source": "Photo from an original",
+      "context": "Web Merge dialog. Alternative text of a photo without a caption when the activity name is unknown.",
+      "arguments": {}
+    },
+    "sharing.close": {
+      "source": "Close Share activities",
+      "context": "Web share dialog. Accessible name of the dialog close button.",
+      "arguments": {}
+    },
+    "sharing.shareCount": {
+      "source": "Share {count} activities",
+      "context": "Web share dialog. Title of the configuration step.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "Share {count} activity",
+        "other": "Share {count} activities"
+      }
+    },
+    "sharing.shareSelectedCount": {
+      "source": "Share {count} selected activities",
+      "context": "Web selection bar: accessible name and tooltip of the icon-only Share button.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "Share {count} selected activity",
+        "other": "Share {count} selected activities"
+      }
+    },
+    "sharing.tooMany": {
+      "source": "A link can share up to 200 activities. Choose a smaller group.",
+      "context": "Web share dialog. Blocks creating a link for more than the server limit.",
+      "arguments": {}
+    },
+    "sharing.createFailed": {
+      "source": "Could not create share link",
+      "context": "Web share dialog. Error toast title.",
+      "arguments": {}
+    },
+    "sharing.tryAgain": {
+      "source": "Please try again.",
+      "context": "Web share dialog. Error toast description when the server gave no reason.",
+      "arguments": {}
+    },
+    "sharing.copyNow": {
+      "source": "Copy it now. For your privacy, the full link is only shown once.",
+      "context": "Web share dialog. Created-link step. Native uses sharing.shareOrCopyItNowTheFullLink for its sheet.",
+      "arguments": {}
+    },
+    "sharing.copy": {
+      "source": "Copy",
+      "context": "Web share dialog. Copies the created link.",
+      "arguments": {}
+    },
+    "sharing.copied": {
+      "source": "Copied",
+      "context": "Web share dialog. Copy button after the link was copied.",
+      "arguments": {}
+    },
+    "sharing.emptySelection": {
+      "source": "Open an activity’s details to share just that activity. To share a group from the map, turn on Combine selections and select the activities you want to include.",
+      "context": "Web share dialog. Shown when the dialog opens without any activity.",
+      "arguments": {}
+    },
+    "sharing.anyoneCanView": {
+      "source": "Anyone with this link can view these activities on a map until it expires or you revoke it.",
+      "context": "Web share dialog. Description of the configuration step.",
+      "arguments": {}
+    },
+    "sharing.activitiesToShare": {
+      "source": "Activities to share",
+      "context": "Web share dialog. Accessible name of the list of activities in the link.",
+      "arguments": {}
+    },
+    "sharing.scopeDisclosure": {
+      "source": "Shares route, elevation profile, name, sport, date and time, distance, moving time, elevation gain and average speed. Heart rate, power, calories, social information, descriptions and photos are excluded. Private Strava activities are omitted from the shared map.",
+      "context": "Web share dialog. Complete disclosure of shared and excluded fields.",
+      "arguments": {}
+    },
+    "sharing.endsHidden": {
+      "source": "Otherwise the first and last {meters} m are hidden.",
+      "context": "Web share dialog. Explains the Show start and finish switch; meters is the trim distance.",
+      "arguments": {
+        "meters": "number"
+      }
+    },
+    "sharing.revokedTitle": {
+      "source": "Share link revoked",
+      "context": "Web share dialog. Success toast title.",
+      "arguments": {}
+    },
+    "sharing.revokedDescription": {
+      "source": "The link no longer grants access.",
+      "context": "Web share dialog. Success toast description.",
+      "arguments": {}
+    },
+    "sharing.revokeFailed": {
+      "source": "Could not revoke share link",
+      "context": "Web share dialog. Error toast title.",
+      "arguments": {}
+    },
+    "sharing.revokeImmediate": {
+      "source": "Revoking a link takes effect immediately.",
+      "context": "Web share dialog. Description of the Your links view.",
+      "arguments": {}
+    },
+    "sharing.revokedAt": {
+      "source": "Revoked {date}",
+      "context": "Web share dialog. Link row detail; date is a formatted timestamp.",
+      "arguments": {
+        "date": "string"
+      }
+    },
+    "sharing.expiredAt": {
+      "source": "Expired {date}",
+      "context": "Web share dialog. Link row detail; date is a formatted timestamp.",
+      "arguments": {
+        "date": "string"
+      }
+    },
+    "sharing.expiresAt": {
+      "source": "Expires {date}",
+      "context": "Web share dialog. Link row detail; date is a formatted timestamp.",
+      "arguments": {
+        "date": "string"
+      }
+    },
+    "sharing.detailWithEnds": {
+      "source": "{detail} · Start and finish shown",
+      "context": "Web share dialog. Link row detail for a link that shows route ends; detail is one of the complete status messages.",
+      "arguments": {
+        "detail": "string"
+      }
+    },
+    "filters.summaryActive": {
+      "source": "{summary} · {count} active",
+      "context": "Native Filters panel. Navigation subtitle; summary is the complete result-count message.",
+      "arguments": {
+        "summary": "string",
+        "count": "number"
+      }
+    },
+    "filters.onlySelected": {
+      "source": "Only selected activities",
+      "context": "Native Filters panel. Toggle that limits browsing to the selection.",
+      "arguments": {}
+    },
+    "filters.matchingText": {
+      "source": "Matching “{text}”",
+      "context": "Native Filters panel. Chip for the active text filter; text is the verbatim search text.",
+      "arguments": {
+        "text": "string"
+      }
+    },
+    "filters.removeText": {
+      "source": "Remove text filter: {text}",
+      "context": "Native Filters panel. Accessible name of the chip remove button.",
+      "arguments": {
+        "text": "string"
+      }
+    },
+    "filters.all": {
+      "source": "All",
+      "context": "Native Filters panel. Selects every sport.",
+      "arguments": {}
+    },
+    "filters.none": {
+      "source": "None",
+      "context": "Native Filters panel. Deselects every sport.",
+      "arguments": {}
+    },
+    "filters.selectAllSports": {
+      "source": "Select all sports",
+      "context": "Native Filters panel. Accessible name of All.",
+      "arguments": {}
+    },
+    "filters.deselectAllSports": {
+      "source": "Deselect all sports",
+      "context": "Native Filters panel. Accessible name of None.",
+      "arguments": {}
+    },
+    "filters.sportTypesSelected": {
+      "source": "{selected} of {total} sport types selected",
+      "context": "Native Filters panel. Accessible name of the selected/total sport-type ratio.",
+      "arguments": {
+        "selected": "number",
+        "total": "number"
+      }
+    },
+    "filters.specificSportTypes": {
+      "source": "Specific sport types",
+      "context": "Native Filters panel. Disclosure group listing individual sport types.",
+      "arguments": {}
+    },
+    "filters.groupHint": {
+      "source": "Toggle this group. Use Specific sport types for individual choices.",
+      "context": "Native Filters panel. Accessibility hint of a sport group chip.",
+      "arguments": {}
+    },
+    "filters.dates.range": {
+      "source": "Range",
+      "context": "Native Filters panel. Date preset picker.",
+      "arguments": {}
+    },
+    "filters.dates.from": {
+      "source": "From",
+      "context": "Native Filters panel. Custom range start day.",
+      "arguments": {}
+    },
+    "filters.dates.through": {
+      "source": "Through",
+      "context": "Native Filters panel. Custom range end day (inclusive).",
+      "arguments": {}
+    },
+    "filters.dates.invalid": {
+      "source": "The end day must be on or after the start day. The applied range is unchanged.",
+      "context": "Native Filters panel. Custom range validation.",
+      "arguments": {}
+    },
+    "filters.dates.apply": {
+      "source": "Apply Date Range",
+      "context": "Native Filters panel. Applies the custom range.",
+      "arguments": {}
+    },
+    "filters.dates.applied": {
+      "source": "Applied: {start} through {end}, inclusive",
+      "context": "Native Filters panel. Shows the applied day range; start and end are ISO day keys.",
+      "arguments": {
+        "start": "string",
+        "end": "string"
+      }
+    },
+    "filters.dates.clear": {
+      "source": "Clear Date Range",
+      "context": "Native Filters panel. Removes the date filter.",
+      "arguments": {}
+    },
+    "filters.dates.header": {
+      "source": "Activity-Local Dates",
+      "context": "Native Filters panel. Date section header.",
+      "arguments": {}
+    },
+    "filters.dates.footer": {
+      "source": "Each activity uses the day where it took place. Full calendar periods include both ends.",
+      "context": "Native Filters panel. Date section footer.",
+      "arguments": {}
+    },
+    "filters.measurements.header": {
+      "source": "Measurements",
+      "context": "Native Filters panel. Header of the numeric range filters.",
+      "arguments": {}
+    },
+    "filters.measurements.footer": {
+      "source": "Drag to an outer edge to leave that end unlimited. Active ranges exclude activities without a recorded measurement.",
+      "context": "Native Filters panel. Footer of the numeric range filters.",
+      "arguments": {}
+    },
+    "filters.details.footer": {
+      "source": "Any includes unknown values. Yes and No match only recorded true or false values.",
+      "context": "Native Filters panel. Footer of the commute/private/flagged filters.",
+      "arguments": {}
+    },
+    "filters.part.text": {
+      "source": "Text and place",
+      "context": "Native Filters panel. Title of the text and place filter part on the iPad rail.",
+      "arguments": {}
+    },
+    "filters.part.selection": {
+      "source": "Selected activities",
+      "context": "Native Filters panel. Title of the selection filter part on the iPad rail.",
+      "arguments": {}
+    },
+    "filters.part.dates": {
+      "source": "Dates",
+      "context": "Native Filters panel. Title of the date filter part on the iPad rail.",
+      "arguments": {}
+    },
+    "filters.part.duration": {
+      "source": "Duration",
+      "context": "Native Filters panel. Title of the elapsed-duration range filter.",
+      "arguments": {}
+    },
+    "filters.part.elevation": {
+      "source": "Elevation",
+      "context": "Native Filters panel. Title of the elevation-gain range filter.",
+      "arguments": {}
+    },
+    "filters.reset": {
+      "source": "Reset",
+      "context": "Native Filters panel. Visible reset button.",
+      "arguments": {}
+    },
+    "filters.resetAll": {
+      "source": "Reset all filters",
+      "context": "Native Filters panel. Accessible name of the browsing reset button.",
+      "arguments": {}
+    },
+    "list.options": {
+      "source": "List view options",
+      "context": "Native List view options. Accessible name of the options menu.",
+      "arguments": {}
+    },
+    "list.selection": {
+      "source": "Selection",
+      "context": "Native List view options. Menu section shown while combining selections.",
+      "arguments": {}
+    },
+    "list.selectAllFiltered": {
+      "source": "Select all filtered activities",
+      "context": "Native List view options. Adds every filtered activity to the selection.",
+      "arguments": {}
+    },
+    "list.deselectAllFiltered": {
+      "source": "Deselect all filtered activities",
+      "context": "Native List view options. Removes every filtered activity from the selection.",
+      "arguments": {}
+    },
+    "list.sort.title": {
+      "source": "Sort activities",
+      "context": "Native List view options. Menu item and sheet title.",
+      "arguments": {}
+    },
+    "list.sort.value": {
+      "source": "{field}, {direction}",
+      "context": "Native List view options. Accessibility value of the sort menu item.",
+      "arguments": {
+        "field": "string",
+        "direction": "string"
+      }
+    },
+    "list.sort.sortedBy": {
+      "source": "Sorted by {field}, {direction}",
+      "context": "Native List view options. Accessibility value of the options menu.",
+      "arguments": {
+        "field": "string",
+        "direction": "string"
+      }
+    },
+    "list.sort.direction": {
+      "source": "Direction",
+      "context": "Native List view options. Sort direction picker.",
+      "arguments": {}
+    },
+    "list.sort.selectedFirst": {
+      "source": "Selected first",
+      "context": "Native List view options. Descending direction when sorting by selection.",
+      "arguments": {}
+    },
+    "list.sort.unselectedFirst": {
+      "source": "Unselected first",
+      "context": "Native List view options. Ascending direction when sorting by selection.",
+      "arguments": {}
+    },
+    "list.sort.none": {
+      "source": "No sort — use Activity ID descending",
+      "context": "Native List view options. Restores the default order.",
+      "arguments": {}
+    },
+    "list.sort.footer": {
+      "source": "Unknown values appear last in both directions. Equal values use Activity ID descending.",
+      "context": "Native List view options. Sort sheet footer.",
+      "arguments": {}
+    },
+    "list.sort.by": {
+      "source": "Sort by",
+      "context": "Native List view options. Sort field picker.",
+      "arguments": {}
+    },
+    "list.display.open": {
+      "source": "View and metrics",
+      "context": "Native List view options. Menu item that opens the display sheet.",
+      "arguments": {}
+    },
+    "list.display.title": {
+      "source": "List display",
+      "context": "Native List view options. Display sheet title.",
+      "arguments": {}
+    },
+    "list.display.showSummary": {
+      "source": "Show summary",
+      "context": "Native List view options. Toggles the summary row.",
+      "arguments": {}
+    },
+    "list.display.columnsFooter": {
+      "source": "Columns aligns values under sortable headers. Details wraps labelled metrics beneath each activity.",
+      "context": "Native List view options. Explains the two layouts.",
+      "arguments": {}
+    },
+    "list.display.detailsRequired": {
+      "source": "These metrics need Details at this window width. Choose fewer metrics to use Columns.",
+      "context": "Native List view options. Shown when Columns cannot fit the chosen metrics.",
+      "arguments": {}
+    },
+    "list.display.density": {
+      "source": "Density",
+      "context": "Native List view options. Row density section and picker.",
+      "arguments": {}
+    },
+    "list.display.metrics": {
+      "source": "Metrics",
+      "context": "Native List view options. Header of the visible-metric toggles.",
+      "arguments": {}
+    },
+    "list.display.metricsFooter": {
+      "source": "Your selection is shared by both views. Adding more metrics than Columns can fit switches to Details. Name, sport and local date always stay visible. Larger accessibility text stacks metrics for readability.",
+      "context": "Native List view options. Footer of the visible-metric toggles.",
+      "arguments": {}
+    },
+    "list.display.restore": {
+      "source": "Restore default display",
+      "context": "Native List view options. Restores default metrics, density and layout.",
+      "arguments": {}
+    },
+    "stats.thisWeek.typicalFirstDay": {
+      "source": "vs a typical {weekday}",
+      "context": "Stats This week tile. Comparison context on the first day of the week; weekday is the locale’s full weekday name.",
+      "arguments": {
+        "weekday": "string"
+      }
+    },
+    "stats.thisWeek.typicalRange": {
+      "source": "vs typical {first}–{last}",
+      "context": "Stats This week tile. Comparison context; first and last are the locale’s abbreviated weekday names.",
+      "arguments": {
+        "first": "string",
+        "last": "string"
+      }
+    },
+    "stats.explorer.unit.activities": {
+      "source": "activities",
+      "context": "Native expanded Stats page. Small unit beside a headline activity count.",
+      "arguments": {}
+    },
+    "stats.explorer.periodHeading": {
+      "source": "{period} · {total} · {activities}",
+      "context": "Native expanded Stats page. Heading of the selected period’s activities; activities is the complete selection.count message.",
+      "arguments": {
+        "period": "string",
+        "total": "string",
+        "activities": "string"
+      }
+    },
+    "stats.explorer.weekOf": {
+      "source": "Week of {date}",
+      "context": "Native expanded Stats page. Names a week by its first day.",
+      "arguments": {
+        "date": "string"
+      }
+    },
+    "stats.explorer.sportPeriod": {
+      "source": "{sport}, {period}",
+      "context": "Native expanded Stats page. Accessible name of a table cell.",
+      "arguments": {
+        "sport": "string",
+        "period": "string"
+      }
+    },
+    "stats.explorer.incomplete": {
+      "source": "{period} · incomplete",
+      "context": "Native expanded Stats page. Table row for a period that has not finished.",
+      "arguments": {
+        "period": "string"
+      }
+    },
+    "stats.explorer.soFar": {
+      "source": "{period} so far",
+      "context": "Native expanded Stats page. Table row of the current month or year.",
+      "arguments": {
+        "period": "string"
+      }
+    },
+    "stats.explorer.comparing": {
+      "source": "{period} · comparing",
+      "context": "Native expanded Stats page. Table row of the period currently compared.",
+      "arguments": {
+        "period": "string"
+      }
+    },
+    "stats.explorer.partialHistory": {
+      "source": "{period} · partial history",
+      "context": "Native expanded Stats page. Table row of a year whose history starts part-way through.",
+      "arguments": {
+        "period": "string"
+      }
+    },
+    "stats.explorer.compare": {
+      "source": "Compare {period}",
+      "context": "Native expanded Stats page. Accessible name of a table row that selects the comparison period.",
+      "arguments": {
+        "period": "string"
+      }
+    },
+    "stats.explorer.asOf": {
+      "source": "As of {date}",
+      "context": "Native expanded Stats page. Chart boundary marking today.",
+      "arguments": {
+        "date": "string"
+      }
+    },
+    "stats.explorer.total": {
+      "source": "Total",
+      "context": "Native expanded Stats page. Table column of period totals.",
+      "arguments": {}
+    },
+    "stats.explorer.header.week": {
+      "source": "Week",
+      "context": "Native expanded Stats page. Table column header.",
+      "arguments": {}
+    },
+    "stats.explorer.header.month": {
+      "source": "Month",
+      "context": "Native expanded Stats page. Table column header.",
+      "arguments": {}
+    },
+    "stats.explorer.header.year": {
+      "source": "Year",
+      "context": "Native expanded Stats page. Table column header.",
+      "arguments": {}
+    },
+    "stats.explorer.level": {
+      "source": "Level with {period} at this point.",
+      "context": "Native expanded Stats page. Headline comparison with an earlier month or year.",
+      "arguments": {
+        "period": "string"
+      }
+    },
+    "stats.explorer.aboutLevel": {
+      "source": "About level with {period} at this point.",
+      "context": "Native expanded Stats page. Headline comparison when the difference rounds to zero.",
+      "arguments": {
+        "period": "string"
+      }
+    },
+    "stats.explorer.ahead": {
+      "source": "{amount} ahead of {period} at this point.",
+      "context": "Native expanded Stats page. Headline comparison; amount is a formatted measurement.",
+      "arguments": {
+        "amount": "string",
+        "period": "string"
+      }
+    },
+    "stats.explorer.behind": {
+      "source": "{amount} behind {period} at this point.",
+      "context": "Native expanded Stats page. Headline comparison; amount is a formatted measurement.",
+      "arguments": {
+        "amount": "string",
+        "period": "string"
+      }
+    },
+    "stats.explorer.accumulated": {
+      "source": "{metric} accumulated",
+      "context": "Native expanded Stats page. Chart series title; metric is a stats.metric name.",
+      "arguments": {
+        "metric": "string"
+      }
+    },
+    "stats.explorer.daily": {
+      "source": "Daily {metric}",
+      "context": "Native expanded Stats page. Chart series title; metric is a lower-cased stats.metric name.",
+      "arguments": {
+        "metric": "string"
+      }
+    },
+    "stats.explorer.monthly": {
+      "source": "Monthly {metric}",
+      "context": "Native expanded Stats page. Chart series title; metric is a lower-cased stats.metric name.",
+      "arguments": {
+        "metric": "string"
+      }
+    },
+    "stats.explorer.monthlyCompared": {
+      "source": "Monthly {metric} · {year} / {compared}",
+      "context": "Native expanded Stats page. Chart series title for paired years; metric is a lower-cased stats.metric name.",
+      "arguments": {
+        "metric": "string",
+        "year": "string",
+        "compared": "string"
+      }
+    },
+    "stats.explorer.volume.captionWeeks": {
+      "source": "over 12 weeks · {from} – {to}",
+      "context": "Native expanded Stats page. Training volume. Headline caption.",
+      "arguments": {
+        "from": "string",
+        "to": "string"
+      }
+    },
+    "stats.explorer.volume.captionMonths": {
+      "source": "over 12 months · {from} – {to}",
+      "context": "Native expanded Stats page. Training volume. Headline caption.",
+      "arguments": {
+        "from": "string",
+        "to": "string"
+      }
+    },
+    "stats.explorer.volume.captionYears": {
+      "source": "over your recorded years · {from} – {to}",
+      "context": "Native expanded Stats page. Training volume. Headline caption.",
+      "arguments": {
+        "from": "string",
+        "to": "string"
+      }
+    },
+    "stats.explorer.volume.grouping": {
+      "source": "Volume grouping",
+      "context": "Native expanded Stats page. Training volume. Accessible name of the week/month/year picker.",
+      "arguments": {}
+    },
+    "stats.explorer.volume.byWeek": {
+      "source": "Volume by week",
+      "context": "Native expanded Stats page. Training volume. Chart heading.",
+      "arguments": {}
+    },
+    "stats.explorer.volume.byMonth": {
+      "source": "Volume by month",
+      "context": "Native expanded Stats page. Training volume. Chart heading.",
+      "arguments": {}
+    },
+    "stats.explorer.volume.byYear": {
+      "source": "Volume by year",
+      "context": "Native expanded Stats page. Training volume. Chart heading.",
+      "arguments": {}
+    },
+    "stats.explorer.volume.dashedWeeks": {
+      "source": "Dashed: 4-week average",
+      "context": "Native expanded Stats page. Training volume. Legend of the trend line.",
+      "arguments": {}
+    },
+    "stats.explorer.volume.dashedMonths": {
+      "source": "Dashed: 4-month average",
+      "context": "Native expanded Stats page. Training volume. Legend of the trend line.",
+      "arguments": {}
+    },
+    "stats.explorer.volume.dashedYears": {
+      "source": "Dashed: 4-year average",
+      "context": "Native expanded Stats page. Training volume. Legend of the trend line.",
+      "arguments": {}
+    },
+    "stats.explorer.volume.fadedNote": {
+      "source": "Faded bars show incomplete periods. The average uses completed periods.",
+      "context": "Native expanded Stats page. Training volume. Chart note.",
+      "arguments": {}
+    },
+    "stats.explorer.volume.tableTitle": {
+      "source": "Period totals",
+      "context": "Native expanded Stats page. Training volume. Data table title.",
+      "arguments": {}
+    },
+    "stats.explorer.volume.tableNote": {
+      "source": "Select a period to see its activities.",
+      "context": "Native expanded Stats page. Training volume. Data table note.",
+      "arguments": {}
+    },
+    "stats.explorer.month.rangeUnavailable": {
+      "source": "Historical range needs at least two completed months of activity history.",
+      "context": "Native expanded Stats page. This month. Explains a missing historical band.",
+      "arguments": {}
+    },
+    "stats.explorer.month.rangeExplanation": {
+      "source": "The 5th–95th percentile of cumulative totals at each day of the month, based on {count} completed months from {from} to {to}. The band shows those past months through the end of the month, including days beyond {today}; it is historical context, not a forecast. The current month and partial opening month are excluded. Uses your activity filters.",
+      "context": "Native expanded Stats page. This month. Explains the historical band; count is at least two.",
+      "arguments": {
+        "count": "number",
+        "from": "string",
+        "to": "string",
+        "today": "string"
+      }
+    },
+    "stats.explorer.month.caption": {
+      "source": "{month} · through {date}",
+      "context": "Native expanded Stats page. This month. Headline caption.",
+      "arguments": {
+        "month": "string",
+        "date": "string"
+      }
+    },
+    "stats.explorer.month.emptyDay": {
+      "source": "No matching activities on this day.",
+      "context": "Native expanded Stats page. This month. Empty selected day.",
+      "arguments": {}
+    },
+    "stats.explorer.month.comparison": {
+      "source": "Comparison month",
+      "context": "Native expanded Stats page. This month. Accessible name of the comparison picker.",
+      "arguments": {}
+    },
+    "stats.explorer.month.tableTitle": {
+      "source": "Recent months",
+      "context": "Native expanded Stats page. This month. Data table title.",
+      "arguments": {}
+    },
+    "stats.explorer.month.throughDay": {
+      "source": "Through day {day}",
+      "context": "Native expanded Stats page. This month. Table column header; day is the day of the month.",
+      "arguments": {
+        "day": "string"
+      }
+    },
+    "stats.explorer.month.full": {
+      "source": "Full month",
+      "context": "Native expanded Stats page. This month. Table column header.",
+      "arguments": {}
+    },
+    "stats.explorer.month.tableNote": {
+      "source": "Comparisons use the same day of each month. Shorter months use their last day.",
+      "context": "Native expanded Stats page. This month. Data table note.",
+      "arguments": {}
+    },
+    "stats.explorer.year.noActivities": {
+      "source": "No activities recorded yet.",
+      "context": "Native expanded Stats page. Year to date. Headline note without any history.",
+      "arguments": {}
+    },
+    "stats.explorer.year.first": {
+      "source": "Your first recorded year.",
+      "context": "Native expanded Stats page. Year to date. Headline note without an earlier year.",
+      "arguments": {}
+    },
+    "stats.explorer.year.rangeUnavailable": {
+      "source": "Historical range needs at least two completed years of activity history.",
+      "context": "Native expanded Stats page. Year to date. Explains a missing historical band.",
+      "arguments": {}
+    },
+    "stats.explorer.year.rangeExplanation": {
+      "source": "The minimum–maximum cumulative totals at each calendar date, based on {count} completed years ({first}–{last}). These are the 0th–100th percentiles. The current year and partial opening year are excluded. The band continues beyond {today} through the end of past years; it is historical context, not a forecast. February 29 uses February 28 in non-leap years. Uses your activity filters.",
+      "context": "Native expanded Stats page. Year to date. Explains the historical band; count is at least two, first and last are years.",
+      "arguments": {
+        "count": "number",
+        "first": "string",
+        "last": "string",
+        "today": "string"
+      }
+    },
+    "stats.explorer.year.caption": {
+      "source": "{year} so far · through {date}",
+      "context": "Native expanded Stats page. Year to date. Headline caption.",
+      "arguments": {
+        "year": "string",
+        "date": "string"
+      }
+    },
+    "stats.explorer.year.pairedBars": {
+      "source": "Paired bars: {year} / {compared} (faded)",
+      "context": "Native expanded Stats page. Year to date. Chart legend.",
+      "arguments": {
+        "year": "string",
+        "compared": "string"
+      }
+    },
+    "stats.explorer.year.completedNote": {
+      "source": "Completed months compare in full; {month} compares through {date} in both years.",
+      "context": "Native expanded Stats page. Year to date. Chart note.",
+      "arguments": {
+        "month": "string",
+        "date": "string"
+      }
+    },
+    "stats.explorer.year.emptyMonth": {
+      "source": "No matching activities in this month.",
+      "context": "Native expanded Stats page. Year to date. Empty selected month.",
+      "arguments": {}
+    },
+    "stats.explorer.year.comparison": {
+      "source": "Comparison year",
+      "context": "Native expanded Stats page. Year to date. Accessible name of the comparison picker.",
+      "arguments": {}
+    },
+    "stats.explorer.year.tableTitle": {
+      "source": "Recorded years",
+      "context": "Native expanded Stats page. Year to date. Data table title.",
+      "arguments": {}
+    },
+    "stats.explorer.year.through": {
+      "source": "Through {date}",
+      "context": "Native expanded Stats page. Year to date. Table column header.",
+      "arguments": {
+        "date": "string"
+      }
+    },
+    "stats.explorer.year.full": {
+      "source": "Full year",
+      "context": "Native expanded Stats page. Year to date. Table column header.",
+      "arguments": {}
+    },
+    "stats.explorer.year.tableNote": {
+      "source": "Comparisons use the same calendar date in each year.",
+      "context": "Native expanded Stats page. Year to date. Data table note.",
+      "arguments": {}
+    },
+    "stats.explorer.hilliness.empty": {
+      "source": "No activities with recorded distance and ascent in the last 12 months.",
+      "context": "Native expanded Stats page. Hilliness. Empty state.",
+      "arguments": {}
+    },
+    "stats.explorer.hilliness.caption": {
+      "source": "{sport} · last 12 months",
+      "context": "Native expanded Stats page. Hilliness. Headline caption.",
+      "arguments": {
+        "sport": "string"
+      }
+    },
+    "stats.explorer.hilliness.previous": {
+      "source": "Previous 12 months: {value}.",
+      "context": "Native expanded Stats page. Hilliness. Headline note; value is a formatted rate or stats.explorer.hilliness.noAscent.",
+      "arguments": {
+        "value": "string"
+      }
+    },
+    "stats.explorer.hilliness.noAscent": {
+      "source": "no recorded ascent",
+      "context": "Native expanded Stats page. Hilliness. Inserted into stats.explorer.hilliness.previous when the earlier year has no ascent.",
+      "arguments": {}
+    },
+    "stats.explorer.hilliness.sport": {
+      "source": "Hilliness sport",
+      "context": "Native expanded Stats page. Hilliness. Accessible name of the sport picker.",
+      "arguments": {}
+    },
+    "stats.explorer.hilliness.chartTitle": {
+      "source": "Monthly climbing per distance",
+      "context": "Native expanded Stats page. Hilliness. Chart heading.",
+      "arguments": {}
+    },
+    "stats.explorer.hilliness.dashedNote": {
+      "source": "Dashed: your distance-weighted average over the last 12 months. Faded bars: incomplete months.",
+      "context": "Native expanded Stats page. Hilliness. Chart legend.",
+      "arguments": {}
+    },
+    "stats.explorer.hilliness.ratioNote": {
+      "source": "Ascent divided by distance, using activities with both values recorded. Months without recorded distance have no bar.",
+      "context": "Native expanded Stats page. Hilliness. Chart note.",
+      "arguments": {}
+    },
+    "stats.explorer.hilliness.previousMonth": {
+      "source": "Previous month",
+      "context": "Native expanded Stats page. Hilliness. Accessible name of the step-back button.",
+      "arguments": {}
+    },
+    "stats.explorer.hilliness.nextMonth": {
+      "source": "Next month",
+      "context": "Native expanded Stats page. Hilliness. Accessible name of the step-forward button.",
+      "arguments": {}
+    },
+    "stats.explorer.hilliness.ascent": {
+      "source": "Ascent",
+      "context": "Native expanded Stats page. Hilliness. Summary value label.",
+      "arguments": {}
+    },
+    "stats.explorer.hilliness.measured": {
+      "source": "Measured activities",
+      "context": "Native expanded Stats page. Hilliness. Summary value label: activities with distance and ascent.",
+      "arguments": {}
+    },
+    "stats.explorer.hilliness.hilliest": {
+      "source": "Hilliest activities",
+      "context": "Native expanded Stats page. Hilliness. Ranking heading.",
+      "arguments": {}
+    },
+    "stats.explorer.hilliness.threshold": {
+      "source": "{distance} or more · ranked within this month",
+      "context": "Native expanded Stats page. Hilliness. Ranking qualification; distance is a formatted measurement.",
+      "arguments": {
+        "distance": "string"
+      }
+    },
+    "stats.explorer.hilliness.noQualifying": {
+      "source": "No qualifying activities in this month.",
+      "context": "Native expanded Stats page. Hilliness. Empty ranking.",
+      "arguments": {}
+    },
+    "stats.explorer.hilliness.rowSummary": {
+      "source": "{date} · {distance} · {elevation} climbed",
+      "context": "Native expanded Stats page. Hilliness. Ranked activity summary; values are formatted.",
+      "arguments": {
+        "date": "string",
+        "distance": "string",
+        "elevation": "string"
+      }
     }
   }
 } as const;
@@ -5097,4 +6042,164 @@ export type MessageArguments = {
   "stats.recap.entry.detail": { count: number };
   "stats.recap.entry.play": Record<never, never>;
   "stats.recap.entry.hide": { year: string };
+  "merge.close": Record<never, never>;
+  "merge.actionLabel": { count: number };
+  "merge.submitWeb": Record<never, never>;
+  "merge.submitting": Record<never, never>;
+  "merge.downloadFile": Record<never, never>;
+  "merge.preparingDownload": Record<never, never>;
+  "merge.failed.duplicateDownload": { uploadPage: string };
+  "merge.failed.uploadPageLink": Record<never, never>;
+  "merge.photos.openHint": Record<never, never>;
+  "merge.photos.alt": { name: string };
+  "merge.photos.altOriginal": Record<never, never>;
+  "sharing.close": Record<never, never>;
+  "sharing.shareCount": { count: number };
+  "sharing.shareSelectedCount": { count: number };
+  "sharing.tooMany": Record<never, never>;
+  "sharing.createFailed": Record<never, never>;
+  "sharing.tryAgain": Record<never, never>;
+  "sharing.copyNow": Record<never, never>;
+  "sharing.copy": Record<never, never>;
+  "sharing.copied": Record<never, never>;
+  "sharing.emptySelection": Record<never, never>;
+  "sharing.anyoneCanView": Record<never, never>;
+  "sharing.activitiesToShare": Record<never, never>;
+  "sharing.scopeDisclosure": Record<never, never>;
+  "sharing.endsHidden": { meters: number };
+  "sharing.revokedTitle": Record<never, never>;
+  "sharing.revokedDescription": Record<never, never>;
+  "sharing.revokeFailed": Record<never, never>;
+  "sharing.revokeImmediate": Record<never, never>;
+  "sharing.revokedAt": { date: string };
+  "sharing.expiredAt": { date: string };
+  "sharing.expiresAt": { date: string };
+  "sharing.detailWithEnds": { detail: string };
+  "filters.summaryActive": { summary: string; count: number };
+  "filters.onlySelected": Record<never, never>;
+  "filters.matchingText": { text: string };
+  "filters.removeText": { text: string };
+  "filters.all": Record<never, never>;
+  "filters.none": Record<never, never>;
+  "filters.selectAllSports": Record<never, never>;
+  "filters.deselectAllSports": Record<never, never>;
+  "filters.sportTypesSelected": { selected: number; total: number };
+  "filters.specificSportTypes": Record<never, never>;
+  "filters.groupHint": Record<never, never>;
+  "filters.dates.range": Record<never, never>;
+  "filters.dates.from": Record<never, never>;
+  "filters.dates.through": Record<never, never>;
+  "filters.dates.invalid": Record<never, never>;
+  "filters.dates.apply": Record<never, never>;
+  "filters.dates.applied": { start: string; end: string };
+  "filters.dates.clear": Record<never, never>;
+  "filters.dates.header": Record<never, never>;
+  "filters.dates.footer": Record<never, never>;
+  "filters.measurements.header": Record<never, never>;
+  "filters.measurements.footer": Record<never, never>;
+  "filters.details.footer": Record<never, never>;
+  "filters.part.text": Record<never, never>;
+  "filters.part.selection": Record<never, never>;
+  "filters.part.dates": Record<never, never>;
+  "filters.part.duration": Record<never, never>;
+  "filters.part.elevation": Record<never, never>;
+  "filters.reset": Record<never, never>;
+  "filters.resetAll": Record<never, never>;
+  "list.options": Record<never, never>;
+  "list.selection": Record<never, never>;
+  "list.selectAllFiltered": Record<never, never>;
+  "list.deselectAllFiltered": Record<never, never>;
+  "list.sort.title": Record<never, never>;
+  "list.sort.value": { field: string; direction: string };
+  "list.sort.sortedBy": { field: string; direction: string };
+  "list.sort.direction": Record<never, never>;
+  "list.sort.selectedFirst": Record<never, never>;
+  "list.sort.unselectedFirst": Record<never, never>;
+  "list.sort.none": Record<never, never>;
+  "list.sort.footer": Record<never, never>;
+  "list.sort.by": Record<never, never>;
+  "list.display.open": Record<never, never>;
+  "list.display.title": Record<never, never>;
+  "list.display.showSummary": Record<never, never>;
+  "list.display.columnsFooter": Record<never, never>;
+  "list.display.detailsRequired": Record<never, never>;
+  "list.display.density": Record<never, never>;
+  "list.display.metrics": Record<never, never>;
+  "list.display.metricsFooter": Record<never, never>;
+  "list.display.restore": Record<never, never>;
+  "stats.thisWeek.typicalFirstDay": { weekday: string };
+  "stats.thisWeek.typicalRange": { first: string; last: string };
+  "stats.explorer.unit.activities": Record<never, never>;
+  "stats.explorer.periodHeading": { period: string; total: string; activities: string };
+  "stats.explorer.weekOf": { date: string };
+  "stats.explorer.sportPeriod": { sport: string; period: string };
+  "stats.explorer.incomplete": { period: string };
+  "stats.explorer.soFar": { period: string };
+  "stats.explorer.comparing": { period: string };
+  "stats.explorer.partialHistory": { period: string };
+  "stats.explorer.compare": { period: string };
+  "stats.explorer.asOf": { date: string };
+  "stats.explorer.total": Record<never, never>;
+  "stats.explorer.header.week": Record<never, never>;
+  "stats.explorer.header.month": Record<never, never>;
+  "stats.explorer.header.year": Record<never, never>;
+  "stats.explorer.level": { period: string };
+  "stats.explorer.aboutLevel": { period: string };
+  "stats.explorer.ahead": { amount: string; period: string };
+  "stats.explorer.behind": { amount: string; period: string };
+  "stats.explorer.accumulated": { metric: string };
+  "stats.explorer.daily": { metric: string };
+  "stats.explorer.monthly": { metric: string };
+  "stats.explorer.monthlyCompared": { metric: string; year: string; compared: string };
+  "stats.explorer.volume.captionWeeks": { from: string; to: string };
+  "stats.explorer.volume.captionMonths": { from: string; to: string };
+  "stats.explorer.volume.captionYears": { from: string; to: string };
+  "stats.explorer.volume.grouping": Record<never, never>;
+  "stats.explorer.volume.byWeek": Record<never, never>;
+  "stats.explorer.volume.byMonth": Record<never, never>;
+  "stats.explorer.volume.byYear": Record<never, never>;
+  "stats.explorer.volume.dashedWeeks": Record<never, never>;
+  "stats.explorer.volume.dashedMonths": Record<never, never>;
+  "stats.explorer.volume.dashedYears": Record<never, never>;
+  "stats.explorer.volume.fadedNote": Record<never, never>;
+  "stats.explorer.volume.tableTitle": Record<never, never>;
+  "stats.explorer.volume.tableNote": Record<never, never>;
+  "stats.explorer.month.rangeUnavailable": Record<never, never>;
+  "stats.explorer.month.rangeExplanation": { count: number; from: string; to: string; today: string };
+  "stats.explorer.month.caption": { month: string; date: string };
+  "stats.explorer.month.emptyDay": Record<never, never>;
+  "stats.explorer.month.comparison": Record<never, never>;
+  "stats.explorer.month.tableTitle": Record<never, never>;
+  "stats.explorer.month.throughDay": { day: string };
+  "stats.explorer.month.full": Record<never, never>;
+  "stats.explorer.month.tableNote": Record<never, never>;
+  "stats.explorer.year.noActivities": Record<never, never>;
+  "stats.explorer.year.first": Record<never, never>;
+  "stats.explorer.year.rangeUnavailable": Record<never, never>;
+  "stats.explorer.year.rangeExplanation": { count: number; first: string; last: string; today: string };
+  "stats.explorer.year.caption": { year: string; date: string };
+  "stats.explorer.year.pairedBars": { year: string; compared: string };
+  "stats.explorer.year.completedNote": { month: string; date: string };
+  "stats.explorer.year.emptyMonth": Record<never, never>;
+  "stats.explorer.year.comparison": Record<never, never>;
+  "stats.explorer.year.tableTitle": Record<never, never>;
+  "stats.explorer.year.through": { date: string };
+  "stats.explorer.year.full": Record<never, never>;
+  "stats.explorer.year.tableNote": Record<never, never>;
+  "stats.explorer.hilliness.empty": Record<never, never>;
+  "stats.explorer.hilliness.caption": { sport: string };
+  "stats.explorer.hilliness.previous": { value: string };
+  "stats.explorer.hilliness.noAscent": Record<never, never>;
+  "stats.explorer.hilliness.sport": Record<never, never>;
+  "stats.explorer.hilliness.chartTitle": Record<never, never>;
+  "stats.explorer.hilliness.dashedNote": Record<never, never>;
+  "stats.explorer.hilliness.ratioNote": Record<never, never>;
+  "stats.explorer.hilliness.previousMonth": Record<never, never>;
+  "stats.explorer.hilliness.nextMonth": Record<never, never>;
+  "stats.explorer.hilliness.ascent": Record<never, never>;
+  "stats.explorer.hilliness.measured": Record<never, never>;
+  "stats.explorer.hilliness.hilliest": Record<never, never>;
+  "stats.explorer.hilliness.threshold": { distance: string };
+  "stats.explorer.hilliness.noQualifying": Record<never, never>;
+  "stats.explorer.hilliness.rowSummary": { date: string; distance: string; elevation: string };
 };

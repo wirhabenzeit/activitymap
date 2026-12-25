@@ -168,7 +168,9 @@ struct StatsDashboardTile: View {
         case .week(let week):
             headline(week.current, metric: metric, suffix: " so far")
             comparison(.init(current: week.current, previous: week.typical),
-                       context: today == StatsDates.monday(today) ? "vs a typical Monday" : "vs typical Mon–\(StatsDisplay.weekday(today, locale: locale))")
+                       context: today == StatsDates.monday(today)
+                           ? String(localized: AppMessages.statsThisWeekTypicalFirstDay(StatsDisplay.weekday(today, locale: locale, width: .wide), locale: locale))
+                           : String(localized: AppMessages.statsThisWeekTypicalRange(StatsDisplay.weekday(StatsDates.monday(today), locale: locale), StatsDisplay.weekday(today, locale: locale), locale: locale)))
             StatsPeriodBars(points: week.days.enumerated().map {
                 .init(x: StatsDates.monday(today) + $0.offset, value: $0.element, series: "This week", partial: StatsDates.monday(today) + $0.offset == today)
             }, expanded: false, label: { StatsDisplay.weekday($0.x, locale: locale) },

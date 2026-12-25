@@ -1,6 +1,5 @@
 'use client';
 
-import { MixerHorizontalIcon } from '@radix-ui/react-icons';
 import { type RowData, type Table as TableType } from '@tanstack/react-table';
 import {
   Columns,
@@ -8,6 +7,7 @@ import {
   FileStack,
   LineChart,
   MoveHorizontal,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 import {
@@ -65,7 +65,7 @@ export function DataTableViewOptions<TData extends RowData>({
             className="size-11 px-0 @xl/list-pagination:w-auto @xl/list-pagination:px-3"
             aria-label="View"
           >
-            <MixerHorizontalIcon className="h-4 w-4 @xl/list-pagination:mr-2" />
+            <SlidersHorizontal className="h-4 w-4 @xl/list-pagination:mr-2" />
             <span className="hidden @xl/list-pagination:inline">View</span>
           </Button>
         </DropdownMenuTrigger>

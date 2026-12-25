@@ -96,7 +96,7 @@ struct FilterPanel: View {
                     if let onDismiss {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button(role: .close, action: onDismiss)
-                                .accessibilityLabel("Close filters")
+                                .accessibilityLabel(Text(AppMessages.navigationCloseFilters(locale: locale)))
                                 .accessibilityIdentifier("filters-done")
                         }
                     }
@@ -185,11 +185,11 @@ struct FilterPanel: View {
 
     private var resultSummary: String {
         let total = resultCountLabel
-        return activeCount > 0 ? "\(total) · \(activeCount) active" : total
+        return activeCount > 0 ? String(localized: AppMessages.filtersSummaryActive(total, activeCount, locale: locale)) : total
     }
 
     private var selectionFilter: some View {
-        Toggle("Only selected activities", isOn: Binding(get: { store.onlySelected }, set: { store.setOnlySelected($0) }))
+        Toggle(String(localized: AppMessages.filtersOnlySelected(locale: locale)), isOn: Binding(get: { store.onlySelected }, set: { store.setOnlySelected($0) }))
             .disabled(store.selectedActivityIDs.isEmpty)
             .accessibilityIdentifier("only-selected-filter")
     }
@@ -203,13 +203,13 @@ struct FilterPanel: View {
                 SelectedPlacePill(store: store)
                 if !name.isEmpty {
                     HStack(spacing: 0) {
-                        Text("Matching “\(name)”").font(.subheadline.weight(.medium)).lineLimit(1)
+                        Text(AppMessages.filtersMatchingText(name, locale: locale)).font(.subheadline.weight(.medium)).lineLimit(1)
                         Button { store.searchText = "" } label: {
                             Image(systemName: "xmark").font(.caption.weight(.semibold))
                                 .frame(width: 44, height: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Remove text filter: \(name)")
+                        .accessibilityLabel(Text(AppMessages.filtersRemoveText(name, locale: locale)))
                     }
                     .padding(.leading, 12)
                     .foregroundStyle(AppTheme.accent)
@@ -243,16 +243,16 @@ struct FilterPanel: View {
     private var activitySection: some View {
         Section {
             HStack {
-                Button("All") { store.showAllCategories() }
+                Button(String(localized: AppMessages.filtersAll(locale: locale))) { store.showAllCategories() }
                     .disabled(store.activeSportTypes.count == SportType.allCases.count)
-                    .accessibilityLabel("Select all sports")
-                Button("None") { store.activeSportTypes = [] }
+                    .accessibilityLabel(Text(AppMessages.filtersSelectAllSports(locale: locale)))
+                Button(String(localized: AppMessages.filtersNone(locale: locale))) { store.activeSportTypes = [] }
                     .disabled(store.activeSportTypes.isEmpty)
-                    .accessibilityLabel("Deselect all sports")
+                    .accessibilityLabel(Text(AppMessages.filtersDeselectAllSports(locale: locale)))
                 Spacer()
                 Text("\(store.activeSportTypes.count)/\(SportType.allCases.count)")
                     .font(.caption).foregroundStyle(.secondary)
-                    .accessibilityLabel("\(store.activeSportTypes.count) of \(SportType.allCases.count) sport types selected")
+                    .accessibilityLabel(Text(AppMessages.filtersSportTypesSelected(store.activeSportTypes.count, SportType.allCases.count, locale: locale)))
             }
             .buttonStyle(.borderless)
             .frame(minHeight: 44)
@@ -263,7 +263,7 @@ struct FilterPanel: View {
                 sportChip(.misc)
             }
             .listRowSeparator(.hidden)
-            DisclosureGroup("Specific sport types") {
+            DisclosureGroup(String(localized: AppMessages.filtersSpecificSportTypes(locale: locale))) {
                 ForEach(ActivityCategory.allCases) { category in
                     DisclosureGroup {
                         Button(String(localized: AppMessages.filtersOnlyGroup(category.name, locale: locale))) { store.isolateCategory(category) }
@@ -318,7 +318,7 @@ struct FilterPanel: View {
         .buttonStyle(.plain)
         .accessibilityLabel(category.name)
         .accessibilityValue(state.label)
-        .accessibilityHint("Toggle this group. Use Specific sport types for individual choices.")
+        .accessibilityHint(Text(AppMessages.filtersGroupHint(locale: locale)))
         .accessibilityAddTraits(state == .all ? .isSelected : [])
         .accessibilityIdentifier("sport-group-\(category.rawValue)")
         .contextMenu {
@@ -328,39 +328,39 @@ struct FilterPanel: View {
 
     private var dateSection: some View {
         Section {
-            Picker("Range", selection: dateSelection) {
+            Picker(String(localized: AppMessages.filtersDatesRange(locale: locale)), selection: dateSelection) {
                 ForEach(ActivityDatePreset.allCases) { preset in
                     Text(preset.rawValue).tag(preset)
                 }
             }
             if editingCustomDates || dateSelection.wrappedValue == .custom {
-                DatePicker("From", selection: $startDate, displayedComponents: .date)
+                DatePicker(String(localized: AppMessages.filtersDatesFrom(locale: locale)), selection: $startDate, displayedComponents: .date)
                     .environment(\.calendar, ActivityDayRange.calendar(timeZone: .current))
-                DatePicker("Through", selection: $endDate, displayedComponents: .date)
+                DatePicker(String(localized: AppMessages.filtersDatesThrough(locale: locale)), selection: $endDate, displayedComponents: .date)
                     .environment(\.calendar, ActivityDayRange.calendar(timeZone: .current))
                 if customRange == nil {
-                    Text("The end day must be on or after the start day. The applied range is unchanged.")
+                    Text(AppMessages.filtersDatesInvalid(locale: locale))
                         .font(.caption)
                         .foregroundStyle(.red)
                 }
-                Button("Apply Date Range") {
+                Button(String(localized: AppMessages.filtersDatesApply(locale: locale))) {
                     if let customRange { store.dateDayRange = customRange }
                 }
                 .disabled(customRange == nil)
             }
             if let range = store.dateDayRange {
-                Text("Applied: \(range.start) through \(range.end), inclusive")
+                Text(AppMessages.filtersDatesApplied(range.start, range.end, locale: locale))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Button("Clear Date Range") {
+                Button(String(localized: AppMessages.filtersDatesClear(locale: locale))) {
                     store.dateDayRange = nil
                     editingCustomDates = false
                 }
             }
         } header: {
-            if part == nil { Text("Activity-Local Dates") }
+            if part == nil { Text(AppMessages.filtersDatesHeader(locale: locale)) }
         } footer: {
-            Text("Each activity uses the day where it took place. Full calendar periods include both ends.")
+            Text(AppMessages.filtersDatesFooter(locale: locale))
         }
         .onAppear { loadDateDraft() }
         .onChange(of: store.dateDayRange) { _, _ in loadDateDraft() }
@@ -369,30 +369,30 @@ struct FilterPanel: View {
     private func metricsSection(_ metrics: [FilterPart]) -> some View {
         Section {
             if metrics.contains(.distance) {
-                NumericFilterRow(title: "Distance", icon: "ruler", unit: units.distanceUnit, scale: units.distanceScale, filter: $store.distanceFilter, suggestedMaximum: max(100, (store.activities.compactMap(\.distance).max() ?? 0) / units.distanceScale))
+                NumericFilterRow(title: FilterPart.distance.title(locale: locale), icon: "ruler", unit: units.distanceUnit, scale: units.distanceScale, filter: $store.distanceFilter, suggestedMaximum: max(100, (store.activities.compactMap(\.distance).max() ?? 0) / units.distanceScale))
             }
             if metrics.contains(.duration) {
-                NumericFilterRow(title: "Duration", icon: "stopwatch", unit: "h", scale: 3_600, filter: $store.durationFilter, suggestedMaximum: max(12, Double(store.activities.compactMap(\.elapsedTime).max() ?? 0) / 3600), step: 0.25)
+                NumericFilterRow(title: FilterPart.duration.title(locale: locale), icon: "stopwatch", unit: "h", scale: 3_600, filter: $store.durationFilter, suggestedMaximum: max(12, Double(store.activities.compactMap(\.elapsedTime).max() ?? 0) / 3600), step: 0.25)
             }
             if metrics.contains(.elevation) {
-                NumericFilterRow(title: "Elevation", icon: "mountain.2", unit: units.elevationUnit, scale: units.elevationScale, filter: $store.elevationFilter, suggestedMaximum: max(3000, store.activities.compactMap(\.totalElevationGain).max() ?? 0) / units.elevationScale, step: 50)
+                NumericFilterRow(title: FilterPart.elevation.title(locale: locale), icon: "mountain.2", unit: units.elevationUnit, scale: units.elevationScale, filter: $store.elevationFilter, suggestedMaximum: max(3000, store.activities.compactMap(\.totalElevationGain).max() ?? 0) / units.elevationScale, step: 50)
             }
         } header: {
-            if part == nil { Text("Measurements") }
+            if part == nil { Text(AppMessages.filtersMeasurementsHeader(locale: locale)) }
         } footer: {
-            Text("Drag to an outer edge to leave that end unlimited. Active ranges exclude activities without a recorded measurement.")
+            Text(AppMessages.filtersMeasurementsFooter(locale: locale))
         }
     }
 
     private var binarySection: some View {
         Section {
-            binaryPicker("Commute", value: $store.commuteOnly)
-            binaryPicker("Private", value: $store.privateFilter)
-            binaryPicker("Flagged", value: $store.flaggedFilter)
+            binaryPicker(String(localized: AppMessages.metricCommute(locale: locale)), value: $store.commuteOnly)
+            binaryPicker(String(localized: AppMessages.metricPrivate(locale: locale)), value: $store.privateFilter)
+            binaryPicker(String(localized: AppMessages.metricFlagged(locale: locale)), value: $store.flaggedFilter)
         } header: {
-            if part == nil { Text("Activity Details") }
+            if part == nil { Text(AppMessages.activityDetailsTitle(locale: locale)) }
         } footer: {
-            Text("Any includes unknown values. Yes and No match only recorded true or false values.")
+            Text(AppMessages.filtersDetailsFooter(locale: locale))
         }
     }
 
@@ -439,17 +439,19 @@ enum FilterPart: CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    var title: String {
-        switch self {
-        case .text: "Text and place"
-        case .selection: "Selected activities"
-        case .sports: String(localized: AppMessages.filtersSports())
-        case .dates: "Dates"
-        case .distance: "Distance"
-        case .duration: "Duration"
-        case .elevation: "Elevation"
-        case .details: "Activity details"
+    var title: String { title(locale: .current) }
+    func title(locale: Locale) -> String {
+        let resource: LocalizedStringResource = switch self {
+        case .text: AppMessages.filtersPartText(locale: locale)
+        case .selection: AppMessages.filtersPartSelection(locale: locale)
+        case .sports: AppMessages.filtersSports(locale: locale)
+        case .dates: AppMessages.filtersPartDates(locale: locale)
+        case .distance: AppMessages.metricDistance(locale: locale)
+        case .duration: AppMessages.filtersPartDuration(locale: locale)
+        case .elevation: AppMessages.filtersPartElevation(locale: locale)
+        case .details: AppMessages.activityDetailsTitle(locale: locale)
         }
+        return String(localized: resource)
     }
 
     var symbol: String {
@@ -508,9 +510,9 @@ struct FilterResetButton: View {
                 Image(systemName: "arrow.counterclockwise")
                     .frame(width: AppTheme.minimumTarget, height: AppTheme.minimumTarget)
                     .contentShape(Rectangle())
-            } else { Text("Reset").frame(minHeight: AppTheme.minimumTarget) }
+            } else { Text(AppMessages.filtersReset(locale: locale)).frame(minHeight: AppTheme.minimumTarget) }
         }
-        .accessibilityLabel(scope == .stats ? String(localized: AppMessages.filtersResetStatsScope(locale: locale)) : "Reset all filters")
+        .accessibilityLabel(scope == .stats ? String(localized: AppMessages.filtersResetStatsScope(locale: locale)) : String(localized: AppMessages.filtersResetAll(locale: locale)))
         .accessibilityIdentifier("filter-reset")
     }
 }
