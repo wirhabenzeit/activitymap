@@ -14,7 +14,9 @@ final class MapPhotoUITests: XCTestCase {
         let photos = app.buttons["Photos"]
         XCTAssertTrue(photos.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(photos.isEnabled)
-        let basemaps = app.buttons["Standard"]
+        // Base maps are grouped by region since the MapLibre migration
+        // (406b0269); "Worldwide" is the first group.
+        let basemaps = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Worldwide")).firstMatch
         XCTAssertTrue(basemaps.exists, app.debugDescription)
         XCTAssertLessThan(photos.frame.minY, basemaps.frame.minY)
         photos.tap()
@@ -187,6 +189,6 @@ extension XCUIApplication {
     /// without reaching the map.
     func closeMapLayers(file: StaticString = #filePath, line: UInt = #line) {
         coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
-        XCTAssertTrue(buttons["Standard"].waitForNonExistence(timeout: 5), debugDescription, file: file, line: line)
+        XCTAssertTrue(buttons["Photos"].waitForNonExistence(timeout: 5), debugDescription, file: file, line: line)
     }
 }
