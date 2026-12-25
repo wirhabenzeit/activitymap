@@ -8,9 +8,13 @@ import type { ActivityDTO } from '~/contracts/v1/activity.ts';
 import type { PhotoDTO } from '~/contracts/v1/photo.ts';
 import { syncedActivityPlaces } from '~/lib/activity-places';
 import type { Actor } from '~/server/auth/actor.ts';
-import type { Activity, Photo, SyncChange } from '~/server/records';
+import type { Activity, Photo } from '~/server/records';
 import type { PlaceMatchingRepository } from '~/server/repositories/place-matching';
 import { encodeSyncCursor } from '~/server/sync/cursor.ts';
+import {
+  type FakeChange,
+  fakeChangesPage,
+} from '~/server/sync/fake-changes-feed.ts';
 
 import { SyncOwnerMismatchError } from './owner.ts';
 import type { FetchLike } from './v1-client.ts';
@@ -105,16 +109,13 @@ function buildActivity(
 class FakeServer {
   activities = new Map<number, Activity>();
   photos = new Map<string, Photo>();
-  changes: SyncChange[] = [];
+  changes: FakeChange[] = [];
   private nextSequence = 1;
 
-  private recordChange(
-    entry: Omit<SyncChange, 'sequence' | 'athleteId' | 'changedAt'>,
-  ) {
+  private recordChange(entry: Omit<FakeChange, 'sequence' | 'athleteId'>) {
     this.changes.push({
       sequence: this.nextSequence++,
       athleteId: ACTOR.athleteId,
-      changedAt: NOW,
       ...entry,
     });
   }
@@ -147,35 +148,27 @@ class FakeServer {
           .filter((a) => a.athlete === athleteId && a.id > afterId)
           .sort((a, b) => a.id - b.id)
           .slice(0, limit),
-      findManyByIds: async (ids: number[]) => {
-        const idSet = new Set(ids);
-        return [...this.activities.values()].filter((a) => idSet.has(a.id));
-      },
     };
   }
 
   photosRepo() {
     return {
       findPageByAthlete: async () => [] as Photo[],
-      findManyByIds: async () => [] as Photo[],
     };
   }
 
   changesRepo() {
     return {
       latestSequence: async () => this.changes.at(-1)?.sequence ?? 0,
-      findAfter: async (
-        athleteId: number,
-        afterSequence: number,
-        { limit = 500 }: { limit?: number } = {},
-      ) =>
-        this.changes
-          .filter(
-            (c) => c.athleteId === athleteId && c.sequence > afterSequence,
-          )
-          .sort((a, b) => a.sequence - b.sequence)
-          .slice(0, limit),
     };
+  }
+
+  changesPage(places?: Pick<PlaceMatchingRepository, 'sync'>) {
+    return fakeChangesPage({
+      changes: () => this.changes,
+      activities: () => this.activities.values(),
+      places,
+    });
   }
 }
 
@@ -192,7 +185,10 @@ function buildFetchImpl(
     placesRepo,
   };
   const bootstrapGET = createSyncBootstrapHandler(deps);
-  const changesGET = createSyncChangesHandler(deps);
+  const changesGET = createSyncChangesHandler({
+    ...deps,
+    changesPage: server.changesPage(placesRepo),
+  });
 
   return async (input, init) => {
     const url = new URL(input, 'https://example.test');
@@ -757,19 +753,8 @@ void test('REST sync rejects a 409 for another athlete without rebootstrapping o
   const changesGET = createSyncChangesHandler({
     now: () => NOW,
     resolveActor: async () => activeActor,
-    activitiesRepo: {
-      findManyByIds: (ids) =>
-        serverFor(activeActor).activitiesRepo().findManyByIds(ids),
-    },
-    photosRepo: {
-      findManyByIds: () => serverFor(activeActor).photosRepo().findManyByIds(),
-    },
-    changesRepo: {
-      findAfter: (athleteId, seq, opts) =>
-        serverFor(activeActor).changesRepo().findAfter(athleteId, seq, opts),
-      latestSequence: () =>
-        serverFor(activeActor).changesRepo().latestSequence(),
-    },
+    changesPage: (actor, args) =>
+      serverFor(activeActor).changesPage()(actor, args),
   });
   let bootstrapCalls = 0;
   const fetchImpl: FetchLike = async (input, init) => {

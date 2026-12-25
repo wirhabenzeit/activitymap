@@ -2,8 +2,6 @@ import type { Activity } from '~/server/records';
 
 /** Reads of an account's activities, as the sync routes need them. */
 export interface ActivitiesRepository {
-  /** Rows for the given ids, in no particular order; missing ids are omitted. */
-  findManyByIds(ids: number[]): Promise<Activity[]>;
   /**
    * A stable keyset page of `athleteId`'s activities ordered by `id`
    * ascending, strictly after `afterId` (default `0`, the beginning). Never
