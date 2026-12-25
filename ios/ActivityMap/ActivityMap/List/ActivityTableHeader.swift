@@ -43,7 +43,12 @@ enum ActivityTableLayout {
     }
 
     static func value(_ metric: ActivityListMetric, activity: Activity, speedDisplay: SpeedDisplay = .speed, units: UnitSystem = .metric, locale: Locale = .current) -> String {
-        let value = metric.value(for: activity, speedDisplay: speedDisplay, units: units, locale: locale)
+        value(metric, formatted: metric.value(for: activity, speedDisplay: speedDisplay, units: units, locale: locale),
+              speedDisplay: speedDisplay, units: units)
+    }
+
+    /// The column header carries the unit, so a cell shows the bare number.
+    static func value(_ metric: ActivityListMetric, formatted value: String, speedDisplay: SpeedDisplay = .speed, units: UnitSystem = .metric) -> String {
         switch metric {
         case .distance: return value.replacingOccurrences(of: " \(units.distanceUnit)", with: "")
         case .elevationGain: return value.replacingOccurrences(of: " \(units.elevationUnit)", with: "")

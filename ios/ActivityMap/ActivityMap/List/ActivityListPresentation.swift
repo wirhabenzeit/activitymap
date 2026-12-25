@@ -73,7 +73,17 @@ struct ActivityListSort: Codable, Equatable {
     var direction: ActivitySortDirection = .descending
 
     func sorted(_ activities: [Activity], selectedIDs: Set<Int> = [], speedDisplay: SpeedDisplay = .speed) -> [Activity] {
-        activities.sorted { lhs, rhs in
+        // Text keys are normalized once per activity. Normalizing inside the
+        // comparator did it twice per comparison, which dominated a sort of a
+        // few thousand activities on the main thread.
+        if field == .name || field == .description {
+            let keys = activities.map { Self.textKey(field == .name ? $0.name : $0.description) }
+            return activities.indices.sorted { lhs, rhs in
+                let comparison = compareKeys(keys[lhs], keys[rhs])
+                return comparison == 0 ? activities[lhs].id > activities[rhs].id : comparison < 0
+            }.map { activities[$0] }
+        }
+        return activities.sorted { lhs, rhs in
             let comparison: Int
             switch field {
             case .selection: comparison = compare(selectedIDs.contains(lhs.id) ? 1 : 0, selectedIDs.contains(rhs.id) ? 1 : 0)
@@ -116,15 +126,19 @@ struct ActivityListSort: Codable, Equatable {
     }
 
     private func compareText(_ lhs: String?, _ rhs: String?) -> Int {
-        // Foundation's String comparison uses canonical equivalence, not the
-        // scalar order required by the contract. Compare normalized scalars.
-        func scalars(_ value: String) -> [UInt32] {
-            value.precomposedStringWithCanonicalMapping.lowercased().unicodeScalars.map(\.value)
-        }
+        compareKeys(Self.textKey(lhs), Self.textKey(rhs))
+    }
+
+    // Foundation's String comparison uses canonical equivalence, not the
+    // scalar order required by the contract. Compare normalized scalars.
+    private static func textKey(_ value: String?) -> [UInt32]? {
+        value?.precomposedStringWithCanonicalMapping.lowercased().unicodeScalars.map(\.value)
+    }
+
+    private func compareKeys(_ lhs: [UInt32]?, _ rhs: [UInt32]?) -> Int {
         guard let lhs else { return rhs == nil ? 0 : 1 }
         guard let rhs else { return -1 }
-        let left = scalars(lhs), right = scalars(rhs)
-        let result = left == right ? 0 : left.lexicographicallyPrecedes(right) ? -1 : 1
+        let result = lhs == rhs ? 0 : lhs.lexicographicallyPrecedes(rhs) ? -1 : 1
         return direction == .ascending ? result : -result
     }
 

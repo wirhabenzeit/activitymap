@@ -20,16 +20,19 @@ struct ActivityRowView: View {
     private var usesTable: Bool { ActivityTableLayout.supports(settings, typeSize: typeSize, availableWidth: availableWidth) }
 
     var body: some View {
+        // Formatted once per update: the visible cells and the accessibility
+        // value show the same numbers.
+        let values = settings.orderedMetrics.map { $0.value(for: activity, speedDisplay: speedDisplay, units: units, locale: locale) }
         HStack(alignment: usesTable ? .center : .top, spacing: 0) {
             ActivitySelectionSymbol(store: store, activity: activity)
             Button(action: inspect) {
                 Group {
                     if usesTable {
-                        tableContent
+                        tableContent(values)
                     } else {
                         VStack(alignment: .leading, spacing: AppTheme.Spacing.small) {
                             BrowseActivityHeading(activity: activity, isActive: isActive, comfortable: settings.density == .comfortable)
-                            metrics
+                            metrics(values)
                         }
                     }
                 }
@@ -38,7 +41,7 @@ struct ActivityRowView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Details for \(activity.name)")
-            .accessibilityValue(accessibleDetails)
+            .accessibilityValue(accessibleDetails(values))
             .accessibilityHint("Inspect activity without changing selection")
             .modifier(ActivityRowContextMenu(activity: activity, store: store, showsMapAction: true))
         }
@@ -54,7 +57,7 @@ struct ActivityRowView: View {
         .accessibilityIdentifier("activity-list-row-\(activity.id)")
     }
 
-    private var tableContent: some View {
+    private func tableContent(_ values: [String]) -> some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 2) {
@@ -77,8 +80,8 @@ struct ActivityRowView: View {
                     .font(.caption).foregroundStyle(AppTheme.secondaryText)
                     .frame(width: 120, alignment: .leading)
             }
-            ForEach(settings.orderedMetrics) { metric in
-                Text(ActivityTableLayout.value(metric, activity: activity, speedDisplay: speedDisplay, units: units, locale: locale))
+            ForEach(Array(zip(settings.orderedMetrics, values)), id: \.0) { metric, value in
+                Text(ActivityTableLayout.value(metric, formatted: value, speedDisplay: speedDisplay, units: units))
                     .font(.caption).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.85)
                     .frame(width: ActivityTableLayout.width(metric, availableWidth: availableWidth), alignment: .trailing)
@@ -86,11 +89,11 @@ struct ActivityRowView: View {
         }
     }
 
-    private var metrics: some View {
+    private func metrics(_ values: [String]) -> some View {
         ActivityMetricFlow(spacing: 16, rowSpacing: 8, stacked: typeSize.isAccessibilitySize) {
-            ForEach(settings.orderedMetrics) { metric in
+            ForEach(Array(zip(settings.orderedMetrics, values)), id: \.0) { metric, value in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(metric.value(for: activity, speedDisplay: speedDisplay, units: units, locale: locale))
+                    Text(value)
                         .font(.subheadline.weight(.medium)).monospacedDigit()
                     Text(metric.title(speedDisplay: speedDisplay, locale: locale))
                         .font(.caption2).foregroundStyle(AppTheme.secondaryText)
@@ -98,15 +101,14 @@ struct ActivityRowView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(metric.title(speedDisplay: speedDisplay, locale: locale))
-                .accessibilityValue(metric.value(for: activity, speedDisplay: speedDisplay, units: units, locale: locale))
+                .accessibilityValue(value)
             }
         }
     }
 
-    private var accessibleDetails: String {
+    private func accessibleDetails(_ values: [String]) -> String {
         ([activity.sportType.rawValue, Formatters.shortDateTime(activity.startDateLocal, timeZone: .gmt, locale: locale, dateFormat: preferences?.dateFormat ?? .system)]
-            + settings.orderedMetrics.map { metric in
-                let value = metric.value(for: activity, speedDisplay: speedDisplay, units: units, locale: locale)
+            + zip(settings.orderedMetrics, values).map { metric, value in
                 return "\(metric.title(speedDisplay: speedDisplay, locale: locale)): \(value == Formatters.unknown ? "Not recorded" : value)"
             } + [isInspected ? "Inspected" : "Not inspected", isSelected ? "Selected" : "Not selected"]
             + (isActive ? [String(localized: ActiveRoutePresentation.state(true, locale: locale))] : [])).joined(separator: ". ")

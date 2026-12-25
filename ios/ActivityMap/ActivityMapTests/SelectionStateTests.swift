@@ -192,6 +192,39 @@ struct ActivityStoreSelectionTests {
         )
     }
 
+    @Test func routeGeometryIsRebuiltOnlyWhenADrawnRouteChanges() {
+        let store = ActivityStore(activities: [Self.activity(1), Self.activity(2, sport: .ride), Self.activity(3, route: false)])
+        func update() { store.routeGeometry.update(activities: store.activities, revision: store.activitiesRevision) }
+        update()
+        let shape = store.routeGeometry.data
+        #expect(store.routeGeometry.buildCount == 1)
+
+        // Changes that draw nothing new keep the installed shape.
+        store.activities[0].name = "Renamed by sync"
+        store.activities[2].sportType = .hike
+        update()
+        #expect(store.routeGeometry.data === shape && store.routeGeometry.buildCount == 1)
+        #expect(store.routeGeometry.revision == store.activitiesRevision)
+
+        // A rebuilt but equal coordinate array is still the same route.
+        store.activities[0].coordinates = Array(store.activities[0].coordinates.map { $0 })
+        update()
+        #expect(store.routeGeometry.data === shape && store.routeGeometry.buildCount == 1)
+
+        store.activities[1].sportType = .run
+        update()
+        #expect(store.routeGeometry.data !== shape && store.routeGeometry.buildCount == 2, "Sport decides the route colour")
+        store.activities[0].coordinates[1].latitude = 46.02
+        update()
+        #expect(store.routeGeometry.buildCount == 3)
+        store.activities[2].coordinates = store.activities[0].coordinates
+        update()
+        #expect(store.routeGeometry.buildCount == 4, "A route that appears is drawn")
+        store.activities.removeFirst()
+        update()
+        #expect(store.routeGeometry.buildCount == 5)
+    }
+
     @Test func filteringKeepsHiddenSelectionButClearsHiddenFocusAndDetail() {
         let store = ActivityStore(activities: [Self.activity(1), Self.activity(2, sport: .ride)])
         store.replaceSelection(with: [1, 2])
@@ -370,5 +403,49 @@ struct ActivityStoreSelectionTests {
         #expect(!store.onlySelected && store.isCombining && store.selectedActivityIDs == [1])
         store.setOnlySelected(true); store.clearScope()
         #expect(!store.onlySelected && !store.isCombining && store.selectedActivityIDs.isEmpty)
+    }
+}
+
+// Part of this suite because the native harness runs it on every pull request.
+extension ActivityStoreSelectionTests {
+    @Test func routesAreWrittenAsGeoJSONAndRemovedWithTheScope() async throws {
+        let store = ActivityStore(activities: [ActivityStoreSelectionTests.activity(1), ActivityStoreSelectionTests.activity(2, sport: .ride),
+                                               ActivityStoreSelectionTests.activity(3, route: false)])
+        store.activities[0].coordinates[0] = .init(latitude: -0.5, longitude: 8.0000004)
+        store.routeGeometry.update(activities: store.activities, revision: store.activitiesRevision)
+        #expect(store.routeGeometry.fileURL == nil, "The map draws nothing until the file exists")
+        await store.routeGeometry.fileWritten()
+        let url = try #require(store.routeGeometry.fileURL)
+        struct Collection: Decodable {
+            struct Feature: Decodable {
+                struct Properties: Decodable { let id: String; let sport_type: String }
+                struct Geometry: Decodable { let type: String; let coordinates: [[Double]] }
+                let id: String; let properties: Properties; let geometry: Geometry
+            }
+            let type: String; let features: [Feature]
+        }
+        let collection = try JSONDecoder().decode(Collection.self, from: Data(contentsOf: url))
+        #expect(collection.type == "FeatureCollection" && collection.features.map(\.id) == ["1", "2"])
+        #expect(collection.features.map(\.properties.id) == ["1", "2"])
+        #expect(collection.features.map(\.properties.sport_type) == ["Run", "Ride"])
+        #expect(collection.features[0].geometry.type == "LineString")
+        #expect(collection.features[0].geometry.coordinates == [[8, -0.5], [8.01, 46.01]])
+
+        // A route change replaces the file; an unrelated change keeps it.
+        store.activities[0].name = "Renamed by sync"
+        store.routeGeometry.update(activities: store.activities, revision: store.activitiesRevision)
+        await store.routeGeometry.fileWritten()
+        #expect(store.routeGeometry.fileURL == url)
+        store.activities[1].coordinates[1].latitude = 47
+        store.routeGeometry.update(activities: store.activities, revision: store.activitiesRevision)
+        await store.routeGeometry.fileWritten()
+        let replaced = try #require(store.routeGeometry.fileURL)
+        #expect(replaced != url && !FileManager.default.fileExists(atPath: url.path))
+
+        // Logout and account changes leave no route geometry on disk.
+        store.clearScope()
+        #expect(store.routeGeometry.fileURL == nil)
+        let directory = replaced.deletingLastPathComponent()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty)
     }
 }

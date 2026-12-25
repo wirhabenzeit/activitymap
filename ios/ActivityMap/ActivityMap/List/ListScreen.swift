@@ -79,14 +79,21 @@ struct ListScreen: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }
-            ForEach(activities) { activity in
-                ActivityRowView(store: store, activity: activity, availableWidth: width,
-                                isInspected: activity.id == inspectedID, speedDisplay: speedDisplay)
-                    .listRowInsets(EdgeInsets(top: verticalSizeClass == .compact ? 2 : 4, leading: 8,
-                                              bottom: verticalSizeClass == .compact ? 2 : 4, trailing: 8))
-                    .alignmentGuide(.listRowSeparatorLeading) { _ in 44 }
-                    .listRowBackground(ActivityRowBackground(selected: store.selectedActivityIDs.contains(activity.id),
-                                                            inspected: activity.id == inspectedID))
+            // A List finds a row by walking its section from the first row, so
+            // one long section costs more the further down it is scrolled.
+            // Short sections keep that walk bounded (#229).
+            ForEach(ActivityRowChunk.chunks(of: activities, ranks: store.listRanks)) { chunk in
+                Section {
+                    ForEach(chunk.activities) { activity in
+                        ActivityRowView(store: store, activity: activity, availableWidth: width,
+                                        isInspected: activity.id == inspectedID, speedDisplay: speedDisplay)
+                            .listRowInsets(EdgeInsets(top: verticalSizeClass == .compact ? 2 : 4, leading: 8,
+                                                      bottom: verticalSizeClass == .compact ? 2 : 4, trailing: 8))
+                            .alignmentGuide(.listRowSeparatorLeading) { _ in 44 }
+                            .listRowBackground(ActivityRowBackground(selected: store.selectedActivityIDs.contains(activity.id),
+                                                                    inspected: activity.id == inspectedID))
+                    }
+                }
             }
             if let emptyState {
                 BrowsingEmptyView(state: emptyState, recover: recover, scrolls: false)
@@ -124,6 +131,33 @@ struct ListScreen: View {
         .modifier(ListOptionsSheets(presentation: store.listPresentation, availableWidth: width, speedDisplay: speedDisplay))
     }
 
+}
+
+/// A run of consecutive rows that are neighbours in the unfiltered list. A
+/// row's group follows from its own rank there, so filtering or searching
+/// removes rows from a group without moving any row to another group; the
+/// List would otherwise rebuild and animate most rows on every filter change.
+struct ActivityRowChunk: Identifiable {
+    static let size = 50
+    let id: Int
+    let activities: ArraySlice<Activity>
+
+    static func chunks(of activities: [Activity], ranks: [Int: Int]) -> [ActivityRowChunk] {
+        guard !activities.isEmpty else { return [] }
+        func key(_ index: Int) -> Int { (ranks[activities[index].id] ?? index) / size }
+        var chunks: [ActivityRowChunk] = [], seen = Set<Int>(), start = 0, current = key(0)
+        for index in 1...activities.count {
+            let next = index < activities.count ? key(index) : nil
+            guard next != current else { continue }
+            // An order that disagrees with the ranks can revisit a group;
+            // identities must still be unique.
+            let id = seen.insert(current).inserted ? current : -(start + 1)
+            chunks.append(ActivityRowChunk(id: id, activities: activities[start..<index]))
+            start = index
+            if let next { current = next }
+        }
+        return chunks
+    }
 }
 
 /// Root-page controls remain available beside an adjacent inspector and

@@ -94,6 +94,7 @@ final class ActivityStore {
         activities = projected
     }
     @ObservationIgnored private var filteredSnapshot: (data: Int, filters: Int, activities: [Activity])?
+    @ObservationIgnored private var listRankSnapshot: (data: Int, sort: ActivityListSort, selected: Set<Int>?, ranks: [Int: Int])?
     @ObservationIgnored private var listedSnapshot: (data: Int, filters: Int, sort: ActivityListSort, selected: Set<Int>?, restricted: Bool, activities: [Activity])?
     @ObservationIgnored private(set) var filterBuildCount = 0
     @ObservationIgnored private(set) var sortBuildCount = 0
@@ -405,6 +406,21 @@ final class ActivityStore {
         listedSnapshot = (data, filters, sort, selected, onlySelected, result)
         sortBuildCount += 1
         return result
+    }
+
+    /// Each activity's position in the list order of the whole library,
+    /// whatever the filters. The List groups its rows by this position, so
+    /// a filter change removes rows from a group but never moves one between groups.
+    var listRanks: [Int: Int] {
+        let data = activitiesRevision, sort = listPresentation.settings.sort
+        let selected = sort.field == .selection ? selectedActivityIDs : nil
+        if let cached = listRankSnapshot, cached.data == data, cached.sort == sort, cached.selected == selected {
+            return cached.ranks
+        }
+        let ordered = sort.sorted(activities, selectedIDs: selected ?? [], speedDisplay: SpeedDisplay.forActivities(activities))
+        let ranks = Dictionary(uniqueKeysWithValues: ordered.enumerated().map { ($1.id, $0) })
+        listRankSnapshot = (data, sort, selected, ranks)
+        return ranks
     }
 
     var activitySummary: ActivitySummary? {

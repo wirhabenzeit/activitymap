@@ -49,7 +49,7 @@ struct MapScreen: View {
         #endif
         // Observe the geometry snapshot in this body, before GeometryReader's
         // escaping closure, so its first publication updates native sources.
-        let routes = RouteLayers(data: store.routeGeometry.data, visibleIDs: store.visibleActivityIDs,
+        let routes = RouteLayers(file: store.routeGeometry.fileURL, visibleIDs: store.visibleActivityIDs,
             selectedIDs: store.selectedActivityIDs, activeID: store.activeActivityID)
         ZStack(alignment: .bottomTrailing) {
             GeometryReader { geometry in

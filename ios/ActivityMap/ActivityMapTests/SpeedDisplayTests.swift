@@ -33,6 +33,76 @@ import Testing
         }
     }
 
+    // Kept in this suite because the native harness runs it on every pull request.
+    @Test func textSortIgnoresCaseKeepsUnknownLastAndBreaksTiesByNewestID() {
+        let descriptions: [String?] = ["b", nil, "A", "b", nil, "a"]
+        let models = descriptions.enumerated().map { index, description in
+            var model = ActivityStoreSelectionTests.activity(index + 1)
+            model.description = description
+            return model
+        }
+        #expect(ActivityListSort(field: .description, direction: .ascending).sorted(models).map(\.id) == [6, 3, 4, 1, 5, 2])
+        #expect(ActivityListSort(field: .description, direction: .descending).sorted(models).map(\.id) == [4, 1, 6, 3, 5, 2])
+    }
+
+    @Test func durationsKeepTheirUnitsWhenFormattersAreReused() {
+        let english = Locale(identifier: "en_US")
+        for _ in 0..<2 {
+            #expect(Formatters.duration(3900, locale: english) == "1h 5m")
+            #expect(Formatters.duration(2 * 86400 + 3 * 3600, locale: english) == "2d 3h")
+            #expect(Formatters.duration(300, locale: english) == "5m")
+            #expect(Formatters.duration(nil, locale: english) == Formatters.unknown)
+        }
+    }
+
+    @Test func listRowsAreChunkedInOrderWithoutLoss() {
+        let size = ActivityRowChunk.size
+        let models = (1...(2 * size + 3)).map { ActivityStoreSelectionTests.activity($0) }
+        let ranks = Dictionary(uniqueKeysWithValues: models.enumerated().map { ($1.id, $0) })
+        let chunks = ActivityRowChunk.chunks(of: models, ranks: ranks)
+        #expect(chunks.map(\.id) == [0, 1, 2])
+        #expect(chunks.map(\.activities.count) == [size, size, 3])
+        #expect(chunks.flatMap(\.activities).map(\.id) == models.map(\.id))
+        #expect(ActivityRowChunk.chunks(of: [], ranks: ranks).isEmpty)
+    }
+
+    @Test func filteringNeverMovesAListRowToAnotherChunk() {
+        let size = ActivityRowChunk.size
+        let models = (1...(3 * size)).map { ActivityStoreSelectionTests.activity($0) }
+        let ranks = Dictionary(uniqueKeysWithValues: models.enumerated().map { ($1.id, $0) })
+        func membership(_ rows: [Activity]) -> [Int: Int] {
+            Dictionary(uniqueKeysWithValues: ActivityRowChunk.chunks(of: rows, ranks: ranks).flatMap { chunk in
+                chunk.activities.map { ($0.id, chunk.id) }
+            })
+        }
+        let all = membership(models)
+        // Dropping the whole middle chunk and every third row elsewhere.
+        let filtered = models.filter { !(size < $0.id && $0.id <= 2 * size) && $0.id % 3 != 0 }
+        let narrowed = membership(filtered)
+        #expect(narrowed.count == filtered.count)
+        #expect(narrowed.allSatisfy { all[$0.key] == $0.value })
+        #expect(Set(narrowed.values) == [0, 2])
+
+        // A row order that disagrees with the ranks still yields unique chunks without loss.
+        let shuffled = [models[0], models[size], models[1], models[size + 1]]
+        let chunks = ActivityRowChunk.chunks(of: shuffled, ranks: ranks)
+        #expect(Set(chunks.map(\.id)).count == chunks.count)
+        #expect(chunks.flatMap(\.activities).map(\.id) == shuffled.map(\.id))
+    }
+
+    @Test func listRanksFollowTheSortAndIgnoreFilters() {
+        let presentation = ActivityListPresentation(defaults: nil)
+        presentation.settings.sort = ActivityListSort(field: .id, direction: .ascending)
+        let store = ActivityStore(activities: [3, 1, 2].map { ActivityStoreSelectionTests.activity($0, sport: $0 == 2 ? .ride : .run) },
+                                  listPresentation: presentation)
+        #expect(store.listRanks == [1: 0, 2: 1, 3: 2])
+        store.toggleCategory(SportType.ride.category)
+        #expect(store.listedActivities.count < 3)
+        #expect(store.listRanks == [1: 0, 2: 1, 3: 2])
+        presentation.settings.sort.direction = .descending
+        #expect(store.listRanks == [3: 0, 2: 1, 1: 2])
+    }
+
     @Test func tableSortAndDetailSemantics() throws {
         let activities = try [10.0 / 3, 2.5, 0].enumerated().map { index, speed in
             try StoredModelMapper.activity(Fixtures.activity(["id": String(index + 1), "sport_type": "Run", "average_speed": speed]))

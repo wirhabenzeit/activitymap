@@ -1,16 +1,42 @@
+import CoreLocation
 import MapLibre
 import UIKit
 
 enum RouteSource {
     static let id = "routeSource"
     static let ordinaryLayerID = "routeLayer"
-    static func data(for activities: [Activity]) -> MLNShape {
-        MLNShapeCollectionFeature(shapes: activities.compactMap { activity in
+    /// What the map draws of an activity.
+    nonisolated struct Route: Equatable, Sendable {
+        let id: Int
+        let sport: SportType
+        let coordinates: [CLLocationCoordinate2D]
+
+        init?(_ activity: Activity) {
             guard activity.coordinates.count > 1 else { return nil }
-            var coordinates = activity.coordinates
+            id = activity.id
+            sport = activity.sportType
+            coordinates = activity.coordinates
+        }
+
+        static func == (lhs: Route, rhs: Route) -> Bool {
+            guard lhs.id == rhs.id, lhs.sport == rhs.sport, lhs.coordinates.count == rhs.coordinates.count else { return false }
+            return lhs.coordinates.withUnsafeBytes { left in
+                rhs.coordinates.withUnsafeBytes { right in
+                    // An unchanged activity shares its storage with the last snapshot.
+                    left.baseAddress == right.baseAddress || memcmp(left.baseAddress, right.baseAddress, left.count) == 0
+                }
+            }
+        }
+    }
+
+    static func data(for activities: [Activity]) -> MLNShape { data(routes: activities.compactMap(Route.init)) }
+
+    static func data(routes: [Route]) -> MLNShape {
+        MLNShapeCollectionFeature(shapes: routes.map { route in
+            var coordinates = route.coordinates
             let feature = MLNPolylineFeature(coordinates: &coordinates, count: UInt(coordinates.count))
-            feature.identifier = String(activity.id)
-            feature.attributes = ["id": String(activity.id), "sport_type": activity.sportType.rawValue]
+            feature.identifier = String(route.id)
+            feature.attributes = ["id": String(route.id), "sport_type": route.sport.rawValue]
             return feature
         })
     }

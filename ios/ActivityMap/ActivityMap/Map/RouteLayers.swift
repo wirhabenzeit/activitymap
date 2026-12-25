@@ -3,20 +3,62 @@ import UIKit
 
 struct RouteLayers {
     private static let sources = NSMapTable<MLNStyle, MLNShapeSource>.weakToStrongObjects()
-    let data: MLNShape
+    /// Where each style's source last read its routes from, for `.file`.
+    private static let files = NSMapTable<MLNStyle, NSURL>.weakToStrongObjects()
+    enum Content {
+        /// Indexed by MapLibre on the main thread as it is installed.
+        case shape(MLNShape)
+        /// GeoJSON that MapLibre loads and indexes in the background. Nil draws nothing.
+        case file(URL?)
+    }
+    let content: Content
     let visibleIDs: Set<Int>
     let selectedIDs: Set<Int>
     let activeID: Int?
 
+    init(data: MLNShape, visibleIDs: Set<Int>, selectedIDs: Set<Int>, activeID: Int?) {
+        self.init(content: .shape(data), visibleIDs: visibleIDs, selectedIDs: selectedIDs, activeID: activeID)
+    }
+
+    init(file: URL?, visibleIDs: Set<Int>, selectedIDs: Set<Int>, activeID: Int?) {
+        self.init(content: .file(file), visibleIDs: visibleIDs, selectedIDs: selectedIDs, activeID: activeID)
+    }
+
+    private init(content: Content, visibleIDs: Set<Int>, selectedIDs: Set<Int>, activeID: Int?) {
+        self.content = content
+        self.visibleIDs = visibleIDs
+        self.selectedIDs = selectedIDs
+        self.activeID = activeID
+    }
+
     func sync(style: MLNStyle) {
         let source: MLNShapeSource
-        if let existing = Self.sources.object(forKey: style) {
-            source = existing
-            if existing.shape !== data { existing.shape = data }
-        } else {
-            let created = MLNShapeSource(identifier: RouteSource.id, shape: data, options: nil)
-            Self.sources.setObject(created, forKey: style)
-            source = created
+        let existing = Self.sources.object(forKey: style)
+        switch content {
+        case .shape(let data):
+            if let existing {
+                source = existing
+                if existing.shape !== data { existing.shape = data }
+            } else {
+                source = MLNShapeSource(identifier: RouteSource.id, shape: data, options: nil)
+            }
+            Self.files.removeObject(forKey: style)
+        case .file(let url):
+            let applied = Self.files.object(forKey: style) as URL?
+            if let existing {
+                source = existing
+                if applied != url {
+                    if let url { existing.url = url } else { existing.shape = MLNShapeCollectionFeature(shapes: []) }
+                }
+            } else if let url {
+                source = MLNShapeSource(identifier: RouteSource.id, url: url, options: nil)
+            } else {
+                source = MLNShapeSource(identifier: RouteSource.id, shape: MLNShapeCollectionFeature(shapes: []), options: nil)
+            }
+            if let url { Self.files.setObject(url as NSURL, forKey: style) } else { Self.files.removeObject(forKey: style) }
+        }
+        if existing == nil {
+            Self.sources.setObject(source, forKey: style)
             style.addSource(source)
         }
         let visible = RouteSource.filter(ids: visibleIDs.sorted())
