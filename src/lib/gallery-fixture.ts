@@ -5,6 +5,7 @@ import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
 
 import { activityDTOSchema } from '~/contracts/v1/activity';
 import type { StreamMetadata } from '~/contracts/v1/activity-streams';
+import { photoDTOSchema } from '~/contracts/v1/photo';
 import {
   type StreamSummaryResult,
   streamSummaryQueryKey,
@@ -32,6 +33,8 @@ export type GalleryFixtureConfig = {
   search?: string;
   elevation?: GalleryElevation | null;
   elevationById?: Record<string, GalleryElevation | null>;
+  /** Synthetic photo metadata; the runner serves the image bytes. */
+  photos?: Record<string, unknown>[];
   offlineMap?: boolean;
 };
 
@@ -98,18 +101,44 @@ async function seedGalleryLibrary(
     }),
   );
 
+  // The shared manifest holds only what a photo scene needs; the rest of the
+  // DTO is filled in so photos pass the same schema as synced ones.
+  const photoDefaults = Object.fromEntries(
+    Object.keys(photoDTOSchema.shape).map((key) => [key, null]),
+  );
+  const photoDTOs = (fixture.photos ?? []).map((raw) => {
+    const activity = activityDTOs.find(({ id }) => id === raw.activity_id);
+    if (!activity) throw new Error('Gallery photo without its activity');
+    return photoDTOSchema.parse({
+      ...photoDefaults,
+      athlete_id: activity.athlete,
+      activity_name: activity.name,
+      type: 1,
+      ...raw,
+    });
+  });
+
   const scope = authenticatedLibraryScope(GALLERY_USER_ID);
   // Seed through the same page/checkpoint commit the sync writer uses, so a
   // fixture never advances sync state outside the canonical transaction.
   await applyV1SyncPage(
     scope,
-    activityDTOs.map((activity, index) => ({
-      sequence: String(index + 1),
-      entityType: 'activity' as const,
-      operation: 'upsert' as const,
-      id: activity.id,
-      activity,
-    })),
+    [
+      ...activityDTOs.map((activity, index) => ({
+        sequence: String(index + 1),
+        entityType: 'activity' as const,
+        operation: 'upsert' as const,
+        id: activity.id,
+        activity,
+      })),
+      ...photoDTOs.map((photo, index) => ({
+        sequence: String(activityDTOs.length + index + 1),
+        entityType: 'photo' as const,
+        operation: 'upsert' as const,
+        id: photo.unique_id,
+        photo,
+      })),
+    ],
     {
       scope,
       bootstrapCursor: 'gallery-fixture',

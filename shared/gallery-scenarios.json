@@ -81,6 +81,59 @@
       "detailID": 20279947341
     },
     {
+      "id": "photos-detail",
+      "title": "Photos \u00b7 activity detail with three photos",
+      "webPath": "/list",
+      "selectedIDs": [],
+      "detailID": 20279947341,
+      "photos": true,
+      "elevation": {
+        "distance": [
+          0, 2000, 4500, 7600, 9900, 12400, 14900, 18800, 22100, 24900
+        ],
+        "altitude": [426, 415, 470, 459, 543, 684, 805, 689, 546, 426]
+      }
+    },
+    {
+      "id": "photo-viewer",
+      "title": "Photos \u00b7 viewer on the second photo",
+      "webPath": "/list",
+      "selectedIDs": [],
+      "detailID": 20279947341,
+      "photos": true,
+      "photoID": "gallery-photo-2",
+      "journey": "photo-viewer",
+      "elevation": {
+        "distance": [
+          0, 2000, 4500, 7600, 9900, 12400, 14900, 18800, 22100, 24900
+        ],
+        "altitude": [426, 415, 470, 459, 543, 684, 805, 689, 546, 426]
+      }
+    },
+    {
+      "id": "offline-status",
+      "title": "Offline \u00b7 sync status in Settings",
+      "webPath": "/list",
+      "selectedIDs": [],
+      "offline": true,
+      "journey": "offline-status"
+    },
+    {
+      "id": "offline-detail",
+      "title": "Offline \u00b7 activity detail with its saved elevation profile",
+      "webPath": "/list",
+      "selectedIDs": [],
+      "detailID": 20279947341,
+      "offline": true,
+      "journey": "offline-detail",
+      "elevation": {
+        "distance": [
+          0, 2000, 4500, 7600, 9900, 12400, 14900, 18800, 22100, 24900
+        ],
+        "altitude": [426, 415, 470, 459, 543, 684, 805, 689, 546, 426]
+      }
+    },
+    {
       "id": "filters",
       "title": "Filters \u00b7 search for ride",
       "webPath": "/list",
@@ -150,6 +203,39 @@
       "journey": "settings-display"
     }
   ],
+  "photos": [
+    {
+      "unique_id": "gallery-photo-1",
+      "activity_id": "20279947341",
+      "caption": "Morning light on the lake",
+      "created_at": "2026-09-22T10:20:00.000Z",
+      "file": "lake.png",
+      "urls": { "1024": "https://gallery-photos.invalid/lake.png" },
+      "sizes": { "1024": [1024, 768] }
+    },
+    {
+      "unique_id": "gallery-photo-2",
+      "activity_id": "20279947341",
+      "caption": "Ridge above the valley, just before the descent",
+      "created_at": "2026-09-22T10:41:00.000Z",
+      "file": "ridge.png",
+      "urls": { "1024": "https://gallery-photos.invalid/ridge.png" },
+      "sizes": { "1024": [1024, 768] }
+    },
+    {
+      "unique_id": "gallery-photo-3",
+      "activity_id": "20279947341",
+      "caption": null,
+      "created_at": "2026-09-22T10:58:00.000Z",
+      "file": "trail.png",
+      "urls": { "1024": "https://gallery-photos.invalid/trail.png" },
+      "sizes": { "1024": [768, 1024] }
+    }
+  ],
+  "offline": {
+    "lastSyncAt": "2026-09-22T12:00:00.000Z",
+    "ingestionStatusScenario": "complete-with-no-gps-and-empty-streams"
+  },
   "variants": [
     {
       "name": "phone",
