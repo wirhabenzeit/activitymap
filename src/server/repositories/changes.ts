@@ -1,13 +1,5 @@
-import type { SyncChange } from '~/server/records';
-
-/** An account's change feed: what the changes route pages through. */
+/** An account's change feed, as the bootstrap route reads its head. */
 export interface ChangesRepository {
-  /** Changes with a sequence after `afterSequence`, oldest first. */
-  findAfter(
-    athleteId: number,
-    afterSequence: number,
-    opts?: { limit?: number },
-  ): Promise<SyncChange[]>;
   /** The feed's high-water mark for `athleteId`, or `0` if it has none yet. */
   latestSequence(athleteId: number): Promise<number>;
 }

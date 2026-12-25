@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import fixtures from '../../../shared/sync-integrity-fixtures.v1.json';
@@ -89,7 +88,9 @@ void test('production delta returns current DTOs with one bridge call and reject
     authentication: 'bearer' as const,
   };
   const operations: unknown[] = [];
+  const reconciledAt = Date.parse('2026-09-19T06:00:00.000Z');
   let athlete = '42';
+  let photoAthlete = '42';
   const adapter = convexAppAdapter(
     actor,
     'epoch-1234567890123456',
@@ -102,9 +103,16 @@ void test('production delta returns current DTOs with one bridge call and reject
         head: {
           sequence: 12,
           matchingVersion: 'b'.repeat(64),
-          lastSummaryReconciledAt: null,
+          lastSummaryReconciledAt: reconciledAt,
         },
         items: [
+          {
+            sequence: '11',
+            entityType: 'photo',
+            operation: 'upsert',
+            id: fixtures.photo.unique_id,
+            photo: { ...fixtures.photo, athlete_id: photoAthlete },
+          },
           {
             sequence: '12',
             entityType: 'activity',
@@ -122,20 +130,33 @@ void test('production delta returns current DTOs with one bridge call and reject
     },
   );
   assert(adapter.changesPage);
-  const page = await adapter.changesPage(actor, { after: 11, limit: 500 });
+  const page = await adapter.changesPage(actor, { after: 10, limit: 500 });
   assert(page);
   assert.deepEqual(operations, [
-    { kind: 'changesPage', after: 11, limit: 500 },
+    { kind: 'changesPage', after: 10, limit: 500 },
   ]);
-  assert.equal(page.items[0]!.activity!.id, fixtures.activity.id);
+  assert.equal(page.lastSequence, 12);
+  assert.deepEqual(page.freshness, {
+    lastSummaryReconciledAt: new Date(reconciledAt).toISOString(),
+    placeMatchingVersion: 'b'.repeat(64),
+  });
+  assert.equal(page.items[0]!.photo!.unique_id, fixtures.photo.unique_id);
+  assert.equal(page.items[1]!.activity!.id, fixtures.activity.id);
   assert.equal(
-    page.items[0]!.activity!.placeMatches!.matchingVersion,
+    page.items[1]!.activity!.placeMatches!.matchingVersion,
     'b'.repeat(64),
   );
+  // A row of another athlete never reaches the route, activity or photo.
   athlete = '7';
   await assert.rejects(
-    adapter.changesPage(actor, { after: 11, limit: 500 }),
-    /scope mismatch/,
+    adapter.changesPage(actor, { after: 10, limit: 500 }),
+    /activity scope mismatch/,
+  );
+  athlete = '42';
+  photoAthlete = '7';
+  await assert.rejects(
+    adapter.changesPage(actor, { after: 10, limit: 500 }),
+    /photo scope mismatch/,
   );
 });
 

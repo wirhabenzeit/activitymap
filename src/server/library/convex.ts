@@ -22,7 +22,6 @@ import {
   ActivityStreamsUnavailableError,
   type StreamSummarySnapshot,
 } from '~/server/repositories/activity-streams';
-import { DEFAULT_RETENTION_DAYS } from '~/server/repositories/changes';
 import { streamSummarySchema } from '~/server/strava/stream-summary';
 import {
   ACTIVITY_STREAM_TYPES,
@@ -32,7 +31,6 @@ import { convexSyncBridge } from '~/server/sync/convex-bridge';
 
 import { convexIngestionStatus, statusPageSchema } from './status';
 
-const maxBridgePage = 128;
 const headSchema = z.object({
   sequence: z.number().int().nonnegative(),
   matchingVersion: z
@@ -55,13 +53,6 @@ const bootstrapSchema = z.discriminatedUnion('resource', [
     more: z.boolean(),
   }),
 ]);
-const changeSchema = z.object({
-  sequence: z.number().int().positive(),
-  changedAt: z.number(),
-  entityType: z.enum(['activity', 'photo']),
-  entityId: z.string(),
-  operation: z.enum(['upsert', 'delete']),
-});
 const changesSnapshotSchema = z.object({
   head: headSchema,
   items: z.array(syncChangeItemDTOSchema),
@@ -152,7 +143,7 @@ function scopeHash(parts: unknown[]) {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 }
 
-/** `backend/` keeps 64-bit-safe string IDs and takes no retention cutoff. */
+/** `backend/` keeps 64-bit-safe string IDs. */
 export function appOperation(operation: Operation): Operation {
   const id = (value: string | number | null) =>
     value === null ? null : String(value);
@@ -166,7 +157,6 @@ export function appOperation(operation: Operation): Operation {
       };
     case 'activityIds':
     case 'activityPhotos':
-    case 'photoIds':
     case 'summaries':
       return {
         ...operation,
@@ -174,8 +164,6 @@ export function appOperation(operation: Operation): Operation {
       };
     case 'raw':
       return { ...operation, id: String(operation.id) };
-    case 'retention':
-      return { kind: 'retention' };
     default:
       return operation;
   }
@@ -230,11 +218,10 @@ function convexAdapter(actor: Actor, transport: Transport) {
     after: K,
     read: (after: K, limit: number) => Promise<T[]>,
     next: (row: T) => K,
-    size = pageSize,
   ) {
     const all: T[] = [];
     while (all.length < limit) {
-      const count = Math.min(size, limit - all.length);
+      const count = Math.min(pageSize, limit - all.length);
       const rows = await read(after, count);
       all.push(...rows);
       if (rows.length < count) break;
@@ -432,11 +419,6 @@ function convexAdapter(actor: Actor, transport: Transport) {
           ),
         );
       },
-      async findManyByIds(ids: number[]) {
-        return captureActivities(
-          await loadActivityIds(ids.filter(Number.isSafeInteger)),
-        );
-      },
     },
     photosRepo: {
       async findPageByAthlete(
@@ -457,49 +439,11 @@ function convexAdapter(actor: Actor, transport: Transport) {
           ),
         );
       },
-      async findManyByIds(ids: string[]) {
-        return capturePhotos(
-          await byIds(ids, (batch) =>
-            query({ kind: 'photoIds', ids: batch }, z.array(photoDTOSchema)),
-          ),
-        );
-      },
     },
     changesRepo: {
       async latestSequence(candidate: number) {
         assertAthlete(candidate);
         return (await getHead()).sequence;
-      },
-      async retentionFloor(observedAt: Date) {
-        const cutoff =
-          observedAt.getTime() - DEFAULT_RETENTION_DAYS * 86_400_000;
-        return query(
-          { kind: 'retention', cutoff },
-          z.number().int().nonnegative(),
-        );
-      },
-      async findAfter(
-        candidate: number,
-        sequence: number,
-        { limit }: { limit: number },
-      ) {
-        assertAthlete(candidate);
-        const rows = await page(
-          Math.min(limit, maxBridgePage),
-          sequence,
-          (after, size) =>
-            query(
-              { kind: 'changes', after, limit: size },
-              z.array(changeSchema),
-            ),
-          (row) => row.sequence,
-          maxBridgePage,
-        );
-        return rows.map((row) => ({
-          ...row,
-          athleteId,
-          changedAt: new Date(row.changedAt),
-        }));
       },
     },
     freshnessRepo: {

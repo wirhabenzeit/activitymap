@@ -103,16 +103,40 @@ Retired in [#668](https://github.com/wirhabenzeit/activitymap/issues/668):
   `applyV1SyncPage` remains the only page/checkpoint commit API, and
   `upsertActivityDTOs` remains for static fixture scripts that only write rows.
 
+Retired afterwards (24 December 2026):
+
+- **Legacy `/api/v1/sync/changes` fallback.** The handler's repository-based
+  branch for a missing `changesPage` is removed, with `resolveChangeItems`, the
+  handler's repository dependencies and byte budget, and the adapter reads
+  only that branch used (`changesRepo.findAfter`, `changesRepo.retentionFloor`
+  and the two `findManyByIds`). `changesPage` is now a required dependency.
+  **Evidence:** the deferral asked for a deployment inventory, but no
+  deployment state can reach the branch. The route and the handler ship in
+  one Next build, so an older build serves its own older handler; this
+  build's route always passes `library.changesPage`. The only library
+  implementation is `convexAppAdapter`, whose `changesPage` returns a page or
+  throws and never returns the `null` that selected the fallback. A newer app
+  against an older backend therefore gets an error from `changesPage`, which
+  the fallback never caught.
+  **Coverage:** the retention floor, the high-water mark, the byte budget,
+  tombstones and superseded upserts are tested where they are decided, in
+  `backend/tests/sync.test.ts`. `src/server/library/convex.test.ts` covers the
+  adapter's ownership and ordering checks. The handler tests keep cursor
+  validation, expiry, cursor issue and error mapping.
+  **Left for a later backend change:** the `changes`, `retention` and
+  `photoIds` bridge operations in `backend/convex/sync.ts` no longer have a
+  caller in the app. They stay until this build is deployed, as
+  `backend/README.md` asks for bridge removals.
+
 Deferred:
 
-- **Legacy `/api/v1/sync/changes` fallback.** The handler still has a
-  repository-based branch for when `changesPage` is not injected.
-  **Responsible area:** web sync/API (`src/app/api/v1/sync/changes/handler.ts`).
-  **Why deferred:** every current route injects `library.changesPage` from
-  `convexAppAdapter`, but no deployment inventory proves an older server build
-  without it cannot still be serving. Removing it without that evidence would
-  turn a mixed-version rollout into a 500.
-  **Prerequisite:** confirm no supported deployment lacks `changesPage`, or
-  add a version gate. Then delete the fallback, `resolveChangeItems`, the
-  repository dependencies and handler tests that exist only for it, and update
-  this section with the evidence.
+- **Legacy `/api/v1/sync/bootstrap` fallback.** The bootstrap handler has the
+  same kind of branch for a missing `bootstrapPage`
+  (`buildActivitiesPage`, `buildPhotosPage` and its `changesRepo`,
+  `freshnessRepo` and `placesRepo` reads). It is unreachable for the same
+  reason: the route always passes `library.bootstrapPage`, which returns a
+  page or throws.
+  **Responsible area:** web sync/API (`src/app/api/v1/sync/bootstrap/handler.ts`).
+  **Prerequisite:** port the handler tests and the client sync tests
+  (`v1-client.test.ts`, `v1-sync.test.ts`, `sqlite-client-proof.test.ts`) that
+  drive bootstrap through those repositories to a fake `bootstrapPage`.
