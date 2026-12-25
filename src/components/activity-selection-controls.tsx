@@ -31,25 +31,51 @@ import { hiddenSelectionCount } from '~/lib/selection-counts';
 import { hasStoredLibraryAccess } from '~/lib/stored-library-access';
 import { store, useShallowStore } from '~/store';
 
+/** Where an open Map detail sits in the visible, sorted results. */
+export interface SelectionPosition {
+  /** One-based, in the order Previous/Next step through. */
+  position: number;
+  count: number;
+}
+
+export const SELECTION_POSITION_ID = 'selection-position';
+
 export function SelectionCount({
   filterIDs,
   filteredCount,
+  position,
 }: {
   filterIDs?: readonly number[];
   filteredCount?: number;
+  position?: SelectionPosition;
 }) {
   const selected = useShallowStore((state) => state.selected);
   const combine = useShallowStore((state) => state.combineSelections);
   const onlySelected = useShallowStore((state) => state.onlySelected);
   const hidden = filterIDs ? hiddenSelectionCount(selected, filterIDs) : 0;
+  const countText =
+    hidden > 0
+      ? `${selected.length - hidden} of ${selected.length} selected`
+      : `${selected.length} selected`;
   return (
-    <div className="min-w-0 text-sm" aria-live="polite">
+    <div
+      className="min-w-0 text-sm"
+      aria-live="polite"
+      // The position takes the count's place; pointers keep it one hover away.
+      title={position ? countText : undefined}
+    >
       <div className="flex items-center gap-1 font-medium">
-        <span className="truncate">
-          {hidden > 0
-            ? `${selected.length - hidden} of ${selected.length} selected`
-            : `${selected.length} selected`}
-        </span>
+        {position ? (
+          <span
+            id={SELECTION_POSITION_ID}
+            data-selection-position
+            className="truncate tabular-nums"
+          >
+            {message('activity.position', position)}
+          </span>
+        ) : (
+          <span className="truncate">{countText}</span>
+        )}
         {onlySelected && (
           <span
             title="Showing selected activities only"
@@ -62,6 +88,16 @@ export function SelectionCount({
           </span>
         )}
       </div>
+      {position && (
+        // Narrow headers have no room for a second figure, so the group count
+        // stays in the accessibility tree and the tooltip there.
+        <div
+          data-selection-group-count
+          className="truncate text-[11px] leading-4 text-muted-foreground max-sm:sr-only"
+        >
+          {countText}
+        </div>
+      )}
       {(combine ||
         onlySelected ||
         hidden > 0 ||
@@ -253,12 +289,15 @@ export function SelectionBar({
   backButton,
   showActions = true,
   activities,
+  position,
 }: {
   filterIDs: number[];
   activities: readonly Activity[];
   controls?: ReactNode;
   backButton?: ReactNode;
   showActions?: boolean;
+  /** Set while a detail is open; shown in place of the group count. */
+  position?: SelectionPosition;
 }) {
   const hasSelection = useShallowStore((state) => state.selected.length > 0);
   if (!hasSelection) return null;
@@ -270,12 +309,14 @@ export function SelectionBar({
       <div
         className={
           backButton
-            ? 'flex min-w-0 grow basis-44 items-center gap-1'
+            ? // Back, position, Combine, both steps, Fit and Clear share one
+              // row from 402 px; a wider basis would wrap Clear below it.
+              'flex min-w-0 grow basis-36 items-center gap-0.5'
             : 'flex min-w-0 grow basis-32 items-center gap-1'
         }
       >
         {backButton ?? <CombineSelectionButton />}
-        <SelectionCount filterIDs={filterIDs} />
+        <SelectionCount filterIDs={filterIDs} position={position} />
         {backButton && <CombineSelectionButton />}
       </div>
       {controls}
