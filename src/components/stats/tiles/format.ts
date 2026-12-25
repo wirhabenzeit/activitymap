@@ -100,6 +100,17 @@ export function monthName(date: Date, locale = 'en') {
     timeZone: 'UTC',
   }).format(date);
 }
+/** Monday-first weekday name from the locale's own calendar data; 0 is Monday. */
+export function weekdayName(
+  index: number,
+  locale = 'en',
+  width: 'short' | 'long' = 'short',
+) {
+  // 1 January 2024 was a Monday.
+  return dateFormatter(locale, { weekday: width, timeZone: 'UTC' }).format(
+    new Date(Date.UTC(2024, 0, 1 + index)),
+  );
+}
 export function shortDate(date: Date, locale = 'en') {
   return dateFormatter(locale, {
     month: 'short',

@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { generatedFiles, validateCatalog } from './generate-presentation.mjs';
+import {
+  catalogPath,
+  generatedFiles,
+  validateCatalog,
+} from './generate-presentation.mjs';
+import {
+  currentCounts,
+  literalText,
+  loadBaseline,
+} from './presentation-literals.mjs';
 
 const catalog = JSON.parse(
   readFileSync(
@@ -175,5 +184,52 @@ test('native action variants and export terminology are generated from explicit 
   assert.throws(
     () => validateCatalog(invalid),
     /Empty native action glyph variant/,
+  );
+});
+
+test('surfaces moved to the catalogue gain no literal text', () => {
+  const baseline = loadBaseline();
+  for (const [path, found] of Object.entries(currentCounts(baseline))) {
+    const allowed = baseline.files[path];
+    const listed = found.map(({ line, text }) => `  ${line}: ${text}`);
+    assert(
+      found.length <= allowed,
+      `${path} has ${found.length} literal texts, ${allowed} allowed. Move new text into ${catalogPath}:\n${listed.join('\n')}`,
+    );
+    assert.equal(
+      found.length,
+      allowed,
+      `${path} has fewer literal texts than its baseline. Run node scripts/presentation-literals.mjs --update`,
+    );
+  }
+});
+
+test('the literal count sees display text and ignores keys, classes and identifiers', () => {
+  const web = literalText(
+    'sample.tsx',
+    `'use client';
+     import { Button } from '~/components/ui/button';
+     const label = \`Merge \${count} selected activities\`;
+     export const View = () => (
+       <Button className="Size-4 flex" aria-label="Close merge" title={message('merge.failed.uploadPageLink')}>
+         Done
+       </Button>
+     );`,
+  );
+  assert.deepEqual(
+    web.map((item) => item.text),
+    ['Merge … selected activities', 'Close merge', 'Done'],
+  );
+  const native = literalText(
+    'Sample.swift',
+    `Text("Matching “\\(name)”").accessibilityIdentifier("filter-result-count")
+     Image(systemName: "arrow.counterclockwise")
+     // Text("A comment")
+     Text("\\(label) · \\(count) \\(count == 1 ? "activity" : "activities")")
+     Toggle("only selected activities", isOn: $on)`,
+  );
+  assert.deepEqual(
+    native.map((item) => item.text),
+    ['Matching “…”', 'only selected activities'],
   );
 });

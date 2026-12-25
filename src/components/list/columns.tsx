@@ -15,6 +15,7 @@ import type { Activity } from '~/lib/activity';
 import { aggregateMetric } from '~/lib/activity-presentation';
 import { isMissing } from '~/lib/activity-presentation';
 import { message } from '~/lib/presentation/messages';
+import { hiddenSelectionCount } from '~/lib/selection-counts';
 import {
   formatPaceSeconds,
   formatSpeed,
@@ -234,9 +235,16 @@ export const columns: ColumnDef<Features, Activity>[] = [
             column.getIsVisible() &&
             rows.some((row) => isMissing(row.getValue(column.id))),
         );
-      const hidden =
-        table.getSelectedRowModel().rows.length -
-        table.getFilteredSelectedRowModel().rows.length;
+      // The same derivation as the selection bar: header-search narrowing is
+      // not "hidden by filters", and an unloaded selection counts once.
+      const selection = table.store.state.rowSelection;
+      const hidden = hiddenSelectionCount(
+        Object.keys(selection)
+          .filter((id) => selection[id])
+          .map(Number),
+        table.options.meta?.selectionVisibleIDs ??
+          table.getFilteredRowModel().rows.map((row) => row.original.id),
+      );
       return (
         <div className="text-xs">
           {scope === 'page'

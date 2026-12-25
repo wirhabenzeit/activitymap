@@ -20,7 +20,12 @@ import { categorySettings } from '~/settings/category';
 import { type StatsMetric } from '~/settings/stats-tiles.generated';
 import { browsing } from '~/store/browsing';
 
-import { type TilePalette, monthName, statsFormat } from './format';
+import {
+  type TilePalette,
+  monthName,
+  statsFormat,
+  weekdayName,
+} from './format';
 import { useDayGrid } from './use-day-grid';
 
 export function WeekdayRows({
@@ -138,12 +143,12 @@ export function WeekdayRows({
           style={{ gridTemplateRows: `repeat(7, ${cellSize}px)` }}
           aria-hidden="true"
         >
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((weekday) => (
+          {Array.from({ length: 7 }, (_, index) => (
             <span
-              key={weekday}
+              key={index}
               className="self-center text-[10px] leading-none text-muted-foreground"
             >
-              {weekday}
+              {weekdayName(index)}
             </span>
           ))}
         </div>

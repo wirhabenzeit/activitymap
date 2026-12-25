@@ -11,7 +11,6 @@ import {
 } from '~/components/app-dialog';
 import {
   MY_SHARE_LINKS_QUERY_KEY,
-  formatActivityCount,
   formatTimestamp,
 } from '~/components/share/manage-shares-dialog';
 import { Button } from '~/components/ui/button';
@@ -46,13 +45,18 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
 const EXPIRY_OPTIONS = [
-  { label: '1 hour', ms: HOUR_MS },
-  { label: '1 day', ms: DAY_MS },
-  { label: '3 days', ms: 3 * DAY_MS },
-  { label: '7 days', ms: 7 * DAY_MS },
-  { label: '14 days', ms: 14 * DAY_MS },
-  { label: '30 days', ms: 30 * DAY_MS },
+  { hours: 1, ms: HOUR_MS },
+  { days: 1, ms: DAY_MS },
+  { days: 3, ms: 3 * DAY_MS },
+  { days: 7, ms: 7 * DAY_MS },
+  { days: 14, ms: 14 * DAY_MS },
+  { days: 30, ms: 30 * DAY_MS },
 ] as const;
+
+const expiryLabel = (option: (typeof EXPIRY_OPTIONS)[number]) =>
+  'hours' in option
+    ? message('sharing.expiryHours', { count: option.hours })
+    : message('sharing.expiryDays', { count: option.days });
 
 type Step = 'configure' | 'created';
 
@@ -77,11 +81,8 @@ export function CreateShareDialog({
   const [createdExpiresAt, setCreatedExpiresAt] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const selectionLabel = formatActivityCount(selectedActivities.length);
   const scopeError =
-    selectedActivities.length > 200
-      ? 'A link can share up to 200 activities. Choose a smaller group.'
-      : null;
+    selectedActivities.length > 200 ? message('sharing.tooMany') : null;
 
   async function handleCreate() {
     if (isCreating || !selectedActivities.length || scopeError) return;
@@ -104,9 +105,9 @@ export function CreateShareDialog({
       });
     } catch (error) {
       toast({
-        title: 'Could not create share link',
+        title: message('sharing.createFailed'),
         description:
-          error instanceof Error ? error.message : 'Please try again.',
+          error instanceof Error ? error.message : message('sharing.tryAgain'),
         variant: 'destructive',
       });
     } finally {
@@ -125,9 +126,7 @@ export function CreateShareDialog({
       <>
         <AppDialogHeader>
           <DialogTitle>{message('sharing.linkCreated')}</DialogTitle>
-          <DialogDescription>
-            Copy it now. For your privacy, the full link is only shown once.
-          </DialogDescription>
+          <DialogDescription>{message('sharing.copyNow')}</DialogDescription>
         </AppDialogHeader>
         <AppDialogBody>
           <div className="flex items-center gap-2">
@@ -148,7 +147,7 @@ export function CreateShareDialog({
               onClick={handleCopy}
             >
               {copied ? <Check /> : <Copy />}
-              {copied ? 'Copied' : 'Copy'}
+              {copied ? message('sharing.copied') : message('sharing.copy')}
             </Button>
           </div>
           {createdExpiresAt && (
@@ -162,7 +161,7 @@ export function CreateShareDialog({
             {message('sharing.yourLinks')}
           </Button>
           <DialogClose asChild>
-            <Button>Done</Button>
+            <Button>{message('action.done')}</Button>
           </DialogClose>
         </AppDialogFooter>
       </>
@@ -175,9 +174,7 @@ export function CreateShareDialog({
         <AppDialogHeader>
           <DialogTitle>{message('sharing.shareActivities')}</DialogTitle>
           <DialogDescription>
-            Open an activity’s details to share just that activity. To share a
-            group from the map, turn on Combine selections and select the
-            activities you want to include.
+            {message('sharing.emptySelection')}
           </DialogDescription>
         </AppDialogHeader>
         <AppDialogFooter>
@@ -185,7 +182,7 @@ export function CreateShareDialog({
             {message('sharing.yourLinks')}
           </Button>
           <DialogClose asChild>
-            <Button>OK</Button>
+            <Button>{message('action.ok')}</Button>
           </DialogClose>
         </AppDialogFooter>
       </>
@@ -195,17 +192,18 @@ export function CreateShareDialog({
   return (
     <>
       <AppDialogHeader>
-        <DialogTitle>Share {selectionLabel}</DialogTitle>
+        <DialogTitle>
+          {message('sharing.shareCount', { count: selectedActivities.length })}
+        </DialogTitle>
         <DialogDescription>
-          Anyone with this link can view these activities on a map until it
-          expires or you revoke it.
+          {message('sharing.anyoneCanView')}
         </DialogDescription>
       </AppDialogHeader>
 
       <AppDialogBody>
         <ul
           className="max-h-32 space-y-1 overflow-y-auto text-xs text-muted-foreground"
-          aria-label="Activities to share"
+          aria-label={message('sharing.activitiesToShare')}
         >
           {selectedActivities.map((activity) => (
             <li key={activity.id} className="flex justify-between gap-3">
@@ -222,10 +220,7 @@ export function CreateShareDialog({
           </p>
         )}
         <p className="text-xs text-muted-foreground">
-          Shares route, elevation profile, name, sport, date and time, distance,
-          moving time, elevation gain and average speed. Heart rate, power,
-          calories, social information, descriptions and photos are excluded.
-          Private Strava activities are omitted from the shared map.
+          {message('sharing.scopeDisclosure')}
         </p>
 
         <div className="divide-y rounded-md border">
@@ -244,7 +239,7 @@ export function CreateShareDialog({
               <SelectContent>
                 {EXPIRY_OPTIONS.map((option) => (
                   <SelectItem key={option.ms} value={String(option.ms)}>
-                    {option.label}
+                    {expiryLabel(option)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -260,8 +255,9 @@ export function CreateShareDialog({
                 {message('sharing.showStartAndFinish')}
               </span>
               <span className="text-xs text-muted-foreground">
-                Otherwise the first and last {SHARED_ROUTE_END_TRIM_METERS} m
-                are hidden.
+                {message('sharing.endsHidden', {
+                  meters: SHARED_ROUTE_END_TRIM_METERS,
+                })}
               </span>
             </span>
             <Switch

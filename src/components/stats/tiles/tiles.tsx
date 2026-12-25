@@ -8,6 +8,7 @@ import { Activity, type ReactNode, useMemo } from 'react';
 
 import { useBrowsingState } from '~/hooks/use-browsing-context';
 import { type DateFormat, formatPreferredDate } from '~/lib/date-preferences';
+import { message } from '~/lib/presentation/messages';
 import { comparisonBand } from '~/lib/stats/comparison-band';
 import { volumeHistoryAverage } from '~/lib/stats/history';
 import { comparisonPercentage } from '~/lib/stats/presentation-policy';
@@ -59,6 +60,7 @@ import {
   monthName,
   shortDate,
   statsFormat,
+  weekdayName,
 } from './format';
 import { HillinessExplorer } from './hilliness-explorer';
 import { CalendarHistory, VolumeHistory } from './history';
@@ -925,8 +927,6 @@ const distanceVsElevationView: TileView = {
 
 // This week ------------------------------------------------------------------
 
-const weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
 const thisWeekView: TileView = {
   expandable: false,
   // The title already says "This week"; name its dates instead.
@@ -951,8 +951,13 @@ const thisWeekView: TileView = {
           metric={metric}
           text={
             weekdayIndex === 0
-              ? 'vs a typical Monday'
-              : `vs typical Mon–${weekdayNames[weekdayIndex]}`
+              ? message('stats.thisWeek.typicalFirstDay', {
+                  weekday: weekdayName(0, undefined, 'long'),
+                })
+              : message('stats.thisWeek.typicalRange', {
+                  first: weekdayName(0),
+                  last: weekdayName(weekdayIndex),
+                })
           }
         />
       ),
@@ -970,7 +975,7 @@ const thisWeekView: TileView = {
           {({ width, height }) => (
             <PlainBars
               rows={days.map((value, index) => ({
-                x: weekdayNames[index]!,
+                x: weekdayName(index),
                 value,
                 highlight: index === todayIndex,
               }))}

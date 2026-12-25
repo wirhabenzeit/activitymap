@@ -1,17 +1,17 @@
 'use client';
 
 import { type Column, type RowData } from '@tanstack/react-table';
-import {
-  CaretSortIcon,
-  CaretDownIcon,
-  CaretUpIcon,
-} from '@radix-ui/react-icons';
-import { cn } from '~/lib/utils';
+import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
+
 import { Button } from '~/components/ui/button';
+import { cn } from '~/lib/utils';
+
 import { type Features } from './table-extensions';
 
-interface DataTableColumnHeaderProps<TData extends RowData, TValue>
-  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
+interface DataTableColumnHeaderProps<
+  TData extends RowData,
+  TValue,
+> extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   column: Column<Features, TData, TValue>;
   title?: string;
 }
@@ -32,9 +32,9 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
   }
 
   return (
-    <div className={cn('flex items-center space-x-2 w-full', className)}>
+    <div className={cn('flex w-full items-center space-x-2', className)}>
       <div className="flex-1">
-        {title && <span className="w-4 h-4">{title}</span>}
+        {title && <span className="h-4 w-4">{title}</span>}
         {children}
       </div>
       <Button
@@ -45,11 +45,11 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
         onClick={() => column.toggleSorting()}
       >
         {column.getIsSorted() === 'desc' ? (
-          <CaretDownIcon className="h-4 w-4" />
+          <ChevronDown className="h-4 w-4" />
         ) : column.getIsSorted() === 'asc' ? (
-          <CaretUpIcon className="h-4 w-4" />
+          <ChevronUp className="h-4 w-4" />
         ) : (
-          <CaretSortIcon className="h-4 w-4" />
+          <ChevronsUpDown className="h-4 w-4" />
         )}
       </Button>
     </div>
