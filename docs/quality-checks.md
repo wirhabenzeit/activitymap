@@ -205,6 +205,15 @@ The shared unit/app-hosted selection covers these `ActivityMapTests` suites:
   Catch-up batching uses 206 activities to cover three batches, a partial final
   batch, ordering, repeat-start idempotence and offline reads. The redundant
   5,000-activity run repeated these same assertions without a performance bound.
+- `PersistedLibraryJourneyTests`: the same lifecycle across launches of one
+  installation. Each launch builds a new SwiftData container, photo cache,
+  store, controller and lifecycle over the same files: an offline launch shows
+  the saved library and its downloaded photo, reconnecting applies one delta
+  from the saved cursor, an expired cursor rebootstraps once (and a rebootstrap
+  that fails partway keeps the saved library), and sign-out, an account switch
+  and a confirmed account deletion leave nothing of the departed account in the
+  SwiftData file, the photo directory or, after deletion, the browsing
+  preferences.
 - `LibraryLifecycleTests`: the shell's session and sync lifecycle (launch,
   foreground refresh, polling, cancellation, account transitions and
   first-summary alerts). A suspended verification cancelled on backgrounding

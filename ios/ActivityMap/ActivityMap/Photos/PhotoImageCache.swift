@@ -95,6 +95,25 @@ actor PhotoByteCache {
         try save()
     }
 
+    /// Stops serving and removes every other account's bytes. The kept
+    /// scope's folder stays for the `configure` that follows, so a launch or
+    /// a restored session can still read what it downloaded earlier; with no
+    /// scope everything is removed.
+    func retire(keeping scope: StoreScope?, revision: UUID) throws {
+        requests.values.forEach { $0.cancel() }
+        requests.removeAll()
+        requestGeneration = UUID()
+        self.revision = revision
+        directory = nil
+        entries = [:]
+        allowed = []
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let kept = scope.map { Self.digest($0.key) }
+        for url in try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) where url.lastPathComponent != kept {
+            try FileManager.default.removeItem(at: url)
+        }
+    }
+
     func data(photoID: String, url: URL, revision expected: UUID) async throws -> Data {
         try Task.checkCancellation()
         let key = Self.key(photoID: photoID, url: url)
@@ -182,12 +201,14 @@ final class PhotoImageCache {
     }
 
     /// Clear presentation synchronously; pending requests cannot publish after this.
-    func reset() {
+    /// Bytes on disk are removed too, except those of `scope`: the account
+    /// about to be loaded keeps its own until `configure` reconciles them.
+    func reset(keeping scope: StoreScope? = nil) {
         invalidate()
         allowed = []
         memory.removeAllObjects()
         let current = revision
-        Task { try? await bytes.configure(scope: nil, photos: [], revision: current) }
+        Task { try? await bytes.retire(keeping: scope, revision: current) }
     }
 
     private func invalidate() {
