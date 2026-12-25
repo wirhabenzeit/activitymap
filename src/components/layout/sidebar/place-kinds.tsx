@@ -28,8 +28,7 @@ export function PlaceKindFilter() {
   const toggle = (kind: PlaceKind) =>
     setShown((now) => ({ ...now, [kind]: !now[kind] }));
   // A pointer click waits for a possible second one, which shows only that
-  // kind. Applying it at once would add the active-filter line above and move
-  // the rows from under the second click.
+  // kind, like the sport groups.
   const pending = useRef<{ kind: PlaceKind; timer: number }>(null);
   const click = (kind: PlaceKind) => {
     const first = pending.current;
@@ -78,8 +77,7 @@ export function PlaceKindFilter() {
                 </span>
                 {shown[kind] && (
                   <Check
-                    // In line with the sport groups, which have a menu beside it.
-                    className="mr-6 ml-auto size-3.5 shrink-0"
+                    className="ml-auto size-3.5 shrink-0"
                     aria-hidden="true"
                   />
                 )}

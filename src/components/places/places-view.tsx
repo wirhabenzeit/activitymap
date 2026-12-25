@@ -10,10 +10,7 @@ import {
 } from 'react';
 import { useShallow } from 'zustand/shallow';
 
-import {
-  BrowsingEmptyState,
-  ClearFiltersButton,
-} from '~/components/list/browsing-empty-state';
+import { BrowsingEmptyState } from '~/components/list/browsing-empty-state';
 import { ActivityCardContent } from '~/components/list/card';
 import { DataTable } from '~/components/list/data-table';
 import {
@@ -242,21 +239,6 @@ export default function PlacesView() {
               onOpenActivity={openVisit}
               onShow={(destination) => show(place, destination)}
             />
-          )
-        }
-        listHeader={
-          filtered &&
-          activities && (
-            <div
-              data-testid="places-scope"
-              className="flex items-center justify-between gap-3 border-b bg-header-background/10 px-3 py-1.5 text-xs"
-            >
-              <span>
-                Visits on <strong>{browsingIDs.length}</strong> of{' '}
-                {activities.length} activities
-              </span>
-              <ClearFiltersButton className="shrink-0 text-xs" />
-            </div>
           )
         }
         emptyState={

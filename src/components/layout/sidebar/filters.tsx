@@ -54,14 +54,13 @@ import {
   useActiveFilterCount,
   useFilterResultCount,
 } from '~/hooks/use-active-filter-count';
-import { useBrowsingState } from '~/hooks/use-browsing-context';
 import { useHasBrowsingLibrary } from '~/hooks/use-browsing-library';
 import {
   useDateFormat,
   useDisplayUnits,
   useFormattingLocale,
 } from '~/hooks/use-display-preferences';
-import { ALL_PLACE_KINDS, allPlaceKinds } from '~/lib/place-history';
+import { usePlaceKindRestriction } from '~/hooks/use-place-kind-restriction';
 import { message } from '~/lib/presentation/messages';
 import { measurementScale, measurementUnit } from '~/lib/units';
 import { cn } from '~/lib/utils';
@@ -82,7 +81,6 @@ import {
   toggleSportGroupState,
 } from '~/store/filter';
 
-import { appViewForPath } from '../nav-view';
 import {
   DATE_PRESETS,
   activeDatePreset,
@@ -755,18 +753,6 @@ function useResetFilters() {
   };
 }
 
-/** Places also restricts its own list by kind; the other views ignore that. */
-function usePlaceKindRestriction() {
-  const places = appViewForPath(usePathname()) === 'places';
-  const [kinds, setKinds] = useBrowsingState('places:kinds', ALL_PLACE_KINDS);
-  return {
-    restricted: places && !allPlaceKinds(kinds),
-    resetKinds: () => {
-      if (places) setKinds(ALL_PLACE_KINDS);
-    },
-  };
-}
-
 export function ResetFilters() {
   const resetFilters = useResetFilters();
 
@@ -791,8 +777,8 @@ export function ResetFilters() {
   );
 }
 
-/** Result count and active-restriction count, like the native filter panel,
- * with the reset beside the count while any filter is active. */
+/** Result count, with the reset beside it while any filter is active. The number
+ * of active filters is the badge on the header's Filters button. */
 export function FilterSummary() {
   const workspace = workspaceFor(usePathname());
   const hasLibrary = useHasBrowsingLibrary();
@@ -802,7 +788,7 @@ export function FilterSummary() {
 function FilterSummaryContent() {
   const result = useFilterResultCount();
   const { restricted } = usePlaceKindRestriction();
-  const active = useActiveFilterCount() + (restricted ? 1 : 0);
+  const active = useActiveFilterCount() > 0 || restricted;
   const resetFilters = useResetFilters();
   if (!result) return null;
   if (result.failed)
@@ -817,39 +803,33 @@ function FilterSummaryContent() {
   return (
     <div
       data-filter-summary
-      className="flex items-start justify-between gap-2 px-2 py-1 group-data-[collapsible=icon]:hidden"
+      // Fixed height: a filter must never move the controls below.
+      className="flex h-8 items-center justify-between gap-1 pl-2 group-data-[collapsible=icon]:hidden"
     >
-      <div className="min-w-0">
-        <p className="text-sm font-semibold">
-          {result.unit === 'sports'
-            ? message('filters.sportCount', {
-                shown: result.shown,
-                total: result.total,
-              })
-            : message('filters.resultCount', {
-                shown: result.shown,
-                total: result.total,
-              })}
-        </p>
-        {active > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {message('filters.activeCount', { count: active })}
-          </p>
-        )}
-      </div>
-      {active > 0 && (
-        <Button
-          type="button"
-          variant="link"
-          size="sm"
-          className="h-auto shrink-0 px-1 py-0.5"
-          onClick={() => {
-            resetFilters();
-          }}
-        >
-          {message('status.browsing.clearFilters')}
-        </Button>
-      )}
+      <p className="min-w-0 truncate text-sm font-semibold tabular-nums">
+        {result.unit === 'sports'
+          ? message('filters.sportCount', {
+              shown: result.shown,
+              total: result.total,
+            })
+          : message('filters.resultCount', {
+              shown: result.shown,
+              total: result.total,
+            })}
+      </p>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className={cn('size-8 shrink-0', !active && 'invisible')}
+        aria-label={message('status.browsing.clearFilters')}
+        title={message('status.browsing.clearFilters')}
+        onClick={() => {
+          resetFilters();
+        }}
+      >
+        <FunnelX className="size-4" aria-hidden />
+      </Button>
     </div>
   );
 }

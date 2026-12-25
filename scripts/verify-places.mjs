@@ -248,6 +248,18 @@ try {
     'Tödi',
   ]);
   // Kinds sit in the filter sidebar and combine, like the sport groups.
+  const badge = page.getByTestId('filter-count-badge');
+  assert.equal(await badge.count(), 0);
+  // Filters must not push anything around.
+  const layout = () =>
+    page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          '[data-testid="place-kinds"] li, [data-category-state], [data-testid="places-view"] thead',
+        ),
+      ].map((element) => element.getBoundingClientRect().top),
+    );
+  const unfiltered = await layout();
   await kind('Passes').dblclick();
   await expectNames(['Klausenpass', 'Pragelpass']);
   await kind('Huts').click();
@@ -265,11 +277,13 @@ try {
   assert.equal((await names()).length, 6);
   await kind('Peaks').click();
   await expectNames(['Berghaus Tierwis', 'Klausenpass', 'Pragelpass']);
-  assert.equal(
-    await page.getByTestId('places-scope').count(),
-    0,
+  assert.match(
+    await page.locator('[data-filter-summary]').textContent(),
+    /13 of 13 activities/,
     'a kind never restricts activities',
   );
+  assert.equal(await badge.textContent(), '1');
+  assert.deepEqual(await layout(), unfiltered, 'filtering moves nothing');
   await page
     .locator('[data-filter-summary]')
     .getByRole('button', { name: 'Clear filters' })
@@ -388,9 +402,10 @@ try {
   await expectNames(['Säntis', 'Tödi']);
   assert.equal(await row('Säntis').locator('td').nth(2).textContent(), '3');
   assert.match(
-    await page.getByTestId('places-scope').textContent(),
-    /Visits on 4 of 13 activities/,
+    await page.locator('[data-filter-summary]').textContent(),
+    /4 of 13 activities/,
   );
+  assert.deepEqual(await layout(), unfiltered, 'filtering moves nothing');
   assert.equal(
     await page.getByTestId('place-filter-match').textContent(),
     '3 of 6 visits match your filters',
@@ -398,7 +413,7 @@ try {
   assert.match(await detail.textContent(), /Visits, all time6/);
   await shot('filtered');
   await page
-    .getByTestId('places-scope')
+    .locator('[data-filter-summary]')
     .getByRole('button', { name: 'Clear filters' })
     .click();
   await expectNames(all);
@@ -407,6 +422,19 @@ try {
   await button('Show activities').click();
   await page.waitForFunction(() => location.pathname === '/list');
   await page.locator('[data-activity-id="1"]').waitFor();
+  assert.ok(
+    await page.evaluate(() => {
+      const top = (element) => element.getBoundingClientRect().top;
+      const chip = [...document.querySelectorAll('[data-sidebar="menu"] *')]
+        .filter((element) => element.textContent === 'Säntis')
+        .at(-1);
+      return (
+        top(chip) >
+        top(document.querySelector('[aria-label="Only selected activities"]'))
+      );
+    }),
+    'the place chip sits below every other filter',
+  );
   assert.equal(await page.locator('[data-activity-id]:visible').count(), 6);
   // On Activities, search still narrows activities.
   await page.getByTestId('header-search-button').click();
