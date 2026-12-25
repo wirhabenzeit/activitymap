@@ -17,7 +17,13 @@ import { type DetailPresentation } from './inspection';
 
 interface DetailPageProps {
   children: ReactNode;
-  detailId: number;
+  detailId: number | string;
+  /** What the detail shows; names its region. */
+  label?: string;
+  closeLabel?: string;
+  /** The detail was opened from another detail: Back returns there, so a
+   * panel shows Back instead of Close. */
+  nested?: boolean;
   onBack: () => void;
   backLabel: string;
   navigation?: ReactNode;
@@ -40,6 +46,9 @@ function ownsDetailKeys(target: EventTarget | null) {
 function DetailPage({
   children,
   detailId,
+  label = 'Activity detail',
+  closeLabel = message('action.closeActivityDetails'),
+  nested = false,
   onBack,
   backLabel,
   navigation,
@@ -52,6 +61,7 @@ function DetailPage({
   const reducedMotion = useReducedMotion();
   const backRef = useRef<HTMLButtonElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const closes = presentation === 'panel' && !nested;
 
   useEffect(() => {
     (externalBackRef?.current ?? backRef.current)?.focus({
@@ -67,16 +77,16 @@ function DetailPage({
   }, [returnFocus, findReturnFocus, externalBackRef]);
 
   useEffect(() => {
+    if (nested) backRef.current?.focus({ preventScroll: true });
+  }, [nested]);
+
+  useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [detailId]);
 
   return (
     <motion.section
-      aria-label={
-        presentation === 'panel'
-          ? 'Activity detail panel'
-          : 'Activity detail view'
-      }
+      aria-label={presentation === 'panel' ? `${label} panel` : `${label} view`}
       aria-hidden={!present}
       inert={!present}
       className={cn(
@@ -108,21 +118,15 @@ function DetailPage({
             ref={backRef}
             variant="ghost"
             onClick={onBack}
-            aria-label={
-              presentation === 'panel'
-                ? message('action.closeActivityDetails')
-                : backLabel
-            }
+            aria-label={closes ? closeLabel : backLabel}
             className="min-w-0 gap-1 px-1 text-xs sm:px-2 sm:text-sm"
           >
-            {presentation === 'panel' ? (
+            {closes ? (
               <X className="h-4 w-4" aria-hidden="true" />
             ) : (
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             )}
-            <span className="truncate">
-              {presentation === 'panel' ? 'Close' : backLabel}
-            </span>
+            <span className="truncate">{closes ? 'Close' : backLabel}</span>
           </Button>
           {navigation}
         </div>

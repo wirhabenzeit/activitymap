@@ -1,13 +1,14 @@
-import { type Dispatch, type SetStateAction } from 'react';
-import { type StateCreator } from 'zustand';
-import { type RootState } from './index';
 import {
-  type SortingState,
-  type ColumnVisibilityState,
-  type Updater,
   type ColumnPinningState,
+  type ColumnVisibilityState,
+  type SortingState,
+  type Updater,
 } from '@tanstack/react-table';
 import { type WritableDraft } from 'immer';
+import { type Dispatch, type SetStateAction } from 'react';
+import { type StateCreator } from 'zustand';
+
+import { type RootState } from './index';
 
 export type SummaryRowState = null | 'page' | 'all' | 'selected';
 export type DensityState = 'sm' | 'md' | 'lg';
@@ -34,6 +35,7 @@ export type ListActions = {
 export type ListSlice = {
   compactList: ListState & ListActions;
   fullList: ListState & ListActions;
+  placesList: ListState & ListActions;
 };
 
 const createListActions = (
@@ -44,7 +46,7 @@ const createListActions = (
       | ((state: WritableDraft<RootState>) => void),
     replace?: false,
   ) => void,
-  listType: 'compactList' | 'fullList',
+  listType: keyof ListSlice,
 ): ListActions => ({
   setDensity: (value) =>
     set((state) => {
@@ -144,5 +146,14 @@ export const createListSlice: StateCreator<
     summaryRow: null,
     fitWidth: true,
     ...createListActions(set, 'fullList'),
+  },
+  placesList: {
+    density: 'sm',
+    columnPinning: { start: ['name'], end: [] },
+    sorting: [{ id: 'latest', desc: true }],
+    columnVisibility: {},
+    summaryRow: null,
+    fitWidth: true,
+    ...createListActions(set, 'placesList'),
   },
 });

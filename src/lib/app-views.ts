@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { appViewForPath } from '~/components/layout/nav-view';
 
 /*
- * Navigation between the app shell's three top-level views (`appViewPaths`).
+ * Navigation between the app shell's top-level views (`appViewPaths`).
  * The shell (`AppViews`) renders them itself from the pathname; their route
  * pages render nothing. Switching between them therefore needs no server
  * round-trip: while one of these pages is the route Next.js has rendered, the

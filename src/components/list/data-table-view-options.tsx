@@ -43,11 +43,16 @@ import {
 interface DataTableViewOptionsProps<TData extends RowData> {
   table: TableType<Features, TData>;
   hiddenByFit?: Set<string>;
+  /** Whether rows can be selected, and so summarized as a selection. */
+  selectable?: boolean;
+  rowNoun?: string;
 }
 
 export function DataTableViewOptions<TData extends RowData>({
   table,
   hiddenByFit,
+  selectable = true,
+  rowNoun = 'activities',
 }: DataTableViewOptionsProps<TData>) {
   const { combine, onlySelected, add, remove } = useShallowStore((state) => ({
     combine: state.combineSelections,
@@ -70,7 +75,7 @@ export function DataTableViewOptions<TData extends RowData>({
           </Button>
         </DropdownMenuTrigger>
         <PreferenceMenuContent className="w-56">
-          {combine && (
+          {selectable && combine && (
             <>
               <DropdownMenuItem
                 disabled={onlySelected}
@@ -193,19 +198,19 @@ export function DataTableViewOptions<TData extends RowData>({
                     )
                   }
                 >
-                  {(['off', 'page', 'all', 'selected'] as const).map(
-                    (value) => (
+                  {(['off', 'page', 'all', 'selected'] as const)
+                    .filter((value) => selectable || value !== 'selected')
+                    .map((value) => (
                       <DropdownMenuRadioItem key={value} value={value}>
                         {value === 'off'
                           ? 'Off'
                           : value === 'page'
                             ? 'This page'
                             : value === 'all'
-                              ? 'Filtered activities'
+                              ? `Filtered ${rowNoun}`
                               : 'Selected activities'}
                       </DropdownMenuRadioItem>
-                    ),
-                  )}
+                    ))}
                 </DropdownMenuRadioGroup>
               </PreferenceMenuSubContent>
             </DropdownMenuPortal>

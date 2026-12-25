@@ -82,14 +82,19 @@ type Option =
   | { kind: 'filter' };
 
 /** The header turned into a find field, a close button and, on Map and
- * Stats, the results panel below it. On List the rows narrow instead (see
- * `ActivityListView`), so List needs no library here. */
+ * Stats, the results panel below it. On List and Places the rows narrow
+ * instead (see `ActivityListView` and `PlacesView`), so those need no library
+ * here. */
 export function HeaderSearchBar() {
   const narrowsRows = useHeaderSearch((state) => state.narrowsRows);
+  const openFirstPlace = useHeaderSearch((state) => state.openFirstPlace);
+  if (openFirstPlace)
+    return <SearchField label="Find a place" onEnter={openFirstPlace} />;
   return narrowsRows ? <ListSearch /> : <PanelSearch />;
 }
 
 type FieldProps = {
+  label?: string;
   combobox?: { listId: string; activeId?: string };
   onArrow?: (step: 1 | -1) => void;
   onEnter: () => void;
@@ -99,6 +104,7 @@ type FieldProps = {
 
 /** The field and the close button, shared by both hosts. */
 function SearchField({
+  label = 'Find activities or places',
   combobox,
   onArrow,
   onEnter,
@@ -129,12 +135,12 @@ function SearchField({
           autoCorrect="off"
           autoCapitalize="none"
           spellCheck={false}
-          aria-label="Find activities or places"
+          aria-label={label}
           aria-autocomplete={combobox ? 'list' : undefined}
           aria-expanded={combobox ? true : undefined}
           aria-controls={combobox?.listId}
           aria-activedescendant={combobox?.activeId}
-          placeholder="Find activities or places"
+          placeholder={label}
           className="h-full min-w-0 flex-1 bg-transparent text-sm text-header-foreground outline-none placeholder:text-header-foreground/60 [&::-webkit-search-cancel-button]:hidden"
           value={query}
           onChange={(event) => {

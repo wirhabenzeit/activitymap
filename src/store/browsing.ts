@@ -1,4 +1,7 @@
-import type { PaginationState } from '@tanstack/react-table';
+import type {
+  ColumnFiltersState,
+  PaginationState,
+} from '@tanstack/react-table';
 import { create } from 'zustand';
 
 import type { HistoryRange } from '~/lib/stats/history';
@@ -7,6 +10,8 @@ import type { StatsTileID } from '~/settings/stats-tiles.generated';
 
 export type BrowsingValues = {
   'list:pagination': PaginationState;
+  'places:filters': ColumnFiltersState;
+  'places:pagination': PaginationState;
   'stats:options': Partial<Record<StatsTileID, string>>;
   'stats:calendarDay': number | null;
   'stats:monthDay': number | null;
@@ -24,6 +29,7 @@ export type BrowsingValues = {
 export type BrowsingKey = keyof BrowsingValues;
 export type BrowsingScrollKey =
   | 'list:scroll'
+  | 'places:scroll'
   | 'stats:dashboard'
   | 'stats:calendarScroll'
   | `stats:focus:${StatsTileID}`;

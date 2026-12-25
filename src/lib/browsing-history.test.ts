@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import {
   closeActivityInspection,
+  closePlace,
   closeTileFocus,
   focusCloseTarget,
   openActivityInspection,
+  openPlace,
   openTileFocus,
   subscribeBrowsingHistory,
 } from './browsing-history';
@@ -38,11 +39,14 @@ void test('shared history owns one subscription and preserves inspection session
       replaceState(state: unknown, _title: string, href: string) {
         entries[index] = { state, href: new URL(href, location()).href };
       },
-      back() {
-        if (index) {
-          index--;
+      go(delta: number) {
+        if (entries[index + delta]) {
+          index += delta;
           target.dispatchEvent(new Event('popstate'));
         }
+      },
+      back() {
+        browser.history.go(-1);
       },
     },
     addEventListener(name: string, listener: EventListener) {
@@ -124,6 +128,37 @@ void test('shared history owns one subscription and preserves inspection session
       '',
       'Malformed/foreign metadata cannot navigate away',
     );
+    const [placeA, placeB] = [1, 2].map(
+      (n) => `00000000-0000-4000-8000-00000000000${n}`,
+    ) as [string, string];
+    browser.history.replaceState(null, '', '/places?view=all#rows');
+    const list = index;
+    openPlace(placeA);
+    openPlace(placeB);
+    assert.equal(index, list + 1, 'Another place replaces the place entry');
+    openActivityInspection('places', 5);
+    openActivityInspection('places', 6);
+    assert.equal(index, list + 2);
+    assert.equal(
+      browser.location.search,
+      `?view=all&place=${placeB}&activity=6`,
+    );
+    closeActivityInspection('places');
+    assert.equal(browser.location.search, `?view=all&place=${placeB}`);
+    openActivityInspection('places', 5);
+    openPlace(placeA);
+    assert.equal(browser.location.search, `?view=all&place=${placeA}`);
+    closePlace();
+    assert.equal(index, list, 'Close returns to the list, not to an old place');
+    assert.equal(browser.location.search, '?view=all');
+    browser.history.replaceState(
+      { placeDetail: { returnTo: '/places', depth: 9 } },
+      '',
+      `/places?place=${placeA}&activity=5`,
+    );
+    closePlace();
+    assert.equal(browser.location.href, 'https://fixture.test/places');
+    assert.equal(index, list, 'A direct link closes without leaving the app');
     offFirst();
     assert.equal(removes, 0);
     offSecond();

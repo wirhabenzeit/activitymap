@@ -1,6 +1,10 @@
 'use client';
 
-import { type ColumnDef, type Table } from '@tanstack/react-table';
+import {
+  type ColumnDef,
+  type RowData,
+  type Table,
+} from '@tanstack/react-table';
 import { useContext } from 'react';
 
 import { Button } from '~/components/ui/button';
@@ -66,7 +70,9 @@ function PageSelectionCheckbox({
 }
 
 /** Rows the summary row describes; none when the summary row is off. */
-function summaryRows(table: Table<Features, Activity>) {
+export function summaryRows<TData extends RowData>(
+  table: Table<Features, TData>,
+) {
   const scope = table.store.state.summaryRow;
   return scope == null
     ? []
@@ -185,7 +191,11 @@ function columnFromField<K extends ActivityValueType>(
 }
 
 /** Header button that cycles through the width modes. */
-function WidthModeToggle({ table }: { table: Table<Features, Activity> }) {
+export function WidthModeToggle<TData extends RowData>({
+  table,
+}: {
+  table: Table<Features, TData>;
+}) {
   const mode = getWidthMode(table);
   const { icon: Icon, label, next } = widthModes[mode];
   return (

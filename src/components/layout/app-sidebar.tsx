@@ -80,6 +80,8 @@ function AdvancedFilters() {
           <SidebarMenu>
             <SelectedActivitiesFilter />
             <ResetFilters />
+            {/* Last, so that its chips appear without moving any control. */}
+            <SearchFilter />
           </SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>
@@ -113,7 +115,6 @@ export function ActivityFilterPanel() {
       <SidebarGroup>
         <SidebarGroupContent>
           <SidebarMenu>
-            <SearchFilter />
             <MonthPicker />
           </SidebarMenu>
         </SidebarGroupContent>

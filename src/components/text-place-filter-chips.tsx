@@ -1,14 +1,12 @@
 'use client';
 
 import { MapPin, Type, X } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { PlaceDetail } from '~/components/place-detail';
 import { usePlaceLibrary } from '~/hooks/use-place-library';
-import { navigateToView } from '~/lib/app-views';
-import { store, useShallowStore } from '~/store';
-import { applyFilters } from '~/store/filter';
+import { useShowPlace } from '~/hooks/use-show-place';
+import { useShallowStore } from '~/store';
 
 const chip =
   'inline-flex min-w-0 max-w-full items-center rounded-full border border-primary/20 bg-primary/10 text-primary';
@@ -25,7 +23,7 @@ export function TextPlaceFilterChips() {
     setPlace: state.setPlace,
   }));
   const { library, activities } = usePlaceLibrary();
-  const router = useRouter();
+  const showPlace = useShowPlace(activities);
   const [inspecting, setInspecting] = useState(false);
   const selected = place?.userId === library.userId ? place : undefined;
   const detail =
@@ -33,19 +31,8 @@ export function TextPlaceFilterChips() {
   if (!search && !selected) return null;
 
   const show = (destination: 'map' | 'list') => {
-    store.getState().setOnlySelected(false);
-    if (destination === 'map') {
-      store.setState({ showPlaces: true });
-      store
-        .getState()
-        .requestRouteFit(
-          (activities ?? [])
-            .filter((activity) => applyFilters(store.getState(), activity))
-            .map((activity) => activity.id),
-        );
-    }
+    if (selected) showPlace(selected, destination);
     setInspecting(false);
-    navigateToView(router, destination === 'map' ? '/map' : '/list');
   };
 
   return (

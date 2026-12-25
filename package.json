@@ -53,6 +53,7 @@
     "test:browsing-ui": "tsx --test src/components/list/*.test.tsx",
     "test:activity-places-ui": "node scripts/verify-activity-places.mjs",
     "test:place-search-ui": "node scripts/verify-place-search.mjs",
+    "test:places-ui": "node scripts/verify-places.mjs",
     "map-styles:generate": "node scripts/generate-map-styles.mjs",
     "map-styles:check": "node scripts/generate-map-styles.mjs --check"
   },

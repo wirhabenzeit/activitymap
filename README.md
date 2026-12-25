@@ -30,10 +30,15 @@ The screenshots show a synthetic sample library, not a real account.
 - 3D view, locate me, and photos from your activities on the map with a gallery
 - Matched places (summits, passes, huts) for each route, from an OpenStreetMap catalogue
 
-### List
+### Activities (List on iOS)
 
 - Sortable, customizable columns with distance, time and climb
 - Previous/next stepping through activities, and a side-by-side detail on iPad
+
+### Places (web)
+
+- Every peak, pass and hut you have visited, sortable by elevation, visits and last visit, with the same table options as Activities, following the activity filters
+- For each place, visits per year and sport, time of year, and the activities that went there
 
 ### Stats
 

@@ -24,6 +24,7 @@ self.addEventListener('message', (event) => {
 const APP_SHELL_URLS = [
   '/map',
   '/list',
+  '/places',
   '/stats/calendar',
   '/offline.html',
   '/site.webmanifest',

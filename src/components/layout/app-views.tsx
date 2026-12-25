@@ -15,16 +15,18 @@ import {
 import { PersistentMap } from '~/components/map/persistent-map';
 
 const loadList = () => import('~/components/list/library-list');
+const loadPlaces = () => import('~/components/places/places-view');
 const loadStats = () => import('~/components/stats/tiles');
 const LibraryList = dynamic(loadList);
+const PlacesView = dynamic(loadPlaces);
 const StatsTiles = dynamic(loadStats);
 
 /**
- * Map, List and Stats, owned by the app shell instead of their route pages
+ * Map, List, Places and Stats, owned by the app shell instead of their route pages
  * (which render nothing). Each view mounts on its first visit and then stays:
  * - the map is only hidden (see `PersistentMap`), because tearing it down
  *   rebuilt the route source from every activity on each return;
- * - List and Stats sit in React `<Activity>`, which hides them, pauses their
+ * - List, Places and Stats sit in React `<Activity>`, which hides them, pauses their
  *   effects and keeps their state (scroll position, open details), so
  *   returning does not re-render a few thousand rows.
  * Together with `navigateToView` this makes a tab switch a local re-render
@@ -42,6 +44,7 @@ function ShellViews() {
   useEffect(() => {
     const preload = () => {
       void loadList();
+      void loadPlaces();
       void loadStats();
       void import('~/components/map/interactive-map');
     };
@@ -63,6 +66,13 @@ function ShellViews() {
           </Suspense>
         </Activity>
       )}
+      {visited.has('places') && (
+        <Activity mode={view === 'places' ? 'visible' : 'hidden'}>
+          <Suspense>
+            <PlacesView />
+          </Suspense>
+        </Activity>
+      )}
       {visited.has('stats') && (
         <Activity mode={view === 'stats' ? 'visible' : 'hidden'}>
           <div
@@ -77,7 +87,7 @@ function ShellViews() {
   );
 }
 
-/** A retired share link gets the same notice in place of all three views. It
+/** A retired share link gets the same notice in place of every view. It
  * follows the URL, so in-page navigation and Back/Forward apply to it. Kept
  * apart from `ShellViews` so that other query changes do not re-render them. */
 export function AppViews() {

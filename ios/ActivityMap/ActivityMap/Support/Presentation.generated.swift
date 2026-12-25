@@ -407,6 +407,12 @@ nonisolated enum AppMessages {
     static func navigationList(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("navigation.list", defaultValue: "List", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
+    static func navigationActivities(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("navigation.activities", defaultValue: "Activities", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+    }
+    static func navigationPlaces(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("navigation.places", defaultValue: "Places", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+    }
     static func navigationStats(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("navigation.stats", defaultValue: "Stats", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }

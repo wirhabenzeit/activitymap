@@ -6,7 +6,7 @@
  */
 export const DEFAULT_RETURN_PATH = '/map';
 
-const APP_ROUTES = ['/map', '/list', '/stats'];
+const APP_ROUTES = ['/map', '/list', '/places', '/stats'];
 /** Query parameters the OAuth round trip itself adds on failure. */
 const AUTH_RESULT_PARAMS = ['error', 'error_description'];
 const ORIGIN = 'https://return-path.invalid';

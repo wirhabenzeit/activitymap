@@ -5,6 +5,7 @@ import {
   type ColumnFiltersState,
   type ColumnPinningState,
   type ColumnVisibilityState,
+  type Table as ReactTable,
   type Row,
   type RowData,
   type RowSelectionState,
@@ -53,6 +54,14 @@ import {
   features,
 } from './table-extensions';
 
+/** How a host's rows are named in labels. */
+export interface RowNouns {
+  one: string;
+  many: string;
+  previous: string;
+  next: string;
+}
+
 interface ListState {
   density: DensityState;
   columnPinning: ColumnPinningState;
@@ -69,6 +78,8 @@ declare module '@tanstack/react-table' {
   > {
     width: string;
     minWidth?: number;
+    /** CSS width that fit mode keeps for cells wider than the header. */
+    fitMinWidth?: string;
     title: string;
   }
   interface TableMeta<TFeatures extends TableFeatures, TData extends RowData> {
@@ -88,7 +99,7 @@ interface ListActions {
 }
 
 interface DataTableProps<TData extends RowData> extends ListState, ListActions {
-  browsingKey?: 'list';
+  browsingKey?: 'list' | 'places';
   browsingDataReady?: boolean;
   columns: ColumnDef<Features, TData>[];
   data: TData[];
@@ -96,10 +107,13 @@ interface DataTableProps<TData extends RowData> extends ListState, ListActions {
   columnVisibility: ColumnVisibilityState;
   sorting: SortingState;
   paginationControl?: boolean;
-  selected: number[];
-  setSelected: (updater: Updater<number[]>) => void;
-  columnFilters: ColumnFiltersState;
-  activeId?: number;
+  /** Rows without a selection omit both and supply `status`. */
+  selected?: number[];
+  setSelected?: (updater: Updater<number[]>) => void;
+  columnFilters?: ColumnFiltersState;
+  /** For columns with filters of their own. */
+  setColumnFilters?: (updater: Updater<ColumnFiltersState>) => void;
+  activeId?: number | string;
   /** Map emphasis is independent of whether a detail is open. */
   highlightedId?: number;
   headerClassName?: string;
@@ -110,6 +124,14 @@ interface DataTableProps<TData extends RowData> extends ListState, ListActions {
   onRowContextMenu?: (row: Row<Features, TData>, at: RowMenuRequest) => void;
   /** An adaptive detail view; the table stays mounted throughout inspection. */
   renderDetails?: (row: Row<Features, TData>) => React.ReactNode;
+  /** A detail that does not depend on its row being listed; replaces
+   * `renderDetails`. */
+  detail?: React.ReactNode;
+  /** Names the detail; `nested` marks one opened from another detail. */
+  detailProps?: Pick<
+    React.ComponentProps<typeof ListDetailTransition>,
+    'label' | 'closeLabel' | 'nested'
+  >;
   onDetailBack?: () => void;
   detailBackLabel?: string;
   detailNavigation?: React.ReactNode;
@@ -128,7 +150,25 @@ interface DataTableProps<TData extends RowData> extends ListState, ListActions {
   scrollHint?: boolean;
   /** Report whether the list has hidden rows, independent of its scroll position. */
   onOverflowChange?: (overflow: boolean) => void;
+  /** Rows are activities unless the host says otherwise. */
+  sortRows?: (rows: readonly TData[], sorting: SortingState) => TData[];
+  rowAttribute?: 'data-activity-id' | 'data-place-id';
+  rowNouns?: RowNouns;
+  /** The column that stays beside the name while a detail panel is open. */
+  panelColumn?: string;
+  emptyState?: React.ReactNode;
+  /** Footer content in place of the selection controls. */
+  status?: (table: ReactTable<Features, TData>) => React.ReactNode;
 }
+
+const activityNouns: RowNouns = {
+  one: 'Activity',
+  many: 'activities',
+  previous: semanticAction('previousActivity').label,
+  next: semanticAction('nextActivity').label,
+};
+const NO_SELECTION: number[] = [];
+const NO_FILTERS: ColumnFiltersState = [];
 
 function isRowMenuKey(event: React.KeyboardEvent) {
   return event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
@@ -146,7 +186,7 @@ function rowMenuAnchor(row: HTMLElement): RowMenuRequest {
 }
 
 interface RowWithId {
-  id: number;
+  id: number | string;
 }
 
 export const DataTable = React.memo(function DataTable<
@@ -155,21 +195,24 @@ export const DataTable = React.memo(function DataTable<
   className,
   columns,
   data,
-  columnFilters,
+  columnFilters = NO_FILTERS,
+  setColumnFilters,
   columnVisibility,
   sorting,
-  selected,
+  selected = NO_SELECTION,
   density,
   columnPinning,
   summaryRow,
   paginationControl = true,
-  activeId,
-  highlightedId,
+  activeId: activeRowId,
+  highlightedId: highlightedRowId,
   headerClassName,
   cellClassName,
   onRowClick,
   onRowContextMenu,
   renderDetails,
+  detail,
+  detailProps,
   onDetailBack,
   detailBackLabel = 'Back to activities',
   detailNavigation,
@@ -191,7 +234,16 @@ export const DataTable = React.memo(function DataTable<
   setFitWidth,
   browsingKey,
   browsingDataReady = true,
+  sortRows,
+  rowAttribute = 'data-activity-id',
+  rowNouns = activityNouns,
+  panelColumn = 'date',
+  emptyState,
+  status,
 }: DataTableProps<TData>) {
+  // Row IDs are strings in the table; an empty one means none.
+  const activeId = activeRowId ? String(activeRowId) : '';
+  const highlightedId = highlightedRowId ? String(highlightedRowId) : '';
   const [pagination, setPagination] = useBrowsingState(
     browsingKey && `${browsingKey}:pagination`,
     {
@@ -202,22 +254,22 @@ export const DataTable = React.memo(function DataTable<
   const units = useDisplayUnits();
   const dateFormat = useDateFormat();
   const panelOpen = !!(
-    renderDetails &&
+    (renderDetails ?? detail) &&
     activeId &&
     detailPresentation === 'panel'
   );
-  // Inspection reserves name/date without changing the chosen width mode.
+  // Inspection reserves the name and one column without changing the chosen width mode.
   // Width controls use the saved fitWidth and pinning state in both layouts.
   const layoutVisibility = React.useMemo(
     () =>
       panelOpen
-        ? { ...columnVisibility, name: true, date: true }
+        ? { ...columnVisibility, name: true, [panelColumn]: true }
         : columnVisibility,
-    [panelOpen, columnVisibility],
+    [panelOpen, columnVisibility, panelColumn],
   );
   const speedDisplay = React.useMemo(() => {
     const ids = columnFilters.find((filter) => filter.id === 'id')?.value as
-      ReadonlySet<number> | undefined;
+      ReadonlySet<number | string> | undefined;
     const included = ids;
     return speedDisplayForSports(
       data
@@ -226,8 +278,15 @@ export const DataTable = React.memo(function DataTable<
     );
   }, [data, columnFilters]);
   const sortedData = React.useMemo(
-    () => sortActivities(data, sorting, speedDisplay),
-    [data, sorting, speedDisplay],
+    () =>
+      sortRows
+        ? sortRows(data, sorting)
+        : sortActivities(
+            data as (TData & { id: number })[],
+            sorting,
+            speedDisplay,
+          ),
+    [data, sorting, speedDisplay, sortRows],
   );
   const table = useTable({
     manualSorting: true,
@@ -241,6 +300,12 @@ export const DataTable = React.memo(function DataTable<
     getRowId: (row) => row.id.toString(),
     meta: { selectionVisibleIDs },
     onSortingChange: setSorting,
+    ...(setColumnFilters && {
+      onColumnFiltersChange: (updater: Updater<ColumnFiltersState>) => {
+        setColumnFilters(updater);
+        setPagination((previous) => ({ ...previous, pageIndex: 0 }));
+      },
+    }),
     ...(browsingKey && { onPaginationChange: setPagination }),
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: (updater: Updater<RowSelectionState>) => {
@@ -248,14 +313,14 @@ export const DataTable = React.memo(function DataTable<
         typeof updater === 'function'
           ? updater(Object.fromEntries(selected.map((id) => [id, true])))
           : updater;
-      setSelected((previous) => {
+      setSelected?.((previous) => {
         const requested = new Set(
           Object.keys(selection)
             .filter((id) => selection[id])
             .map(Number),
         );
         // A filtered/page toggle cannot silently discard hidden selection.
-        const dataIDs = new Set(data.map((row) => row.id));
+        const dataIDs = new Set<number | string>(data.map((row) => row.id));
         return [
           ...new Set([
             ...previous.filter((id) => !dataIDs.has(id)),
@@ -299,8 +364,8 @@ export const DataTable = React.memo(function DataTable<
     '#table-main',
   );
   const returnFocusRef = React.useRef<HTMLElement | null>(null);
-  const lastInspectionRef = React.useRef(0);
-  const pendingFocusRef = React.useRef(0);
+  const lastInspectionRef = React.useRef('');
+  const pendingFocusRef = React.useRef('');
 
   // With fitWidth, keep pinned columns plus as many following columns as fit
   // at their natural width, instead of scrolling sideways. Natural widths come
@@ -352,7 +417,7 @@ export const DataTable = React.memo(function DataTable<
       panelOpen
         ? column.id === 'name'
           ? 200
-          : column.id === 'date'
+          : column.id === panelColumn
             ? 96
             : 0
         : 0,
@@ -363,7 +428,7 @@ export const DataTable = React.memo(function DataTable<
     if (!fitWidth || availableWidth === 0) return new Set(ids);
     const pinned = visibleColumns.filter((column) =>
       panelOpen
-        ? column.id === 'name' || column.id === 'date'
+        ? column.id === 'name' || column.id === panelColumn
         : column.getIsPinned(),
     );
     let used = pinned.reduce((sum, column) => sum + widthOf(column), 0);
@@ -378,7 +443,14 @@ export const DataTable = React.memo(function DataTable<
     return shown;
     // widthOf only reads naturalWidths and the columns' declared widths.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleColumns, fitWidth, panelOpen, availableWidth, naturalWidths]);
+  }, [
+    visibleColumns,
+    fitWidth,
+    panelOpen,
+    panelColumn,
+    availableWidth,
+    naturalWidths,
+  ]);
   const hiddenByFit = React.useMemo(
     () =>
       new Set(
@@ -438,7 +510,7 @@ export const DataTable = React.memo(function DataTable<
     setPagination,
   ]);
   const inspectionIndex = inspectionRows.findIndex(
-    (row) => Number(row.id) === activeId,
+    (row) => row.id === activeId,
   );
   const detailRow = renderDetails ? inspectionRows[inspectionIndex] : undefined;
   const pageIndex = table.store.state.pagination.pageIndex;
@@ -453,7 +525,7 @@ export const DataTable = React.memo(function DataTable<
   const step = (direction: -1 | 1) => {
     const next = inspectionStep(
       inspectionRows,
-      activeId ?? 0,
+      activeId,
       direction,
       table.store.state.pagination.pageSize,
     );
@@ -473,13 +545,13 @@ export const DataTable = React.memo(function DataTable<
       // The table remains interactive, so it may have been paged away from the
       // inspected row. Browser Back and Close both return to that row's page.
       const previousIndex = getFilteredRowModel().rows.findIndex(
-        (row) => Number(row.id) === lastInspectionRef.current,
+        (row) => row.id === lastInspectionRef.current,
       );
       pendingFocusRef.current =
         previousIndex >= 0
           ? lastInspectionRef.current
-          : Number(getRowModel().rows[0]?.id ?? 0);
-      lastInspectionRef.current = 0;
+          : (getRowModel().rows[0]?.id ?? '');
+      lastInspectionRef.current = '';
       if (previousIndex >= 0)
         setPageIndex(
           Math.floor(previousIndex / tableStore.state.pagination.pageSize),
@@ -496,19 +568,16 @@ export const DataTable = React.memo(function DataTable<
   ]);
 
   React.useLayoutEffect(() => {
-    const focusId =
-      activeId !== undefined && activeId > 0
-        ? activeId
-        : pendingFocusRef.current;
+    const focusId = activeId || pendingFocusRef.current;
     if (!detailStepping || !focusId) return;
     const row = containerRef.current?.querySelector<HTMLElement>(
-      `[data-activity-id="${focusId}"]`,
+      `[${rowAttribute}="${focusId}"]`,
     );
     if (!row) return;
     returnFocusRef.current = row;
     if (!activeId) {
       row.focus({ preventScroll: true });
-      pendingFocusRef.current = 0;
+      pendingFocusRef.current = '';
       return;
     }
     // Scroll only the table, never its ancestors or the detail. Instant scrolling
@@ -524,8 +593,12 @@ export const DataTable = React.memo(function DataTable<
       scroller.scrollTop += rowBounds.top - bounds.top - headerHeight;
     else if (rowBounds.bottom > bounds.bottom)
       scroller.scrollTop += rowBounds.bottom - bounds.bottom;
-  }, [activeId, pageIndex, detailStepping]);
+  }, [activeId, pageIndex, detailStepping, rowAttribute]);
 
+  // A nested detail belongs to the row's own detail; an unlisted row has no
+  // neighbours.
+  const stepping =
+    detailStepping && !detailProps?.nested && inspectionIndex >= 0;
   const previousAction = semanticAction('previousActivity');
   const nextAction = semanticAction('nextActivity');
   const content = (
@@ -537,22 +610,23 @@ export const DataTable = React.memo(function DataTable<
       }
     >
       <ListDetailTransition
-        detailId={activeId ?? 0}
-        detail={detailRow && renderDetails?.(detailRow)}
+        {...detailProps}
+        detailId={detailProps?.nested ? `${activeId}:nested` : activeId}
+        detail={detail ?? (detailRow && renderDetails?.(detailRow))}
         onBack={onDetailBack ?? (() => undefined)}
         backLabel={detailBackLabel}
         externalBackRef={detailBackButtonRef}
         returnFocus={returnFocusRef}
         presentation={detailPresentation}
-        onStep={detailStepping ? step : undefined}
+        onStep={detailStepping && !detailProps?.nested ? step : undefined}
         navigation={
-          detailStepping ? (
+          stepping ? (
             <div className="flex min-w-0 items-center gap-1 text-xs tabular-nums">
               <Button
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8"
-                aria-label={previousAction.label}
+                aria-label={rowNouns.previous}
                 disabled={inspectionIndex <= 0}
                 onClick={() => step(-1)}
               >
@@ -560,7 +634,7 @@ export const DataTable = React.memo(function DataTable<
               </Button>
               <span
                 className="whitespace-nowrap"
-                aria-label={`Activity ${inspectionIndex + 1} of ${inspectionRows.length}`}
+                aria-label={`${rowNouns.one} ${inspectionIndex + 1} of ${inspectionRows.length}`}
               >
                 {inspectionIndex + 1}/{inspectionRows.length}
               </span>
@@ -568,7 +642,7 @@ export const DataTable = React.memo(function DataTable<
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8"
-                aria-label={nextAction.label}
+                aria-label={rowNouns.next}
                 disabled={
                   inspectionIndex < 0 ||
                   inspectionIndex >= inspectionRows.length - 1
@@ -674,14 +748,12 @@ export const DataTable = React.memo(function DataTable<
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  data-activity-id={row.id}
-                  data-detail-origin={Number(row.id) === activeId || undefined}
-                  data-map-highlighted={
-                    Number(row.id) === highlightedId || undefined
-                  }
+                  {...{ [rowAttribute]: row.id }}
+                  data-detail-origin={row.id === activeId || undefined}
+                  data-map-highlighted={row.id === highlightedId || undefined}
                   aria-current={
-                    (detailStepping && Number(row.id) === activeId) ||
-                    Number(row.id) === highlightedId
+                    (detailStepping && row.id === activeId) ||
+                    row.id === highlightedId
                       ? 'true'
                       : undefined
                   }
@@ -776,14 +848,14 @@ export const DataTable = React.memo(function DataTable<
                           'flex items-center bg-background group-data-[state=selected]:bg-muted',
                           // Blend into an opaque surface so pinned cells cover
                           // scrolling content even when inspected or selected.
-                          ((detailStepping && Number(row.id) === activeId) ||
-                            Number(row.id) === highlightedId) &&
+                          ((detailStepping && row.id === activeId) ||
+                            row.id === highlightedId) &&
                             'bg-[color:color-mix(in_srgb,var(--color-header-background)_10%,var(--color-background))] group-data-[state=selected]:bg-[color:color-mix(in_srgb,var(--color-header-background)_10%,var(--color-muted))]',
                           detailStepping &&
-                            Number(row.id) === activeId &&
+                            row.id === activeId &&
                             'border-y border-header-background/40',
-                          ((detailStepping && Number(row.id) === activeId) ||
-                            Number(row.id) === highlightedId) &&
+                          ((detailStepping && row.id === activeId) ||
+                            row.id === highlightedId) &&
                             cell.column.id === 'name' &&
                             'shadow-[inset_3px_0_0_var(--color-header-background)]',
                           cell.column.getIsPinned() == 'start' &&
@@ -821,7 +893,9 @@ export const DataTable = React.memo(function DataTable<
                       {message('status.browsing.loadingYourActivityLibrary')}
                     </p>
                   ) : (
-                    <BrowsingEmptyState libraryCount={data.length} />
+                    (emptyState ?? (
+                      <BrowsingEmptyState libraryCount={data.length} />
+                    ))
                   )}
                 </TableCell>
               </TableRow>
@@ -849,6 +923,7 @@ export const DataTable = React.memo(function DataTable<
                   return (
                     <TableHead
                       key={column.id}
+                      style={{ minWidth: column.columnDef.meta?.fitMinWidth }}
                       // The short Name header omits the row actions. Reserve
                       // space for them and scale with text on narrow screens.
                       className={cn(
@@ -903,6 +978,8 @@ export const DataTable = React.memo(function DataTable<
           hiddenByFit={hiddenByFit}
           selectionActions={selectionActions}
           selectionVisibleIDs={selectionVisibleIDs}
+          status={status?.(table)}
+          rowNoun={rowNouns.many}
         />
       )}
     </div>

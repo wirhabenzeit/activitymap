@@ -1031,6 +1031,16 @@
       "arguments": {},
       "context": "App-owned activity and navigation copy. User content passed as arguments stays verbatim."
     },
+    "navigation.activities": {
+      "source": "Activities",
+      "arguments": {},
+      "context": "App-owned activity and navigation copy. User content passed as arguments stays verbatim."
+    },
+    "navigation.places": {
+      "source": "Places",
+      "arguments": {},
+      "context": "App-owned activity and navigation copy. User content passed as arguments stays verbatim."
+    },
     "navigation.stats": {
       "source": "Stats",
       "arguments": {},
