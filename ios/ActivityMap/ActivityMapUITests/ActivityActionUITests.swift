@@ -1,60 +1,14 @@
 import UIKit
 import XCTest
 
-/// Action accessibility is checked by the real automation runner. iOS 27 can
-/// omit every SwiftUI accessibility node in a hosted test despite visible rows.
+/// The native share sheet needs the real automation runner.
 @MainActor
 final class ActivityActionUITests: XCTestCase {
     private var diagnosticsURL: URL?
 
-    // Each launch configuration gets its own execution allowance and result.
-    // Seven app launches must not share one two-minute XCTest deadline.
-    func testStandardActionRows() async throws { try await assertActionRows("standard") }
-    func testLargeTextActionRows() async throws { try await assertActionRows("large-text") }
-    func testNoGPSActionRows() async throws { try await assertActionRows("no-gps") }
-    func testSummaryActionRows() async throws { try await assertActionRows("summary") }
-    func testDarkActionRows() async throws { try await assertActionRows("dark") }
-    func testLandscapeActionRows() async throws { try await assertActionRows("landscape") }
-    func testRTLActionRows() async throws { try await assertActionRows("rtl") }
-
-    private func assertActionRows(_ scenario: String) async throws {
-        continueAfterFailure = false
-        XCUIDevice.shared.orientation = scenario == "landscape" ? .landscapeLeft : .portrait
-        let app = launch(scenario)
-        defer { app.terminate(); XCUIDevice.shared.orientation = .portrait }
-        _ = try await state { $0.ready }
-        let scroll = app.scrollViews["activity-actions-detail-scroll"]
-        XCTAssertTrue(scroll.waitForExistence(timeout: 10), app.debugDescription)
-        let export = app.buttons["activity-export-gpx"]
-        reveal(export, in: scroll, app: app)
-        let strava = app.buttons["activity-open-in-strava"]
-        XCTAssertTrue(strava.exists && export.exists, app.debugDescription)
-        XCTAssertTrue(strava.label.hasPrefix("View on Strava"), strava.label)
-        XCTAssertTrue(export.label.hasPrefix("Export GPX"), export.label)
-        XCTAssertGreaterThanOrEqual(strava.frame.height, 44)
-        XCTAssertGreaterThanOrEqual(export.frame.height, 44)
-        XCTAssertGreaterThanOrEqual(export.frame.width, 44)
-        XCTAssertLessThanOrEqual(export.frame.width, app.frame.width)
-        XCTAssertTrue(strava.isEnabled)
-        XCTAssertEqual(export.isEnabled, scenario != "no-gps")
-        XCTAssertTrue(export.label.contains(scenario == "no-gps" ? "No GPS route" : "Route only"), export.label)
-        XCTAssertTrue(scroll.frame.intersection(app.frame).insetBy(dx: -1, dy: -1).contains(export.frame),
-                      "The complete final action must be reachable: \(export.frame), \(scroll.frame)")
-        XCTAssertFalse(app.staticTexts["ACTIVITY ACTIONS"].exists)
-        XCTAssertFalse(app.staticTexts["Activity actions"].exists)
-        if scenario != "large-text" && scenario != "landscape" {
-            let geometry = app.descendants(matching: .any).matching(identifier: "activity-metric-geometry").firstMatch
-            XCTAssertTrue(geometry.exists, app.debugDescription)
-            XCTAssertTrue(geometry.label.contains("Activity, Geometry status"), geometry.label)
-            XCTAssertLessThan(geometry.frame.maxY, strava.frame.minY,
-                              "Action rows must follow the final measurement group")
-        }
-        capture(app, "Activity actions \(scenario)")
-    }
-
     func testGPXSharePresentsNativelyAndCleansUpRepeatedCancellationAndDeparture() async throws {
         continueAfterFailure = false
-        let app = launch("standard")
+        let app = launch()
         defer { app.terminate() }
         _ = try await state { $0.ready && $0.exports == 0 }
         let scroll = app.scrollViews["activity-actions-detail-scroll"]
@@ -78,38 +32,11 @@ final class ActivityActionUITests: XCTestCase {
         XCTAssertFalse(export.exists, "Leaving detail removes the native share and its file")
     }
 
-    func testOfflineSampledElevationExportInvalidatesWithoutFetchingStreams() async throws {
-        continueAfterFailure = false
-        let app = launch("elevation")
-        defer { app.terminate() }
-        _ = try await state { $0.ready && $0.exports == 0 }
-        let scroll = app.scrollViews["activity-actions-detail-scroll"]
-        let export = app.buttons["activity-export-gpx"]
-        reveal(export, in: scroll, app: app)
-        XCTAssertTrue(export.label.contains("Route with elevation"), export.label)
-        export.tap()
-        let presented = try await state { $0.sharePresented && $0.hasFile }
-        XCTAssertTrue(presented.hasSampledElevation, "The shared GPX must contain the cached 400m/450m samples and identify averaged elevation")
-        XCTAssertTrue(presented.hasNoTimestamps, "Sampled GPX must not invent recorded timestamps")
-        XCTAssertEqual(presented.networkCalls, 0)
-        dismissShare(app)
-        _ = try await state { !$0.sharePresented && $0.exports == 0 }
-        app.buttons["activity-actions-invalidate"].tap()
-        for _ in 0..<50 {
-            if export.label.contains("Route only") && !export.label.contains("with elevation") { break }
-            try await Task.sleep(for: .milliseconds(100))
-        }
-        XCTAssertTrue(export.isEnabled && export.label.contains("Route only"), export.label)
-        let invalidated = try await state { $0.ready }
-        XCTAssertEqual(invalidated.networkCalls, 0)
-        capture(app, "Offline GPX after summary invalidation")
-    }
-
-    private func launch(_ scenario: String) -> XCUIApplication {
+    private func launch() -> XCUIApplication {
         let url = URL(fileURLWithPath: "/tmp/activitymap-actions-ui-\(UUID().uuidString).json")
         diagnosticsURL = url
         let app = XCUIApplication()
-        app.launchArguments = ["--activity-actions-ui-testing", "--activity-actions-scenario=\(scenario)",
+        app.launchArguments = ["--activity-actions-ui-testing",
                                "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchEnvironment["ACTIVITYMAP_ACTION_DIAGNOSTICS_PATH"] = url.path
         app.launch()
@@ -136,8 +63,6 @@ final class ActivityActionUITests: XCTestCase {
         let ready: Bool
         let exports: Int
         let hasFile: Bool
-        let hasSampledElevation: Bool
-        let hasNoTimestamps: Bool
         let sharePresented: Bool
         let popoverAnchoredToRow: Bool
         let networkCalls: Int

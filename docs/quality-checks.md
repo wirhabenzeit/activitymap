@@ -237,18 +237,20 @@ The full UI selection additionally exercises every method in these
 `ActivityMapUITests` suites: `ActivityPlacesUITests`, `FilterPanelUITests`,
 `ActivityActionUITests`, `StatsUITests`, `MapPhotoUITests`,
 `MapRotationUITests`, `ActivityContinuationUITests`,
-`ListSelectionUITests`, `ActivityRowMenuUITests` and `RecapUITests`. It includes header-search and combined filter journeys,
-places overview clustering, the seven-state activity action matrix,
-cached-elevation GPX export, compact/focused Stats and calendar panning/anchor
-retention, map/photo interactions, sheet rotation, all fifteen continuation
-journeys, the recap's touch controls and layouts, and List selection/Back behavior. No UI journey runs on a
-pull request.
+`ListSelectionUITests`, `ActivityRowMenuUITests` and `RecapUITests`. These 15
+journeys are what only a running app can prove: native gestures, sheets, rotation, the
+share sheet and header search. No UI journey runs on a pull request.
+
+Add a UI test only for behavior like that; test layout, state and formatting in the
+unit and app-hosted suites. In December 2026 there were 88 UI methods. A full run took
+43 minutes on a local Mac and never finished on a hosted runner, so failures went
+unseen for weeks.
 
 | Limit                                       | PR profile | Full profile |
 | ------------------------------------------- | ---------- | ------------ |
 | Cold `build-for-testing`                    | 28 minutes | 28 minutes   |
-| `test-without-building`                     | 8 minutes  | 90 minutes   |
-| CI job, including setup and artifact upload | 46 minutes | 135 minutes  |
+| `test-without-building`                     | 8 minutes  | 30 minutes   |
+| CI job, including setup and artifact upload | 46 minutes | 75 minutes   |
 
 The simulator boots while the app builds (a
 hosted boot takes two to five minutes); a boot that exceeds 330 seconds is
@@ -285,38 +287,10 @@ The wrapper requires a positive passing count, zero failures/skips, and positive
 passing cases in every selected suite.
 An interrupted or failed full run is not counted as passing coverage.
 
-The action accessibility matrix has seven independent UI methods (standard,
-large text, no GPS, summary, dark, landscape and RTL), each retaining the same
-assertions and its own per-test deadline. The former single method exhausted
-XCTest's rounded two-minute allowance during its fifth app launch on the hosted
-runner. The 20 October full run also reached its old 35-minute runtime cap during
-the last Stats method. A 45-minute runtime budget followed, but the selection
-grew to 75 UI methods and no nightly run from 17 November to 21 December 2026
-finished inside it: hosted runners completed 45 to 53 UI methods before the
-deadline, so the suites that sort last (Recap, Stats) never ran there and their
-failures went unseen. On 24 December the full profile took 43 minutes of test
-time on a local Mac. It now has 90 minutes for runtime and a 135-minute workflow
-budget covering the separate cold build, simulator startup and artifact upload.
-Individual-test deadlines are unchanged.
-
 A UI method declared `async` that fails with `continueAfterFailure = false`
 ends the test runner; xcodebuild restarts it with the next method and does not
 repeat the failed one, so `-retry-tests-on-failure` gives those methods
 (`MapPhotoUITests`, `MapRotationUITests`) a single attempt.
-
-Before the profile split and Sport mix test-helper correction, the full selection
-passed locally on 20 October 2026 with Xcode 27.1 and an iPhone 18 Pro / iOS 27.0 simulator: 261 logical tests,
-376 runtime executions across 36 suites, including all 32 UI methods, with zero
-failures or skips. Evidence is
-`/private/tmp/activitymap-full-native-46d4b3d8/Results.xcresult`. The hosted run
-on the same native sources failed the Sport mix scroll-reachability assertion
-and then exceeded the former 25-minute whole-test budget; that run is not a full
-pass. Its reveal helper compared content against the scroll view’s full frame
-and repeatedly scrolled an expansion control farther behind the navigation bar.
-The helper now excludes the obstructing navigation bar from its viewport;
-standard and large-text Sport mix run independently with the same assertions.
-Both Sport mix journeys now run in the full profile alongside the rest of
-`StatsUITests`, available weekly and through the manual workflow after merge.
 
 The wrapper creates an iPhone 17 Pro on the newest available iOS 26+ runtime,
 boots it, and deletes only that owned device on completion/failure. Counts above

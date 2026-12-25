@@ -4,8 +4,7 @@ import Observation
 import Testing
 @testable import ActivityMap
 
-// Native viewport/state checks stay hosted; day AX geometry and real taps
-// are exercised by StatsUITests (including StatsAccessibilityUITests.swift).
+// Native viewport/state checks. StatsUITests covers the calendar's Back gestures.
 @MainActor @Suite(.serialized) struct StatsCalendarRenderingTests {
     private func fixture() async throws -> (StatsCalendarSnapshot, [Int: StatsCalendarSnapshot], Int) {
         try await calendarWait { UIApplication.shared.connectedScenes.first is UIWindowScene }
@@ -70,7 +69,6 @@ import Testing
                                        y: scroll.contentOffset.y), animated: false)
         inspection.calendarDay = today
         try await calendarWait { inspection.calendarDay == today }
-        // Calendar activity activation and native Back are checked by StatsUITests.
         try host.capture("expanded-latest-selection")
     }
 }

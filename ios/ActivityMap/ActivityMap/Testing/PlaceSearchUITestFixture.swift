@@ -9,7 +9,6 @@ struct PlaceSearchUITestFixture: View {
     @State private var error = ""
     @State private var sheets = BrowseSheetPresentation()
     private let sheetTest = ProcessInfo.processInfo.arguments.contains("--place-search-sheet-ui-testing")
-    private let mapTest = ProcessInfo.processInfo.arguments.contains("--place-search-map-ui-testing")
     /// Header search: opens on Map, with routes past the places.
     private let headerTest = ProcessInfo.processInfo.arguments.contains("--place-search-header-ui-testing")
     var body: some View {
@@ -22,7 +21,6 @@ struct PlaceSearchUITestFixture: View {
             }
         }
         .environment(preferences)
-        .preferredColorScheme(ProcessInfo.processInfo.arguments.contains("--place-search-dark-ui-testing") ? .dark : nil)
         .task {
             do {
                 let version = String(repeating: "a", count: 64)
@@ -36,13 +34,13 @@ struct PlaceSearchUITestFixture: View {
                     let result: [String: Any] = ["userId": "place-search", "activityId": String(id), "status": "complete", "streamGeneration": "g", "streamRevision": "1", "catalogueSnapshotId": "fixture", "matcherVersion": "fixture", "matchingVersion": version, "places": id == 3 ? [duplicate, western] : [peak]]
                     let fields: [String: Any] = ["id": String(id), "athlete": "42", "name": id == 1 ? "Morning ridge" : "Evening outing", "sport_type": id == 2 ? "Ride" : "Hike", "start_date": "2026-05-01T12:00:00Z", "start_date_local": id == 1 ? "2025-05-01T12:00:00Z" : "2026-05-01T12:00:00Z", "timezone": "Europe/Zurich", "geometry_state": "summary", "placeMatches": result]
                         // A route past the place, so the map shows it rather than its empty state.
-                        .merging(mapTest || headerTest ? ["map_summary_polyline": "oyt}G_khq@o}@o}@o}@o}@"] : [:]) { $1 }
+                        .merging(headerTest ? ["map_summary_polyline": "oyt}G_khq@o}@o}@o}@o}@"] : [:]) { $1 }
                     return try ActivityMapAPI.makeDecoder().decode(ActivityMapAPI.Activity.self, from: JSONSerialization.data(withJSONObject: fields))
                 }
                 let checkpoint = SyncCheckpoint(bootstrapComplete: true, lastSyncAt: .now, freshness: .init(lastSummaryReconciledAt: nil, placeMatchingVersion: version))
                 try store.replaceSyncedActivities(StoreSnapshot(activities: activities, photos: [], checkpoint: checkpoint), scope: StoreScope(deployment: URL(string: "https://example.test")!, userID: "place-search"))
                 if headerTest { store.selectedTab = .map }
-                else if sheetTest { store.selectedTab = mapTest ? .map : .list; sheets.showsFilters = true }
+                else if sheetTest { store.selectedTab = .list; sheets.showsFilters = true }
             } catch { self.error = error.localizedDescription }
         }
     }
