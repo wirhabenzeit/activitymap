@@ -337,17 +337,19 @@ struct NativeSyncTests {
         ])
         let connection = TestNativeConnection(source)
         var connected = 0
-        let controller = SyncController(activities: ActivityStore(), nativeFactory: { _ in connected += 1; return connection }, invalidate: { _ in })
+        let activities = ActivityStore()
+        let controller = SyncController(activities: activities, nativeFactory: { _ in connected += 1; return connection }, invalidate: { _ in })
         let initial = SyncFixtures.session()
         controller.setSession(initial, storage: storage)
         await controller.refresh()
         let user = initial.user
         let renamed = ActivityMapAPI.CurrentUser(id: user.id, name: "Renamed", email: user.email, image: user.image,
             athleteID: user.athleteID, stravaConnected: user.stravaConnected, stravaPermissions: user.stravaPermissions,
-            authentication: user.authentication)
+            features: .init(skitourenguru: true), authentication: user.authentication)
         controller.setSession(SyncSession(user: renamed, token: initial.token, deployment: initial.deployment, verified: true), storage: storage)
         await controller.refresh()
         #expect(controller.status == .ready && connected == 1 && !connection.closed)
+        #expect(activities.mapContext.allowsSkitourenguru)
         controller.pause()
         await controller.summarySync.stopAndWait()
     }

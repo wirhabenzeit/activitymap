@@ -60,7 +60,7 @@ struct RenderedIngestionStatusTests {
             stravaConnected: connection != "disconnected",
             stravaPermissions: connection == "unknown" ? nil : .init(
                 activities: connection == "limited" ? .public : .all, edit: connection != "limited"),
-            authentication: base.authentication)
+            features: nil, authentication: base.authentication)
         let account = AccountSheet(destination: .profile, auth: AuthController())
         let root = NavigationStack {
             Form { account.signedInContent(user) }.navigationTitle("Account")

@@ -102,3 +102,12 @@ void test('overlay submenus are grouped by country, with Friflyt under Norway', 
     ],
   );
 });
+
+void test('Skitourenguru is only available to admins', async () => {
+  const { isOverlayAvailable } = await import('./map-catalog');
+  const admin = { features: { skitourenguru: true } };
+  for (const user of [undefined, null, {}, { features: {} }])
+    assert.equal(isOverlayAvailable('skitourenguru', user), false);
+  assert.equal(isOverlayAvailable('skitourenguru', admin), true);
+  assert.equal(isOverlayAvailable('swisstopoSki', undefined), true);
+});

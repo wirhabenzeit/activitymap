@@ -164,6 +164,7 @@ final class SyncController: StreamSummarySessionRejectionHandling {
         let expiredSignIn = status == .expired && next == nil
         self.storage = storage
         session = next
+        activities.mapContext.allowsSkitourenguru = next?.user.features?.skitourenguru == true
         summarySync.configure(next)
         generation += 1
         editingInProgress = false

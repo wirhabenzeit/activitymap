@@ -260,7 +260,7 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
                     user: ActivityMapAPI.CurrentUser(
                         id: "gallery-fixture", name: "Gallery fixture", email: nil, image: nil,
                         athleteID: "gallery-athlete", stravaConnected: true, stravaPermissions: nil,
-                        authentication: .init(method: .cookie, sessionExpiresAt: .distantFuture)),
+                        features: nil, authentication: .init(method: .cookie, sessionExpiresAt: .distantFuture)),
                     token: "gallery-fixture", deployment: URL(string: "https://gallery.invalid")!, verified: true)
             }
             return Staged(root: AnyView(ActivityShareView(model: model)

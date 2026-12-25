@@ -91,7 +91,7 @@ struct GalleryOffline {
         let user = ActivityMapAPI.CurrentUser(
             id: "gallery-fixture", name: "Gallery fixture", email: nil, image: nil,
             athleteID: "gallery-athlete", stravaConnected: true, stravaPermissions: nil,
-            authentication: .init(method: .bearer, sessionExpiresAt: .distantFuture))
+            features: nil, authentication: .init(method: .bearer, sessionExpiresAt: .distantFuture))
         // A sign-in saved on an earlier launch; the check with the server
         // cannot connect, which is the launch-offline path in production.
         let auth = AuthController(

@@ -86,7 +86,7 @@ struct ListSelectionUITestFixture: View {
         service.obstacle = { nil }
         service.session = {
             SyncSession(user: .init(id: "fixture", name: nil, email: nil, image: nil, athleteID: "1", stravaConnected: true, stravaPermissions: nil,
-                                    authentication: .init(method: .bearer, sessionExpiresAt: .distantFuture)),
+                                    features: nil, authentication: .init(method: .bearer, sessionExpiresAt: .distantFuture)),
                         token: "fixture", deployment: URL(string: "https://example.invalid")!, verified: true)
         }
         service.source = { _ in

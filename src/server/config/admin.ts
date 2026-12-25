@@ -21,3 +21,13 @@ export function isAdminAthlete(
 ): boolean {
   return athleteId != null && adminAthleteIds(environment).has(athleteId);
 }
+
+/** Client features limited to admin athletes; `undefined` for everyone else. */
+export function adminFeatures(
+  athleteId: number | null | undefined,
+  environment: Record<string, string | undefined> = process.env,
+): { skitourenguru: true } | undefined {
+  return isAdminAthlete(athleteId, environment)
+    ? { skitourenguru: true }
+    : undefined;
+}

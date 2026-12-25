@@ -110,7 +110,7 @@ struct MapRotationUITestFixture: View {
     static func makeLoader(activities: [Activity]) async throws -> StreamSummaryLoader {
         let session = SyncSession(user: .init(id: "continuation-fixture", name: "Continuation fixture",
             email: nil, image: nil, athleteID: "42", stravaConnected: true, stravaPermissions: nil,
-            authentication: .init(method: .bearer, sessionExpiresAt: .now.addingTimeInterval(86400))),
+            features: nil, authentication: .init(method: .bearer, sessionExpiresAt: .now.addingTimeInterval(86400))),
             token: "offline-ui-fixture", deployment: URL(string: "https://example.invalid")!, verified: false)
         let storage = try LocalStore(container: LocalStore.makeContainer(inMemory: true))
         let mutations = try activities.map { activity -> StoreMutation in

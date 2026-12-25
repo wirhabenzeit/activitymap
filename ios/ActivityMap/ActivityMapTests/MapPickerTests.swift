@@ -101,6 +101,22 @@ struct MapPickerTests {
         #expect(relaunched.activeVectorOverlays.isEmpty)
     }
 
+    @Test func skitourenguruIsHiddenUntilTheAccountAllowsIt() throws {
+        let name = "map-picker-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let overlay = try #require(SharedMapCatalog.vectorOverlays.first { $0.id == "skitourenguru" })
+        MapContext(defaults: defaults).activeVectorOverlays.insert(overlay)
+        // A choice saved by an earlier build stays hidden for other accounts.
+        let context = MapContext(defaults: defaults)
+        #expect(context.activeVectorOverlays == [overlay])
+        #expect(context.availableVectorOverlays.isEmpty && context.visibleVectorOverlays.isEmpty)
+        context.allowsSkitourenguru = true
+        #expect(context.availableVectorOverlays == [overlay] && context.visibleVectorOverlays == [overlay])
+        context.allowsSkitourenguru = false
+        #expect(context.visibleVectorOverlays.isEmpty)
+    }
+
     @Test func vectorOverlayLayersInstallIdempotentlyAndRemoveCleanly() async throws {
         let harness = try await CameraHarness(size: CGSize(width: 390, height: 700), styleJSON: CameraHarness.style)
         defer { harness.close() }

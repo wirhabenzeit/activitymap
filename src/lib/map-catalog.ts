@@ -22,6 +22,13 @@ export const overlayGroups = catalog.overlayGroups.map((group) => ({
   country: 'country' in group ? group.country : undefined,
   overlays: [...group.overlays, ...(webOverlayGroupAdditions[group.id] ?? [])],
 }));
+/** Skitourenguru stays admin-only until its publishers agree to its use. This
+ * applies to saved choices and shared links too, not just to the menu. */
+export const isOverlayAvailable = (
+  id: string,
+  user: { features?: { skitourenguru?: boolean } } | null | undefined,
+): boolean => id !== 'skitourenguru' || user?.features?.skitourenguru === true;
+
 export const groupedOverlayIDs: ReadonlySet<string> = new Set(
   overlayGroups.flatMap((group) => group.overlays),
 );

@@ -33,6 +33,16 @@ final class MapContext {
     var activeOverlays = Set(SharedMapCatalog.rasterOverlays.filter(\.visibleByDefault)) { didSet { saveAppearance() } }
     var activeVectorOverlays = Set(SharedMapCatalog.vectorOverlays.filter(\.visibleByDefault)) { didSet { saveAppearance() } }
 
+    /// Skitourenguru stays admin-only until its publishers agree to its use.
+    /// The saved choice is kept, but takes effect only while this is on.
+    var allowsSkitourenguru = false
+    var availableVectorOverlays: [SharedVectorOverlayDefinition] {
+        SharedMapCatalog.vectorOverlays.filter { $0.id != "skitourenguru" || allowsSkitourenguru }
+    }
+    var visibleVectorOverlays: Set<SharedVectorOverlayDefinition> {
+        activeVectorOverlays.intersection(availableVectorOverlays)
+    }
+
     private struct Appearance: Codable {
         var baseStyle: String
         var overlays: [String]

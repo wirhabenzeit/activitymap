@@ -371,6 +371,11 @@ nonisolated extension ActivityMapAPI {
         let edit: Bool
     }
 
+    /// The shape of `CurrentUser.features`.
+    struct UserFeatures: Codable, Hashable, Sendable {
+        let skitourenguru: Bool?
+    }
+
     struct CurrentUser: Codable, Hashable, Sendable {
         let id: String
         let name: String?
@@ -379,6 +384,7 @@ nonisolated extension ActivityMapAPI {
         let athleteID: String?
         let stravaConnected: Bool
         let stravaPermissions: StravaPermissions?
+        let features: UserFeatures?
         let authentication: Authentication
 
         enum CodingKeys: String, CodingKey {
@@ -389,6 +395,7 @@ nonisolated extension ActivityMapAPI {
             case athleteID = "athleteId"
             case stravaConnected
             case stravaPermissions
+            case features
             case authentication
         }
     }

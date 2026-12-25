@@ -48,7 +48,7 @@ struct PlacesUITestFixture: View {
                 self.storage = storage
                 let session = SyncSession(user: .init(id: "places-fixture", name: nil, email: nil, image: nil,
                     athleteID: "42", stravaConnected: true, stravaPermissions: nil,
-                    authentication: .init(method: .bearer, sessionExpiresAt: .now.addingTimeInterval(86400))),
+                    features: nil, authentication: .init(method: .bearer, sessionExpiresAt: .now.addingTimeInterval(86400))),
                     token: "synthetic-offline", deployment: URL(string: "https://example.test")!, verified: false)
                 let fields: [String: Any] = ["id": "1", "athlete": "42", "name": "Alpine loop", "sport_type": "Hike",
                     "start_date": "2026-10-23T09:00:00Z", "start_date_local": "2026-10-23T11:00:00Z", "timezone": "Europe/Zurich",

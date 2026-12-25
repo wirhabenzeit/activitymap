@@ -1,6 +1,8 @@
 import { z } from 'zod';
+
 import type { StravaPermissions } from '~/lib/strava-permissions';
-import { authenticationDTOSchema, type AuthenticationDTO } from './auth';
+
+import { type AuthenticationDTO, authenticationDTOSchema } from './auth';
 import { idString, toIdString } from './primitives';
 
 /**
@@ -32,6 +34,8 @@ export const currentUserDTOSchema = z.object({
       edit: z.boolean(),
     })
     .nullable(),
+  /** Features currently limited to admin athletes; absent for everyone else. */
+  features: z.object({ skitourenguru: z.boolean().optional() }).optional(),
   authentication: authenticationDTOSchema,
 });
 
@@ -45,6 +49,7 @@ export interface CurrentUserSource {
   name: string | null;
   stravaConnected: boolean;
   stravaPermissions: StravaPermissions | null;
+  features?: { skitourenguru?: boolean };
 }
 
 export function toCurrentUserDTOv1(
@@ -59,6 +64,7 @@ export function toCurrentUserDTOv1(
     athleteId: user.athleteId === null ? null : toIdString(user.athleteId),
     stravaConnected: user.stravaConnected,
     stravaPermissions: user.stravaPermissions,
+    features: user.features,
     authentication,
   });
 }

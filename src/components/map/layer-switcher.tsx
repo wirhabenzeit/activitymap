@@ -20,7 +20,11 @@ import {
 } from '~/components/ui/dropdown-menu';
 import { useSelectedActivityPlaces } from '~/hooks/use-activity-places';
 import type { Activity } from '~/lib/activity';
-import { groupedOverlayIDs, overlayGroups } from '~/lib/map-catalog';
+import {
+  groupedOverlayIDs,
+  isOverlayAvailable,
+  overlayGroups,
+} from '~/lib/map-catalog';
 import { validPhotoLocation } from '~/lib/photo-gallery';
 import { cn } from '~/lib/utils';
 import type { Photo } from '~/server/records';
@@ -119,6 +123,7 @@ export function LayerSwitcher({
   photos?: Photo[];
 }) {
   const {
+    user,
     overlayMaps: activeOverlays,
     baseMap,
     toggleOverlayMap,
@@ -128,6 +133,7 @@ export function LayerSwitcher({
     showPlaces,
     togglePlaces,
   } = useShallowStore((state) => ({
+    user: state.user,
     overlayMaps: state.overlayMaps,
     baseMap: state.baseMap,
     toggleOverlayMap: state.toggleOverlayMap,
@@ -246,7 +252,8 @@ export function LayerSwitcher({
         <SectionLabel>Overlays</SectionLabel>
         {overlayGroups.map((group) => {
           const ids = group.overlays.filter(
-            (id): id is OverlayId => id in overlayMapSettings,
+            (id): id is OverlayId =>
+              id in overlayMapSettings && isOverlayAvailable(id, user),
           );
           if (!ids.length) return null;
           return (
@@ -271,7 +278,10 @@ export function LayerSwitcher({
           );
         })}
         {(Object.keys(overlayMapSettings) as OverlayId[])
-          .filter((key) => !groupedOverlayIDs.has(key))
+          .filter(
+            (key) =>
+              !groupedOverlayIDs.has(key) && isOverlayAvailable(key, user),
+          )
           .map((key) => (
             <PreferenceMenuCheckboxItem
               key={key}
