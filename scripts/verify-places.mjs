@@ -185,6 +185,8 @@ const view = async (submenu, role, name) => {
   while (await page.getByRole('menu').count())
     await page.keyboard.press('Escape');
 };
+const kind = (name) =>
+  page.getByTestId('place-kinds').getByRole('button', { name, exact: true });
 const nav = (name) =>
   page.getByRole('navigation').getByRole('link', { name, exact: true });
 const search = () => new URL(page.url()).search;
@@ -212,7 +214,7 @@ try {
   assert.equal(await nav('Places').getAttribute('aria-current'), 'page');
   assert.equal(
     await page.getByTestId('places-footer').textContent(),
-    '6 places· 1 activity not checked yet· 1 activity without place data',
+    '6 places· 1 activity not checked yet',
   );
   assert.deepEqual(
     await row('Säntis').locator('td').allTextContents(),
@@ -245,9 +247,33 @@ try {
     'Pragelpass',
     'Tödi',
   ]);
-  await button('Passes').click();
+  // Kinds sit in the filter sidebar and combine, like the sport groups.
+  await kind('Passes').dblclick();
   await expectNames(['Klausenpass', 'Pragelpass']);
-  await button('All').click();
+  await kind('Huts').click();
+  await expectNames(['Berghaus Tierwis', 'Klausenpass', 'Pragelpass']);
+  assert.equal(await kind('Peaks').getAttribute('aria-pressed'), 'false');
+  await page.waitForTimeout(350);
+  await kind('Huts').click();
+  await kind('Passes').click();
+  await page.getByText('No matching places').waitFor();
+  await button('Show all kinds').click();
+  assert.equal((await names()).length, 6);
+  await kind('Peaks').click();
+  await expectNames(['Berghaus Tierwis', 'Klausenpass', 'Pragelpass']);
+  assert.equal(
+    await page.getByTestId('places-scope').count(),
+    0,
+    'a kind never restricts activities',
+  );
+  await page
+    .locator('[data-filter-summary]')
+    .getByRole('button', { name: 'Clear filters' })
+    .click();
+  assert.equal((await names()).length, 6);
+  await nav('Activities').click();
+  await kind('Peaks').waitFor({ state: 'detached' });
+  await nav('Places').click();
   await sortBy('Last visit');
   await expectNames(all);
 
@@ -452,7 +478,17 @@ try {
       },
     ),
   }));
+  await kind('Passes').click();
+  await expectNames(all.filter((name) => !name.endsWith('pass')));
   await shot('list-phone');
+  // Not a double click.
+  await page.waitForTimeout(350);
+  await kind('Passes').click();
+  await expectNames(all);
+  assert.ok(
+    (await page.getByTestId('places-footer').boundingBox()).height <= 20,
+    'the footer text stays on one line',
+  );
   assert.ok(overflow.header, 'header controls fit a phone');
   assert.ok(
     await row('Klausenpass')
@@ -499,17 +535,28 @@ try {
   await expectNames(['Peak 1234']);
   await find.press('Enter');
   await detail.getByRole('heading', { name: 'Peak 1234' }).waitFor();
-  await row('Peak 1234').waitFor();
+  // Ending the search widens the list again; until then there is no next place.
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-place-id]').length === 50,
+  );
   await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => !location.search.endsWith('000000001235'));
+  await detail
+    .getByRole('heading', { name: 'Peak 1234' })
+    .waitFor({ state: 'detached' });
   await page.keyboard.press('ArrowUp');
   await detail.getByRole('heading', { name: 'Peak 1234' }).waitFor();
-  const inView = await row('Peak 1234').evaluate((element) => {
-    const scroller = element.closest('#table-main').parentElement;
+  // The open place is scrolled into view, also across pages.
+  await page.waitForFunction(() => {
+    const open = [...document.querySelectorAll('[data-place-id]')].find(
+      (element) => element.cells[0].textContent === 'Peak 1234',
+    );
+    if (!open) return false;
+    const scroller = open.closest('#table-main').parentElement;
     const bounds = scroller.getBoundingClientRect();
-    const { top, bottom } = element.getBoundingClientRect();
+    const { top, bottom } = open.getBoundingClientRect();
     return top >= bounds.top && bottom <= bounds.bottom + 1;
   });
-  assert.ok(inView, 'the open place is scrolled into view');
   assert.deepEqual(errors, []);
   await writeFile(
     join(output, 'summary.json'),

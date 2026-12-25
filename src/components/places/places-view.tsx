@@ -20,7 +20,7 @@ import {
   detailPresentation,
   inspectedActivity,
 } from '~/components/list/inspection';
-import { PlaceSymbol } from '~/components/place-symbol';
+import { Button } from '~/components/ui/button';
 import { useActiveFilterCount } from '~/hooks/use-active-filter-count';
 import { useBrowsingIDs } from '~/hooks/use-browsing-activities';
 import { useBrowsingState } from '~/hooks/use-browsing-context';
@@ -38,14 +38,17 @@ import {
   openPlace,
   subscribeBrowsingHistory,
 } from '~/lib/browsing-history';
-import { type PlaceKindFilter, sortPlaces } from '~/lib/place-history';
+import {
+  ALL_PLACE_KINDS,
+  allPlaceKinds,
+  sortPlaces,
+} from '~/lib/place-history';
 import {
   type LibraryPlace,
   type PlaceLibrary,
   buildPlaceLibrary,
   normalizePlaceSearch,
 } from '~/lib/place-library';
-import { cn } from '~/lib/utils';
 import { useShallowStore } from '~/store';
 import { useHeaderSearch } from '~/store/header-search';
 
@@ -53,12 +56,6 @@ import { placeColumns } from './columns';
 import { PlacePage } from './place-page';
 import { inspectedPlace } from './url';
 
-const kinds: { value: PlaceKindFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'peak', label: 'Peaks' },
-  { value: 'pass', label: 'Passes' },
-  { value: 'hut', label: 'Huts' },
-];
 const nouns = {
   one: 'Place',
   many: 'places',
@@ -89,7 +86,7 @@ export default function PlacesView() {
     [activities, matching, library.userId],
   );
 
-  const [kind, setKind] = useBrowsingState('places:kind', 'all');
+  const [kinds, setKinds] = useBrowsingState('places:kinds', ALL_PLACE_KINDS);
   const tableState = useShallowStore((state) => state.placesList);
   const { searching, query, endSearch } = useHeaderSearch(
     useShallow((state) => ({
@@ -106,11 +103,10 @@ export default function PlacesView() {
       visited.searchEntries
         .filter(
           ({ name, place }) =>
-            (kind === 'all' || place.kinds.includes(kind)) &&
-            name.includes(narrowing),
+            place.kinds.some((kind) => kinds[kind]) && name.includes(narrowing),
         )
         .map(({ place }) => place),
-    [visited, kind, narrowing],
+    [visited, kinds, narrowing],
   );
 
   const href = useSyncExternalStore(
@@ -249,33 +245,42 @@ export default function PlacesView() {
           )
         }
         listHeader={
-          <>
-            <KindSwitch kind={kind} onChange={setKind} />
-            {filtered && activities && (
-              <div
-                data-testid="places-scope"
-                className="flex items-center justify-between gap-3 border-b bg-header-background/10 px-3 py-1.5 text-xs"
-              >
-                <span>
-                  Visits on <strong>{browsingIDs.length}</strong> of{' '}
-                  {activities.length} activities
-                </span>
-                <ClearFiltersButton className="shrink-0 text-xs" />
-              </div>
-            )}
-          </>
+          filtered &&
+          activities && (
+            <div
+              data-testid="places-scope"
+              className="flex items-center justify-between gap-3 border-b bg-header-background/10 px-3 py-1.5 text-xs"
+            >
+              <span>
+                Visits on <strong>{browsingIDs.length}</strong> of{' '}
+                {activities.length} activities
+              </span>
+              <ClearFiltersButton className="shrink-0 text-xs" />
+            </div>
+          )
         }
         emptyState={
           activities && browsingIDs.length > 0 ? (
-            <p role="status" className="p-8 text-center text-sm">
-              {visited.places.length
-                ? 'No matching places'
-                : countStatuses(visited, WAITING) > 0
-                  ? 'Places on these activities have not been checked yet. They appear after matching and the next sync.'
-                  : filtered
-                    ? 'No visited places on these activities'
-                    : 'No visited peaks, passes or huts yet'}
-            </p>
+            <div className="flex flex-col items-center gap-2 p-8 text-center text-sm">
+              <p role="status">
+                {visited.places.length
+                  ? 'No matching places'
+                  : countStatuses(visited, WAITING) > 0
+                    ? 'Places on these activities have not been checked yet. They appear after matching and the next sync.'
+                    : filtered
+                      ? 'No visited places on these activities'
+                      : 'No visited peaks, passes or huts yet'}
+              </p>
+              {visited.places.length > 0 && !allPlaceKinds(kinds) && (
+                <Button
+                  variant="link"
+                  className="h-auto p-0"
+                  onClick={() => setKinds(ALL_PLACE_KINDS)}
+                >
+                  Show all kinds
+                </Button>
+              )}
+            </div>
           ) : (
             <BrowsingEmptyState libraryCount={activities?.length ?? 0} />
           )
@@ -287,46 +292,8 @@ export default function PlacesView() {
   );
 }
 
-function KindSwitch({
-  kind,
-  onChange,
-}: {
-  kind: PlaceKindFilter;
-  onChange: (kind: PlaceKindFilter) => void;
-}) {
-  return (
-    <div className="flex items-center border-b bg-background px-2 py-1.5">
-      <div
-        role="group"
-        aria-label="Kind of place"
-        className="flex rounded-lg bg-muted p-0.5"
-      >
-        {kinds.map(({ value, label }) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={kind === value}
-            className={cn(
-              'flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
-              kind === value &&
-                'bg-background font-semibold text-foreground shadow-sm',
-            )}
-            onClick={() => onChange(value)}
-          >
-            {value !== 'all' && (
-              <PlaceSymbol kind={value} className="size-3.5" />
-            )}
-            {label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** Unknown is not "never visited": count the activities without a result. */
 const WAITING = ['pending', 'unknown'];
-const UNCHECKED = ['missing_streams', 'uncovered', 'partial', 'unavailable'];
 const countStatuses = (
   { statusCounts }: PlaceLibrary,
   statuses: readonly string[],
@@ -340,9 +307,6 @@ function PlacesStatus({
   library: PlaceLibrary;
 }) {
   const waiting = countStatuses(library, WAITING);
-  const unchecked = countStatuses(library, UNCHECKED);
-  const activities = (n: number) =>
-    `${n} ${n === 1 ? 'activity' : 'activities'}`;
   return (
     <div
       data-testid="places-footer"
@@ -351,10 +315,12 @@ function PlacesStatus({
       <span role="status">
         {count} {count === 1 ? 'place' : 'places'}
       </span>
-      {waiting > 0 && <span>· {activities(waiting)} not checked yet</span>}
-      {unchecked > 0 && (
-        <span title="Without GPS, incompletely recorded or outside the covered regions">
-          · {activities(unchecked)} without place data
+      {/* Only this makes the list incomplete; activities without place data,
+          such as those without GPS, stay that way. */}
+      {waiting > 0 && (
+        <span>
+          · {waiting} {waiting === 1 ? 'activity' : 'activities'} not checked
+          yet
         </span>
       )}
     </div>

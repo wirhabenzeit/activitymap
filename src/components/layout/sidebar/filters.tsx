@@ -54,12 +54,14 @@ import {
   useActiveFilterCount,
   useFilterResultCount,
 } from '~/hooks/use-active-filter-count';
+import { useBrowsingState } from '~/hooks/use-browsing-context';
 import { useHasBrowsingLibrary } from '~/hooks/use-browsing-library';
 import {
   useDateFormat,
   useDisplayUnits,
   useFormattingLocale,
 } from '~/hooks/use-display-preferences';
+import { ALL_PLACE_KINDS, allPlaceKinds } from '~/lib/place-history';
 import { message } from '~/lib/presentation/messages';
 import { measurementScale, measurementUnit } from '~/lib/units';
 import { cn } from '~/lib/utils';
@@ -80,6 +82,7 @@ import {
   toggleSportGroupState,
 } from '~/store/filter';
 
+import { appViewForPath } from '../nav-view';
 import {
   DATE_PRESETS,
   activeDatePreset,
@@ -740,11 +743,28 @@ export function SelectedActivitiesFilter() {
 /** Reset the current workspace without touching the other scopes. */
 function useResetFilters() {
   const pathname = usePathname();
-  return useShallowStore((state) =>
+  const reset = useShallowStore((state) =>
     workspaceFor(pathname) === 'stats'
       ? state.resetStatsScope
       : state.resetFilters,
   );
+  const { resetKinds } = usePlaceKindRestriction();
+  return () => {
+    reset();
+    resetKinds();
+  };
+}
+
+/** Places also restricts its own list by kind; the other views ignore that. */
+function usePlaceKindRestriction() {
+  const places = appViewForPath(usePathname()) === 'places';
+  const [kinds, setKinds] = useBrowsingState('places:kinds', ALL_PLACE_KINDS);
+  return {
+    restricted: places && !allPlaceKinds(kinds),
+    resetKinds: () => {
+      if (places) setKinds(ALL_PLACE_KINDS);
+    },
+  };
 }
 
 export function ResetFilters() {
@@ -781,7 +801,8 @@ export function FilterSummary() {
 
 function FilterSummaryContent() {
   const result = useFilterResultCount();
-  const active = useActiveFilterCount();
+  const { restricted } = usePlaceKindRestriction();
+  const active = useActiveFilterCount() + (restricted ? 1 : 0);
   const resetFilters = useResetFilters();
   if (!result) return null;
   if (result.failed)
