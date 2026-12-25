@@ -73,8 +73,7 @@ final class MapRotationUITests: XCTestCase {
         let app = launch()
         defer { app.terminate() }
         _ = try await state(in: app) { $0.ready }
-        let filters = try XCTUnwrap(app.buttons.matching(identifier: "browse-filters").allElementsBoundByIndex.first(where: \.isHittable))
-        filters.tap()
+        try tapFilters(in: app)
         let close = app.buttons["filters-done"]
         XCTAssertTrue(close.waitForExistence(timeout: 10), app.debugDescription)
         let map = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
@@ -85,8 +84,7 @@ final class MapRotationUITests: XCTestCase {
         // stacked filters along; Filters must still open again afterwards.
         map.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 10), app.debugDescription)
-        let reopened = try XCTUnwrap(app.buttons.matching(identifier: "browse-filters").allElementsBoundByIndex.first(where: \.isHittable))
-        reopened.tap()
+        try tapFilters(in: app)
         XCTAssertTrue(close.waitForExistence(timeout: 10), "Filters reopen after the results closed from behind")
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 10))
@@ -143,6 +141,19 @@ final class MapRotationUITests: XCTestCase {
         XCTAssertGreaterThan(returned.sheetFrame[3], returned.windowFrame[3] * 0.7,
                              "Returning to portrait must restore the expanded full-height detent")
         capture(app, name: "Expanded results portrait returned")
+    }
+
+    /// The shell and the Map root each render the header. Over portrait
+    /// results XCUITest reports both identical copies as not hittable although
+    /// the button takes taps (as for Settings in `StatsUITests`), so tap its
+    /// place: the sheet that opens is the proof that the tap arrived.
+    private func tapFilters(in app: XCUIApplication) throws {
+        let buttons = app.buttons.matching(identifier: "browse-filters")
+        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        let copies = buttons.allElementsBoundByIndex
+        if let hittable = copies.first(where: \.isHittable) { return hittable.tap() }
+        let frame = try XCTUnwrap(copies.map(\.frame).first { !$0.isEmpty && app.frame.contains($0) }, app.debugDescription)
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
     }
 
     private func launch(expanded: Bool = false) -> XCUIApplication {
