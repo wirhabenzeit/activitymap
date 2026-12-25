@@ -4489,6 +4489,30 @@
         }
       }
     },
+    "export.zip.notLoaded": {
+      "comment": "GPX archive result. Selected activities that are not in the loaded library produce no file.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld selected activity is not loaded yet and was left out."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld selected activities are not loaded yet and were left out."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "export.zip.failedTitle": {
       "comment": "GPX archive result. The archive could not be built or downloaded.",
       "extractionState": "manual",

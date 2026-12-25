@@ -1094,6 +1094,9 @@ nonisolated enum AppMessages {
     static func exportZipSkippedNoRoute(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("export.zip.skippedNoRoute", defaultValue: "\(count) activities without a route were skipped.", table: "Presentation", locale: locale, comment: "GPX archive result. Skipped activities have no cached route and produce no file.")
     }
+    static func exportZipNotLoaded(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("export.zip.notLoaded", defaultValue: "\(count) selected activities are not loaded yet and were left out.", table: "Presentation", locale: locale, comment: "GPX archive result. Selected activities that are not in the loaded library produce no file.")
+    }
     static func exportZipFailedTitle(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("export.zip.failedTitle", defaultValue: "Download failed", table: "Presentation", locale: locale, comment: "GPX archive result. The archive could not be built or downloaded.")
     }
