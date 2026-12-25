@@ -1,0 +1,98 @@
+name: CircleCI macOS Fallback
+
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  fallback:
+    # Only fall back for same-repo PRs authored/triggered by wirhabenzeit (never forks).
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.actor.login == 'wirhabenzeit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Trigger CircleCI for macOS jobs that failed to acquire a runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CIRCLECI_TOKEN: ${{ secrets.CIRCLECI_TOKEN }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${CIRCLECI_TOKEN:-}" ]]; then
+            echo "::notice::CIRCLECI_TOKEN secret is not configured; skipping CircleCI fallback."
+            exit 0
+          fi
+
+          jobs_json="$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs" --jq '.jobs')"
+
+          needs_fallback() {
+            local job_name="$1"
+            jq -e --arg name "$job_name" '
+              any(.[];
+                .name == $name and
+                (.conclusion == "cancelled" or .conclusion == "failure") and
+                (((.steps // []) | length == 0) or (([.steps[] | select(.started_at != null)] | length) == 0))
+              )
+            ' <<<"$jobs_json" >/dev/null
+          }
+
+          run_swift_client=false
+          run_ios_app=false
+          if needs_fallback "swift-client"; then run_swift_client=true; fi
+          if needs_fallback "ios-app"; then run_ios_app=true; fi
+
+          if [[ "$run_swift_client" == "false" && "$run_ios_app" == "false" ]]; then
+            echo "No macOS runner-acquisition failure detected (swift-client=$run_swift_client, ios-app=$run_ios_app)."
+            exit 0
+          fi
+
+          # Avoid triggering a duplicate CircleCI fallback for the same commit SHA.
+          existing="$(curl -fsS -H "Circle-Token: $CIRCLECI_TOKEN" \
+            "https://circleci.com/api/v2/project/gh/$REPO/pipeline?branch=$(jq -rn --arg b "$HEAD_BRANCH" '$b|@uri')" \
+            | jq -r --arg sha "$HEAD_SHA" '[.items[] | select(.vcs.revision == $sha and .trigger.type == "api")] | length' || echo 0)"
+          if [[ "$existing" -gt 0 ]]; then
+            echo "CircleCI fallback already triggered for $HEAD_SHA; skipping duplicate."
+            exit 0
+          fi
+
+          payload="$(jq -n \
+            --arg branch "$HEAD_BRANCH" \
+            --arg sha "$HEAD_SHA" \
+            --argjson run_swift_client "$run_swift_client" \
+            --argjson run_ios_app "$run_ios_app" \
+            '{branch: $branch, parameters: {run_swift_client: $run_swift_client, run_ios_app: $run_ios_app, target_sha: $sha}}')"
+
+          echo "Triggering CircleCI fallback for $HEAD_BRANCH ($HEAD_SHA): swift-client=$run_swift_client ios-app=$run_ios_app"
+          http_code="$(curl -sS -o /tmp/circleci-resp.json -w '%{http_code}' \
+            -X POST "https://circleci.com/api/v2/project/gh/$REPO/pipeline" \
+            -H "Circle-Token: $CIRCLECI_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "$payload")"
+
+          cat /tmp/circleci-resp.json
+          echo
+
+          if [[ "$http_code" -ge 200 && "$http_code" -lt 300 ]]; then
+            echo "CircleCI fallback pipeline queued."
+            exit 0
+          fi
+
+          if [[ "$http_code" == "402" || "$http_code" == "403" || "$http_code" == "429" ]]; then
+            echo "::warning::CircleCI fallback unavailable (HTTP $http_code — free allowance likely exhausted or project not connected)."
+            exit 0
+          fi
+
+          echo "::error::CircleCI API returned unexpected HTTP $http_code"
+          exit 1
