@@ -27,7 +27,8 @@ struct PlacesScreen: View {
 
     private var units: UnitSystem { preferences?.units ?? .metric }
     private var dateFormat: PreferredDateFormat { preferences?.dateFormat ?? .system }
-    private var trimmedQuery: String { headerSearch?.isActive == true ? headerSearch!.trimmedQuery : "" }
+    private var isActiveTab: Bool { store.selectedTab == .places }
+    private var trimmedQuery: String { isActiveTab && headerSearch?.isActive == true ? headerSearch!.trimmedQuery : "" }
 
     private var hasPushedDetail: Bool {
         get { shellNavigation?.detailPresented ?? pushedPlace }
@@ -38,15 +39,22 @@ struct PlacesScreen: View {
     }
 
     var body: some View {
-        let browsing = store.browsingActivities
-        let visited = PlaceLibrary(activities: browsing, userID: store.placeUserID, libraryComplete: store.placeLibrary.complete)
-        let normalizedQuery = PlaceLibrary.normalizedSearch(trimmedQuery)
-        let searched = normalizedQuery.isEmpty
-            ? visited.places
-            : visited.places.filter { PlaceLibrary.normalizedSearch($0.place.name).contains(normalizedQuery) }
-        let filtered = filters.isActive ? searched.filter { filters.matches($0) } : searched
-        let sorted = sort.sorted(filtered)
-        let waitingCount = (visited.statusCounts["pending"] ?? 0) + (visited.statusCounts["unknown"] ?? 0)
+        // Avoid rebuilding/sorting the place library when another tab is active
+        // (e.g. filter changes or header-search typing on Map or List).
+        let active = isActiveTab
+        let browsingCount = active ? store.browsingActivities.count : 0
+        let visited = active
+            ? store.browsingPlaceLibrary
+            : PlaceLibrary(activities: [], userID: nil, libraryComplete: true)
+        let normalizedQuery = active ? PlaceLibrary.normalizedSearch(trimmedQuery) : ""
+        let searched = !active
+            ? []
+            : normalizedQuery.isEmpty
+                ? visited.places
+                : visited.places.filter { PlaceLibrary.normalizedSearch($0.place.name).contains(normalizedQuery) }
+        let filtered = !active ? [] : (filters.isActive ? searched.filter { filters.matches($0) } : searched)
+        let sorted = active ? sort.sorted(filtered) : []
+        let waitingCount = active ? ((visited.statusCounts["pending"] ?? 0) + (visited.statusCounts["unknown"] ?? 0)) : 0
 
         GeometryReader { geometry in
             let width = paneWidth ?? geometry.size.width
@@ -64,7 +72,7 @@ struct PlacesScreen: View {
                     places: sorted,
                     totalBeforePlaceFilters: searched.count,
                     visitedLibrary: visited,
-                    browsingCount: browsing.count,
+                    browsingCount: browsingCount,
                     waitingCount: waitingCount,
                     selectedPlaceID: showsPanel ? inspectedPlaceID : nil,
                     adjacent: adjacent
@@ -128,6 +136,9 @@ struct PlacesScreen: View {
             placesFooter(shown: sorted.count, total: searched.count, waiting: waitingCount)
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        .onAppear {
+            if inspectedPlaceID == nil { hasPushedDetail = false }
+        }
         .sheet(isPresented: $showingFiltersSheet) {
             PlaceFiltersSheet(filters: $filters)
         }

@@ -73,12 +73,28 @@ final class ActivityStore {
     private(set) var placeMatchingVersion: String?
     private var placeHistoryComplete = false
     @ObservationIgnored private var placeLibrarySnapshot: (revision: Int, library: PlaceLibrary)?
+    @ObservationIgnored private var browsingPlaceLibrarySnapshot: (data: Int, filters: Int, selected: Set<Int>?, library: PlaceLibrary)?
 
     var placeLibrary: PlaceLibrary {
         let revision = activitiesRevision
         if let cached = placeLibrarySnapshot, cached.revision == revision { return cached.library }
         let library = PlaceLibrary(activities: activities, userID: placeUserID, libraryComplete: placeHistoryComplete)
         placeLibrarySnapshot = (revision, library)
+        return library
+    }
+
+    /// Cached place library for the currently filtered browsing activities, so
+    /// PlacesScreen does not rebuild it on unrelated UI invalidations.
+    var browsingPlaceLibrary: PlaceLibrary {
+        let data = activitiesRevision
+        let filters = filterRevision
+        let selected = onlySelected ? selectedActivityIDs : nil
+        if let cached = browsingPlaceLibrarySnapshot,
+           cached.data == data, cached.filters == filters, cached.selected == selected {
+            return cached.library
+        }
+        let library = PlaceLibrary(activities: browsingActivities, userID: placeUserID, libraryComplete: placeHistoryComplete)
+        browsingPlaceLibrarySnapshot = (data, filters, selected, library)
         return library
     }
 

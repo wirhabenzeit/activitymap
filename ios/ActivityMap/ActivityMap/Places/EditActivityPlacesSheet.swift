@@ -11,8 +11,14 @@ struct EditActivityPlacesSheet: View {
     @Environment(DisplayPreferences.self) private var preferences: DisplayPreferences?
     @Environment(\.locale) private var locale
 
-    @State private var editorState: PlaceOverrideEditorState?
-    @State private var loadFailed = false
+    private enum LoadState: Equatable {
+        case loading
+        case loaded(PlaceOverrideEditorState)
+        case unavailable
+        case failed
+    }
+
+    @State private var loadState: LoadState = .loading
     @State private var nearby: [NearbyPlaceCandidate] = []
     @State private var loadingNearby = false
     @State private var nearbyLoaded = false
@@ -23,6 +29,11 @@ struct EditActivityPlacesSheet: View {
     @State private var pendingKey: String?
     @State private var errorMessage: String?
 
+    private var editorState: PlaceOverrideEditorState? {
+        if case .loaded(let state) = loadState { return state }
+        return nil
+    }
+
     private var units: UnitSystem { preferences?.units ?? .metric }
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var showingSearch: Bool { trimmedQuery.count >= 2 }
@@ -30,10 +41,17 @@ struct EditActivityPlacesSheet: View {
     var body: some View {
         NavigationStack {
             Group {
-                if editorState == nil && !loadFailed {
+                switch loadState {
+                case .loading:
                     ProgressView("Loading places…")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if loadFailed && editorState == nil {
+                case .unavailable:
+                    ContentUnavailableView(
+                        "Activity unavailable",
+                        systemImage: "figure.run.circle",
+                        description: Text("This activity is no longer in your library.")
+                    )
+                case .failed:
                     ContentUnavailableView {
                         Label("Could not load places", systemImage: "exclamationmark.triangle")
                     } description: {
@@ -41,7 +59,7 @@ struct EditActivityPlacesSheet: View {
                     } actions: {
                         Button("Retry") { Task { await initialLoad() } }
                     }
-                } else if let state = editorState {
+                case .loaded(let state):
                     editorList(state: state)
                 }
             }
@@ -338,18 +356,21 @@ struct EditActivityPlacesSheet: View {
     }
 
     private func initialLoad() async {
-        loadFailed = false
+        loadState = .loading
         do {
-            let loaded = try await service.editorState(activityID: activityID)
-            editorState = loaded
-            if loaded?.canDiscoverNearby == true {
+            guard let loaded = try await service.editorState(activityID: activityID) else {
+                loadState = .unavailable
+                return
+            }
+            loadState = .loaded(loaded)
+            if loaded.canDiscoverNearby {
                 await loadNearby()
             } else {
                 nearby = []
                 nearbyLoaded = true
             }
         } catch {
-            loadFailed = true
+            loadState = .failed
         }
     }
 
@@ -396,13 +417,21 @@ struct EditActivityPlacesSheet: View {
         defer { pendingKey = nil }
         do {
             try await work()
-            let refreshed = try await service.editorState(activityID: activityID)
-            editorState = refreshed
-            let visitedIDs = Set(refreshed?.visited.map(\.id) ?? [])
-            nearby.removeAll { visitedIDs.contains($0.id) }
-            searchResults.removeAll { visitedIDs.contains($0.id) }
         } catch {
             errorMessage = "\(errorTitle). Please try again."
+            return
+        }
+        do {
+            if let refreshed = try await service.editorState(activityID: activityID) {
+                loadState = .loaded(refreshed)
+                let visitedIDs = Set(refreshed.visited.map(\.id))
+                nearby.removeAll { visitedIDs.contains($0.id) }
+                searchResults.removeAll { visitedIDs.contains($0.id) }
+            } else {
+                loadState = .unavailable
+            }
+        } catch {
+            errorMessage = "Your change was saved, but the updated places could not be loaded. Close and reopen to refresh."
         }
     }
 

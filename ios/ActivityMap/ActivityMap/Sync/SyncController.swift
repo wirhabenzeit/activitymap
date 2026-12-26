@@ -69,6 +69,8 @@ final class SyncController: StreamSummarySessionRejectionHandling {
     @ObservationIgnored private var nativeMonitorID: UUID?
     private var nativeAttempted = false
     private var nativeDirty = false
+    @ObservationIgnored private var pendingFollowUpRefresh = false
+    @ObservationIgnored private var followUpTask: Task<Void, Never>?
     @ObservationIgnored private var editWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     private let nativeFactory: ((SyncSession) async throws -> (any NativeLibraryConnection)?)?
     var usesNativeSync: Bool { native != nil }
@@ -159,7 +161,7 @@ final class SyncController: StreamSummarySessionRejectionHandling {
         }
         placeOverrides.onMutate = { [weak self] in
             guard let self, !self.usesNativeSync else { return }
-            await self.refresh()
+            self.scheduleRefresh()
         }
         merging.obstacle = { [weak editing] in
             guard let editing else { return .connection }
@@ -180,6 +182,9 @@ final class SyncController: StreamSummarySessionRejectionHandling {
         activities.mapContext.allowsSkitourenguru = next?.user.features?.skitourenguru == true
         summarySync.configure(next)
         generation += 1
+        followUpTask?.cancel()
+        followUpTask = nil
+        pendingFollowUpRefresh = false
         editingInProgress = false
         resumeEditWaiters()
         let current = generation
@@ -267,7 +272,35 @@ final class SyncController: StreamSummarySessionRejectionHandling {
         await work?.value
     }
 
+    /// Runs a background sync pass without blocking the caller. If a sync is
+    /// already in progress, waits for it and then runs one fresh pass so edits
+    /// committed after the in-flight pass started are not missed.
+    func scheduleRefresh() {
+        pendingFollowUpRefresh = true
+        guard followUpTask == nil else { return }
+        let current = generation
+        followUpTask = Task { [weak self] in
+            defer {
+                if let self, current == self.generation { self.followUpTask = nil }
+            }
+            while let self, self.pendingFollowUpRefresh, current == self.generation, !Task.isCancelled {
+                self.pendingFollowUpRefresh = false
+                if let pending = self.work {
+                    await pending.value
+                    guard current == self.generation, !Task.isCancelled else { return }
+                }
+                await self.waitForEdit()
+                guard current == self.generation, !Task.isCancelled else { return }
+                await self.refresh()
+                if self.status != .ready || self.retryAt != nil || self.usesNativeSync { break }
+            }
+        }
+    }
+
     func pause() {
+        followUpTask?.cancel()
+        followUpTask = nil
+        pendingFollowUpRefresh = false
         work?.cancel()
         stopNative()
         summarySync.pause()

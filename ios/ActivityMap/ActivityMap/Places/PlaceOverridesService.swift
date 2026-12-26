@@ -165,14 +165,14 @@ final class ConvexPlaceOverridesSource: PlaceOverridesSource {
 final class PlaceOverridesService {
     @ObservationIgnored var source: (any PlaceOverridesSource)?
     @ObservationIgnored var isAvailable: () -> Bool = { false }
-    @ObservationIgnored var onMutate: (() async -> Void)?
+    @ObservationIgnored var onMutate: (() -> Void)?
 
     var canEdit: Bool { source != nil && isAvailable() }
 
     init(
         source: (any PlaceOverridesSource)? = nil,
         isAvailable: @escaping () -> Bool = { true },
-        onMutate: (() async -> Void)? = nil
+        onMutate: (() -> Void)? = nil
     ) {
         self.source = source
         self.isAvailable = isAvailable
@@ -197,25 +197,25 @@ final class PlaceOverridesService {
     func add(activityID: String, placeID: String, visitDistance: PlaceVisitDistance = .snap) async throws {
         guard let source else { throw ConvexSyncConnection.ConnectionError.unavailable }
         try await source.add(activityID: activityID, placeID: placeID, visitDistance: visitDistance)
-        await onMutate?()
+        onMutate?()
     }
 
     func remove(activityID: String, placeID: String) async throws {
         guard let source else { throw ConvexSyncConnection.ConnectionError.unavailable }
         try await source.remove(activityID: activityID, placeID: placeID)
-        await onMutate?()
+        onMutate?()
     }
 
     func restore(activityID: String, placeID: String) async throws {
         guard let source else { throw ConvexSyncConnection.ConnectionError.unavailable }
         try await source.restore(activityID: activityID, placeID: placeID)
-        await onMutate?()
+        onMutate?()
     }
 
     func reset(activityID: String) async throws {
         guard let source else { throw ConvexSyncConnection.ConnectionError.unavailable }
         try await source.reset(activityID: activityID)
-        await onMutate?()
+        onMutate?()
     }
 }
 

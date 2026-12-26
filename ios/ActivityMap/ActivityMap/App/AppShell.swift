@@ -168,6 +168,7 @@ struct AppShell: View {
             sheets.merge?.cancel()
             sheets.merge = nil
             statsNavigation.dashboard?.resetInspection()
+            placesNavigation.detailPresented = false
         }
     }
 

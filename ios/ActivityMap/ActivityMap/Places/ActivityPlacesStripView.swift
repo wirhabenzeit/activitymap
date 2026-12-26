@@ -5,6 +5,7 @@ import SwiftUI
 struct ActivityPlacesStripView: View {
     let activity: Activity
     var placesLoader: ActivityPlacesLoader? = nil
+    var isOnMap = false
 
     @Environment(\.placeOverrides) private var placeOverrides
     @Environment(DisplayPreferences.self) private var preferences: DisplayPreferences?
@@ -89,7 +90,7 @@ struct ActivityPlacesStripView: View {
             if isFocused {
                 placesLoader.focus = nil
             } else {
-                placesLoader.focus = PlaceFocus(activityID: activityID, placeID: place.id, revealOnMap: true)
+                placesLoader.focus = PlaceFocus(activityID: activityID, placeID: place.id, revealOnMap: isOnMap)
             }
         } label: {
             HStack(spacing: 5) {
