@@ -404,9 +404,6 @@ nonisolated enum AppMessages {
     static func navigationMap(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("navigation.map", defaultValue: "Map", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
-    static func navigationList(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.list", defaultValue: "List", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
-    }
     static func navigationActivities(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("navigation.activities", defaultValue: "Activities", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }

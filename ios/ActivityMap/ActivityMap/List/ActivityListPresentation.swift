@@ -242,6 +242,30 @@ enum ActivityListMetric: String, CaseIterable, Codable, Identifiable {
         case .comments: activity.commentCount.map { $0.formatted(.number.locale(locale)) } ?? Formatters.unknown
         }
     }
+    /// A typical wide value. Details rows reserve its width so the same metric
+    /// starts at the same position in every row. Nil where the title is wider
+    /// than its values, or where values are free text.
+    func widthReference(speedDisplay: SpeedDisplay = .speed, units: UnitSystem = .metric, locale: Locale = .current) -> String? {
+        switch self {
+        case .distance: Formatters.distance(888.8 * units.distanceScale, locale: locale, units: units)
+        case .elapsedTime, .movingTime: Formatters.duration(20 * 3600 + 50 * 60, locale: locale)
+        case .elevationGain, .elevationHigh, .elevationLow:
+            Formatters.elevation(8888 * units.elevationScale, locale: locale, units: units)
+        case .averageSpeed, .maxSpeed:
+            switch speedDisplay {
+            case .speed: Formatters.speed(88.8 * units.speedScale, locale: locale, units: units)
+            case .run: speedDisplay.format(1, units: units, locale: locale)
+            case .swim: speedDisplay.format(0.1, units: units, locale: locale)
+            }
+        case .averageHeartRate, .maxHeartRate: Formatters.heartrate(188, locale: locale)
+        case .averagePower, .weightedPower, .maxPower: Formatters.watts(8888, locale: locale)
+        case .calories: Formatters.number(8888, decimals: 0, unit: "kcal", locale: locale)
+        case .kilojoules: Formatters.number(8888, decimals: 0, unit: "kJ", locale: locale)
+        case .geometry: String(localized: AppMessages.geometryRefreshRequired(locale: locale))
+        case .id: "88888888888"
+        case .kudos, .photos, .description, .commute, .privacy, .flagged, .trainer, .manual, .achievements, .comments: nil
+        }
+    }
     private static func flag(_ value: Bool?, locale: Locale) -> String { value.map { String(localized: $0 ? AppMessages.valueYes(locale: locale) : AppMessages.valueNo(locale: locale)) } ?? Formatters.unknown }
 }
 

@@ -10,7 +10,7 @@ enum AppTab: CaseIterable, Hashable {
     var title: String {
         switch self {
         case .map: String(localized: AppMessages.navigationMap())
-        case .list: String(localized: AppMessages.navigationList())
+        case .list: String(localized: AppMessages.navigationActivities())
         case .places: String(localized: AppMessages.navigationPlaces())
         case .stats: String(localized: AppMessages.navigationStats())
         }

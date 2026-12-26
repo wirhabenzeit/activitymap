@@ -1035,11 +1035,6 @@ export const presentation = {
       "arguments": {},
       "context": "App-owned activity and navigation copy. User content passed as arguments stays verbatim."
     },
-    "navigation.list": {
-      "source": "List",
-      "arguments": {},
-      "context": "App-owned activity and navigation copy. User content passed as arguments stays verbatim."
-    },
     "navigation.activities": {
       "source": "Activities",
       "arguments": {},
@@ -5477,7 +5472,6 @@ export type MessageArguments = {
   "mutation.error.title": Record<never, never>;
   "mutation.error.description": Record<never, never>;
   "navigation.map": Record<never, never>;
-  "navigation.list": Record<never, never>;
   "navigation.activities": Record<never, never>;
   "navigation.places": Record<never, never>;
   "navigation.stats": Record<never, never>;
