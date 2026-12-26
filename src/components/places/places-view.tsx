@@ -125,23 +125,28 @@ export default function PlacesView() {
     else if (activityId && !activity) closeActivityInspection('places');
   }, [loaded, placeId, place, activityId, activity]);
 
-  // Enter in header search opens the first place, as typed so far.
+  // Enter in header search opens the first place, as typed so far. The rows
+  // narrow from a deferred query, so match the current text here instead.
   const firstRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     firstRef.current = () => {
       const typed = normalizePlaceSearch(query);
       const first = typed
-        ? sortPlaces(listed, tableState.sorting).find(
-            (place) =>
-              matchesPlaceFilters(place, filters) &&
-              normalizePlaceSearch(place.name).includes(typed),
-          )
+        ? sortPlaces(
+            visited.searchEntries
+              .filter(
+                ({ name, place }) =>
+                  name.includes(typed) && matchesPlaceFilters(place, filters),
+              )
+              .map(({ place }) => place),
+            tableState.sorting,
+          )[0]
         : undefined;
       if (!first) return;
       openPlace(first.id);
       endSearch();
     };
-  }, [query, listed, filters, tableState.sorting, endSearch]);
+  }, [query, visited, filters, tableState.sorting, endSearch]);
   useEffect(() => {
     useHeaderSearch.setState({ openFirstPlace: () => firstRef.current() });
     return () => useHeaderSearch.setState({ openFirstPlace: null });

@@ -467,8 +467,18 @@ try {
   await expectNames(['Säntis']);
   await find.fill('nowhere');
   await page.getByText('No matching places').waitFor();
-  await find.fill('todi');
-  await find.press('Enter');
+  // Enter in the same task as the edit: the deferred rows still show no match.
+  await find.evaluate(async (input) => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value',
+    ).set.call(input, 'todi');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+  });
   await detail.getByRole('heading', { name: 'Tödi' }).waitFor();
   await page.getByTestId('header-search-button').waitFor();
   assert.equal(
