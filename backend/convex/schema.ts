@@ -284,7 +284,10 @@ export default defineSchema({
   })
     .index('by_key', ['key'])
     .index('by_tile_key', ['tile', 'key'])
-    .searchIndex('by_display_name', { searchField: 'place.displayName' }),
+    .searchIndex('by_display_name', {
+      searchField: 'place.displayName',
+      staged: true,
+    }),
   /** The state of the live catalogue (one row). `revision` counts completed
    * publications and is 0 before the first. `snapshotId` and `metadata`
    * (a stored file with the manifest and coverage) are those of the last

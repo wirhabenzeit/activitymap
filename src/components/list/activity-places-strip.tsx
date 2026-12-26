@@ -1,7 +1,8 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { MapPin, Pencil, Plus } from 'lucide-react';
-import { useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 
 import { PlaceSymbol } from '~/components/place-symbol';
 import { Button } from '~/components/ui/button';
@@ -14,13 +15,16 @@ import type { Activity } from '~/lib/activity';
 import { effectiveResultPlaces } from '~/lib/activity-places';
 import { primaryPlaceKind } from '~/lib/place-symbols';
 import { authenticatedLibraryScope } from '~/lib/sync/library-owner';
+import { requestLibrarySync } from '~/lib/sync/library-sync';
 import {
+  createOnDemandPlaceOverridesBridge,
   getPlaceOverridesBridge,
   subscribePlaceOverridesBridge,
 } from '~/lib/sync/place-overrides-client';
 import { activityStreamMetadata } from '~/lib/sync/v1-mappers';
 import { formatMeasurement } from '~/lib/units';
 import { cn } from '~/lib/utils';
+import { useShallowStore } from '~/store';
 import { useActivityPlaceFocus } from '~/store/activity-place-focus';
 
 import { EditActivityPlacesDialog } from './edit-activity-places-dialog';
@@ -43,12 +47,30 @@ export function ActivityPlacesStrip({
     activityStreamMetadata(activity),
   );
   const places = effectiveResultPlaces(matched.data);
+  const queryClient = useQueryClient();
+  const convexLiveUrl = useShallowStore((state) => state.user?.convexLive?.url);
   const scope = authenticatedLibraryScope(userId);
-  const bridge = useSyncExternalStore(
+  const liveBridge = useSyncExternalStore(
     subscribePlaceOverridesBridge,
     () => getPlaceOverridesBridge(scope),
     () => null,
   );
+  const onDemandBridge = useMemo(
+    () =>
+      convexLiveUrl
+        ? createOnDemandPlaceOverridesBridge({
+            url: convexLiveUrl,
+            userId,
+            onMutate: () => {
+              void requestLibrarySync(queryClient, scope).catch(
+                () => undefined,
+              );
+            },
+          })
+        : null,
+    [convexLiveUrl, queryClient, scope, userId],
+  );
+  const bridge = liveBridge ?? onDemandBridge;
   const canEdit = Boolean(bridge && !readOnly);
   const focus = useActivityPlaceFocus((state) => state.focus);
 

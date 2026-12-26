@@ -367,38 +367,64 @@ export const search = query({
       rawAutoPlaces(match),
     );
     const visitedIds = new Set(visited.map((p) => p.id));
-    const hits = await ctx.db
-      .query('livePlaces')
-      .withSearchIndex('by_display_name', (q) =>
-        q.search('place.displayName', trimmed),
+    // While `livePlaces.by_display_name` is staged for background backfill in
+    // production (~485k rows), search within the activity's matched tiles.
+    // Once backfilled, remove `staged: true` in schema.ts and switch back to
+    // `.withSearchIndex('by_display_name', ...)`.
+    const tiles = await ctx.db
+      .query('activityPlaceTiles')
+      .withIndex('by_owner_activity', (q) =>
+        q.eq('owner', owner._id).eq('activity', key),
       )
-      .take(MAX_SEARCH_RESULTS);
+      .take(16);
+    const needle = trimmed
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase();
+    const hits: Doc<'livePlaces'>[] = [];
+    const seenKeys = new Set<string>();
+    for (const { tile } of tiles) {
+      if (hits.length >= MAX_SEARCH_RESULTS) break;
+      const rows = await ctx.db
+        .query('livePlaces')
+        .withIndex('by_tile_key', (q) => q.eq('tile', tile))
+        .take(512);
+      for (const hit of rows) {
+        if (visitedIds.has(hit.key) || seenKeys.has(hit.key)) continue;
+        const normalized = hit.place.displayName
+          .normalize('NFD')
+          .replace(/\p{M}/gu, '')
+          .toLowerCase();
+        if (!normalized.includes(needle)) continue;
+        seenKeys.add(hit.key);
+        hits.push(hit);
+        if (hits.length >= MAX_SEARCH_RESULTS) break;
+      }
+    }
     const start = row.dto?.start_latlng;
     const hasStart = Array.isArray(start) && start.length === 2;
-    return hits
-      .filter((hit) => !visitedIds.has(hit.key))
-      .map((hit) => {
-        const kinds = hit.place.kinds.filter(isPlaceKind);
-        const distanceFromStartM = hasStart
-          ? Math.round(
-              haversineM(
-                start[0]!,
-                start[1]!,
-                hit.place.location.latitude,
-                hit.place.location.longitude,
-              ),
-            )
-          : null;
-        return {
-          id: hit.key,
-          name: hit.place.displayName,
-          kinds: kinds.length > 0 ? kinds : (['peak'] as PlaceKind[]),
-          longitude: hit.place.location.longitude,
-          latitude: hit.place.location.latitude,
-          elevationM: hit.place.elevationM ?? null,
-          distanceFromStartM,
-        };
-      });
+    return hits.map((hit) => {
+      const kinds = hit.place.kinds.filter(isPlaceKind);
+      const distanceFromStartM = hasStart
+        ? Math.round(
+            haversineM(
+              start[0]!,
+              start[1]!,
+              hit.place.location.latitude,
+              hit.place.location.longitude,
+            ),
+          )
+        : null;
+      return {
+        id: hit.key,
+        name: hit.place.displayName,
+        kinds: kinds.length > 0 ? kinds : (['peak'] as PlaceKind[]),
+        longitude: hit.place.location.longitude,
+        latitude: hit.place.location.latitude,
+        elevationM: hit.place.elevationM ?? null,
+        distanceFromStartM,
+      };
+    });
   },
 });
 
