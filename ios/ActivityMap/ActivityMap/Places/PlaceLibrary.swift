@@ -40,8 +40,14 @@ nonisolated struct PlaceLibrary: Sendable {
         return result
     }
 
+    static func effectivePlaces(_ result: ActivityMapAPI.ActivityPlaces?) -> [ActivityMapAPI.MatchedPlace] {
+        guard let result, result.status != .pending else { return [] }
+        if result.status == .complete { return result.places }
+        return result.places.filter { $0.source == .manual }
+    }
+
     @MainActor static func effectivePlaces(_ activity: Activity) -> [ActivityMapAPI.MatchedPlace] {
-        activity.placeMatches?.status == .complete ? activity.placeMatches!.places : []
+        effectivePlaces(activity.placeMatches)
     }
 
     @MainActor init(activities: [Activity], userID: String?, libraryComplete: Bool = true) {
@@ -57,7 +63,7 @@ nonisolated struct PlaceLibrary: Sendable {
                 if var existing = byID[place.id] {
                     existing.activityIDs.insert(activity.id)
                     let kinds = Array(Set(existing.place.kinds + place.kinds)).sorted { $0.rawValue < $1.rawValue }
-                    existing.place = ActivityMapAPI.MatchedPlace(id: existing.id, name: existing.place.name, kinds: kinds, longitude: existing.place.longitude, latitude: existing.place.latitude, elevationM: existing.place.elevationM, visits: existing.place.visits)
+                    existing.place = ActivityMapAPI.MatchedPlace(id: existing.id, name: existing.place.name, kinds: kinds, longitude: existing.place.longitude, latitude: existing.place.latitude, elevationM: existing.place.elevationM, visits: existing.place.visits, source: existing.place.source)
                     existing.firstVisit = min(existing.firstVisit, activity.startDateLocal)
                     existing.latestVisit = max(existing.latestVisit, activity.startDateLocal)
                     byID[place.id] = existing

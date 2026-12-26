@@ -24,6 +24,7 @@ import {
   writerOf,
 } from './owners';
 import { recountMatches } from './placeCounts';
+import { manualPlaceholderMatch } from './placeOverrides';
 
 /** How many activities one step of the walk handles, and how long it waits
  * before the next: a rematch asks for about eight matches a second. */
@@ -188,10 +189,25 @@ export const next = internalMutation({
       .take(limit);
     let requested = 0;
     for (const row of rows) {
-      if (!row.dto || row.projection?.match?.catalogue === catalogue) continue;
-      if (row.projection?.match) {
+      if (
+        !row.dto ||
+        (row.projection?.match?.catalogue === catalogue &&
+          !row.projection.match.placeholder)
+      )
+        continue;
+      if (
+        row.projection?.match &&
+        row.projection.match.catalogue !== catalogue
+      ) {
+        const placeholder = await manualPlaceholderMatch(
+          ctx,
+          owner,
+          row.key,
+          row.dto.id,
+          row.projection,
+        );
         await ctx.db.patch('activities', row._id, {
-          projection: { ...row.projection, match: undefined },
+          projection: { ...row.projection, match: placeholder },
         });
         await replacePlaceTiles(ctx, owner._id, row.key, []);
         await publishChange(ctx, owner, row.dto.id, 'upsert');

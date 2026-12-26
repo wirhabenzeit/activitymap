@@ -34,6 +34,7 @@ nonisolated extension ActivityMapAPI {
         let latitude: Double
         let elevationM: Double?
         let visits: [PlaceVisit]
+        let source: MatchedPlaceSource?
     }
 
     struct ActivityPlaces: Codable, Hashable, Sendable {
@@ -1000,6 +1001,11 @@ nonisolated extension ActivityMapAPI {
         case stalled = "stalled"
         case notScheduled = "not_scheduled"
         case unknown = "unknown"
+    }
+
+    enum MatchedPlaceSource: String, Codable, Hashable, Sendable {
+        case auto = "auto"
+        case manual = "manual"
     }
 
     enum MergeUploadStatus: String, Codable, Hashable, Sendable {

@@ -30,6 +30,11 @@ import {
 } from './owners';
 import { removeActivityPhotos } from './photos';
 import { applyMatchCount, isMatched } from './placeCounts';
+import {
+  applyPlaceOverrides,
+  manualPlaceholderMatch,
+  removeActivityPlaceOverrides,
+} from './placeOverrides';
 import { manifestValidator, summaryValidator } from './recordingValidators';
 import { applyStats, contribution } from './stats';
 
@@ -169,6 +174,7 @@ export async function applySourceRecord(
     if (prior && !prior.deleted)
       await publishChange(ctx, owner, args.id, 'delete');
     await removeActivityPhotos(ctx, owner._id, key);
+    await removeActivityPlaceOverrides(ctx, owner._id, key);
     await applyStats(ctx, owner._id, key, countedBefore, null);
     await applyMatchCount(ctx, owner._id, key, matchedBefore, false);
     return true;
@@ -184,20 +190,26 @@ export async function applySourceRecord(
     prior?.generation === owner.generation
       ? prior.projection?.streams
       : undefined;
-  const projection = boundedProjection(dto, {
-    version: PROJECTION_VERSION,
-    generation: owner.generation,
-    sourceVersion: String(args.sourceRevision),
-    ...(preserve && { match: prior?.projection?.match }),
-    ...(previousStreams && {
-      streams: {
+  const nextStreams = previousStreams
+    ? {
         ...previousStreams,
         ...(!preserve && {
           state: 'stale' as const,
           fetch_status: 'invalidated' as const,
         }),
-      },
-    }),
+      }
+    : undefined;
+  const nextMatch = preserve
+    ? prior?.projection?.match
+    : await manualPlaceholderMatch(ctx, owner, key, dto.id, {
+        streams: nextStreams,
+      });
+  const projection = boundedProjection(dto, {
+    version: PROJECTION_VERSION,
+    generation: owner.generation,
+    sourceVersion: String(args.sourceRevision),
+    ...(nextMatch && { match: nextMatch }),
+    ...(nextStreams && { streams: nextStreams }),
   });
   if (preserve && oldRecording)
     await ctx.db.patch('recordings', oldRecording._id, {
@@ -354,13 +366,21 @@ export const publishRecording = internalMutation({
       manifest: args.manifest,
       summary: args.summary,
     });
+    const placeholderMatch = await manualPlaceholderMatch(
+      ctx,
+      owner,
+      row.key,
+      dto.id,
+      { streams },
+    );
     await ctx.db.patch('activities', row._id, {
       recording,
-      // Matches belong to the samples they were computed from.
+      // Matches belong to the samples they were computed from; keep any
+      // manual overrides as a placeholder until the new match completes.
       projection: boundedProjection(dto, {
         ...projection,
         streams,
-        match: undefined,
+        match: placeholderMatch,
       }),
     });
     await replacePlaceTiles(ctx, owner._id, row.key, []);
@@ -422,28 +442,45 @@ export async function publishMatchRecord(
   const prior = projection.match;
   // A catalogue that is refreshed in place is matched again under the same
   // identity: only a match that started at a newer revision replaces it.
-  if (prior?.catalogue === args.catalogue && revision <= (prior.revision ?? 0))
+  // A placeholder match only holds manual overrides and never blocks a real match.
+  if (
+    prior?.catalogue === args.catalogue &&
+    !prior.placeholder &&
+    revision <= (prior.revision ?? 0)
+  )
     return false;
   const head = await requireHead(ctx, owner._id);
+  const auto = result.places.map((place) => ({
+    ...place,
+    source: 'auto' as const,
+  }));
+  const { places } = await applyPlaceOverrides(ctx, owner._id, row.key, auto);
   await ctx.db.patch('activities', row._id, {
     projection: boundedProjection(dto, {
       ...projection,
       match: {
         catalogue: args.catalogue,
         revision,
-        value: { ...result, resultRevision: String(head.sequence + 1) },
+        auto,
+        value: {
+          ...result,
+          places,
+          resultRevision: String(head.sequence + 1),
+        },
       },
     }),
   });
   await publishChange(ctx, owner, args.id, 'upsert');
-  const replaced = prior?.catalogue === args.catalogue;
+  const replaced = Boolean(
+    prior?.catalogue === args.catalogue && !prior.placeholder,
+  );
   await applyMatchCount(
     ctx,
     owner._id,
     row.key,
     replaced,
     true,
-    replaced && (prior.revision ?? 0) >= 1 ? revision : undefined,
+    replaced && (prior?.revision ?? 0) >= 1 ? revision : undefined,
   );
   return true;
 }

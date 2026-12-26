@@ -26,6 +26,7 @@ export const OWNER_TABLES = [
   'changes',
   'ingestionSweeps',
   'activityPlaceTiles',
+  'activityPlaceOverrides',
 ];
 
 /**

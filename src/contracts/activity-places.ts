@@ -17,6 +17,7 @@ export const matchedPlaceSchema = z.object({
       }),
     )
     .min(1),
+  source: z.enum(['auto', 'manual']).optional(),
 });
 export type MatchedPlace = z.infer<typeof matchedPlaceSchema>;
 export const activityPlacesResponseSchema = z.object({

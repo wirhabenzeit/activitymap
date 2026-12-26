@@ -16,7 +16,7 @@ struct MapPlaceTests {
             let kinds = try #require(item["kinds"] as? [[String]])
             let entries = kinds.enumerated().map { index, names in
                 DisplayMatchedPlace(place: .init(id: String(index), name: "Place", kinds: names.compactMap(ActivityMapAPI.PlaceKind.init(rawValue:)),
-                    longitude: 8, latitude: 47, elevationM: nil, visits: [.init(distanceM: nil)]), activityIDs: ["1"])
+                    longitude: 8, latitude: 47, elevationM: nil, visits: [.init(distanceM: nil)], source: nil), activityIDs: ["1"])
             }
             #expect((DisplayMatchedPlace.clusterKind(entries)?.rawValue ?? "mixed") == item["expected"] as? String)
         }
@@ -56,7 +56,7 @@ struct MapPlaceTests {
         let store = ActivityStore(activities: [ActivityStoreSelectionTests.activity(1), ActivityStoreSelectionTests.activity(2)])
         let picker = RoutePicker()
         let place = ActivityMapAPI.MatchedPlace(id: "summit", name: "Summit", kinds: [.peak], longitude: 8, latitude: 47,
-            elevationM: 1000, visits: [.init(distanceM: 100)])
+            elevationM: 1000, visits: [.init(distanceM: 100)], source: nil)
         picker.apply(ids: [1], adding: false, request: picker.invalidateQuery(), store: store)
         picker.pickPlace(.init(place: place, activityIDs: ["1", "2"]), store: store)
         #expect(store.selectedActivityIDs == [1])

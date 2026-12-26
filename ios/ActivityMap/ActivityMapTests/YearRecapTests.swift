@@ -121,7 +121,7 @@ import Testing
                     ActivityMapAPI.MatchedPlace(
                         id: try #require(place["id"] as? String), name: place["name"] as? String ?? "",
                         kinds: try #require(place["kinds"] as? [String]).compactMap(ActivityMapAPI.PlaceKind.init(rawValue:)),
-                        longitude: 0, latitude: 0, elevationM: place["elevationM"] as? Double, visits: [])
+                        longitude: 0, latitude: 0, elevationM: place["elevationM"] as? Double, visits: [], source: nil)
                 })
             }
             let (recap, _) = try Self.recap(try #require(row["year"] as? Int), today: try #require(row["today"] as? String), activities: [])
@@ -167,7 +167,7 @@ import Testing
     }
 
     @Test func placeHistoryDoesNotNeedADrawableRoute() throws {
-        let summit = ActivityMapAPI.MatchedPlace(id: "1", name: "Summit", kinds: [.peak], longitude: 0, latitude: 0, elevationM: 2000, visits: [])
+        let summit = ActivityMapAPI.MatchedPlace(id: "1", name: "Summit", kinds: [.peak], longitude: 0, latitude: 0, elevationM: 2000, visits: [], source: nil)
         #expect(RecapPlaces.Source(day: 1, hasRoute: false, matched: nil) == nil)
         #expect(try #require(RecapPlaces.Source(day: 1, hasRoute: true, matched: nil)).places == nil)
         let (recap, _) = try Self.recap(2025, today: "2026-01-01", activities: [])

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import type {
@@ -128,4 +127,37 @@ void test('synchronized results require the account, activity, global version an
     )?.places,
     [],
   );
+});
+void test('manually added places appear on missing_streams and uncovered activities', () => {
+  const manualPlace: MatchedPlace = {
+    ...place,
+    id: '00000000-0000-4000-8000-000000000002',
+    name: 'Manual Peak',
+    source: 'manual',
+  };
+  const missingStreams: ActivityPlacesResponse = {
+    ...response('5'),
+    status: 'missing_streams',
+    streamGeneration: null,
+    streamRevision: '0',
+    places: [manualPlace],
+  };
+  const uncovered: ActivityPlacesResponse = {
+    ...response('6'),
+    status: 'uncovered',
+    places: [manualPlace],
+  };
+  const selected = selectedMatchedPlaces(
+    [missingStreams, uncovered],
+    'u',
+    new Set(['5', '6']),
+  );
+  assert.equal(selected.length, 1);
+  assert.deepEqual(selected[0]?.activityIds, ['5', '6']);
+  const metadata = {
+    generation: 'g',
+    revision: '2',
+    state: 'current',
+  } as StreamMetadata;
+  assert.equal(placesMatchProfile(uncovered, metadata), true);
 });

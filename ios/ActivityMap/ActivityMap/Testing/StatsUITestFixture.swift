@@ -73,7 +73,7 @@ struct StatsUITestFixture: View {
                 catalogueSnapshotID: nil, matcherVersion: "sample", matchingVersion: nil, resultRevision: nil,
                 places: visited.map { index, place in
                     .init(id: "sample-\(index)", name: place.0, kinds: [place.1], longitude: 8.5, latitude: 47,
-                          elevationM: place.2, visits: [])
+                          elevationM: place.2, visits: [], source: nil)
                 })
             return activity
         }

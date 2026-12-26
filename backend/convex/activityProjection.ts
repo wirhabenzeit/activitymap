@@ -1,4 +1,7 @@
-import type { ActivityPlacesResponse } from '~/contracts/activity-places';
+import type {
+  ActivityPlacesResponse,
+  MatchedPlace,
+} from '~/contracts/activity-places';
 import type { ActivityDTO } from '~/contracts/v1/activity';
 import type { StreamMetadata } from '~/contracts/v1/activity-streams';
 
@@ -31,6 +34,8 @@ export type ActivityProjection = {
   match?: {
     catalogue: string;
     revision?: number;
+    auto?: MatchedPlace[];
+    placeholder?: boolean;
     value: ActivityPlacesResponse;
   };
 };

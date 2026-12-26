@@ -27,7 +27,8 @@ export function isMatched(
     row.generation === owner.generation &&
     row.projection?.version === PROJECTION_VERSION &&
     row.projection.generation === owner.generation &&
-    row.projection.match?.catalogue === owner.catalogue
+    row.projection.match?.catalogue === owner.catalogue &&
+    !row.projection.match.placeholder
   );
 }
 

@@ -470,6 +470,10 @@
                             "required": ["distanceM"],
                             "additionalProperties": false
                           }
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": ["auto", "manual"]
                         }
                       },
                       "required": [

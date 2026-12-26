@@ -65,11 +65,11 @@ struct PlacesUITestFixture: View {
                 let fence = await storage.streamFence()
                 _ = try await storage.saveStreamSummary(compact, scope: session.scope, fence: fence)
                 let hut = ActivityMapAPI.MatchedPlace(id: "hut", name: "Alpine hut", kinds: [.hut], longitude: 8.001, latitude: 47.001,
-                    elevationM: 500, visits: [.init(distanceM: 350), .init(distanceM: 850), .init(distanceM: 1105)])
+                    elevationM: 500, visits: [.init(distanceM: 350), .init(distanceM: 850), .init(distanceM: 1105)], source: nil)
                 let peak = ActivityMapAPI.MatchedPlace(id: "peak", name: "Test summit", kinds: [.peak], longitude: 8.002, latitude: 47.002,
-                    elevationM: 600, visits: [.init(distanceM: 600)])
+                    elevationM: 600, visits: [.init(distanceM: 600)], source: nil)
                 let pass = ActivityMapAPI.MatchedPlace(id: "pass", name: "Wasserscheide Rhein/Donau", kinds: [.pass], longitude: 8.0035, latitude: 47.0025,
-                    elevationM: 550, visits: [.init(distanceM: 725)])
+                    elevationM: 550, visits: [.init(distanceM: 725)], source: nil)
                 let result = ActivityMapAPI.ActivityPlaces(userID: session.scope.userID, activityID: "1", status: .complete,
                     streamGeneration: "g", streamRevision: "1", catalogueSnapshotID: "synthetic", matcherVersion: "synthetic", matchingVersion: nil, resultRevision: nil,
                     places: [hut, peak, pass])
