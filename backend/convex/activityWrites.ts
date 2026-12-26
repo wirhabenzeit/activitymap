@@ -30,6 +30,10 @@ import {
 } from './owners';
 import { removeActivityPhotos } from './photos';
 import { applyMatchCount, isMatched } from './placeCounts';
+import {
+  applyPlaceOverrides,
+  removeActivityPlaceOverrides,
+} from './placeOverrides';
 import { manifestValidator, summaryValidator } from './recordingValidators';
 import { applyStats, contribution } from './stats';
 
@@ -169,6 +173,7 @@ export async function applySourceRecord(
     if (prior && !prior.deleted)
       await publishChange(ctx, owner, args.id, 'delete');
     await removeActivityPhotos(ctx, owner._id, key);
+    await removeActivityPlaceOverrides(ctx, owner._id, key);
     await applyStats(ctx, owner._id, key, countedBefore, null);
     await applyMatchCount(ctx, owner._id, key, matchedBefore, false);
     return true;
@@ -425,13 +430,23 @@ export async function publishMatchRecord(
   if (prior?.catalogue === args.catalogue && revision <= (prior.revision ?? 0))
     return false;
   const head = await requireHead(ctx, owner._id);
+  const auto = result.places.map((place) => ({
+    ...place,
+    source: 'auto' as const,
+  }));
+  const { places } = await applyPlaceOverrides(ctx, owner._id, row.key, auto);
   await ctx.db.patch('activities', row._id, {
     projection: boundedProjection(dto, {
       ...projection,
       match: {
         catalogue: args.catalogue,
         revision,
-        value: { ...result, resultRevision: String(head.sequence + 1) },
+        auto,
+        value: {
+          ...result,
+          places,
+          resultRevision: String(head.sequence + 1),
+        },
       },
     }),
   });

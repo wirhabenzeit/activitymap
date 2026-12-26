@@ -46,6 +46,7 @@ import { ActivityDetailActions } from './activity-detail-actions';
 import { ActivityDetailStats } from './activity-detail-stats';
 import { useActivityGPXDownload } from './activity-gpx-download';
 import { ActivityMapAction } from './activity-map-action';
+import { ActivityPlacesStrip } from './activity-places-strip';
 import { EditActivity } from './edit';
 import { ElevationChart } from './elevation-chart';
 import { PhotoLightbox } from './photo';
@@ -163,6 +164,15 @@ export function ActivityCardContent({
       />
     ) : null;
 
+  const placesStrip =
+    !isGuest && storedLibraryAccess && userId ? (
+      <ActivityPlacesStrip
+        activity={activity}
+        userId={userId}
+        readOnly={readOnly}
+      />
+    ) : null;
+
   return (
     <>
       {/* Lay out by the card's own width, not the screen's: a card spanning a
@@ -254,6 +264,7 @@ export function ActivityCardContent({
         <RouteDetailsContent
           key={activityId}
           elevation={elevationProfile}
+          places={placesStrip}
           description={activity.description}
         >
           <ActivityDetailStats

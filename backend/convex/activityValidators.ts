@@ -2,7 +2,10 @@ import { zodToConvex } from 'convex-helpers/server/zod4';
 import { v } from 'convex/values';
 import { z } from 'zod';
 
-import { activityPlacesResponseSchema } from '../../src/contracts/activity-places';
+import {
+  activityPlacesResponseSchema,
+  matchedPlaceSchema,
+} from '../../src/contracts/activity-places';
 import { activityDTOSchema } from '../../src/contracts/v1/activity';
 import { streamMetadataSchema } from '../../src/contracts/v1/activity-streams';
 import { photoDTOSchema } from '../../src/contracts/v1/photo';
@@ -11,6 +14,7 @@ import { photoDTOSchema } from '../../src/contracts/v1/photo';
 // still enforces refinements (IDs, dates and cross-field checks) beyond Convex's
 // structural validators.
 export const streamMetadataValidator = zodToConvex(streamMetadataSchema);
+export const matchedPlaceValidator = zodToConvex(matchedPlaceSchema);
 export const placeMatchValidator = zodToConvex(activityPlacesResponseSchema);
 export const photoValidator = zodToConvex(photoDTOSchema);
 const {
@@ -31,6 +35,9 @@ export const activityProjectionValidator = v.object({
       /** The live catalogue revision current when the match started; absent
        * or 0 on matches from before the live catalogue. */
       revision: v.optional(v.number()),
+      /** Raw automatic places before user overrides; kept internal so toggling
+       * overrides never needs a full re-match. */
+      auto: v.optional(v.array(matchedPlaceValidator)),
       value: placeMatchValidator,
     }),
   ),

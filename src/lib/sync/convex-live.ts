@@ -13,6 +13,12 @@ import {
   assertPhotoOwner,
   assertSyncOwner,
 } from './owner';
+import type {
+  NearbyPlaceCandidate,
+  PlaceOverrideEditorState,
+  PlaceOverridesBridge,
+  PlaceSearchCandidate,
+} from './place-overrides-client';
 
 /**
  * Live library reads for authenticated application accounts
@@ -86,6 +92,41 @@ const photosQuery = makeFunctionReference<
   { after: string | null },
   PhotosPage
 >('library:photos');
+const editorStateQuery = makeFunctionReference<
+  'query',
+  { activityId: string },
+  PlaceOverrideEditorState | null
+>('placeOverrides:editorState');
+const searchPlacesQuery = makeFunctionReference<
+  'query',
+  { activityId: string; query: string },
+  PlaceSearchCandidate[]
+>('placeOverrides:search');
+const removePlaceMutation = makeFunctionReference<
+  'mutation',
+  { activityId: string; placeId: string },
+  null
+>('placeOverrides:remove');
+const restorePlaceMutation = makeFunctionReference<
+  'mutation',
+  { activityId: string; placeId: string },
+  null
+>('placeOverrides:restore');
+const resetPlacesMutation = makeFunctionReference<
+  'mutation',
+  { activityId: string },
+  null
+>('placeOverrides:reset');
+const nearbyCandidatesAction = makeFunctionReference<
+  'action',
+  { activityId: string },
+  NearbyPlaceCandidate[]
+>('placeOverridesActions:nearbyCandidates');
+const addPlaceAction = makeFunctionReference<
+  'action',
+  { activityId: string; placeId: string; visitDistanceM?: number | null },
+  null
+>('placeOverridesActions:add');
 
 export const LIVE_PAGE_SIZE = 256;
 
@@ -141,6 +182,7 @@ export type LiveClient = {
     query: Query,
     args: Query['_args'],
   ) => Promise<Query['_returnType']>;
+  placeOverrides?: PlaceOverridesBridge;
   close: () => Promise<void> | void;
 };
 
@@ -393,6 +435,30 @@ export function createLiveClient(
     onUpdate: (query, args, callback, onError) =>
       client.onUpdate(query, args, callback, onError),
     query: (query, args) => client.query(query, args),
+    placeOverrides: {
+      editorState: (activityId) =>
+        client.query(editorStateQuery, { activityId }),
+      nearbyCandidates: (activityId) =>
+        client.action(nearbyCandidatesAction, { activityId }),
+      search: (activityId, query) =>
+        client.query(searchPlacesQuery, { activityId, query }),
+      add: async (activityId, placeId, visitDistanceM) => {
+        await client.action(addPlaceAction, {
+          activityId,
+          placeId,
+          ...(visitDistanceM !== undefined ? { visitDistanceM } : {}),
+        });
+      },
+      remove: async (activityId, placeId) => {
+        await client.mutation(removePlaceMutation, { activityId, placeId });
+      },
+      restore: async (activityId, placeId) => {
+        await client.mutation(restorePlaceMutation, { activityId, placeId });
+      },
+      reset: async (activityId) => {
+        await client.mutation(resetPlacesMutation, { activityId });
+      },
+    },
     close: () => client.close(),
   };
 }

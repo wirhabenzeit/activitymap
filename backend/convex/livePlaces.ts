@@ -16,6 +16,7 @@ import {
   internalMutation,
   internalQuery,
 } from './_generated/server';
+import { dropOverridesForDeletedPlaces } from './placeOverrides';
 import { placeValidator as place } from './placeValidators';
 
 /**
@@ -390,13 +391,16 @@ export const applyBatch = internalMutation({
       setDigest = addToSetDigest(setDigest, hash);
       changed.add(tile);
     }
+    const deletedKeys: string[] = [];
     for (const live of deleted) {
       if (!live) continue;
       await ctx.db.delete('livePlaces', live._id);
       count--;
       setDigest = removeFromSetDigest(setDigest, live.hash);
       changed.add(live.tile);
+      deletedKeys.push(live.key);
     }
+    await dropOverridesForDeletedPlaces(ctx, deletedKeys);
     await recordTiles(ctx, revision, changed);
     if (count !== row.count || setDigest !== row.setDigest)
       await ctx.db.patch('placeCatalogueState', row._id, { count, setDigest });

@@ -23,6 +23,7 @@ import {
   decodeJwtSubject,
   resolveExpectedOwner,
 } from './owner';
+import { setPlaceOverridesBridge } from './place-overrides-client';
 import {
   SyncCheckpointMovedError,
   type V1CheckpointToken,
@@ -199,6 +200,7 @@ export function startLiveSession(options: {
   let completed = false;
   let live: LiveLibrary | null = null;
   let releaseDetailLoader: (() => void) | null = null;
+  let releasePlaceOverrides: (() => void) | null = null;
   // Registered first: store operations below run through this writer.
   const unregister = registerLibrarySync(options.queryClient, scope, () =>
     options.refresh(),
@@ -210,6 +212,8 @@ export function startLiveSession(options: {
     session.abort();
     releaseDetailLoader?.();
     releaseDetailLoader = null;
+    releasePlaceOverrides?.();
+    releasePlaceOverrides = null;
     unregister();
     live?.dispose();
   };
@@ -300,5 +304,11 @@ export function startLiveSession(options: {
   releaseDetailLoader = setLiveDetailLoader(scope, (id) =>
     current.activity(id),
   );
+  if (client.placeOverrides) {
+    releasePlaceOverrides = setPlaceOverridesBridge(
+      scope,
+      client.placeOverrides,
+    );
+  }
   return stop;
 }

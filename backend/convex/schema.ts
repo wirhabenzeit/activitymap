@@ -283,7 +283,8 @@ export default defineSchema({
     revision: v.number(),
   })
     .index('by_key', ['key'])
-    .index('by_tile_key', ['tile', 'key']),
+    .index('by_tile_key', ['tile', 'key'])
+    .searchIndex('by_display_name', { searchField: 'place.displayName' }),
   /** The state of the live catalogue (one row). `revision` counts completed
    * publications and is 0 before the first. `snapshotId` and `metadata`
    * (a stored file with the manifest and coverage) are those of the last
@@ -353,6 +354,20 @@ export default defineSchema({
   })
     .index('by_owner_activity', ['owner', 'activity'])
     .index('by_tile_owner', ['tile', 'owner', 'activity']),
+  /** User-overridden visited places per activity (convex/placeOverrides.ts):
+   * manual additions and exclusions of automatic matches. Survive catalogue
+   * refreshes and re-matching; dropped if the place is deleted from `livePlaces`. */
+  activityPlaceOverrides: defineTable({
+    owner: v.id('owners'),
+    activity: v.string(),
+    placeId: v.string(),
+    action: v.union(v.literal('add'), v.literal('remove')),
+    visitDistanceM: v.optional(v.union(v.number(), v.null())),
+    updatedAt: v.number(),
+  })
+    .index('by_owner_activity', ['owner', 'activity'])
+    .index('by_owner_activity_place', ['owner', 'activity', 'placeId'])
+    .index('by_place', ['placeId']),
   changes: defineTable({
     owner: v.id('owners'),
     sequence: v.number(),

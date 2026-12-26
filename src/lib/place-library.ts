@@ -1,5 +1,6 @@
 import type { MatchedPlace } from '~/contracts/activity-places';
 import type { Activity } from '~/lib/activity';
+import { effectiveResultPlaces } from '~/lib/activity-places';
 
 export type PlaceFilter = { id: string; name: string; userId: string };
 export type LibraryPlace = Omit<MatchedPlace, 'visits'> & {
@@ -26,9 +27,7 @@ export const normalizePlaceSearch = (value: string) =>
 export function effectiveActivityPlaces(
   activity: Pick<Activity, 'placeMatches'>,
 ) {
-  return activity.placeMatches?.status === 'complete'
-    ? activity.placeMatches.places
-    : [];
+  return effectiveResultPlaces(activity.placeMatches);
 }
 
 /** Built once per committed library, never by fetching individual activities. */

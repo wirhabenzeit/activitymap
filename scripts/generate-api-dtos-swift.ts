@@ -228,6 +228,7 @@ const enumKey = (values: readonly string[]): string =>
 
 const inlineEnumNames = new Map<string, string>([
   [enumKey(['peak', 'pass', 'hut']), 'PlaceKind'],
+  [enumKey(['auto', 'manual']), 'MatchedPlaceSource'],
   [
     enumKey([
       'complete',

@@ -7,7 +7,10 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { Button } from '~/components/ui/button';
 import type { StreamMetadata } from '~/contracts/v1/activity-streams';
 import { useActivityPlaces } from '~/hooks/use-activity-places';
-import { placesMatchProfile } from '~/lib/activity-places';
+import {
+  effectiveResultPlaces,
+  placesMatchProfile,
+} from '~/lib/activity-places';
 import {
   STREAM_SUMMARY_PREFETCH_BATCH,
   STREAM_SUMMARY_PREFETCH_CONCURRENCY,
@@ -214,7 +217,9 @@ export function ElevationChart({
           <ElevationPlot
             key={`${userId}:${activityId}:${query.data?.metadata?.generation}:${query.data?.metadata?.revision}`}
             profile={profile}
-            places={profileMatches ? matchedPlaces.data?.places : []}
+            places={
+              profileMatches ? effectiveResultPlaces(matchedPlaces.data) : []
+            }
             focusedPlaceKey={
               placeFocus?.userId === userId &&
               placeFocus.activityId === activityId

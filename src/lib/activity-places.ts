@@ -35,6 +35,15 @@ export function syncedActivityPlaces(
   return result;
 }
 export type SelectedMatchedPlace = MatchedPlace & { activityIds: string[] };
+/** Effective places for one synced result: all places when complete, or only
+ * manually added places on incomplete/uncovered/missing-stream activities. */
+export function effectiveResultPlaces(
+  result: ActivityPlacesResponse | null | undefined,
+): MatchedPlace[] {
+  if (!result || result.status === 'pending') return [];
+  if (result.status === 'complete') return result.places;
+  return result.places.filter((place) => place.source === 'manual');
+}
 export function selectedMatchedPlaces(
   results: (ActivityPlacesResponse | undefined)[],
   userId: string,
@@ -42,13 +51,9 @@ export function selectedMatchedPlaces(
 ): SelectedMatchedPlace[] {
   const places = new Map<string, SelectedMatchedPlace>();
   for (const result of results) {
-    if (
-      result?.userId !== userId ||
-      !selectedIds.has(result.activityId) ||
-      result.status !== 'complete'
-    )
+    if (result?.userId !== userId || !selectedIds.has(result.activityId))
       continue;
-    for (const place of result.places) {
+    for (const place of effectiveResultPlaces(result)) {
       const existing = places.get(place.id);
       if (existing) {
         if (!existing.activityIds.includes(result.activityId))
@@ -68,11 +73,16 @@ export function placesMatchProfile(
   result: ActivityPlacesResponse | undefined,
   metadata: StreamMetadata | null | undefined,
 ): boolean {
+  if (!result || result.status === 'pending') return false;
+  if (
+    metadata?.state !== 'current' ||
+    result.streamGeneration !== metadata.generation ||
+    result.streamRevision !== metadata.revision
+  )
+    return false;
   return (
-    result?.status === 'complete' &&
-    metadata?.state === 'current' &&
-    result.streamGeneration === metadata.generation &&
-    result.streamRevision === metadata.revision
+    result.status === 'complete' ||
+    result.places.some((place) => place.source === 'manual')
   );
 }
 export function placeKindLabel(place: Pick<MatchedPlace, 'kinds'>) {
