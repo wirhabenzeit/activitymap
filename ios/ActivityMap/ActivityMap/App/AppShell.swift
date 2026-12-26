@@ -13,6 +13,7 @@ struct AppShell: View {
     @State private var sheets: BrowseSheetPresentation
     @State private var statsNavigation = StatsShellNavigation()
     @State private var listNavigation = ListShellNavigation()
+    @State private var placesNavigation = PlacesShellNavigation()
     @Environment(\.statsDetailPresentation) private var statsDetailPresentation
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shellSize: CGSize = .zero
@@ -82,8 +83,10 @@ struct AppShell: View {
         }
         .environment(\.appToolbarLayout, toolbarLayout)
         .environment(\.listShellNavigation, listNavigation)
+        .environment(\.placesShellNavigation, placesNavigation)
         .environment(\.activitySharing, sync?.sharing)
         .environment(\.activityMerging, merging)
+        .environment(\.placeOverrides, sync?.placeOverrides)
         .environment(\.beginActivityMerge, beginMerge)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { old, new in
             shellSize = new
@@ -207,19 +210,23 @@ struct AppShell: View {
                 // like Map and Stats; a pushed detail's bar stays in its column.
                 let nativeListHeader = !sidebarAvailable && (listNavigation.detailPresented || sizeClass != .regular
                     || contentWidth < BrowsePaneLayout.minimumDetailWidth || typeSize.isAccessibilitySize)
+                let nativePlacesHeader = !sidebarAvailable && (placesNavigation.detailPresented || sizeClass != .regular
+                    || contentWidth < BrowsePaneLayout.minimumDetailWidth || typeSize.isAccessibilitySize)
                 VStack(spacing: 0) {
                     if !(store.selectedTab == .list && nativeListHeader)
+                        && !(store.selectedTab == .places && nativePlacesHeader)
                         && !(store.selectedTab == .stats && nativeStatsHeader)
                         && !(store.selectedTab == .map && nativeMapHeader) {
                         shellHeader(sidebarAvailable: sidebarAvailable).zIndex(1)
                     }
                     filterWorkspace(sidebarAvailable: sidebarAvailable, panelFloats: panelFloats) {
-                        navigableContent(nativeListHeader: nativeListHeader, sidebarAvailable: sidebarAvailable)
+                        navigableContent(nativeListHeader: nativeListHeader, nativePlacesHeader: nativePlacesHeader, sidebarAvailable: sidebarAvailable)
                             .environment(\.browsePaneWidth, contentWidth)
                             .environment(\.headerSearch, headerSearch)
                             .environment(\.statsFocusZoom, statsZoom)
                             .environment(\.listRootToolbar, usesStatsNavigation ? nil : browseRootToolbar(sidebarAvailable: sidebarAvailable))
                             .environment(\.listRootHeader, nativeListHeader ? browseRootToolbar(sidebarAvailable: sidebarAvailable) : nil)
+                            .environment(\.placesRootHeader, nativePlacesHeader ? browseRootToolbar(sidebarAvailable: sidebarAvailable) : nil)
                             .environment(\.filtersCollapseForDetail, panelTight && sheets.showsFilters && !panelFloats)
                             // Filters and Settings stack over the map's results sheet
                             // instead of waiting for it to dismiss first.
@@ -239,8 +246,8 @@ struct AppShell: View {
                     }
                 }
                 .overlay(alignment: .top) {
-                    // The List is its own results: its rows narrow instead.
-                    if headerSearch.isActive && store.selectedTab != .list {
+                    // List and Places are their own results: their rows narrow instead.
+                    if headerSearch.isActive && store.selectedTab != .list && store.selectedTab != .places {
                         HeaderSearchResults(store: store, query: headerSearch.query, onDone: headerSearch.end)
                             .padding(.top, toolbarLayout.height + 8)
                             .transition(.opacity.combined(with: .offset(y: -8)))
@@ -254,9 +261,9 @@ struct AppShell: View {
                 .onChange(of: store.selectedTab) { if headerSearch.isActive { headerSearch.end() } }
                 .onChange(of: headerSearch.submitCount) {
                     // Search key: Map and Stats apply the text as a filter, like the
-                    // panel's last row; List keeps its narrowed rows.
+                    // panel's last row; List keeps its narrowed rows; Places opens the first match.
                     let text = headerSearch.trimmedQuery
-                    guard store.selectedTab != .list, !text.isEmpty else { return }
+                    guard store.selectedTab != .list, store.selectedTab != .places, !text.isEmpty else { return }
                     store.applyTextFilter(text)
                     headerSearch.end()
                 }
@@ -277,15 +284,16 @@ struct AppShell: View {
 
     /// Stats focus animates only this column, with its header and filters
     /// outside the moving page. List and Stats share the adaptive navigation toolbar.
-    @ViewBuilder private func navigableContent(nativeListHeader: Bool, sidebarAvailable: Bool) -> some View {
+    @ViewBuilder private func navigableContent(nativeListHeader: Bool, nativePlacesHeader: Bool, sidebarAvailable: Bool) -> some View {
         if usesStatsNavigation {
             NavigationStack {
                 content
                     .appNavigationBar(browseRootToolbar(sidebarAvailable: sidebarAvailable),
                         visible: (store.selectedTab == .list && nativeListHeader)
+                            || (store.selectedTab == .places && nativePlacesHeader)
                             || (store.selectedTab == .stats && nativeStatsHeader)
                             || (store.selectedTab == .map && nativeMapHeader),
-                        compactPlaceholder: store.selectedTab == .list)
+                        compactPlaceholder: store.selectedTab == .list || store.selectedTab == .places)
                     .navigationDestination(item: statsDetailSelection) { id in
                         if let dashboard = statsNavigation.dashboard,
                            let tile = StatsDashboard.tiles.first(where: { $0.id == id }) {

@@ -3,14 +3,15 @@ import Foundation
 import Observation
 
 enum AppTab: CaseIterable, Hashable {
-    case map, list, stats
+    case map, list, places, stats
 
-    static func available(stats: Bool) -> [AppTab] { stats ? [.map, .list, .stats] : [.map, .list] }
+    static func available(stats: Bool) -> [AppTab] { stats ? [.map, .list, .places, .stats] : [.map, .list, .places] }
 
     var title: String {
         switch self {
         case .map: String(localized: AppMessages.navigationMap())
         case .list: String(localized: AppMessages.navigationList())
+        case .places: String(localized: AppMessages.navigationPlaces())
         case .stats: String(localized: AppMessages.navigationStats())
         }
     }
@@ -20,6 +21,7 @@ enum AppTab: CaseIterable, Hashable {
         switch self {
         case .map: "map"
         case .list: "list"
+        case .places: "places"
         case .stats: "stats"
         }
     }

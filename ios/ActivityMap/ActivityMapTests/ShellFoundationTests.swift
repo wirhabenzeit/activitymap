@@ -4,13 +4,14 @@ import Testing
 
 @MainActor struct ShellFoundationTests {
     @Test func statsDestinationRequiresRealContent() {
-        #expect(AppTab.available(stats: false) == [.map, .list])
-        #expect(AppTab.available(stats: true) == [.map, .list, .stats])
+        #expect(AppTab.available(stats: false) == [.map, .list, .places])
+        #expect(AppTab.available(stats: true) == [.map, .list, .places, .stats])
     }
 
     @Test func destinationIdentifiersDoNotDependOnLocalizedTitles() {
         #expect(AppTab.map.accessibilityID == "map")
         #expect(AppTab.list.accessibilityID == "list")
+        #expect(AppTab.places.accessibilityID == "places")
         #expect(AppTab.stats.accessibilityID == "stats")
     }
 

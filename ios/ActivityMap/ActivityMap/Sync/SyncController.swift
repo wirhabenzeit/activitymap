@@ -43,6 +43,7 @@ final class SyncController: StreamSummarySessionRejectionHandling {
     let editing = ActivityEditingService()
     let sharing = ActivitySharingService()
     let merging = ActivityMergeService()
+    let placeOverrides = PlaceOverridesService()
     private(set) var editingInProgress = false
     let activities: ActivityStore
     private(set) var status: Status = .signedOut
@@ -148,6 +149,18 @@ final class SyncController: StreamSummarySessionRejectionHandling {
         activities.activityEditing = editing
         sharing.session = { [weak self] in self?.session }
         merging.session = { [weak self] in self?.session }
+        placeOverrides.source = ConvexPlaceOverridesSource(
+            activeConnection: { [weak self] in self?.native as? ConvexSyncConnection },
+            sessionProvider: { [weak self] in self?.session }
+        )
+        placeOverrides.isAvailable = { [weak self] in
+            guard let self, let session = self.session else { return false }
+            return session.user.stravaConnected && session.user.authentication.sessionExpiresAt > self.now()
+        }
+        placeOverrides.onMutate = { [weak self] in
+            guard let self, !self.usesNativeSync else { return }
+            await self.refresh()
+        }
         merging.obstacle = { [weak editing] in
             guard let editing else { return .connection }
             if editing.editPermissionDenied { return .permission }

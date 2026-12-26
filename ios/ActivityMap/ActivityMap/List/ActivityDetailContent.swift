@@ -38,6 +38,7 @@ struct ActivityDetailContent<Profile: View, Photos: View>: View {
                 Divider()
                 ActivityHeadlineStats(activity: activity)
             }
+            ActivityPlacesStripView(activity: activity, placesLoader: exportStore?.activityPlaces)
             photos(activity)
             ForEach(ActivityMetricGroup.groups(for: activity, locale: locale, units: preferences?.units ?? .metric, dateFormat: preferences?.dateFormat ?? .system)) { group in
                 VStack(alignment: .leading, spacing: 12) {
