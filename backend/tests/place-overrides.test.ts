@@ -390,15 +390,24 @@ test('overrides survive a subsequent rematch', async () => {
   );
 });
 
-test('manual adds work on missing_streams activities and search finds places', async () => {
-  const { authed } = await setup();
+test('manual adds work on missing_streams activities and search finds places in route tiles', async () => {
+  const { convex, authed } = await setup();
+
+  await convex.run(async (ctx) => {
+    const owner = await ctx.db.query('owners').unique();
+    await ctx.db.insert('activityPlaceTiles', {
+      owner: owner!._id,
+      activity: '00000000000000001001',
+      tile: tileOf(samplePlaces[1]!.location),
+    });
+  });
 
   const hits = await authed.query(api.placeOverrides.search, {
-    activityId: '1002',
-    query: 'Matterhorn',
+    activityId: '1001',
+    query: 'Tomlishorn',
   });
   assert.equal(hits.length, 1);
-  assert.equal(hits[0]?.id, DISTANT_PEAK_ID);
+  assert.equal(hits[0]?.id, TOMLISHORN_ID);
 
   await authed.action(api.placeOverridesActions.add, {
     activityId: '1002',
