@@ -40,8 +40,14 @@ nonisolated struct PlaceLibrary: Sendable {
         return result
     }
 
+    static func effectivePlaces(_ result: ActivityMapAPI.ActivityPlaces?) -> [ActivityMapAPI.MatchedPlace] {
+        guard let result, result.status != .pending else { return [] }
+        if result.status == .complete { return result.places }
+        return result.places.filter { $0.source == .manual }
+    }
+
     @MainActor static func effectivePlaces(_ activity: Activity) -> [ActivityMapAPI.MatchedPlace] {
-        activity.placeMatches?.status == .complete ? activity.placeMatches!.places : []
+        effectivePlaces(activity.placeMatches)
     }
 
     @MainActor init(activities: [Activity], userID: String?, libraryComplete: Bool = true) {

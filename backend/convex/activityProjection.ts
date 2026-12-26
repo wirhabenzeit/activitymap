@@ -35,6 +35,7 @@ export type ActivityProjection = {
     catalogue: string;
     revision?: number;
     auto?: MatchedPlace[];
+    placeholder?: boolean;
     value: ActivityPlacesResponse;
   };
 };

@@ -345,7 +345,11 @@ async function matchTarget(
     return null;
   const live = await liveCatalogue(ctx);
   const { match } = row.projection;
-  if (match?.catalogue === owner.catalogue && !staleMatch(match, live))
+  if (
+    match?.catalogue === owner.catalogue &&
+    !match.placeholder &&
+    !staleMatch(match, live)
+  )
     return null;
   const recording = await ctx.db.get('recordings', row.recording);
   if (!recording) return null;

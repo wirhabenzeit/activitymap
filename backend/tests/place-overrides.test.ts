@@ -28,9 +28,11 @@ const modules = {
   './activityWrites.ts': () => import('../convex/activityWrites'),
   './catalogue.ts': () => import('../convex/catalogue'),
   './erasure.ts': () => import('../convex/erasure'),
+  './ingestion.ts': () => import('../convex/ingestion'),
   './library.ts': () => import('../convex/library'),
   './livePlaces.ts': () => import('../convex/livePlaces'),
   './owners.ts': () => import('../convex/owners'),
+  './placeCounts.ts': () => import('../convex/placeCounts'),
   './placeOverrides.ts': () => import('../convex/placeOverrides'),
   './placeOverridesActions.ts': () => import('../convex/placeOverridesActions'),
   './places.ts': () => import('../convex/places'),
@@ -446,9 +448,237 @@ test('deleting a place from livePlaces drops overrides referencing it', async ()
   });
 
   const dto = await authed.query(api.library.activity, { id: '1002' });
-  assert.deepEqual(dto?.placeMatches?.places, []);
+  assert.equal(dto?.placeMatches, undefined);
   const remainingOverrides = await convex.run((ctx) =>
     ctx.db.query('activityPlaceOverrides').collect(),
   );
   assert.equal(remainingOverrides.length, 0);
+});
+
+test('manual places on recording-less activities survive source edits and catalogue walks', async () => {
+  const { convex, authed } = await setup();
+
+  await authed.action(api.placeOverridesActions.add, {
+    activityId: '1002',
+    placeId: DISTANT_PEAK_ID,
+  });
+
+  // 1. Source-field edit (distance change invalidates streams/match)
+  await convex.mutation(testWrites.applySources, {
+    scope,
+    generation,
+    sourceRevision: 11,
+    items: [
+      {
+        ...previewFixtureActivity(
+          '1002',
+          scope.athleteId,
+          'Indoor Climb',
+          Date.UTC(2026, 5, 2),
+        ),
+        distance: 12345,
+      },
+    ],
+    recordings: [],
+  });
+  let dto = await authed.query(api.library.activity, { id: '1002' });
+  assert.deepEqual(
+    dto?.placeMatches?.places.map((p) => p.id),
+    [DISTANT_PEAK_ID],
+  );
+
+  // 2. Catalogue change + walk (`catalogue.next`)
+  const nextCatalogue = 'e'.repeat(64);
+  const nextMatchingVersion = 'f'.repeat(64);
+  await convex.run(async (ctx) => {
+    const owner = await ctx.db.query('owners').unique();
+    await ctx.db.patch('owners', owner!._id, {
+      catalogue: nextCatalogue,
+      matchingVersion: nextMatchingVersion,
+    });
+    const head = await ctx.db.query('ownerHeads').unique();
+    await ctx.db.patch('ownerHeads', head!._id, { catalogueAfter: '' });
+  });
+  await convex.mutation(internal.catalogue.next, {
+    scope,
+    catalogue: nextCatalogue,
+    writer: 'postgres',
+  });
+  dto = await authed.query(api.library.activity, { id: '1002' });
+  assert.deepEqual(
+    dto?.placeMatches?.places.map((p) => p.id),
+    [DISTANT_PEAK_ID],
+  );
+});
+
+test('placeholder match neither inflates placeMatchCounts nor blocks automatic matching', async () => {
+  const { convex, authed } = await setup();
+
+  // Add a third activity with a recording but no match yet, then switch to Convex writer
+  await convex.mutation(testWrites.applySources, {
+    scope,
+    generation,
+    sourceRevision: 10,
+    items: [
+      previewFixtureActivity(
+        '1003',
+        scope.athleteId,
+        'Unmatched Ride',
+        Date.UTC(2026, 5, 3),
+      ),
+    ],
+    recordings: [],
+  });
+  const encoded = encodeWhole(trackStreams);
+  const file = await convex.run((ctx) =>
+    ctx.storage.store(new Blob([new Uint8Array(encoded.file)])),
+  );
+  await convex.action(testWrites.prepareRecordings, {
+    scope,
+    generation,
+    sourceRevision: 10,
+    items: [
+      {
+        id: '1003',
+        file,
+        manifest: encoded.manifest,
+        recordingGeneration: 'stream-gen-3',
+        recordingRevision: '1',
+      },
+    ],
+  });
+  await convex.run(async (ctx) => {
+    const owner = await ctx.db.query('owners').unique();
+    await ctx.db.patch('owners', owner!._id, { writer: 'convex' });
+  });
+
+  const beforeCount = await convex.run(async (ctx) => {
+    const counts = await ctx.db.query('placeMatchCounts').unique();
+    return counts?.matched ?? 0;
+  });
+
+  // Manually add a place before auto-matching runs -> creates placeholder match
+  await authed.action(api.placeOverridesActions.add, {
+    activityId: '1003',
+    placeId: DISTANT_PEAK_ID,
+  });
+
+  const afterPlaceholderCount = await convex.run(async (ctx) => {
+    const counts = await ctx.db.query('placeMatchCounts').unique();
+    return counts?.matched ?? 0;
+  });
+  assert.equal(afterPlaceholderCount, beforeCount);
+
+  // Running catalogue.next must still queue a match job for 1003
+  await convex.run(async (ctx) => {
+    const head = await ctx.db.query('ownerHeads').unique();
+    await ctx.db.patch('ownerHeads', head!._id, { catalogueAfter: '' });
+  });
+  await convex.mutation(internal.catalogue.next, {
+    scope,
+    catalogue,
+    writer: 'convex',
+  });
+  const jobs = await convex.run((ctx) =>
+    ctx.db.query('ingestionJobs').collect(),
+  );
+  assert.ok(jobs.some((job) => job.activity.endsWith('1003')));
+});
+
+test('add after stale remove and remove after newly auto-matched add both work on first click', async () => {
+  const { convex, authed, recordingId } = await setup();
+
+  // Case 1: remove Pilatus (auto), then rematch without Pilatus, then add Pilatus back
+  await authed.mutation(api.placeOverrides.remove, {
+    activityId: '1001',
+    placeId: PILATUS_ID,
+  });
+  // Case 2: manually add Tomlishorn, then rematch WITH Tomlishorn now auto-matched
+  await authed.action(api.placeOverridesActions.add, {
+    activityId: '1001',
+    placeId: TOMLISHORN_ID,
+  });
+  await convex.mutation(testWrites.publishMatch, {
+    scope,
+    id: '1001',
+    generation,
+    sourceRevision: 10,
+    recording: recordingId,
+    catalogue,
+    revision: 2,
+    result: {
+      userId: scope.userId,
+      activityId: '1001',
+      status: 'complete',
+      streamGeneration: 'stream-gen-1',
+      streamRevision: '1',
+      catalogueSnapshotId: LIVE_CATALOGUE.snapshotId,
+      matcherVersion: MATCHER_VERSION,
+      places: [
+        {
+          id: TOMLISHORN_ID,
+          name: 'Tomlishorn',
+          kinds: ['peak'],
+          longitude: 8.255,
+          latitude: 46.9804,
+          elevationM: 2128,
+          visits: [{ distanceM: 500 }],
+        },
+      ],
+    },
+  });
+
+  // First click on add(PILATUS_ID) must add it immediately
+  await authed.action(api.placeOverridesActions.add, {
+    activityId: '1001',
+    placeId: PILATUS_ID,
+  });
+  // First click on remove(TOMLISHORN_ID) must remove it immediately
+  await authed.mutation(api.placeOverrides.remove, {
+    activityId: '1001',
+    placeId: TOMLISHORN_ID,
+  });
+
+  const dto = await authed.query(api.library.activity, { id: '1001' });
+  assert.deepEqual(
+    dto?.placeMatches?.places.map((p) => p.id),
+    [PILATUS_ID],
+  );
+});
+
+test('deleting a removed auto-matched place from livePlaces does not make it reappear', async () => {
+  const { convex, authed } = await setup();
+
+  await authed.mutation(api.placeOverrides.remove, {
+    activityId: '1001',
+    placeId: PILATUS_ID,
+  });
+
+  // Delete Pilatus from livePlaces before any rematch runs
+  const remaining = samplePlaces.filter((p) => p.id !== PILATUS_ID);
+  let digest = EMPTY_SET_DIGEST;
+  for (const place of remaining) {
+    digest = addToSetDigest(digest, await rowHash(place));
+  }
+  const metadata = await convex.run((ctx) =>
+    ctx.storage.store(
+      new Blob([JSON.stringify({ manifest: {}, coverage: {} })]),
+    ),
+  );
+  await convex.mutation(internal.livePlaces.beginApply, {
+    expectCurrent: 'snap-1',
+    snapshotId: 'snap-2',
+    metadata,
+    count: remaining.length,
+    setDigest: digest,
+  });
+  await convex.mutation(internal.livePlaces.applyBatch, {
+    snapshotId: 'snap-2',
+    upserts: [],
+    deletes: [PILATUS_ID],
+    tiles: [tileOf(samplePlaces[0]!.location)],
+  });
+
+  const dto = await authed.query(api.library.activity, { id: '1001' });
+  assert.deepEqual(dto?.placeMatches?.places, []);
 });

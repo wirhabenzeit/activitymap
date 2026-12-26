@@ -12,8 +12,8 @@ nonisolated struct DisplayMatchedPlace: Identifiable, Equatable {
     static func aggregate(_ results: [ActivityMapAPI.ActivityPlaces]) -> [Self] {
         var places: [String: ActivityMapAPI.MatchedPlace] = [:]
         var owners: [String: Set<String>] = [:]
-        for result in results where result.status == .complete {
-            for place in result.places {
+        for result in results {
+            for place in PlaceLibrary.effectivePlaces(result) {
                 places[place.id] = place
                 owners[place.id, default: []].insert(result.activityID)
             }
@@ -30,9 +30,11 @@ nonisolated struct ProfilePlace: Identifiable, Equatable {
     let altitude: Double
     static func project(_ result: ActivityMapAPI.ActivityPlaces?, onto profile: ElevationProfile,
                         metadata: ActivityMapAPI.StreamMetadata) -> [Self] {
-        guard let result, result.status == .complete, result.streamGeneration == metadata.generation,
+        guard let result, result.status != .pending, result.streamGeneration == metadata.generation,
               result.streamRevision == metadata.revision else { return [] }
-        return result.places.flatMap { place in
+        let places = PlaceLibrary.effectivePlaces(result)
+        guard !places.isEmpty else { return [] }
+        return places.flatMap { place in
             place.visits.enumerated().compactMap { index, visit in
                 guard let distance = visit.distanceM, distance.isFinite else { return nil }
                 // Summary endpoint buckets are averaged, so raw encounters may

@@ -43,7 +43,9 @@ extension LocalStore {
                 if let current = PlaceMatchingIdentity(dto), let identity, current != identity { return false }
                 return true
             }
-            if let synced = activity.placeMatches, synced.status == .complete, valid(synced) { results[row.activityID] = synced }
+            if let synced = activity.placeMatches,
+               synced.status == .complete || !PlaceLibrary.effectivePlaces(synced).isEmpty,
+               valid(synced) { results[row.activityID] = synced }
         }
         return results
     }

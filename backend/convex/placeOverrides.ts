@@ -137,12 +137,46 @@ export async function removeActivityPlaceOverrides(
   }
 }
 
+/** Build a placeholder match holding only manual additions when no real
+ * automatic match exists for the owner's current catalogue/recording. */
+export async function manualPlaceholderMatch(
+  ctx: QueryCtx,
+  owner: Doc<'owners'>,
+  activityKey: string,
+  activityId: string,
+  projection: Pick<NonNullable<Doc<'activities'>['projection']>, 'streams'>,
+) {
+  const { places } = await applyPlaceOverrides(ctx, owner._id, activityKey, []);
+  if (places.length === 0) return undefined;
+  const head = await requireHead(ctx, owner._id);
+  const value = activityPlacesResponseSchema.parse({
+    userId: owner.userId,
+    activityId,
+    status:
+      projection.streams?.state === 'current' ? 'partial' : 'missing_streams',
+    streamGeneration: projection.streams?.generation ?? null,
+    streamRevision: projection.streams?.revision ?? '0',
+    catalogueSnapshotId: null,
+    matcherVersion: MATCHER_VERSION,
+    resultRevision: String(head.sequence + 1),
+    places,
+  });
+  return {
+    catalogue: owner.catalogue,
+    revision: 0,
+    auto: [] as MatchedPlace[],
+    placeholder: true as const,
+    value,
+  };
+}
+
 /** Re-materialize `activities.projection.match.value` from raw auto places and
  * current `activityPlaceOverrides`, then publish a library change. */
 export async function materializeActivityPlaces(
   ctx: MutationCtx,
   owner: Doc<'owners'>,
   row: Doc<'activities'>,
+  options?: { dropAutoIds?: ReadonlySet<string> },
 ) {
   if (!row.dto || row.deleted || row.generation !== owner.generation) return;
   const projection = row.projection ?? {
@@ -154,14 +188,28 @@ export async function materializeActivityPlaces(
     projection.match?.catalogue === owner.catalogue
       ? projection.match
       : undefined;
-  const auto = rawAutoPlaces(currentMatch);
+  const isPlaceholder = !currentMatch || currentMatch.placeholder === true;
+  let auto = isPlaceholder ? [] : rawAutoPlaces(currentMatch);
+  if (options?.dropAutoIds && options.dropAutoIds.size > 0) {
+    auto = auto.filter((place) => !options.dropAutoIds!.has(place.id));
+  }
   const { places } = await applyPlaceOverrides(ctx, owner._id, row.key, auto);
-  if (!currentMatch && places.length === 0) {
+  if (isPlaceholder && places.length === 0) {
+    if (!currentMatch) return;
+    await ctx.db.patch('activities', row._id, {
+      projection: boundedProjection(row.dto, {
+        ...projection,
+        version: PROJECTION_VERSION,
+        generation: owner.generation,
+        match: undefined,
+      }),
+    });
+    await publishChange(ctx, owner, row.dto.id, 'upsert');
     return;
   }
   const head = await requireHead(ctx, owner._id);
   const resultRevision = String(head.sequence + 1);
-  const nextValue: ActivityPlacesResponse = currentMatch
+  const nextValue: ActivityPlacesResponse = !isPlaceholder
     ? activityPlacesResponseSchema.parse({
         ...currentMatch.value,
         resultRevision,
@@ -188,8 +236,9 @@ export async function materializeActivityPlaces(
       generation: owner.generation,
       match: {
         catalogue: owner.catalogue,
-        revision: currentMatch?.revision ?? 0,
+        revision: isPlaceholder ? 0 : (currentMatch.revision ?? 0),
         auto,
+        ...(isPlaceholder && { placeholder: true }),
         value: nextValue,
       },
     }),
@@ -204,6 +253,7 @@ export async function dropOverridesForDeletedPlaces(
   deletedPlaceIds: readonly string[],
 ) {
   if (deletedPlaceIds.length === 0) return;
+  const deletedSet = new Set(deletedPlaceIds);
   const affected = new Map<string, { owner: Id<'owners'>; activity: string }>();
   for (const placeId of deletedPlaceIds) {
     const rows = await ctx.db
@@ -226,7 +276,10 @@ export async function dropOverridesForDeletedPlaces(
     const owner = ownerCache.get(ownerId);
     if (!owner || owner.revoked) continue;
     const row = await activityFor(ctx, owner._id, activityKey);
-    if (row) await materializeActivityPlaces(ctx, owner, row);
+    if (row)
+      await materializeActivityPlaces(ctx, owner, row, {
+        dropAutoIds: deletedSet,
+      });
   }
 }
 
@@ -362,23 +415,30 @@ export const remove = mutation({
         q.eq('owner', owner._id).eq('activity', key).eq('placeId', placeId),
       )
       .unique();
+    const match =
+      row.projection?.match?.catalogue === owner.catalogue &&
+      !row.projection.match.placeholder
+        ? row.projection.match
+        : undefined;
+    const isAuto = rawAutoPlaces(match).some((place) => place.id === placeId);
     if (existing?.action === 'add') {
-      await ctx.db.delete('activityPlaceOverrides', existing._id);
-    } else if (!existing) {
-      const match =
-        row.projection?.match?.catalogue === owner.catalogue
-          ? row.projection.match
-          : undefined;
-      const isAuto = rawAutoPlaces(match).some((place) => place.id === placeId);
       if (isAuto) {
-        await ctx.db.insert('activityPlaceOverrides', {
-          owner: owner._id,
-          activity: key,
-          placeId,
+        await ctx.db.patch('activityPlaceOverrides', existing._id, {
           action: 'remove',
+          visitDistanceM: undefined,
           updatedAt: Date.now(),
         });
+      } else {
+        await ctx.db.delete('activityPlaceOverrides', existing._id);
       }
+    } else if (!existing && isAuto) {
+      await ctx.db.insert('activityPlaceOverrides', {
+        owner: owner._id,
+        activity: key,
+        placeId,
+        action: 'remove',
+        updatedAt: Date.now(),
+      });
     }
     await materializeActivityPlaces(ctx, owner, row);
   },
@@ -502,29 +562,36 @@ export const applyAdd = internalMutation({
         q.eq('owner', owner._id).eq('activity', key).eq('placeId', placeId),
       )
       .unique();
+    const match =
+      row.projection?.match?.catalogue === owner.catalogue &&
+      !row.projection.match.placeholder
+        ? row.projection.match
+        : undefined;
+    const isAuto = rawAutoPlaces(match).some((place) => place.id === placeId);
     if (existing?.action === 'remove') {
-      await ctx.db.delete('activityPlaceOverrides', existing._id);
-    } else if (existing?.action === 'add') {
-      await ctx.db.patch('activityPlaceOverrides', existing._id, {
-        visitDistanceM,
-        updatedAt: Date.now(),
-      });
-    } else {
-      const match =
-        row.projection?.match?.catalogue === owner.catalogue
-          ? row.projection.match
-          : undefined;
-      const isAuto = rawAutoPlaces(match).some((place) => place.id === placeId);
-      if (!isAuto) {
-        await ctx.db.insert('activityPlaceOverrides', {
-          owner: owner._id,
-          activity: key,
-          placeId,
+      if (isAuto) {
+        await ctx.db.delete('activityPlaceOverrides', existing._id);
+      } else {
+        await ctx.db.patch('activityPlaceOverrides', existing._id, {
           action: 'add',
           visitDistanceM,
           updatedAt: Date.now(),
         });
       }
+    } else if (existing?.action === 'add') {
+      await ctx.db.patch('activityPlaceOverrides', existing._id, {
+        visitDistanceM,
+        updatedAt: Date.now(),
+      });
+    } else if (!isAuto) {
+      await ctx.db.insert('activityPlaceOverrides', {
+        owner: owner._id,
+        activity: key,
+        placeId,
+        action: 'add',
+        visitDistanceM,
+        updatedAt: Date.now(),
+      });
     }
     await materializeActivityPlaces(ctx, owner, row);
   },

@@ -177,6 +177,8 @@ function EditActivityPlacesDialogContent({
     if (value.trim().length < 2) {
       setSearchResults([]);
       setSearching(false);
+    } else {
+      setSearching(true);
     }
   };
 
@@ -237,6 +239,10 @@ function EditActivityPlacesDialogContent({
           try {
             const candidates = await bridge.nearbyCandidates(activityId);
             setNearby(candidates);
+          } catch {
+            // Reset already succeeded; don't report a reset failure if nearby
+            // discovery couldn't refresh.
+            setNearby([]);
           } finally {
             setLoadingNearby(false);
           }
@@ -264,6 +270,10 @@ function EditActivityPlacesDialogContent({
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             Loading places…
           </div>
+        ) : loadFailed && !state ? (
+          <p className="rounded-md border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
+            Could not load visited places. Please close and try again.
+          </p>
         ) : (
           <>
             <section aria-label="Visited places" className="space-y-2">

@@ -38,6 +38,9 @@ export const activityProjectionValidator = v.object({
       /** Raw automatic places before user overrides; kept internal so toggling
        * overrides never needs a full re-match. */
       auto: v.optional(v.array(matchedPlaceValidator)),
+      /** True when this match only holds manual overrides before any real
+       * automatic match has run for the current catalogue/recording. */
+      placeholder: v.optional(v.boolean()),
       value: placeMatchValidator,
     }),
   ),
