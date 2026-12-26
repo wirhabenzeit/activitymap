@@ -7,8 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		B458E4E1306084C900861B04 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = B458E4E0306084C900861B04 /* MapLibre */; };
 		C00000000000000000000001 /* ConvexMobile in Frameworks */ = {isa = PBXBuildFile; productRef = C00000000000000000000003 /* ConvexMobile */; };
+		B458E4E1306084C900861B04 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = B458E4E0306084C900861B04 /* MapLibre */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -24,14 +24,15 @@
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* ActivityMap.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ActivityMap.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0DE00000000000000000001 /* ActivityMapTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ActivityMapTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		C0DE00000000000000000101 /* ActivityMapUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ActivityMapUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0DECAFE0000000000000001 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		C0DE00000000000000000101 /* ActivityMapUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ActivityMapUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		B458E4E53060857D00861B04 /* Exceptions for "ActivityMap" folder in "ActivityMap" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				ActivityMap.entitlements,
 				Info.plist,
 			);
 			target = 000000000000000100000000 /* ActivityMap */;
@@ -52,11 +53,7 @@
 			path = ActivityMapTests;
 			sourceTree = "<group>";
 		};
-		C0DE00000000000000000102 /* ActivityMapUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = ActivityMapUITests;
-			sourceTree = "<group>";
-		};
+		C0DE00000000000000000102 /* ActivityMapUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = ActivityMapUITests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -72,11 +69,7 @@
 			files = (
 			);
 		};
-		C0DE00000000000000000103 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			files = (
-			);
-		};
+		C0DE00000000000000000103 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; files = (); };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -163,14 +156,9 @@
 				C0DE00000000000000000103 /* Frameworks */,
 				C0DE00000000000000000107 /* Resources */,
 			);
-			buildRules = (
-			);
-			dependencies = (
-				C0DE00000000000000000108 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				C0DE00000000000000000102 /* ActivityMapUITests */,
-			);
+			buildRules = ();
+			dependencies = (C0DE00000000000000000108 /* PBXTargetDependency */,);
+			fileSystemSynchronizedGroups = (C0DE00000000000000000102 /* ActivityMapUITests */,);
 			name = ActivityMapUITests;
 			productName = ActivityMapUITests;
 			productReference = C0DE00000000000000000101 /* ActivityMapUITests.xctest */;
@@ -227,11 +215,7 @@
 			files = (
 			);
 		};
-		C0DE00000000000000000107 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			files = (
-			);
-		};
+		C0DE00000000000000000107 /* Resources */ = {isa = PBXResourcesBuildPhase; files = (); };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -245,11 +229,7 @@
 			files = (
 			);
 		};
-		C0DE00000000000000000106 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			files = (
-			);
-		};
+		C0DE00000000000000000106 /* Sources */ = {isa = PBXSourcesBuildPhase; files = (); };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -258,11 +238,7 @@
 			target = 000000000000000100000000 /* ActivityMap */;
 			targetProxy = C0DE00000000000000000009 /* PBXContainerItemProxy */;
 		};
-		C0DE00000000000000000108 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 000000000000000100000000 /* ActivityMap */;
-			targetProxy = C0DE00000000000000000009 /* PBXContainerItemProxy */;
-		};
+		C0DE00000000000000000108 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = 000000000000000100000000 /* ActivityMap */; targetProxy = C0DE00000000000000000009 /* PBXContainerItemProxy */; };
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -411,6 +387,9 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ActivityMap/Info.plist;
+				INFOPLIST_OTHER_PREPROCESSOR_FLAGS = "-traditional";
+				INFOPLIST_PREPROCESS = YES;
+				INFOPLIST_PREPROCESSOR_DEFINITIONS = ACTIVITYMAP_ALLOW_LOCALHOST_HTTP;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -425,9 +404,6 @@
 				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_OTHER_PREPROCESSOR_FLAGS = "-traditional";
-				INFOPLIST_PREPROCESS = YES;
-				INFOPLIST_PREPROCESSOR_DEFINITIONS = ACTIVITYMAP_ALLOW_LOCALHOST_HTTP;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.0;
@@ -460,6 +436,8 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ActivityMap/Info.plist;
+				INFOPLIST_OTHER_PREPROCESSOR_FLAGS = "-traditional";
+				INFOPLIST_PREPROCESS = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -474,8 +452,6 @@
 				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_OTHER_PREPROCESSOR_FLAGS = "-traditional";
-				INFOPLIST_PREPROCESS = YES;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.0;
@@ -609,14 +585,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		B458E4DF306084C900861B04 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution.git";
-			requirement = {
-				kind = exactVersion;
-				version = "2026.11.2-globe";
-			};
-		};
 		C00000000000000000000002 /* XCRemoteSwiftPackageReference "convex-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/convex/convex-swift.git";
@@ -625,18 +593,26 @@
 				version = 0.8.2;
 			};
 		};
+		B458E4DF306084C900861B04 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution.git";
+			requirement = {
+				kind = exactVersion;
+				version = "2026.11.2-globe";
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		B458E4E0306084C900861B04 /* MapLibre */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = B458E4DF306084C900861B04 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
-			productName = MapLibre;
-		};
 		C00000000000000000000003 /* ConvexMobile */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = C00000000000000000000002 /* XCRemoteSwiftPackageReference "convex-swift" */;
 			productName = ConvexMobile;
+		};
+		B458E4E0306084C900861B04 /* MapLibre */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B458E4DF306084C900861B04 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			productName = MapLibre;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
