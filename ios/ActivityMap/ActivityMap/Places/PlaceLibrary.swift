@@ -63,7 +63,7 @@ nonisolated struct PlaceLibrary: Sendable {
                 if var existing = byID[place.id] {
                     existing.activityIDs.insert(activity.id)
                     let kinds = Array(Set(existing.place.kinds + place.kinds)).sorted { $0.rawValue < $1.rawValue }
-                    existing.place = ActivityMapAPI.MatchedPlace(id: existing.id, name: existing.place.name, kinds: kinds, longitude: existing.place.longitude, latitude: existing.place.latitude, elevationM: existing.place.elevationM, visits: existing.place.visits)
+                    existing.place = ActivityMapAPI.MatchedPlace(id: existing.id, name: existing.place.name, kinds: kinds, longitude: existing.place.longitude, latitude: existing.place.latitude, elevationM: existing.place.elevationM, visits: existing.place.visits, source: existing.place.source)
                     existing.firstVisit = min(existing.firstVisit, activity.startDateLocal)
                     existing.latestVisit = max(existing.latestVisit, activity.startDateLocal)
                     byID[place.id] = existing
