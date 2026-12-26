@@ -3,14 +3,15 @@ import Foundation
 import Observation
 
 enum AppTab: CaseIterable, Hashable {
-    case map, list, stats
+    case map, list, places, stats
 
-    static func available(stats: Bool) -> [AppTab] { stats ? [.map, .list, .stats] : [.map, .list] }
+    static func available(stats: Bool) -> [AppTab] { stats ? [.map, .list, .places, .stats] : [.map, .list, .places] }
 
     var title: String {
         switch self {
         case .map: String(localized: AppMessages.navigationMap())
         case .list: String(localized: AppMessages.navigationList())
+        case .places: String(localized: AppMessages.navigationPlaces())
         case .stats: String(localized: AppMessages.navigationStats())
         }
     }
@@ -20,6 +21,7 @@ enum AppTab: CaseIterable, Hashable {
         switch self {
         case .map: "map"
         case .list: "list"
+        case .places: "places"
         case .stats: "stats"
         }
     }
@@ -71,12 +73,28 @@ final class ActivityStore {
     private(set) var placeMatchingVersion: String?
     private var placeHistoryComplete = false
     @ObservationIgnored private var placeLibrarySnapshot: (revision: Int, library: PlaceLibrary)?
+    @ObservationIgnored private var browsingPlaceLibrarySnapshot: (data: Int, filters: Int, selected: Set<Int>?, library: PlaceLibrary)?
 
     var placeLibrary: PlaceLibrary {
         let revision = activitiesRevision
         if let cached = placeLibrarySnapshot, cached.revision == revision { return cached.library }
         let library = PlaceLibrary(activities: activities, userID: placeUserID, libraryComplete: placeHistoryComplete)
         placeLibrarySnapshot = (revision, library)
+        return library
+    }
+
+    /// Cached place library for the currently filtered browsing activities, so
+    /// PlacesScreen does not rebuild it on unrelated UI invalidations.
+    var browsingPlaceLibrary: PlaceLibrary {
+        let data = activitiesRevision
+        let filters = filterRevision
+        let selected = onlySelected ? selectedActivityIDs : nil
+        if let cached = browsingPlaceLibrarySnapshot,
+           cached.data == data, cached.filters == filters, cached.selected == selected {
+            return cached.library
+        }
+        let library = PlaceLibrary(activities: browsingActivities, userID: placeUserID, libraryComplete: placeHistoryComplete)
+        browsingPlaceLibrarySnapshot = (data, filters, selected, library)
         return library
     }
 

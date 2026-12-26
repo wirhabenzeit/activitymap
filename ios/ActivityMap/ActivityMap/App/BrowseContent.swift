@@ -11,6 +11,7 @@ struct BrowseContent: View {
     @Environment(\.stravaConnect) private var stravaConnect
     @Environment(\.browsePaneWidth) private var paneWidth
     @Environment(\.listRootHeader) private var listRootHeader
+    @Environment(\.placesRootHeader) private var placesRootHeader
     @State private var landscapeInsets = PhoneLandscapeInsets()
     @AppToolbarEnvironment private var toolbarLayout
 
@@ -40,6 +41,22 @@ struct BrowseContent: View {
                     .opacity(store.selectedTab == .list ? 1 : 0)
                     .allowsHitTesting(store.selectedTab == .list)
                     .accessibilityHidden(store.selectedTab != .list)
+                NavigationStack {
+                    PlacesScreen(store: store, emptyState: presentation.empty, recover: recover)
+                        .environment(\.browsePaneWidth, landscapeInsets == PhoneLandscapeInsets()
+                            ? paneWidth : geometry.size.width)
+                        .navigationBarTitleDisplayMode(.inline)
+                }
+                    .ignoresSafeArea(.container, edges: placesRootHeader != nil && toolbarLayout.isCompact ? .top : [])
+                    .padding(.top, placesRootHeader != nil && !toolbarLayout.isCompact ? -toolbarLayout.height : 0)
+                    .id(store.mapContext.scopeRevision)
+                    .refreshable {
+                        guard sync?.canRefresh ?? true else { return }
+                        await refresh()
+                    }
+                    .opacity(store.selectedTab == .places ? 1 : 0)
+                    .allowsHitTesting(store.selectedTab == .places)
+                    .accessibilityHidden(store.selectedTab != .places)
                 // Keep the loaded style, GeoJSON source and rendered route tiles
                 // alive too; saving only the camera causes routes to pop in later.
                 RetainedMapScreen(store: store, topOcclusion: geometry.safeAreaInsets.top, picker: mapPicker)
@@ -153,12 +170,19 @@ private struct BrowseStatsDestinationKey: EnvironmentKey {
     var detailPresented = false
 }
 
+/// Pushed Places details replace the shell header with their native Back/title bar.
+@MainActor @Observable final class PlacesShellNavigation {
+    var detailPresented = false
+}
+
 extension EnvironmentValues {
     @Entry var listShellNavigation: ListShellNavigation? = nil
+    @Entry var placesShellNavigation: PlacesShellNavigation? = nil
     @Entry var listRootToolbar: AppToolbar? = nil
     /// Compact landscape chrome belongs to the List's root page, so pushing
     /// native detail does not resize the navigation controller itself.
     @Entry var listRootHeader: AppToolbar? = nil
+    @Entry var placesRootHeader: AppToolbar? = nil
 
     /// The shell's target column width, independent of a retained native
     /// navigation root's temporarily stale frame during destination switches.

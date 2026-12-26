@@ -43,6 +43,7 @@ final class SyncController: StreamSummarySessionRejectionHandling {
     let editing = ActivityEditingService()
     let sharing = ActivitySharingService()
     let merging = ActivityMergeService()
+    let placeOverrides = PlaceOverridesService()
     private(set) var editingInProgress = false
     let activities: ActivityStore
     private(set) var status: Status = .signedOut
@@ -68,6 +69,8 @@ final class SyncController: StreamSummarySessionRejectionHandling {
     @ObservationIgnored private var nativeMonitorID: UUID?
     private var nativeAttempted = false
     private var nativeDirty = false
+    @ObservationIgnored private var pendingFollowUpRefresh = false
+    @ObservationIgnored private var followUpTask: Task<Void, Never>?
     @ObservationIgnored private var editWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     private let nativeFactory: ((SyncSession) async throws -> (any NativeLibraryConnection)?)?
     var usesNativeSync: Bool { native != nil }
@@ -148,6 +151,18 @@ final class SyncController: StreamSummarySessionRejectionHandling {
         activities.activityEditing = editing
         sharing.session = { [weak self] in self?.session }
         merging.session = { [weak self] in self?.session }
+        placeOverrides.source = ConvexPlaceOverridesSource(
+            activeConnection: { [weak self] in self?.native as? ConvexSyncConnection },
+            sessionProvider: { [weak self] in self?.session }
+        )
+        placeOverrides.isAvailable = { [weak self] in
+            guard let self, let session = self.session else { return false }
+            return session.user.stravaConnected && session.user.authentication.sessionExpiresAt > self.now()
+        }
+        placeOverrides.onMutate = { [weak self] in
+            guard let self, !self.usesNativeSync else { return }
+            self.scheduleRefresh()
+        }
         merging.obstacle = { [weak editing] in
             guard let editing else { return .connection }
             if editing.editPermissionDenied { return .permission }
@@ -167,6 +182,9 @@ final class SyncController: StreamSummarySessionRejectionHandling {
         activities.mapContext.allowsSkitourenguru = next?.user.features?.skitourenguru == true
         summarySync.configure(next)
         generation += 1
+        followUpTask?.cancel()
+        followUpTask = nil
+        pendingFollowUpRefresh = false
         editingInProgress = false
         resumeEditWaiters()
         let current = generation
@@ -254,7 +272,35 @@ final class SyncController: StreamSummarySessionRejectionHandling {
         await work?.value
     }
 
+    /// Runs a background sync pass without blocking the caller. If a sync is
+    /// already in progress, waits for it and then runs one fresh pass so edits
+    /// committed after the in-flight pass started are not missed.
+    func scheduleRefresh() {
+        pendingFollowUpRefresh = true
+        guard followUpTask == nil else { return }
+        let current = generation
+        followUpTask = Task { [weak self] in
+            defer {
+                if let self, current == self.generation { self.followUpTask = nil }
+            }
+            while let self, self.pendingFollowUpRefresh, current == self.generation, !Task.isCancelled {
+                self.pendingFollowUpRefresh = false
+                if let pending = self.work {
+                    await pending.value
+                    guard current == self.generation, !Task.isCancelled else { return }
+                }
+                await self.waitForEdit()
+                guard current == self.generation, !Task.isCancelled else { return }
+                await self.refresh()
+                if self.status != .ready || self.retryAt != nil || self.usesNativeSync { break }
+            }
+        }
+    }
+
     func pause() {
+        followUpTask?.cancel()
+        followUpTask = nil
+        pendingFollowUpRefresh = false
         work?.cancel()
         stopNative()
         summarySync.pause()

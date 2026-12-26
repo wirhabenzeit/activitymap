@@ -145,6 +145,37 @@ final class ConvexSyncConnection: NativeLibraryConnection {
         }
     }
 
+    func query<T: Decodable & Sendable>(
+        _ name: String,
+        with args: sending [String: ConvexEncodable?]? = nil,
+        yielding type: T.Type = T.self
+    ) async throws -> T {
+        guard !closed, let client else { throw ConnectionError.closed }
+        return try await Self.first(
+            client.subscribe(to: name, with: args, yielding: type),
+            subscriptions: subscriptions
+        )
+    }
+
+    func mutation(_ name: String, with args: sending [String: ConvexEncodable?]? = nil) async throws {
+        guard !closed, let client else { throw ConnectionError.closed }
+        try await client.mutation(name, with: args)
+    }
+
+    func action<T: Decodable & Sendable>(
+        _ name: String,
+        with args: sending [String: ConvexEncodable?]? = nil,
+        yielding type: T.Type = T.self
+    ) async throws -> T {
+        guard !closed, let client else { throw ConnectionError.closed }
+        return try await client.action(name, with: args)
+    }
+
+    func action(_ name: String, with args: sending [String: ConvexEncodable?]? = nil) async throws {
+        guard !closed, let client else { throw ConnectionError.closed }
+        try await client.action(name, with: args)
+    }
+
     nonisolated static func first<T: Sendable>(_ publisher: AnyPublisher<T, ClientError>,
         timeout: TimeInterval = NativeSyncPolicy.pageTimeout, subscriptions: ConvexSubscriptionBag? = nil) async throws -> T {
         let values = Self.stream(publisher.first().timeout(.seconds(timeout), scheduler: deadlines,
