@@ -106,7 +106,7 @@ private final class ActivityRowMenuUITestState {
                 inspectedID: store.inspectedActivityID ?? -1,
                 detailID: picker.detailID ?? -1,
                 detent: picker.detent.rawValue,
-                selectedTab: store.selectedTab.title.lowercased(),
+                selectedTab: store.selectedTab.accessibilityID,
                 resultsPresented: picker.isPresented,
                 pendingMapRequest: store.mapContext.pendingRequest != nil,
                 exports: directories.count,

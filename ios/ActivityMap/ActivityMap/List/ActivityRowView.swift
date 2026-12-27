@@ -9,6 +9,8 @@ struct ActivityRowView: View {
     var availableWidth: CGFloat = 390
     var isInspected = false
     var speedDisplay: SpeedDisplay = .speed
+    /// Shared by all rows, so the List formats them once instead of per row.
+    var widthReferences: [ActivityListMetric: String] = [:]
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -93,8 +95,14 @@ struct ActivityRowView: View {
         ActivityMetricFlow(spacing: 16, rowSpacing: 8, stacked: typeSize.isAccessibilitySize) {
             ForEach(Array(zip(settings.orderedMetrics, values)), id: \.0) { metric, value in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(value)
-                        .font(.subheadline.weight(.medium)).monospacedDigit()
+                    ZStack(alignment: .leading) {
+                        // Reserves a shared column width across rows.
+                        if !typeSize.isAccessibilitySize, let reference = widthReferences[metric] {
+                            Text(reference).lineLimit(1).hidden()
+                        }
+                        Text(value)
+                    }
+                    .font(.subheadline.weight(.medium)).monospacedDigit()
                     Text(metric.title(speedDisplay: speedDisplay, locale: locale))
                         .font(.caption2).foregroundStyle(AppTheme.secondaryText)
                 }
@@ -121,7 +129,7 @@ struct ActivityRowView: View {
 
 }
 
-/// Each metric keeps its natural width and wraps as a unit. The outer List
+/// Each metric keeps its own width and wraps as a unit. The outer List
 /// remains the only scroll view, leaving horizontal gestures for row actions.
 struct ActivityMetricFlow: Layout {
     var spacing: CGFloat = 16

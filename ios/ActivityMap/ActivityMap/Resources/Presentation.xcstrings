@@ -1621,18 +1621,6 @@
         }
       }
     },
-    "navigation.list": {
-      "comment": "App-owned activity and navigation copy. User content passed as arguments stays verbatim.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "List"
-          }
-        }
-      }
-    },
     "navigation.activities": {
       "comment": "App-owned activity and navigation copy. User content passed as arguments stays verbatim.",
       "extractionState": "manual",

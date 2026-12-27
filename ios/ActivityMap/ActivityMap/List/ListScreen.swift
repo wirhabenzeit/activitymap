@@ -5,6 +5,8 @@ struct ListScreen: View {
     var emptyState: BrowsingPresentation.EmptyState? = nil
     var recover: (BrowsingPresentation.Recovery) -> Void = { _ in }
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.locale) private var locale
+    @Environment(DisplayPreferences.self) private var preferences: DisplayPreferences?
     @Environment(\.browsePaneWidth) private var paneWidth
     @Environment(\.listShellNavigation) private var shellNavigation
     @Environment(\.listRootToolbar) private var shellToolbar
@@ -54,6 +56,7 @@ struct ListScreen: View {
     private func activityList(width: CGFloat, inspectedID: Int?) -> some View {
         let activities = ActivityTextSearch.activities(in: store.listedActivities, query: trimmedQuery)
         let speedDisplay = SpeedDisplay.forActivities(activities)
+        let widthReferences = metricWidthReferences(speedDisplay)
         return List {
             if !trimmedQuery.isEmpty {
                 HStack {
@@ -86,7 +89,8 @@ struct ListScreen: View {
                 Section {
                     ForEach(chunk.activities) { activity in
                         ActivityRowView(store: store, activity: activity, availableWidth: width,
-                                        isInspected: activity.id == inspectedID, speedDisplay: speedDisplay)
+                                        isInspected: activity.id == inspectedID, speedDisplay: speedDisplay,
+                                        widthReferences: widthReferences)
                             .listRowInsets(EdgeInsets(top: verticalSizeClass == .compact ? 2 : 4, leading: 8,
                                                       bottom: verticalSizeClass == .compact ? 2 : 4, trailing: 8))
                             .alignmentGuide(.listRowSeparatorLeading) { _ in 44 }
@@ -131,6 +135,11 @@ struct ListScreen: View {
         .modifier(ListOptionsSheets(presentation: store.listPresentation, availableWidth: width, speedDisplay: speedDisplay))
     }
 
+    private func metricWidthReferences(_ speedDisplay: SpeedDisplay) -> [ActivityListMetric: String] {
+        store.listPresentation.settings.visibleMetrics.reduce(into: [:]) { references, metric in
+            references[metric] = metric.widthReference(speedDisplay: speedDisplay, units: preferences?.units ?? .metric, locale: locale)
+        }
+    }
 }
 
 /// A run of consecutive rows that are neighbours in the unfiltered list. A

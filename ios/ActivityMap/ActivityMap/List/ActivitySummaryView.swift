@@ -8,6 +8,9 @@ struct ActivitySummaryView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Bindable var store: ActivityStore
     @State private var allMetricsExpanded = false
+    @ScaledMetric(relativeTo: .subheadline) private var heroIconHeight: CGFloat = 18
+    @ScaledMetric(relativeTo: .title3) private var heroValueSize: CGFloat = 20
+    @ScaledMetric(relativeTo: .caption) private var heroUnitSize: CGFloat = 12
     private let availableWidth: CGFloat?
 
     init(store: ActivityStore, allMetricsExpanded: Bool = false, availableWidth: CGFloat? = nil) {
@@ -30,14 +33,11 @@ struct ActivitySummaryView: View {
                     }
                 } else {
                     ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 10) {
-                            hero(.distance, title: "Distance", rowID: "distance", summary: summary)
-                            Rectangle().fill(.primary.opacity(0.14)).frame(width: 0.5, height: 46)
-                            hero(.elapsedTime, title: "Elapsed", rowID: "elapsedTime", summary: summary)
-                            Rectangle().fill(.primary.opacity(0.14)).frame(width: 0.5, height: 46)
-                            hero(.elevationGain, title: "Elev. gain", rowID: "elevationGain", summary: summary)
-                        }
-                        .frame(minWidth: 310, idealWidth: 310, maxWidth: .infinity)
+                        // The three totals shrink together, never individually.
+                        heroColumns(summary, scale: 1)
+                        heroColumns(summary, scale: 0.9)
+                        heroColumns(summary, scale: 0.8)
+                        heroColumns(summary, scale: 0.7)
                         VStack(spacing: 10) {
                             compactHero(.distance, title: "Distance", rowID: "distance", summary: summary)
                             compactHero(.elapsedTime, title: "Elapsed", rowID: "elapsedTime", summary: summary)
@@ -139,15 +139,35 @@ struct ActivitySummaryView: View {
         withTransaction(transaction) { allMetricsExpanded.toggle() }
     }
 
-    private func hero(_ metric: ActivitySummaryMetric, title: String, rowID: String, summary: ActivitySummary) -> some View {
+    /// Content-sized columns share the leftover width equally.
+    private func heroColumns(_ summary: ActivitySummary, scale: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            hero(.distance, title: "Distance", rowID: "distance", summary: summary, scale: scale).fixedSize()
+            Spacer(minLength: 0)
+            heroDivider
+            hero(.elapsedTime, title: "Elapsed", rowID: "elapsedTime", summary: summary, scale: scale).fixedSize()
+            Spacer(minLength: 0)
+            heroDivider
+            hero(.elevationGain, title: "Elev. gain", rowID: "elevationGain", summary: summary, scale: scale).fixedSize()
+            Spacer(minLength: 0)
+        }
+        .frame(minWidth: 310)
+    }
+
+    private var heroDivider: some View {
+        Rectangle().fill(.primary.opacity(0.14)).frame(width: 0.5, height: 46).padding(.horizontal, 10)
+    }
+
+    private func hero(_ metric: ActivitySummaryMetric, title: String, rowID: String, summary: ActivitySummary, scale: CGFloat = 1) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 5) {
                 Image(systemName: MetricPresentation.definition(rowID, locale: locale)?.glyph ?? "ruler")
                     .foregroundStyle(AppTheme.accent).font(.subheadline)
+                    .frame(height: heroIconHeight)
                 Text(title).foregroundStyle(.secondary).font(.caption)
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
-            heroValue(metric, summary: summary)
+            heroValue(metric, summary: summary, scale: scale)
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -169,7 +189,8 @@ struct ActivitySummaryView: View {
         .accessibilityValue(metric.formatted(summary[metric].value, units: units, locale: locale))
     }
 
-    private func heroValue(_ metric: ActivitySummaryMetric, summary: ActivitySummary) -> Text {
+    private func heroValue(_ metric: ActivitySummaryMetric, summary: ActivitySummary, scale: CGFloat = 1) -> Text {
+        let valueFont = Font.system(size: heroValueSize * scale, weight: .semibold)
         let value = summary[metric].value
         let digits: String
         let unit: String
@@ -181,10 +202,10 @@ struct ActivitySummaryView: View {
             digits = number(value.map { $0 / units.elevationScale })
             unit = units.elevationUnit
         default:
-            return Text(metric.formatted(value, units: units, locale: locale)).font(.title3.weight(.semibold))
+            return Text(metric.formatted(value, units: units, locale: locale)).font(valueFont)
         }
-        let amount = Text(digits).font(.title3.weight(.semibold))
-        let suffix = Text(value == nil ? "" : " \(unit)").font(.caption).foregroundColor(.secondary)
+        let amount = Text(digits).font(valueFont)
+        let suffix = Text(value == nil ? "" : " \(unit)").font(.system(size: heroUnitSize * scale)).foregroundColor(.secondary)
         return Text("\(amount)\(suffix)")
     }
 

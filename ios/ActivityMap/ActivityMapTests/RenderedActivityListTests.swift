@@ -762,6 +762,56 @@ extension RenderedRoutePickingTests {
         try host.save("list-\(scenario)")
     }
 
+    @Test(arguments: [375.0, 402.0])
+    func detailsMetricsAndSummaryTotalsAlign(width: Double) async throws {
+        let presentation = ActivityListPresentation(defaults: nil)
+        presentation.settings.visibleMetrics = [.distance, .elapsedTime, .elevationGain, .photos]
+        presentation.settings.width = .details
+        presentation.settings.summaryMode = .filtered
+        // Short and long values, then one row that carries the large totals.
+        let rows: [(Double, Int, Double)] = [(33_500, 15_120, 451), (3_800, 1_260, 35), (1_600, 1_200, 80),
+                                             (15_700, 18_480, 1_355), (234_100, 40_000, 2_730)]
+        var activities = rows.enumerated().map { index, row in
+            var activity = ActivityStoreSelectionTests.activity(index + 1)
+            activity.name = "Morning Ski"
+            (activity.distance, activity.elapsedTime, activity.totalElevationGain) = row
+            return activity
+        }
+        var large = ActivityStoreSelectionTests.activity(6)
+        large.name = "Morning Ski"
+        large.distance = 105_100_000; large.elapsedTime = 30_640_000; large.totalElevationGain = 2_292_401
+        large.startDate = Date(timeIntervalSince1970: 0); large.startDateLocal = large.startDate
+        activities.append(large)
+        let store = ActivityStore(activities: activities, listPresentation: presentation)
+        store.selectedTab = .list
+        let host = try ListHarness(root: NavigationStack { ListScreen(store: store) }
+            .environment(\.locale, Locale(identifier: "en_CH"))
+            .environment(\.horizontalSizeClass, .compact), size: CGSize(width: width, height: 874))
+        defer { host.close() }
+        try await listWait { host.descendants(of: UICollectionView.self).first?.visibleCells.isEmpty == false }
+        try await Task.sleep(for: .milliseconds(250))
+        try host.save("list-details-aligned-\(Int(width))")
+
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        let image = host.snapshot()
+        try VNImageRequestHandler(cgImage: try #require(image.cgImage)).perform([request])
+        let texts = (request.results ?? []).compactMap { result in
+            result.topCandidates(1).first.map { (text: $0.string, box: result.boundingBox) }
+        }
+        for label in ["Elapsed time", "Elevation gain", "Photos"] {
+            // The newest-ID row comes first; its oversized values may shift.
+            // OCR edges wobble by up to 4pt; unaligned rows differ by 9pt or more.
+            let edges = texts.filter { $0.text == label }.sorted { $0.box.midY > $1.box.midY }.dropFirst().map { $0.box.minX * width }
+            #expect(edges.count == 5, "\(label) must be readable in each row: \(texts.map(\.text))")
+            #expect((edges.max() ?? 0) - (edges.min() ?? 0) < 6, "\(label) must start at one position in every row: \(edges)")
+        }
+        let totals = texts.filter { (1 - $0.box.midY) * 874 < 200 && ($0.text.hasPrefix("105") || $0.text.hasPrefix("355d") || $0.text.hasPrefix("2’29") || $0.text.hasPrefix("2'29")) }
+            .map { (1 - $0.box.midY) * 874 }
+        #expect(totals.count == 3, "All three totals must be readable: \(texts.map(\.text))")
+        #expect((totals.max() ?? 0) - (totals.min() ?? 0) < 2, "Summary totals must share one line: \(totals)")
+    }
+
     private static let listOfflineStyle = ##"{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#e5e8df"}}]}"##
 }
 
@@ -1168,7 +1218,7 @@ extension RenderedRoutePickingTests {
                 request.usesLanguageCorrection = false
                 try VNImageRequestHandler(cgImage: header).perform([request])
                 let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
-                #expect(["Map", "List", "Stats"].allSatisfy { text.contains($0) },
+                #expect(["Map", "Activities", "Stats"].allSatisfy { text.contains($0) },
                         "All browsing destinations remain visibly labelled in the compact header: \(text)")
                 try host.save("compact-header-\(tab.title.lowercased())-\(orientation.rawValue)")
             }
