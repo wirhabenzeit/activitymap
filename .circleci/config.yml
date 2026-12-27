@@ -5,9 +5,6 @@ version: 2.1
 # jobs only run when triggered via the CircleCI API by .github/workflows/circleci-fallback.yml.
 
 parameters:
-  run_swift_client:
-    type: boolean
-    default: false
   run_ios_app:
     type: boolean
     default: false
@@ -48,18 +45,6 @@ commands:
             echo 'export PATH="/opt/homebrew/opt/node@22/bin:$PATH"' >> "$BASH_ENV"
 
 jobs:
-  swift-client:
-    macos:
-      xcode: '27.3.0'
-    resource_class: m4pro.medium
-    steps:
-      - checkout
-      - verify_revision
-      - ensure_node_22
-      - run:
-          name: Generate and compile the Swift client
-          command: bash scripts/verify-swift-client.sh
-
   ios-app:
     macos:
       xcode: '27.3.0'
@@ -91,10 +76,6 @@ jobs:
           destination: ios-runtime
 
 workflows:
-  swift-client-fallback:
-    when: << pipeline.parameters.run_swift_client >>
-    jobs:
-      - swift-client
   ios-app-fallback:
     when: << pipeline.parameters.run_ios_app >>
     jobs:

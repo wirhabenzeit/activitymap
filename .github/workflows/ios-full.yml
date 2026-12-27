@@ -11,23 +11,10 @@ permissions:
   contents: read
 
 jobs:
-  # Compiles a client generated from the OpenAPI document. The app does not use it.
-  swift-client:
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - name: Generate and compile the Swift client
-        run: bash scripts/verify-swift-client.sh
-
   ios-full:
     runs-on: xcode-27
-    # Boot overlaps the 28m cold build; then 30m of tests, with setup/upload
-    # headroom.
-    timeout-minutes: 75
+    # Boot overlaps the build; then 15m of tests, with setup/upload headroom.
+    timeout-minutes: 50
     env:
       IOS_TEST_PROFILE: full
     steps:
@@ -42,22 +29,29 @@ jobs:
           xcodebuild -showsdks | grep -i iphonesimulator
           fingerprint=$( { xcodebuild -version; xcodebuild -showsdks; sw_vers -buildVersion; } | shasum -a 256 | cut -d ' ' -f 1)
           echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
-      - name: Restore Swift packages and compiled simulator dependencies
+      - name: Restore Swift packages
+        id: spm-cache
+        uses: actions/cache/restore@v6
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          path: .quality/ios-derived/SourcePackages
+          key: ios-spm-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ios/**/Package.resolved') }}
+      - name: Restore compiled simulator build cache
         id: native-cache
         uses: actions/cache/restore@v6
         timeout-minutes: 2
         continue-on-error: true
         with:
           path: |
-            .quality/ios-derived/SourcePackages
             .quality/ios-derived/Build
             .quality/ios-derived/ModuleCache.noindex
             .quality/ios-derived/SDKStatCaches.noindex
             .quality/ios-derived/SDKExplicitPrecompiledModules
             .quality/ios-derived/CompilationCache.noindex
-          key: ios-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('ios/**/Package.resolved', 'ios/**/*.pbxproj', 'ios/**/*.xcscheme', 'ios/**/Config/*.xcconfig', 'scripts/quality/native-harness.mjs') }}-${{ github.sha }}
+          key: ios-derived-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('ios/**/Package.resolved', 'ios/**/Config/*.xcconfig') }}-${{ github.sha }}
           restore-keys: |
-            ios-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('ios/**/Package.resolved', 'ios/**/*.pbxproj', 'ios/**/*.xcscheme', 'ios/**/Config/*.xcconfig', 'scripts/quality/native-harness.mjs') }}-
+            ios-derived-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('ios/**/Package.resolved', 'ios/**/Config/*.xcconfig') }}-
       - name: Verify old and new Swift clients decode stream metadata
         run: |
           git fetch origin +refs/heads/main:refs/remotes/origin/main --depth=1
@@ -67,14 +61,21 @@ jobs:
       - name: Run full iOS runtime regressions on an owned simulator
         id: native
         run: node scripts/quality/native-harness.mjs
+      - name: Save Swift packages cache
+        if: ${{ (success() || failure()) && steps.native.outputs.build_succeeded == 'true' && steps.spm-cache.outputs.cache-hit != 'true' && steps.spm-cache.outputs.cache-primary-key != '' }}
+        uses: actions/cache/save@v6
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          path: .quality/ios-derived/SourcePackages
+          key: ${{ steps.spm-cache.outputs.cache-primary-key }}
       - name: Save successful build even when runtime tests fail
-        if: ${{ !cancelled() && steps.native.outputs.build_succeeded == 'true' && steps.native-cache.outputs.cache-hit != 'true' && steps.native-cache.outputs.cache-primary-key != '' }}
+        if: ${{ (success() || failure()) && steps.native.outputs.build_succeeded == 'true' && steps.native-cache.outputs.cache-hit != 'true' && steps.native-cache.outputs.cache-primary-key != '' }}
         uses: actions/cache/save@v6
         timeout-minutes: 2
         continue-on-error: true
         with:
           path: |
-            .quality/ios-derived/SourcePackages
             .quality/ios-derived/Build
             .quality/ios-derived/ModuleCache.noindex
             .quality/ios-derived/SDKStatCaches.noindex

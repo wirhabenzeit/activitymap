@@ -109,17 +109,11 @@ struct ActivityContinuationScrollView<Content: View>: View {
         .onScrollGeometryChange(for: ActivityContinuationPull.Geometry.self) {
             .init($0)
         } action: { _, geometry in
-            #if DEBUG
-            ActivityContinuationScrollProbe.geometryChanged(geometry.offset)
-            #endif
             tracker.pull.configure(identity)
             tracker.pull.updateGeometry(geometry)
             publishPull()
         }
         .onScrollPhaseChange { _, phase, context in
-            #if DEBUG
-            ActivityContinuationScrollProbe.phaseChanged(phase, offset: context.geometry.contentOffset.y)
-            #endif
             tracker.pull.configure(identity)
             let released = ActivityContinuationIndicatorState(tracker.pull)
             let direction = tracker.pull.changePhase(to: phase, geometry: .init(context.geometry))

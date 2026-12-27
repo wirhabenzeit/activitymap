@@ -48,13 +48,11 @@ jobs:
             ' <<<"$jobs_json" >/dev/null
           }
 
-          run_swift_client=false
           run_ios_app=false
-          if needs_fallback "swift-client"; then run_swift_client=true; fi
           if needs_fallback "ios-app"; then run_ios_app=true; fi
 
-          if [[ "$run_swift_client" == "false" && "$run_ios_app" == "false" ]]; then
-            echo "No macOS runner-acquisition failure detected (swift-client=$run_swift_client, ios-app=$run_ios_app)."
+          if [[ "$run_ios_app" == "false" ]]; then
+            echo "No macOS runner-acquisition failure detected (ios-app=$run_ios_app)."
             exit 0
           fi
 
@@ -70,11 +68,10 @@ jobs:
           payload="$(jq -n \
             --arg branch "$HEAD_BRANCH" \
             --arg sha "$HEAD_SHA" \
-            --argjson run_swift_client "$run_swift_client" \
             --argjson run_ios_app "$run_ios_app" \
-            '{branch: $branch, parameters: {run_swift_client: $run_swift_client, run_ios_app: $run_ios_app, target_sha: $sha}}')"
+            '{branch: $branch, parameters: {run_ios_app: $run_ios_app, target_sha: $sha}}')"
 
-          echo "Triggering CircleCI fallback for $HEAD_BRANCH ($HEAD_SHA): swift-client=$run_swift_client ios-app=$run_ios_app"
+          echo "Triggering CircleCI fallback for $HEAD_BRANCH ($HEAD_SHA): ios-app=$run_ios_app"
           http_code="$(curl -sS -o /tmp/circleci-resp.json -w '%{http_code}' \
             -X POST "https://circleci.com/api/v2/project/gh/$REPO/pipeline" \
             -H "Circle-Token: $CIRCLECI_TOKEN" \

@@ -6,11 +6,9 @@ import SwiftUI
 /// store is attached, so the shell never starts authentication or sync work.
 struct ListSelectionUITestFixture: View {
     @State private var store: ActivityStore
-    let standalone: Bool
     @State private var merging: ActivityMergeService?
 
-    init(standalone: Bool) {
-        self.standalone = standalone
+    init() {
         let date = Date(timeIntervalSince1970: 1_700_000_000)
         let activities = (1...4).map { id in
             var activity = Activity(id: id, name: "Activity \(id)", sportType: .ride, startDate: date,
@@ -74,7 +72,7 @@ struct ListSelectionUITestFixture: View {
                 .init(uploadID: "900", status: .processing, activityID: nil, error: nil, duplicateOf: nil, metadataApplied: false)
             }
             func resume(uploadID: String, metadata: ActivityMapAPI.MergedActivityMetadata) async throws -> ActivityMapAPI.MergeUploadState {
-                try await Task.sleep(for: .seconds(1))
+                try await Task.sleep(for: .milliseconds(250))
                 await finished()
                 return .init(uploadID: uploadID, status: .ready, activityID: "555", error: nil, duplicateOf: nil, metadataApplied: true)
             }
@@ -93,7 +91,7 @@ struct ListSelectionUITestFixture: View {
             Source(finished: {
                 Task { @MainActor in
                     for id in [2, 4] {
-                        try? await Task.sleep(for: .seconds(4))
+                        try? await Task.sleep(for: .milliseconds(300))
                         store.activities.removeAll { $0.id == id }
                     }
                 }
@@ -103,12 +101,9 @@ struct ListSelectionUITestFixture: View {
     }
 
     var body: some View {
-        Group {
-            if standalone { BrowseContent(store: store) }
-            else { AppShell(store: store) }
-        }
-        .environment(\.activityMerging, merging)
-        .environment(\.mapStyleOverride, MapStyle(json: ##"{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#e5e8df"}}]}"##))
+        AppShell(store: store)
+            .environment(\.activityMerging, merging)
+            .environment(\.mapStyleOverride, MapStyle(json: ##"{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#e5e8df"}}]}"##))
     }
 }
 #endif

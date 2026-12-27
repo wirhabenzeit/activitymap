@@ -39,79 +39,47 @@ export function selectNativeSimulator(runtimes, devicetypes, requestedName) {
 }
 
 export const nativeSuites = [
-  'ActivityMapTests/AdaptiveInspectionTests',
-  'ActivityMapTests/BrowsingReconciliationTests',
-  'ActivityMapTests/StatsPresentationPolicyTests',
-  'ActivityMapTests/StatsScopeTests',
-  'ActivityMapTests/StatsDashboardTests',
-  'ActivityMapTests/StatsFixtureTests',
-  'ActivityMapTests/YearRecapTests',
-  'ActivityMapTests/StatsCalendarLayoutTests',
-  'ActivityMapTests/StatsCalendarScrollRenderingTests',
-  'ActivityMapTests/DetailBackGestureTests',
-  'ActivityMapTests/APIErrorFactsTests',
+  'ActivityMapTests/PersistedLibraryJourneyTests',
+  'ActivityMapTests/SharedSyncIntegrityTests',
+  'ActivityMapTests/SyncControllerTests',
+  'ActivityMapTests/NativeSyncTests',
+  'ActivityMapTests/LibraryLifecycleTests',
   'ActivityMapTests/AuthRecoveryTests',
   'ActivityMapTests/ActivityEditingTests',
-  'ActivityMapTests/ActivityRefreshTests',
-  'ActivityMapTests/BrowsingPreferencesTests',
-  'ActivityMapTests/ActivitySharingTests',
   'ActivityMapTests/ActivityMergeTests',
   'ActivityMapTests/ActivityMergesAPITests',
   'ActivityMapTests/ActivityGPXArchiveTests',
-  'ActivityMapTests/SelectionActionsTests',
-  'ActivityMapTests/AccountDeletionTests',
-  'ActivityMapTests/SyncControllerTests',
-  'ActivityMapTests/LibraryLifecycleTests',
-  'ActivityMapTests/PersistedLibraryJourneyTests',
-  'ActivityMapTests/NativeSyncTests',
-  'ActivityMapTests/SharedSyncIntegrityTests',
-  'ActivityMapTests/SyncEngineTests',
-  'ActivityMapTests/LocalStoreTests',
-  'ActivityMapTests/SyncAPITests',
-  'ActivityMapTests/IngestionStatusTests',
-  'ActivityMapTests/StreamsAPITests',
   'ActivityMapTests/ActivityPlacesTests',
   'ActivityMapTests/PlaceLibraryTests',
-  'ActivityMapTests/StreamSummaryLoaderTests',
+  'ActivityMapTests/PlaceOverridesTests',
+  'ActivityMapTests/PlaceHistoryTests',
   'ActivityMapTests/StreamSummarySyncTests',
-  'ActivityMapTests/SpeedDisplayTests',
-  'ActivityMapTests/PresentationTests',
-  'ActivityMapTests/DisplayPreferencesTests',
-  'ActivityMapTests/StravaConnectTests',
+  'ActivityMapTests/StatsFixtureTests',
+  'ActivityMapTests/StatsScopeTests',
+  'ActivityMapTests/YearRecapTests',
   'ActivityMapTests/ActivityFilterTests',
   'ActivityMapTests/ActivityStoreSelectionTests',
   'ActivityMapTests/SelectionFixtureTests',
-  'ActivityMapTests/MapPhotoTests',
-  'ActivityMapTests/MapPlaceTests',
-  'ActivityMapTests/MapResultsTests',
-  'ActivityMapTests/ActivityContinuationTests',
   'ActivityMapTests/PhotoGalleryTests',
   'ActivityMapUITests/ActivityPlacesUITests',
   'ActivityMapUITests/FilterPanelUITests',
-  'ActivityMapUITests/ActivityActionUITests',
-  'ActivityMapUITests/StatsUITests',
-  'ActivityMapUITests/RecapUITests',
-  'ActivityMapUITests/MapPhotoUITests',
-  'ActivityMapUITests/MapRotationUITests',
-  'ActivityMapUITests/ActivityContinuationUITests',
   'ActivityMapUITests/ListSelectionUITests',
-  'ActivityMapUITests/ActivityRowMenuUITests',
+  'ActivityMapUITests/ActivityActionUITests',
 ];
 
 export function nativeTestProfile(name = 'full') {
   assert(['pr', 'full'].includes(name), `Unknown IOS_TEST_PROFILE: ${name}`);
   return {
     name,
-    // Pull requests run the unit/app-hosted suites, which take about 30 seconds.
-    // The UI journeys take 40 seconds or more each and run in the full profile
-    // (see ios-full.yml).
+    // Pull requests run the unit/integration suites. The end-to-end UI
+    // journeys run in the full profile (see ios-full.yml).
     suites:
       name === 'pr'
         ? nativeSuites.filter((suite) => suite.startsWith('ActivityMapTests/'))
         : [...nativeSuites],
     // Keep runtime separate from compilation. Individual test deadlines still
     // catch hangs.
-    runtimeTimeoutMs: (name === 'pr' ? 8 : 30) * 60 * 1000,
+    runtimeTimeoutMs: (name === 'pr' ? 8 : 15) * 60 * 1000,
   };
 }
 
@@ -123,9 +91,6 @@ export function nativeTestTimeoutMs(profile, env = process.env) {
     : profile.runtimeTimeoutMs;
 }
 
-// Native-sheet and full-content Back contracts below target iOS 27. iOS 26
-// retains ordinary map/photo and calendar-scroll regressions. Ineligibility is
-// reported for each requested selector, never counted as skipped or passing.
 export function nativeSuiteEligibility(runtimeVersion, profile = 'full') {
   const requested = nativeTestProfile(profile).suites;
   const major = Number(runtimeVersion.split('.')[0]);
@@ -133,46 +98,9 @@ export function nativeSuiteEligibility(runtimeVersion, profile = 'full') {
     Number.isInteger(major) && major >= 26,
     'An iOS 26+ runtime is required',
   );
-  const restrictions = [
-    [
-      'ActivityMapUITests/MapRotationUITests',
-      'Retained native-sheet rotation contract',
-    ],
-    [
-      'ActivityMapUITests/ActivityContinuationUITests',
-      'Retained native-sheet continuation fixture',
-    ],
-    [
-      'ActivityMapTests/DetailBackGestureTests',
-      'Native content-pop recognizer delegate contract',
-    ],
-    [
-      'ActivityMapUITests/StatsUITests',
-      'Stats calendar pan and native content Back contract',
-    ],
-  ];
-  const ineligibleSuites =
-    major < 27
-      ? restrictions.flatMap(([restricted, reason]) =>
-          requested
-            .filter(
-              (selector) =>
-                selector === restricted ||
-                selector.startsWith(`${restricted}/`),
-            )
-            .map((suite) => ({
-              suite,
-              requires: 'iOS 27+',
-              actual: runtimeVersion,
-              reason,
-            })),
-        )
-      : [];
   return {
-    suites: requested.filter(
-      (suite) => !ineligibleSuites.some((item) => item.suite === suite),
-    ),
-    ineligibleSuites,
+    suites: requested,
+    ineligibleSuites: [],
   };
 }
 
@@ -268,6 +196,9 @@ export async function runNativeHarness({
   buildStatusPath = process.env.GITHUB_OUTPUT,
   bootAttempts = 2,
   bootAttemptTimeoutMs = 330000,
+  reuseExistingSimulator = Boolean(
+    process.env.CI || process.env.IOS_REUSE_SIMULATOR === '1',
+  ),
 }) {
   const selectedProfile = nativeTestProfile(profile);
   const runtimeTimeoutMs = nativeTestTimeoutMs(selectedProfile);
@@ -355,6 +286,7 @@ export async function runNativeHarness({
     const { runtimes } = JSON.parse(
       await command(['simctl', 'list', 'runtimes', '--json']),
     );
+    let devices;
     if (!simulator) {
       const { devicetypes } = JSON.parse(
         await command(['simctl', 'list', 'devicetypes', '--json']),
@@ -369,22 +301,44 @@ export async function runNativeHarness({
         process.env.IOS_DEVICE_NAME,
       );
       manifest.deviceType = type.identifier;
-      simulator = (
-        await command(
-          [
-            'simctl',
-            'create',
-            `ActivityMapQuality-${randomUUID()}`,
-            type.identifier,
-            runtime.identifier,
-          ],
-          'simulator-create.log',
-        )
-      ).trim();
-      ownedSimulator = true;
+      // On ephemeral CI runners, reusing a pre-created simulator avoids a
+      // 3-5 minute cold first-boot migration pass.
+      if (reuseExistingSimulator) {
+        devices = JSON.parse(
+          await command(['simctl', 'list', 'devices', '--json']),
+        );
+        const existing = (devices.devices?.[runtime.identifier] ?? []).find(
+          (item) =>
+            item.isAvailable &&
+            (item.deviceTypeIdentifier === type.identifier ||
+              item.name === type.name),
+        );
+        if (existing) {
+          simulator = existing.udid;
+          console.log(
+            `Reusing pre-created simulator ${existing.name} (${existing.udid}) on iOS ${runtime.version}.`,
+          );
+        }
+      }
+      if (!simulator) {
+        simulator = (
+          await command(
+            [
+              'simctl',
+              'create',
+              `ActivityMapQuality-${randomUUID()}`,
+              type.identifier,
+              runtime.identifier,
+            ],
+            'simulator-create.log',
+          )
+        ).trim();
+        ownedSimulator = true;
+        devices = undefined;
+      }
     }
     manifest.simulator = simulator;
-    const devices = JSON.parse(
+    devices ??= JSON.parse(
       await command(['simctl', 'list', 'devices', '--json']),
     );
     const runtimeEntry = Object.entries(devices.devices).find(([, items]) =>

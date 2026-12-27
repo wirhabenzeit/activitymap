@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -46,8 +46,10 @@ const sources = git(
 const build = createHash('sha256')
   .update(simulator)
   .update(process.env.DEVELOPER_DIR || '');
-for (const file of sources)
-  build.update(file).update(readFileSync(join(repo, file)));
+for (const file of sources) {
+  const fullPath = join(repo, file);
+  if (existsSync(fullPath)) build.update(file).update(readFileSync(fullPath));
+}
 const run = {
   commit: git('rev-parse', 'HEAD'),
   dirty: !!git('status', '--porcelain'),

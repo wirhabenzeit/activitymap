@@ -73,3 +73,51 @@ nonisolated enum StreamFixtures {
     }
 
 }
+
+actor SummarySourceProbe: CompactSummarySource {
+    typealias Response = APIClient.Response<ActivityMapAPI.ActivityCompactStreamSummary>
+    var steps: [Result<Response, APIClient.RequestError>]
+    private(set) var calls = 0
+    private(set) var modes: [StreamFetchMode] = []
+    private var continuation: CheckedContinuation<Response, Error>?
+    let hold: Bool
+    init(_ steps: [Result<Response, APIClient.RequestError>], hold: Bool = false) { self.steps = steps; self.hold = hold }
+    func summary(activityID: String, mode: StreamFetchMode) async throws -> Response {
+        calls += 1
+        modes.append(mode)
+        if hold && calls == 1 { return try await withCheckedThrowingContinuation { continuation = $0 } }
+        guard !steps.isEmpty else { throw APIClient.RequestError.transport("Unexpected request") }
+        return try steps.removeFirst().get()
+    }
+    func resolve(_ response: Response) { continuation?.resume(returning: response); continuation = nil }
+}
+
+nonisolated final class SummaryClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+    private var delays: [TimeInterval] = []
+    func now() -> Date { lock.lock(); defer { lock.unlock() }; return value }
+    func advance(_ delay: TimeInterval) { lock.lock(); defer { lock.unlock() }; delays.append(delay); value.addTimeInterval(delay) }
+    var sleeps: [TimeInterval] { lock.lock(); defer { lock.unlock() }; return delays }
+}
+
+nonisolated enum ElevationFixtures {
+    static func summary(distance: [Double] = [100, 200, 600, 1100], altitude: [Double]? = [400, 410, 405, 450],
+                        locations: [[Double]]? = [[47, 8], [47.001, 8.001], [47.002, 8.003], [47.004, 8.005]],
+                        basis: ActivityMapAPI.StreamSeriesType? = .distance) -> ActivityMapAPI.StreamSummary {
+        .init(version: 1, basis: basis, time: distance.indices.map(Double.init), distance: distance,
+              latlng: locations, altitude: altitude, watts: nil, heartrate: nil)
+    }
+}
+
+nonisolated enum GPXFixtures {
+    static func cached(_ summary: ActivityMapAPI.StreamSummary = ElevationFixtures.summary(),
+                       id: String = StreamFixtures.activityID, state: String = "current") throws -> CachedStreamSummary {
+        let metadata = try ActivityMapAPI.makeDecoder().decode(ActivityMapAPI.StreamMetadata.self,
+            from: Data(StreamFixtures.metadataJSON(state: state).utf8))
+        let dto = ActivityMapAPI.ActivityCompactStreamSummary(owner: nil, activityID: id, metadata: metadata,
+            summary: try CompactStreamCodec.encode(summary), lastError: nil, nextRetryAt: nil)
+        return CachedStreamSummary(dto: dto, codec: "polyline-v1", algorithmVersion: 1, isCurrent: true,
+                                   storedAt: Date().addingTimeInterval(-40 * 86400))
+    }
+}
