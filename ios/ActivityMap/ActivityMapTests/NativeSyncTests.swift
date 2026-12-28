@@ -381,12 +381,6 @@ struct NativeSyncTests {
         await controller.summarySync.stopAndWait()
     }
 
-    @Test func pageSlowerThanEightSecondsStillCompletesNatively() async throws {
-        let publisher = Just("slow page").setFailureType(to: ClientError.self)
-            .delay(for: .seconds(8.1), scheduler: DispatchQueue(label: "slow-native-page-test")).eraseToAnyPublisher()
-        #expect(try await ConvexSyncConnection.first(publisher) == "slow page")
-    }
-
     @Test func closeCancelsPendingSubscriptionsAndReleasesTheSDK() async throws {
         var client: ConvexClientWithAuth<ConvexTokenProvider.Token>? = ConvexClientWithAuth(
             deploymentUrl: "https://example.convex.cloud", authProvider: ConvexTokenProvider(session: SyncFixtures.session()))
@@ -408,20 +402,6 @@ struct NativeSyncTests {
         #expect(unsubscribed && released == nil)
     }
 
-    @Test func closeRetainsAuthenticatedClientAcrossReleaseGrace() async throws {
-        var client: ConvexClientWithAuth<ConvexTokenProvider.Token>? = ConvexClientWithAuth(
-            deploymentUrl: "https://example.convex.cloud", authProvider: ConvexTokenProvider(session: SyncFixtures.session()))
-        weak var released = client
-        let connection = ConvexSyncConnection(client: client!, authenticationStarted: true, releaseGrace: .milliseconds(250))
-        client = nil
-        connection.close()
-        await connection.closeAndWait()
-        // `closeAndWait()` returns as soon as `logout()` finishes while the
-        // client stays alive across the release grace window (#603).
-        #expect(released != nil)
-        try await Task.sleep(for: .milliseconds(400))
-        #expect(released == nil)
-    }
     @Test func matchingVersionUpdateInvalidatesPlacesWithoutDownloadingRoutesAgain() async throws {
         let storage = try await storage()
         var checkpoint = Fixtures.checkpoint

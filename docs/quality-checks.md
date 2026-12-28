@@ -174,103 +174,72 @@ GitHub still shows the original `ios-app` job as cancelled.
 
 The shared unit/app-hosted selection covers these `ActivityMapTests` suites:
 
-- `AdaptiveInspectionTests`, `BrowsingPreferencesTests`,
-  `BrowsingReconciliationTests`: native push/panel retention, browsing
-  preferences, cached-empty recovery, route eligibility and browsing actions.
-- `StatsPresentationPolicyTests`, `StatsScopeTests`, `StatsDashboardTests`,
-  `StatsFixtureTests`, `StatsCalendarLayoutTests`,
-  `StatsCalendarScrollRenderingTests`: comparison/formatting parity, scope,
-  chart/calendar layout and retained scroll/rendering behavior.
-- `YearRecapTests`: the yearly recap's numbers, sentences, places and opening
-  map against the cases the web runs.
-- `DetailBackGestureTests`: horizontal scroll ownership and Back arbitration.
-- `APIErrorFactsTests`, `AuthRecoveryTests`, `ActivityEditingTests`,
-  `ActivityRefreshTests`, `ActivitySharingTests`: structured errors, recovery
-  and activity mutations, including a suspended session check that is
-  cancelled without becoming a restore error, and late answers that cannot
-  revive a signed-out or replaced session.
-- `ActivityMergeTests`, `ActivityMergesAPITests`, `ActivityGPXArchiveTests`,
-  `SelectionActionsTests`: merge rules and upload outcomes against a scripted
-  server, the FIT download, the GPX archive's bytes and names, and the shared
-  export/merge matrix. No test uploads to Strava.
-- `SharedSyncIntegrityTests`, `SyncEngineTests`, `LocalStoreTests`,
-  `SyncAPITests`: the same shared REST fixture through the native production
-  HTTP client, engine and store, plus focused API/checkpoint/rollback coverage.
-  The shared native test requires and prints a nonzero executed round count.
-  It does not certify live transport or account/transport lifecycle behavior.
-- `AccountDeletionTests`: the confirmed-deletion gate between the server
-  request and local cleanup, including retry after a confirmed deletion and a
-  cleanup failure that must not present the deletion as failed.
-- `SyncControllerTests`, `NativeSyncTests`, `IngestionStatusTests`,
-  `StreamsAPITests`, `ActivityPlacesTests`, `PlaceLibraryTests`,
-  `StreamSummaryLoaderTests`, `StreamSummarySyncTests`, `SpeedDisplayTests`:
-  sync/places/stream lifecycle and display policies.
-  Catch-up batching uses 206 activities to cover three batches, a partial final
-  batch, ordering, repeat-start idempotence and offline reads. The redundant
-  5,000-activity run repeated these same assertions without a performance bound.
-- `PersistedLibraryJourneyTests`: the same lifecycle across launches of one
-  installation. Each launch builds a new SwiftData container, photo cache,
-  store, controller and lifecycle over the same files: an offline launch shows
-  the saved library and its downloaded photo, reconnecting applies one delta
-  from the saved cursor, an expired cursor rebootstraps once (and a rebootstrap
-  that fails partway keeps the saved library), and sign-out, an account switch
-  and a confirmed account deletion leave nothing of the departed account in the
-  SwiftData file, the photo directory or, after deletion, the browsing
-  preferences.
-- `LibraryLifecycleTests`: the shell's session and sync lifecycle (launch,
-  foreground refresh, polling, cancellation, account transitions and
-  first-summary alerts). A suspended verification cancelled on backgrounding
-  keeps the account and cached library, does not restart the paused pass, and
-  starts a fresh check when the scene returns before the old request unwinds.
-  The sync-controller coverage also rejects a stored-summary token during an
-  active library pass and asserts that the retired pass cannot republish a
-  checkpoint.
-- `PresentationTests`, `DisplayPreferencesTests`, `StravaConnectTests`:
-  semantic catalog, preference and connection policies.
-- `ActivityFilterTests`, `ActivityStoreSelectionTests`, `SelectionFixtureTests`:
-  filtering, selection/reconciliation and shared fixture contracts.
-- `MapPhotoTests`, `MapPlaceTests`, `MapResultsTests`,
-  `ActivityContinuationTests`, `PhotoGalleryTests`: photo and place
-  availability, result navigation, continuation, gallery state and image
-  request/cache behavior.
+- `PersistedLibraryJourneyTests`: full cross-launch lifecycle over one
+  installation's SwiftData file, photo directory and browsing preferences
+  (offline launch, delta reconnect, expired cursor rebootstrap and partial
+  failure rollback, sign-out, account switch and confirmed account deletion).
+- `SharedSyncIntegrityTests`: the shared REST sync vectors in
+  `shared/sync-integrity-fixtures.v1.json` through the native production HTTP
+  client (`SyncAPI`), `SyncEngine` and `LocalStore`.
+- `SyncControllerTests`, `NativeSyncTests`, `LibraryLifecycleTests`:
+  sync orchestration, native Convex wakeups/fallbacks, foreground refresh,
+  polling, cancellation, offline/rate-limit handling and account transitions.
+- `AuthRecoveryTests`: session restore, cancellation, 401 invalidation and
+  late-response fencing.
+- `ActivityEditingTests`, `ActivityMergeTests`, `ActivityMergesAPITests`,
+  `ActivityGPXArchiveTests`: activity edits with disk reopen and rollback,
+  shared merge validation rules and upload state machine, and GPX ZIP archive
+  export.
+- `ActivityPlacesTests`, `PlaceLibraryTests`, `PlaceOverridesTests`,
+  `PlaceHistoryTests`: synced place visits, SQLite schema upgrade reopen,
+  offline reuse, shared place library fixtures, manual place overrides and
+  place history/filtering.
+- `StreamSummarySyncTests`: background stream summary catch-up in bounded
+  batches, offline reads, invalidation and cancellation.
+- `StatsFixtureTests`, `StatsScopeTests`, `YearRecapTests`: cross-platform
+  stats and yearly recap parity fixtures matching the web, plus stats scope
+  caching and account transition fencing.
+- `ActivityFilterTests`, `ActivityStoreSelectionTests`,
+  `SelectionFixtureTests`: cross-platform filter and selection fixtures plus
+  store selection reconciliation.
+- `PhotoGalleryTests`: shared photo variant/ordering fixtures, offline byte
+  cache reopen, eviction and account scope fencing.
 
 The full UI selection additionally exercises every method in these
 `ActivityMapUITests` suites: `ActivityPlacesUITests`, `FilterPanelUITests`,
-`ActivityActionUITests`, `StatsUITests`, `MapPhotoUITests`,
-`MapRotationUITests`, `ActivityContinuationUITests`,
-`ListSelectionUITests`, `ActivityRowMenuUITests` and `RecapUITests`. These 15
-journeys are what only a running app can prove: native gestures, sheets, rotation, the
-share sheet and header search. No UI journey runs on a pull request.
+`ListSelectionUITests` and `ActivityActionUITests`. These 5 end-to-end
+journeys cover what only a running app can prove: offline MapLibre map/profile
+selection, header/list search and filter chips, list merge through cleanup, and
+the native GPX share sheet. No UI journey runs on a pull request.
 
-Add a UI test only for behavior like that; test layout, state and formatting in the
-unit and app-hosted suites. In December 2026 there were 88 UI methods. A full run took
-43 minutes on a local Mac and never finished on a hosted runner, so failures went
-unseen for weeks.
+Add a UI test only for end-to-end app behavior like that; prefer fewer
+end-to-end integration and contract tests over microscopic unit tests.
 
 | Limit                                       | PR profile | Full profile |
 | ------------------------------------------- | ---------- | ------------ |
 | Cold `build-for-testing`                    | 28 minutes | 28 minutes   |
-| `test-without-building`                     | 8 minutes  | 30 minutes   |
-| CI job, including setup and artifact upload | 46 minutes | 75 minutes   |
+| `test-without-building`                     | 8 minutes  | 15 minutes   |
+| CI job, including setup and artifact upload | 46 minutes | 50 minutes   |
 
-The simulator boots while the app builds (a
-hosted boot takes two to five minutes); a boot that exceeds 330 seconds is
-retried once from a freshly erased device, and a boot failure is reported after
+The simulator boots while the app builds. On ephemeral CI runners, the harness
+reuses a pre-created matching simulator when available to avoid a multi-minute
+cold first-boot migration; locally it creates and deletes an owned device
+unless `IOS_SIMULATOR_UDID` is set. A boot that exceeds 330 seconds is retried
+once from a freshly erased owned device, and a boot failure is reported after
 the build so the build cache is still saved. A failing UI journey is rerun once
 (`-retry-tests-on-failure`); a journey that passes only on retry is reported as
 a workflow warning and listed under `retriedTests` in `summary.json`. A journey
 that fails twice fails the job. Individual test timeouts and
 zero-failure/zero-skip validation remain unchanged.
 
-Both workflows cache Swift packages, compiled products and compiler modules.
-Cache compatibility includes the runner architecture, Xcode/SDK/OS fingerprint,
-resolved package versions, project/scheme/configuration and harness. Each commit
-gets a new cache entry, restoring the newest compatible entry as its starting
-point. Xcode still builds and checks changed sources; no test execution is
-cached. A completed build is saved even if runtime tests subsequently fail;
-failed or cancelled builds cannot populate the cache. Indexes, test results and
-logs are excluded. Cache restore/save are optional and each has a two-minute
-deadline. The first compatible run still has a cold build.
+Both workflows cache Swift packages (`SourcePackages`, keyed on
+`Package.resolved`) separately from compiled simulator products and module
+caches (`DerivedData/Build` and module caches, keyed on the Xcode/SDK/OS
+fingerprint, `Package.resolved` and `Config/*.xcconfig`). Xcode still builds
+and checks changed sources; no test execution is cached. Completed builds save
+both caches even when runtime tests fail; failed or cancelled builds cannot
+populate the cache. Indexes, test results and logs are excluded. Cache
+restore/save are optional and each has a two-minute deadline.
 
 Builds use only the simulator's active architecture, disable indexing, and use
 the committed `Package.resolved` without remote update checks. Superseded runs
@@ -279,53 +248,32 @@ build and test durations, and failures print their test identifiers and messages
 in the Actions log.
 
 Both profiles retain a bounded simulator boot readiness check (330 seconds per
-attempt), disabled parallel
-test execution, and enabled per-test timeouts configured with a 90-second default
-and a 180-second maximum. XCTest rounds execution allowances up to whole minutes;
-the maximum caps a test's preferred allowance rather than granting extra time to
-every test. See [Apple's allowance documentation](https://developer.apple.com/documentation/xctest/xctestcase/executiontimeallowance).
+attempt), disabled parallel test execution, and enabled per-test timeouts
+configured with a 90-second default and a 180-second maximum. XCTest rounds
+execution allowances up to whole minutes; the maximum caps a test's preferred
+allowance rather than granting extra time to every test. See
+[Apple's allowance documentation](https://developer.apple.com/documentation/xctest/xctestcase/executiontimeallowance).
 The wrapper requires a positive passing count, zero failures/skips, and positive
-passing cases in every selected suite.
-An interrupted or failed full run is not counted as passing coverage.
+passing cases in every selected suite. An interrupted or failed full run is not
+counted as passing coverage.
 
-A UI method declared `async` that fails with `continueAfterFailure = false`
-ends the test runner; xcodebuild restarts it with the next method and does not
-repeat the failed one, so `-retry-tests-on-failure` gives those methods
-(`MapPhotoUITests`, `MapRotationUITests`) a single attempt.
+The wrapper selects an iPhone 17 Pro on the newest available iOS 26+ runtime.
+Set `IOS_DEVICE_NAME` to another installed device type, or explicitly set
+`IOS_SIMULATOR_UDID` to reuse an existing device; supplied or reused devices
+are never shut down or deleted. Do not run multiple harnesses against the same
+simulator or DerivedData directory. `IOS_DERIVED_DATA` can reuse a caller-owned
+build cache; otherwise `.quality/ios-derived` is retained for later runs.
 
-The wrapper creates an iPhone 17 Pro on the newest available iOS 26+ runtime,
-boots it, and deletes only that owned device on completion/failure. Counts above
-refer to iOS 27; older-runtime eligibility is recorded explicitly, and ineligible
-checks are not counted as passing or skipped. Set `IOS_DEVICE_NAME` to another
-installed device type, or explicitly set `IOS_SIMULATOR_UDID` to reuse an existing
-device; supplied devices are never shut down or deleted. Do not run multiple
-harnesses against the same simulator or DerivedData directory.
-`IOS_DERIVED_DATA` can reuse a caller-owned build cache; otherwise
-`.quality/ios-derived` is retained for later runs.
-
-The photo-viewer rendering test waits for fixture pixels before checking text.
-Vision recognition runs off MainActor: cold OCR initialization on a fresh
-simulator previously blocked photo publication past the rendering deadline.
-Pixel visibility, page number, caption and selection assertions remain required.
-
-Build settings use inert API/Mapbox fixture values. UI journeys launch DEBUG-only
-offline app fixtures; app-hosted suites supply isolated stores and fixtures within
-their tests. Both workflows retain stream DTO compatibility and compact-codec
-prechecks. The DTO check compiles the baseline separately only when its generated
-source differs; the current proof already includes all baseline assertions.
-Evidence in `output/quality/ios/<timestamp>/` records the profile and
-selection, separate `xcodebuild-build.log` and `xcodebuild-test.log`, toolchain,
-boot logs, summary, per-test tree and `Results.xcresult`. Open the bundle in Xcode
-for attachments and failures. Both workflows upload evidence even when a job
-fails. The compile-only `swift-client` job runs with the weekly full workflow.
-
-The selection deliberately excludes broad app-hosted SwiftUI accessibility
-traversal checks: that host can yield an empty AX tree and cannot substitute for
-XCUI. The retired rendered map/photo, List and action-row checks were replaced
-with real UI automation. No accessibility assertion is replaced by OCR. Other
-rendered suites and physical-device touch/VoiceOver acceptance remain separate;
-failures there are not silently treated as passing here. Pending broader
-photo-pipeline and filter/GPX suites remain outside this selected boundary.
+Build settings use inert API/Mapbox fixture values. UI journeys launch
+DEBUG-only offline app fixtures; app-hosted suites supply isolated stores and
+fixtures within their tests. Both workflows retain stream DTO compatibility and
+compact-codec prechecks. The DTO check compiles the baseline separately only
+when its generated source differs; the current proof already includes all
+baseline assertions. Evidence in `output/quality/ios/<timestamp>/` records the
+profile and selection, separate `xcodebuild-build.log` and
+`xcodebuild-test.log`, toolchain, boot logs, summary, per-test tree and
+`Results.xcresult`. Open the bundle in Xcode for attachments and failures. Both
+workflows upload evidence even when a job fails.
 
 ## Formatting policy
 

@@ -47,47 +47,11 @@ async function temporary(t) {
   return directory;
 }
 
-test('native runtime eligibility reports iOS 27 sheet and content Back coverage while retaining iOS 26 calendar regressions', () => {
-  const older = nativeSuiteEligibility('26.2');
-  assert.deepEqual(older.ineligibleSuites, [
-    {
-      suite: 'ActivityMapUITests/MapRotationUITests',
-      requires: 'iOS 27+',
-      actual: '26.2',
-      reason: 'Retained native-sheet rotation contract',
-    },
-    {
-      suite: 'ActivityMapUITests/ActivityContinuationUITests',
-      requires: 'iOS 27+',
-      actual: '26.2',
-      reason: 'Retained native-sheet continuation fixture',
-    },
-    {
-      suite: 'ActivityMapTests/DetailBackGestureTests',
-      requires: 'iOS 27+',
-      actual: '26.2',
-      reason: 'Native content-pop recognizer delegate contract',
-    },
-    {
-      suite: 'ActivityMapUITests/StatsUITests',
-      requires: 'iOS 27+',
-      actual: '26.2',
-      reason: 'Stats calendar pan and native content Back contract',
-    },
-  ]);
-  assert.equal(older.suites.length, nativeSuites.length - 4);
-  assert(older.suites.includes('ActivityMapTests/StatsCalendarLayoutTests'));
-  assert(
-    older.suites.includes('ActivityMapTests/StatsCalendarScrollRenderingTests'),
-  );
-  assert(!older.suites.includes('ActivityMapTests/DetailBackGestureTests'));
-  assert(!older.suites.includes('ActivityMapUITests/StatsUITests'));
-  assert(older.suites.includes('ActivityMapUITests/MapPhotoUITests'));
-  assert(!older.suites.includes('ActivityMapUITests/MapRotationUITests'));
-  assert(
-    !older.suites.includes('ActivityMapUITests/ActivityContinuationUITests'),
-  );
-  assert(older.suites.includes('ActivityMapTests/ActivityContinuationTests'));
+test('native runtime eligibility requires iOS 26+ and runs all selected suites on iOS 26 and 27', () => {
+  assert.deepEqual(nativeSuiteEligibility('26.2'), {
+    suites: nativeSuites,
+    ineligibleSuites: [],
+  });
   assert.deepEqual(nativeSuiteEligibility('27.0.1'), {
     suites: nativeSuites,
     ineligibleSuites: [],
@@ -108,10 +72,11 @@ test('the PR profile is every unit suite and the full profile adds the UI suites
   assert.equal(pr.runtimeTimeoutMs, 8 * 60 * 1000);
   assert.deepEqual(full.suites, nativeSuites);
   assert.equal(full.name, 'full');
-  assert.equal(full.runtimeTimeoutMs, 30 * 60 * 1000);
+  assert.equal(full.runtimeTimeoutMs, 15 * 60 * 1000);
   assert.deepEqual(nativeTestProfile('full'), full);
   for (const [profile, runner, minutes] of [
     [pr, 'github-hosted', 8],
+    [full, 'github-hosted', 15],
     [pr, 'self-hosted', 30],
     [full, 'self-hosted', 30],
   ])
@@ -127,26 +92,12 @@ test('the PR profile is every unit suite and the full profile adds the UI suites
   );
 });
 
-test('native PR eligibility excludes only the iOS 27 suite on iOS 26', () => {
-  const result = nativeSuiteEligibility('26.2', 'pr');
-  assert.deepEqual(
-    result.ineligibleSuites.map((item) => [
-      item.suite,
-      item.actual,
-      item.requires,
-    ]),
-    [['ActivityMapTests/DetailBackGestureTests', '26.2', 'iOS 27+']],
-  );
-  assert.deepEqual(
-    result.suites,
-    nativeTestProfile('pr').suites.filter(
-      (suite) => suite !== 'ActivityMapTests/DetailBackGestureTests',
-    ),
-  );
-  assert.deepEqual(nativeSuiteEligibility('27.0', 'pr'), {
-    suites: nativeTestProfile('pr').suites,
-    ineligibleSuites: [],
-  });
+test('native PR eligibility keeps all unit suites on iOS 26 and 27', () => {
+  for (const version of ['26.2', '27.0'])
+    assert.deepEqual(nativeSuiteEligibility(version, 'pr'), {
+      suites: nativeTestProfile('pr').suites,
+      ineligibleSuites: [],
+    });
 });
 
 test('fixture startup drops inherited service credentials', () => {
@@ -445,6 +396,7 @@ for (const failure of [
       run,
       platform: 'darwin',
       buildStatusPath,
+      reuseExistingSimulator: false,
     });
     if (failure) await assert.rejects(result, { exitCode: 65 });
     else await result;
@@ -594,6 +546,7 @@ for (const [bootstatusFailures, bootPasses] of [
         run,
         platform: 'darwin',
         buildStatusPath: join(root, 'step-output'),
+        reuseExistingSimulator: false,
       }),
       // A recovered boot proceeds to the stubbed failing tests; otherwise the
       // build finishes and then the boot failure is reported.
@@ -644,6 +597,7 @@ test('native boot starts before the build finishes and tests wait for it', async
       run,
       platform: 'darwin',
       buildStatusPath: join(root, 'step-output'),
+      reuseExistingSimulator: false,
     }),
     { exitCode: 65 },
   );
@@ -669,6 +623,7 @@ test('native build failure stops the boot before deleting the owned simulator', 
       run,
       platform: 'darwin',
       buildStatusPath: join(root, 'step-output'),
+      reuseExistingSimulator: false,
     }),
     { exitCode: 65 },
   );
@@ -716,6 +671,93 @@ test('native boot never resets a simulator supplied by the caller', async (t) =>
     ),
     [],
   );
+});
+
+test('native harness reuses a pre-created matching simulator when reuseExistingSimulator is enabled', async (t) => {
+  const root = await temporary(t);
+  const output = join(root, 'evidence');
+  const calls = [];
+  const runtime = 'com.apple.CoreSimulator.SimRuntime.iOS-27-0';
+  const phone = { name: 'iPhone 17 Pro', identifier: 'phone17' };
+  const suites = nativeTestProfile('pr').suites;
+  const run = async (command, args) => {
+    calls.push({ command, args });
+    if (command === 'xcodebuild') {
+      if (args[0] === '-version') return 'Xcode 27.3\nBuild version 27C47';
+      return '';
+    }
+    if (args[0] === 'xcresulttool') {
+      if (args.includes('summary'))
+        return JSON.stringify({
+          passedTests: suites.length,
+          failedTests: 0,
+          skippedTests: 0,
+          result: 'Passed',
+        });
+      return JSON.stringify({
+        testNodes: suites.map((selector) => {
+          const [target, name] = selector.split('/');
+          return {
+            nodeType: 'Test Suite',
+            nodeIdentifier: `${target}/${name}`,
+            children: [
+              {
+                nodeType: 'Test Case',
+                nodeIdentifier: `${name}/example()`,
+                result: 'Passed',
+              },
+            ],
+          };
+        }),
+      });
+    }
+    if (args[2] === 'runtimes')
+      return JSON.stringify({
+        runtimes: [
+          {
+            identifier: runtime,
+            version: '27.0',
+            isAvailable: true,
+            supportedDeviceTypes: [phone],
+          },
+        ],
+      });
+    if (args[2] === 'devicetypes')
+      return JSON.stringify({ devicetypes: [phone] });
+    if (args[2] === 'devices')
+      return JSON.stringify({
+        devices: {
+          [runtime]: [
+            {
+              udid: 'precreated-phone',
+              name: phone.name,
+              deviceTypeIdentifier: phone.identifier,
+              isAvailable: true,
+              state: 'Shutdown',
+            },
+          ],
+        },
+      });
+    return '';
+  };
+  await runNativeHarness({
+    root,
+    output,
+    profile: 'pr',
+    run,
+    platform: 'darwin',
+    buildStatusPath: join(root, 'step-output'),
+    reuseExistingSimulator: true,
+  });
+  assert.deepEqual(
+    calls.filter(({ args }) => ['create', 'delete'].includes(args[1])),
+    [],
+  );
+  const summary = JSON.parse(
+    await readFile(join(output, 'summary.json'), 'utf8'),
+  );
+  assert.equal(summary.simulator, 'precreated-phone');
+  assert.equal(summary.passed, true);
 });
 
 test('native retried tests are reported only when a failed repetition later passed', () => {

@@ -156,10 +156,6 @@ final class AuthController: NSObject {
         self.persistence = persistence
         self.verifySession = verifySession
         super.init()
-        #if DEBUG
-        // The real-shell rotation fixture must not restore a device session or avatar.
-        if ProcessInfo.processInfo.arguments.contains("--map-rotation-ui-testing") { return }
-        #endif
         if let token = persistence.loadToken() {
             currentUser = persistence.loadIdentity(token, APIConfiguration.baseURL)
             // A returning person is not asked to sign in while the stored
