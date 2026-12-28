@@ -43,8 +43,8 @@ Not collected: phone number, physical
 or mailing address, contacts, browsing or search history, purchases, financial
 or health records beyond the fitness data above, sensitive information,
 advertising data, product-interaction analytics, crash data, or the device's
-own location. **Locate me** asks iOS for one position and uses it on the device
-to centre the map; it is never uploaded.
+own location. **Locate me** follows the position and compass heading on the
+device while the map is visible; neither is ever uploaded.
 
 Judgement calls worth re-checking at submission: server logs include the
 request's network address on the hosting provider's side; this is treated as
