@@ -63,7 +63,7 @@ export default function PrivacyPage() {
         <li>
           <strong>Places:</strong> which named places (summits, passes, huts)
           your routes passed, calculated by us from your routes and public map
-          data.
+          data, and any corrections you make to them.
         </li>
         <li>
           <strong>Sharing:</strong> the private share links you create, stored
@@ -79,17 +79,18 @@ export default function PrivacyPage() {
       <p>
         We ask Strava for these permissions: read your profile, read your
         activities including private ones, and write activities. We write to
-        Strava only when you edit an activity in ActivityMap and save the
-        change.
+        Strava only when you save an edit to an activity in ActivityMap, or
+        merge activities and upload the result as a new one.
       </p>
 
       <h2>What we do not collect</h2>
       <ul>
         <li>
           Your device location is never sent to us. When you tap{' '}
-          <strong>Locate me</strong> on the map, the app asks iOS for one
-          position and uses it on your device to centre the map. If you decline,
-          everything else keeps working.
+          <strong>Locate me</strong> on the map, the app uses your position and
+          compass heading on your device to show where you are and follow you
+          while the map is visible. If you decline, everything else keeps
+          working.
         </li>
         <li>
           No advertising identifier, no contacts, no analytics or

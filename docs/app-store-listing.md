@@ -1,8 +1,8 @@
 # App Store listing and review notes
 
-Source of truth for what is entered in App Store Connect for ActivityMap 1.0
-(issue #589). Copy from here, and change it here first so later releases start
-from the same text. Character limits are Apple's; the counts below were
+Source of truth for what is entered in App Store Connect for ActivityMap
+(issue #589), currently prepared for **1.1.0**. Copy from here, and change it
+here first so later releases start from the same text. Character limits are Apple's; the counts below were
 measured.
 
 Related: [privacy answers](app-store-privacy.md), the
@@ -33,7 +33,7 @@ factual statements and with the sanctioned phrase "Compatible with Strava".
 | Privacy Policy URL | `https://activitymap.cc/privacy`                                      |       |
 | Marketing URL      | `https://activitymap.cc/about` (public page, no sign-in needed)       |       |
 | Terms of Use       | `https://activitymap.cc/terms` (optional; add under App Information)  |       |
-| What's New         | not shown for a first version; use from 1.0.1 on                      |       |
+| What's New         | see below                                                             |       |
 
 **Promotional text**
 
@@ -52,7 +52,7 @@ No third-party brand names (guideline 2.3.7), so not "swisstopo" or "strava",
 and nothing the app does not do: "heatmap" was dropped because the iOS app has
 no heatmap view. Add it back if one ships.
 
-## Description (2,262 of 4,000 characters)
+## Description (2,632 of 4,000 characters)
 
 ```
 ActivityMap puts every activity from your Strava account on one map, so you can see where you have really been.
@@ -61,16 +61,22 @@ MAP
 • All your runs, rides, hikes and ski tours drawn together, colored by sport
 • Tap routes to select them, fit them on screen and open their details
 • Street, outdoor, satellite and dark maps, plus swisstopo and Norwegian topographic maps with ski, hiking and cycling route overlays
-• Tilt to a 3D view, and tap Locate me to center the map where you are
+• Tilt the map, and tap Locate me to follow where you are and which way you face
 • Photos from your activities appear on the map, with a swipeable gallery
 
-LIST
+ACTIVITIES
 • Sort and scan your whole history with distance, time and climb at a glance
 • Step through activities with Previous and Next, or keep the list beside a detail view on iPad
+• Merge recordings of the same outing into one new Strava activity
+
+PLACES
+• Browse every summit, pass and hut you have visited, with visits per year and the activities that took you there
+• Correct a match by adding or removing places on an activity
 
 STATS
 • A dashboard of tiles and charts: totals, weekly volume, year to date, records, an activity calendar, sport mix, speed trend and more
 • Open any chart to dig in, with the same filters as the map and list
+• Play your year as a recap: totals, sports, biggest month, standouts and places
 
 FILTER AND SEARCH
 • Filter by sport, date, distance, duration, elevation and activity details
@@ -80,7 +86,7 @@ FILTER AND SEARCH
 ACTIVITY DETAILS
 • Route, elevation profile and metrics for every activity, and a scrubber that follows your position along the route
 • Edit an activity's name, sport or description and send the change back to Strava
-• Export a route as GPX, or create a private, expiring link to a map of the tracks you pick, with the start and end of each route hidden by default
+• Export one route as GPX or several as a ZIP, or create a private, expiring link to a map of the tracks you pick, with the start and end of each route hidden by default
 
 PRIVATE BY DESIGN
 • Your data is used only to show it back to you: no ads, no tracking, no analytics in the app
@@ -94,8 +100,33 @@ Compatible with Strava. ActivityMap is an independent app and is not made, endor
 
 Every feature named above exists in the app today. Re-check this list against
 the app before each release, and do not advertise anything that is behind a
-flag. Merging activities and exporting several routes as one GPX archive are new
-on iOS; add them here once the build that contains them is in the store.
+flag. That excludes two things in 1.1: **3D terrain** (the 3D button only tilts
+the map; `MapTerrain.enabled` is `false` until MapLibre Native ships terrain,
+#563) and the **Skitourenguru overlay** (admin athletes only until its
+publishers agree).
+
+## What's New in 1.1.0
+
+```
+PLACES
+• A new Places tab lists every summit, pass and hut you have visited, with visits per year, time of year and the activities that took you there
+• Missing or wrong place? Add or remove places on any activity
+
+YEARLY RECAP
+• Play your year in Stats: totals, sports, biggest month, standouts and places
+
+MERGE AND EXPORT
+• Merge recordings of the same outing into one new Strava activity
+• Export several activities at once as a ZIP of GPX files
+
+MAP
+• Locate me now follows you as you move and shows which way you face
+• More of the map areas you have viewed stay available offline
+
+ALSO
+• The List tab is now called Activities, with aligned columns and smoother scrolling
+• More reliable sync when you switch between apps
+```
 
 ## App Review information
 
@@ -122,7 +153,10 @@ Account deletion (guideline 5.1.1(v))
 Tap the profile picture (or person icon) at the top right to open Settings, then tap "Delete account and data" in the Account section and confirm. This permanently deletes the ActivityMap account, imported activities, photos and share links immediately. It does not delete anything on Strava.
 
 Location
-The only location use is the "Locate me" button on the map, which asks for one position while the app is in use and uses it on the device to center the map. It is never sent to us. All other features work if permission is denied.
+The only location use is the "Locate me" button on the map. After you tap it, the app shows your position and compass heading and can keep the map centered on you while the map is visible. Updates stop when you leave the map or the app goes to the background; there is no background location access. Your position is used only on the device and is never sent to us. All other features work if permission is denied.
+
+Merging activities
+Merging several recordings uploads a new activity to the signed-in Strava account, after a review step. The originals are never deleted by the app; it only links to them on Strava.
 
 Data and tracking
 No advertising, no tracking, no analytics or crash-reporting SDK in the app, and no in-app purchases. Strava data is shown only to the athlete who authorized it. The privacy policy is at https://activitymap.cc/privacy.
@@ -206,9 +240,7 @@ Judgement calls to re-read at submission:
   accessibility pass (#387, #590) has verified what the app supports.
 - **Availability:** all regions except China mainland, which needs a security
   assessment, an AIGC declaration and an ICP filing first.
-- **Release:** phased release is offered only for updates, so 1.0 is either
-  released automatically after approval or manually. Use phased release from
-  1.0.1 on.
+- **Release:** use phased release for updates, 1.1.0 included.
 
 ## Screenshots
 
@@ -221,8 +253,12 @@ scenes, in order:
 2. Map with a route selected and its results panel
 3. Activity detail with elevation profile
 4. Stats dashboard
-5. List with filters open
-6. Map with photos and a place
+5. Activities with filters open
+6. Places tab, or a place page
+7. Yearly recap
+
+The 1.0 screenshots show the old List tab and no Places tab, so all of them need
+retaking for 1.1.
 
 `scripts/ios-gallery.sh` drives the fixture and `shared/gallery-scenarios.json`
 defines the scenes. Do not show the Strava logos in a way that suggests the app
@@ -268,9 +304,10 @@ that every screenshot the page names exists.
 - [ ] Strava app is still approved for multiple athletes (the review notes say
       so), and the demo account is not near Strava's rate limits
 - [ ] The build is one that has been through external TestFlight, and the
-      `ios/v1.0.0` tag is cut from the same commit
+      final release tag (`ios/v1.1.0`) is cut from the same commit
 - [ ] Privacy, support, terms and marketing (`/about`) URLs load without sign-in
 - [ ] App Privacy answers match [app-store-privacy.md](app-store-privacy.md)
 - [ ] Screenshots uploaded for iPhone 6.9" and iPad 13"
-- [ ] Description checked against the app; no advertised feature is missing
+- [ ] Description, What's New and review notes checked against the app; no
+      advertised feature is missing
 - [ ] MapTiler plan, usage alerts and User-Agent restriction confirmed (#588)

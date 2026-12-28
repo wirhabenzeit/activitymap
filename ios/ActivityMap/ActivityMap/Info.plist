@@ -34,7 +34,7 @@
 		</dict>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>ActivityMap uses your current location to center the map when you tap Locate me.</string>
+	<string>ActivityMap shows your current location on the map and follows it when you tap Locate me.</string>
 	<!-- HTTPS, authentication and storage use platform-provided/exempt encryption. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>

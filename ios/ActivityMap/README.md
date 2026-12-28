@@ -141,8 +141,8 @@ certificate/profile before expiration, and replace the corresponding secrets.
 The app declares only exempt/platform encryption with
 `ITSAppUsesNonExemptEncryption = NO`, matching its HTTPS, Keychain, and platform
 authentication usage. Reassess that declaration if encryption behavior or SDKs
-change. The location-purpose declaration is required by the linked map SDK even
-though ActivityMap does not request live location.
+change. The location-purpose declaration covers **Locate me**, which follows the live
+position while the map is visible.
 
 Local workflow checks:
 
@@ -318,7 +318,7 @@ Use Profile to sign in. `AuthController` stores the ActivityMap session in the K
 
 ## Map controls and terrain
 
-The last map control is **Locate me**. It asks for foreground location access only when tapped and requests one fresh fix. It centers at street-level zoom 15, retaining a closer zoom if already set, and preserves bearing, pitch, camera padding, selection and filters. A blue 26-point marker with a white border remains at the last located position until the next successful fix or scope reset. It does not follow the user. Both this marker and the elevation route cursor are overlays following the map’s projected coordinates above map layers and terrain, so their size and visibility remain stable while zooming or tilting. Panning, another camera command, switching away from Map, or backgrounding the app cancels a pending fix. Denied access offers Settings; restricted access, unavailable fixes and a 15-second fix timeout explain how to retry. Fit selection and Fit route remain available in results.
+The last map control is **Locate me**. It asks for foreground location access only when tapped and keeps updating the position while the map is visible. It centers at street-level zoom 15, retaining a closer zoom if already set, and preserves bearing, pitch, camera padding, selection and filters. The camera then follows the position; a second tap also turns the map with the compass, and a third returns to following north-up. A map gesture or another camera command stops following, but the marker keeps updating. Updates pause when the Map tab is hidden or the app is in the background. A blue 26-point marker with a white border shows the position, with a beam for the heading. Both this marker and the elevation route cursor are overlays following the map’s projected coordinates above map layers and terrain, so their size and visibility remain stable while zooming or tilting. Denied access offers Settings; restricted access, unavailable fixes and a 15-second fix timeout explain how to retry. Fit selection and Fit route remain available in results.
 
 MapLibre’s compass appears when the map is rotated; tapping it returns north to the top. It sits beside the control stack and moves outside the iPad/landscape results panel. A fully expanded phone sheet hides it because no usable map target remains.
 
