@@ -303,7 +303,7 @@ private struct PlaceVisitsPerYearSection: View {
                         Divider()
 
                         let showLabel = (years.count - 1 - index) % every == 0
-                        Text(showLabel ? (shortLabels ? "’\(String(bucket.year).suffix(2))" : "\(bucket.year)") : " ")
+                        Text(verbatim: showLabel ? (shortLabels ? "’\(String(bucket.year).suffix(2))" : String(bucket.year)) : " ")
                             .font(.system(size: 10).monospacedDigit())
                             .foregroundStyle(AppTheme.secondaryText)
                             .lineLimit(1)
