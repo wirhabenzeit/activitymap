@@ -61,3 +61,7 @@ const credentials = createAccountCredentialsService({
 export const getAccountInternal = (
   identity: AccountIdentity & { forceRefresh?: boolean },
 ) => credentials.getAccountWithCredentials(identity);
+
+/** The account as stored, without a call to Strava: for showing its state. */
+export const getLinkedAccountInternal = (identity: AccountIdentity) =>
+  credentials.getLinkedAccount(identity);

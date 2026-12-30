@@ -19,13 +19,8 @@ import { BrowsingProvider } from '~/hooks/use-browsing-library';
 import { auth } from '~/lib/auth';
 import { QueryProvider } from '~/providers/query-provider';
 import { toCurrentUserDTO } from '~/server/auth/current-user';
-import {
-  findStravaAccountInternal,
-  getAccountInternal,
-  getUserInternal,
-} from '~/server/auth/users';
+import { getLinkedAccountInternal, getUserInternal } from '~/server/auth/users';
 import { adminFeatures } from '~/server/config/admin';
-import { externalEffectsEnabled } from '~/server/config/external-effects';
 import { previewSignInAthleteId } from '~/server/config/preview-sign-in';
 import { convexLiveUrlFor } from '~/server/library/live-configuration';
 import type { InitialAuth } from '~/store/auth';
@@ -58,14 +53,10 @@ export default async function AppShellLayout({
   // issue #116.
   if (session?.user?.id) {
     const user = await getUserInternal(session.user.id);
-    // Refreshing tokens calls Strava, so only look the account up where
-    // Strava is unreachable.
+    // Only the stored connection state is shown. Refreshing the token here
+    // would call Strava, and a refusal would take the whole page down.
     const account = user
-      ? await (
-          externalEffectsEnabled()
-            ? getAccountInternal
-            : findStravaAccountInternal
-        )({ userId: user.id })
+      ? await getLinkedAccountInternal({ userId: user.id })
       : null;
     const liveUrl = user ? await convexLiveUrlFor(user) : null;
     const features = adminFeatures(user?.athlete_id);
