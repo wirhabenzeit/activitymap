@@ -83,6 +83,26 @@ export function createAccountCredentialsService({
     return save(() => repository.reconnect(account));
   }
 
+  /**
+   * The account as stored, for showing whether Strava is connected and what
+   * was granted. It never calls Strava, so an expired token or a used-up
+   * request budget cannot make it fail. An account that has credentials again
+   * after a revocation is marked as connected.
+   */
+  async function getLinkedAccount(
+    identity: AccountIdentity,
+  ): Promise<Account | null> {
+    const account = await lookupAccount(identity);
+    if (
+      !account ||
+      (!account.revokedAt && !account.scheduledErasureAt) ||
+      !resolveAccountTokens(account).accessToken
+    )
+      return account;
+    // Null: the account changed meanwhile, and that change stands.
+    return (await repository.reconnect(account)) ?? account;
+  }
+
   async function normalizeCredentials(account: Account): Promise<Account> {
     if (account.revokedAt || account.scheduledErasureAt)
       throw new AccountCredentialsUnavailableError('revoked');
@@ -141,6 +161,7 @@ export function createAccountCredentialsService({
 
   return {
     lookupAccount,
+    getLinkedAccount,
     reconnectAccount,
     normalizeCredentials,
     refreshCredentials,

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import {
@@ -227,6 +226,59 @@ void test('missing account/refresh credentials and revoked grants never call Str
     assert.equal(f.calls, 0);
     assert.equal(f.writes, 0);
   }
+});
+
+void test('the linked account is shown without Strava, even with an expired token and no request budget left', async () => {
+  const expired = account({
+    accessTokenExpiresAt: new Date(NOW - 1000),
+    expiresAt: new Date(NOW - 1000),
+    expires_at: NOW / 1000 - 1,
+  });
+  const f = fixture(expired, async () => {
+    throw new StravaBudgetExceededError(15_921);
+  });
+  // The page used to resolve the account like this, and failed with it.
+  await assert.rejects(
+    f.service.getAccountWithCredentials({ userId: 'owner' }),
+    StravaBudgetExceededError,
+  );
+  assert.equal(f.calls, 1);
+  assert.deepEqual(
+    await f.service.getLinkedAccount({ userId: 'owner' }),
+    expired,
+  );
+  assert.equal(f.calls, 1);
+  assert.equal(f.writes, 0);
+  assert.equal(
+    await fixture(null).service.getLinkedAccount({ userId: 'owner' }),
+    null,
+  );
+});
+
+void test('showing the linked account lifts a revocation only once there are credentials again', async () => {
+  const marks = {
+    revokedAt: new Date(NOW - 100),
+    scheduledErasureAt: new Date(NOW + 1000),
+  };
+  const again = fixture(account(marks));
+  const shown = await again.service.getLinkedAccount({ userId: 'owner' });
+  assert.equal(shown?.revokedAt, null);
+  assert.equal(shown?.scheduledErasureAt, null);
+  assert.equal(again.calls, 0);
+
+  const without = account({
+    ...marks,
+    accessToken: null,
+    access_token: null,
+    refreshToken: null,
+    refresh_token: null,
+  });
+  const revoked = fixture(without);
+  assert.deepEqual(
+    await revoked.service.getLinkedAccount({ userId: 'owner' }),
+    without,
+  );
+  assert.equal(revoked.writes, 0);
 });
 
 void test('reconnection is an explicit guarded transition, independent from token normalization', async () => {
