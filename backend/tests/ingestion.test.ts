@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { afterEach, beforeEach, mock } from 'node:test';
 
+import polyline from '@mapbox/polyline';
 import { convexTest } from 'convex-test';
 
 import { createProviderGatewayHandler } from '../../src/app/api/internal/provider/v1/handler';
@@ -2700,6 +2701,20 @@ void test('a new library appears from the list at once and is completed newest f
 
 /** An account whose whole history is at the provider, after the first walk;
  * the budget refuses the first `refused` reads for four hours. */
+/** Let the walk that asks for missing matches finish, which pauses between
+ * its steps (`catalogue.next`). Within one longer jump it would overlap with
+ * reads: convex-test cannot store files from several actions at once. */
+async function finishWalk(convex: Convex) {
+  const under = () =>
+    convex.run(
+      async (ctx) =>
+        (await ctx.db.query('ownerHeads').first())!.catalogueAfter !==
+        undefined,
+    );
+  for (let i = 0; i < 50 && (await under()); i++) await advance(convex, 2_000);
+  assert.equal(await under(), false);
+}
+
 async function newLibrary(count: number, refused = 0) {
   const provider = fakeProvider();
   const convex = await owner();
@@ -2712,6 +2727,7 @@ async function newLibrary(count: number, refused = 0) {
     );
   await convex.mutation(internal.ingestionSweep.requestNow, { scope });
   await settle(convex);
+  await finishWalk(convex);
   return { provider, convex };
 }
 
@@ -2869,6 +2885,130 @@ void test('an owner who returns in the middle of a walk gets what it had left ou
   assert.equal(provider.reads.length, before);
   await advance(convex, CONFIRM_INTERVAL_MS);
   assert.equal(provider.reads.length, before + 3);
+});
+
+/** An activity whose summary line passes a place. The few points of the line
+ * are further apart than the matcher trusts in a recording. */
+const lined = (id: number, name: string, place = peak) => {
+  const { latitude, longitude } = place.location;
+  return detail(id, name, {
+    map: {
+      id: `a${id}`,
+      polyline: null,
+      summary_polyline: polyline.encode([
+        [latitude, longitude - 0.01],
+        [latitude, longitude + 0.01],
+      ]),
+    },
+  });
+};
+const placesOf = (
+  match: Awaited<ReturnType<typeof matches>> extends Map<number, infer Match>
+    ? Match
+    : never,
+) => match?.value.places.map((place) => place.name);
+
+/** A library known only from the provider's list: nobody uses the app, so
+ * no details are read. */
+async function listedLibrary(...ids: number[]) {
+  const provider = fakeProvider();
+  const convex = await liveOwner();
+  await publishLive(convex, [peak, other]);
+  await visit(convex, Date.now() - ACTIVE_FOR_MS);
+  for (const id of ids) {
+    provider.set(lined(id, `Ride ${id}`));
+    provider.record(String(id), pastThePeak);
+  }
+  await advance(convex, 10 * 60_000);
+  await convex.mutation(internal.ingestionSweep.requestNow, { scope });
+  await settle(convex);
+  await finishWalk(convex);
+  return { provider, convex };
+}
+
+void test('an activity known only from the list gets its places from the summary line', async () => {
+  const { provider, convex } = await listedLibrary(1, 2);
+  assert.deepEqual(provider.reads, []);
+  const found = await matches(convex);
+  for (const id of [1, 2]) {
+    const { value, revision } = found.get(id)!;
+    assert.deepEqual(
+      [value.status, value.streamGeneration, value.streamRevision, revision],
+      ['complete', null, '0', 1],
+    );
+    assert.deepEqual(placesOf(found.get(id)), ['Synthetic']);
+    // The line has no distances to place the visit on a profile.
+    assert.deepEqual(value.places[0]!.visits, [{ distanceM: null }]);
+  }
+  assert.deepEqual([...(await placeTiles(convex)).keys()].sort(), [1, 2]);
+
+  // A changed catalogue matches the line again, still without a read.
+  await publishLive(convex, [{ ...peak, displayName: 'Renamed' }, other]);
+  await settle(convex);
+  await advance(convex, 2_000);
+  assert.deepEqual(placesOf((await matches(convex)).get(1)), ['Renamed']);
+  assert.deepEqual(provider.reads, []);
+});
+
+void test('the recording replaces the places of the summary line by itself', async () => {
+  const { provider, convex } = await listedLibrary(1);
+  assert.deepEqual(placesOf((await matches(convex)).get(1)), ['Synthetic']);
+  // The recording shows that the ride went elsewhere.
+  provider.record(
+    '1',
+    track(other.location.latitude, other.location.longitude),
+  );
+  // The details arrive, but the samples are refused at first: the places of
+  // the line stay meanwhile.
+  provider.fail({ kind: 'rate_limited', retryAfterSeconds: 60 }, 'streams');
+  await ingest(convex, '1');
+  let { activities } = await state(convex);
+  assert.equal(activities[0]!.dto!.geometry_state, 'detailed');
+  assert.equal(activities[0]!.recording, undefined);
+  assert.deepEqual(placesOf(activities[0]!.projection?.match), ['Synthetic']);
+
+  await advance(convex, 60_000);
+  ({ activities } = await state(convex));
+  const { recording, projection } = activities[0]!;
+  assert(recording);
+  assert.deepEqual(placesOf(projection?.match), ['Other']);
+  assert.equal(
+    projection!.match!.value.streamGeneration,
+    projection!.streams!.generation,
+  );
+});
+
+void test('a changed summary line drops the places found along the old one', async () => {
+  const { provider, convex } = await listedLibrary(1);
+  provider.set(lined(1, 'Ride 1', other));
+  provider.fail({ kind: 'rate_limited', retryAfterSeconds: 60 }, 'streams');
+  await ingest(convex, '1');
+  assert.equal((await matches(convex)).get(1), undefined);
+  assert.deepEqual([...(await placeTiles(convex)).keys()], []);
+});
+
+void test('a waiting match of a summary line does not keep the details from being asked for', async () => {
+  const count = CONFIRM_LIMIT;
+  const { convex } = await listedLibrary(
+    ...Array.from({ length: count }, (_, index) => index + 1),
+  );
+  // Matches wait for all of them, as after a changed catalogue, when the
+  // owner returns. They were asked for as history before.
+  await convex.run(async (ctx) => {
+    for (const job of await ctx.db.query('ingestionJobs').collect())
+      await ctx.db.patch('ingestionJobs', job._id, {
+        status: 'queued',
+        phase: 'match',
+        rematch: true,
+        backfill: true,
+        dueAt: Date.now() + 60_000,
+      });
+  });
+  await visit(convex);
+  await settle(convex);
+  const { jobs } = await state(convex);
+  assert.equal(jobs.length, count);
+  assert(jobs.every((job) => job.phase === 'source' && job.backfill));
 });
 
 void test('jobs queued before backfills were marked are recognized', () => {

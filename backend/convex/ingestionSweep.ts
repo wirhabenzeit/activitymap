@@ -10,6 +10,7 @@ import {
 } from './_generated/server';
 import { activityMetadataValidator } from './activityValidators';
 import { activityFor, applySourceRecord } from './activityWrites';
+import { matchMissing } from './catalogue';
 import {
   LEASE_MS,
   incomplete,
@@ -39,7 +40,9 @@ import { idKey, ownerFor } from './owners';
  *   one recorded by the previous sweep, or when its job is blocked or
  *   failed. The first time a known activity is seen there is no fingerprint
  *   to compare with, so the summary is compared with the stored activity.
- *   An empty page ends the scan.
+ *   An empty page ends the scan and starts the walk that finds the places
+ *   along activities that have no match yet (`catalogue.matchMissing`), from
+ *   their summary line while they have no recording.
  * - **Confirming.** An activity that the list did not contain is not
  *   thereby deleted. `confirm` walks the library and asks for each activity
  *   the scan did not see; the job's detail read decides whether it is gone.
@@ -325,7 +328,12 @@ export const applyPage = internalMutation({
           ? row.dto
           : undefined;
       let wanted: boolean;
-      if (job?.status === 'blocked' || job?.status === 'failed') wanted = true;
+      // A match that failed needs no read; `matchMissing` asks for it again.
+      if (
+        job?.status === 'blocked' ||
+        (job?.status === 'failed' && job.phase !== 'match')
+      )
+        wanted = true;
       else if (job?.summary !== undefined) wanted = job.summary !== fingerprint;
       else
         wanted =
@@ -364,6 +372,7 @@ export const applyPage = internalMutation({
             listReadAt: Date.now(),
           }
         : { page: sweep.page + 1 };
+    if (args.items.length === 0) await matchMissing(ctx, owner);
     await extend(ctx, sweep, args.claim, next);
     return stepFor(owner, args.claim, { ...sweep, ...next });
   },
@@ -451,7 +460,10 @@ export const confirm = internalMutation({
     const limit =
       queued.length === CONFIRM_PAGE
         ? 0
-        : CONFIRM_LIMIT - queued.filter(isBackfill).length;
+        : CONFIRM_LIMIT -
+          // A match alone uses none of that budget.
+          queued.filter((job) => isBackfill(job) && job.phase !== 'match')
+            .length;
     if (limit <= 0) return release(ctx, sweep, now + CONFIRM_INTERVAL_MS);
     const rows = await ctx.db
       .query('activities')
@@ -480,10 +492,11 @@ export const confirm = internalMutation({
         continue;
       const job = await jobFor(ctx, owner._id, row.key);
       // In the list and complete: nothing to ask for. A job that is already
-      // waiting or running will get there by itself.
+      // waiting or running will get there by itself, unless it is only for
+      // the match of the summary line.
       if (
         job?.seen === sweep.number &&
-        (!incomplete(row) || job.status === 'queued')
+        (!incomplete(row) || (job.status === 'queued' && job.phase !== 'match'))
       )
         continue;
       // In the list, so nothing is in doubt; only its details are missing.

@@ -374,7 +374,7 @@ export function totals({ users, catalogue }: AdminSnapshot) {
     /** Of connected users whose matches have been counted. */
     matched: total(connected, (user) => user.matches?.matched ?? 0),
     toMatch: total(connected, (user) =>
-      user.matches ? (user.counts?.recordings ?? 0) : 0,
+      user.matches ? (user.counts?.activities ?? 0) : 0,
     ),
     rematched: total(users, ({ matches }) =>
       matches && matches.rematched.revision === catalogue?.revision

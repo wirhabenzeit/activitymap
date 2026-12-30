@@ -420,7 +420,7 @@ export function PlacesView({ snapshot }: Props) {
           )}
           {sum.toMatch.count > 0 && (
             <Meter
-              label="Recordings matched"
+              label="Activities matched"
               used={sum.matched.count}
               limit={sum.toMatch.count}
             />

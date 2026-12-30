@@ -148,8 +148,19 @@ export async function applySourceRecord(
     await ctx.storage.delete(oldRecording.file);
     await ctx.db.delete('recordings', oldRecording._id);
   }
-  // The match goes with the samples (or the activity) it was computed from.
-  if (!preserve) await replacePlaceTiles(ctx, owner._id, key, []);
+  // A match of the summary line stays while the line does: reading the
+  // activity in full must not hide its places until the recording is here.
+  const keepsMatch =
+    preserve ||
+    !!(
+      args.dto?.map_summary_polyline &&
+      matchedBefore &&
+      !prior!.recording &&
+      !prior!.projection!.streams &&
+      prior!.dto!.map_summary_polyline === args.dto.map_summary_polyline
+    );
+  // Otherwise it goes with the samples (or the activity) it was computed from.
+  if (!keepsMatch) await replacePlaceTiles(ctx, owner._id, key, []);
   const common = {
     owner: owner._id,
     key,
@@ -199,7 +210,7 @@ export async function applySourceRecord(
         }),
       }
     : undefined;
-  const nextMatch = preserve
+  const nextMatch = keepsMatch
     ? prior?.projection?.match
     : await manualPlaceholderMatch(ctx, owner, key, dto.id, {
         streams: nextStreams,
@@ -409,7 +420,10 @@ export const publishRecording = internalMutation({
 
 export const publishMatchArgs = {
   ...fence,
-  recording: v.id('recordings'),
+  /** What was matched: the recording, or the summary line of an activity
+   * that has none (null). */
+  recording: v.union(v.id('recordings'), v.null()),
+  line: v.optional(v.union(v.string(), v.null())),
   catalogue: v.string(),
   /** The live catalogue revision current when the match started. */
   revision: v.optional(v.number()),
@@ -423,7 +437,11 @@ export async function publishMatchRecord(
   const scope = await publicationScope(ctx, args);
   if (
     !scope ||
-    scope.row.recording !== args.recording ||
+    (scope.row.recording ?? null) !== args.recording ||
+    (args.recording === null &&
+      (!args.line ||
+        !!scope.projection.streams ||
+        scope.dto.map_summary_polyline !== args.line)) ||
     scope.owner.catalogue !== args.catalogue
   )
     return false;
@@ -432,8 +450,8 @@ export async function publishMatchRecord(
   if (
     result.activityId !== args.id ||
     result.userId !== owner.userId ||
-    result.streamGeneration !== projection.streams?.generation ||
-    result.streamRevision !== projection.streams?.revision
+    result.streamGeneration !== (projection.streams?.generation ?? null) ||
+    result.streamRevision !== (projection.streams?.revision ?? '0')
   )
     throw new Error('Matching result source mismatch');
   const revision = args.revision ?? 0;

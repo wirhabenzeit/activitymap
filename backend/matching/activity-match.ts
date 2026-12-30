@@ -15,6 +15,7 @@ import {
   uniqueQueryWindows,
 } from '../../src/server/places/query-windows';
 import type { CandidatePlace } from '../../src/server/places/run-types';
+import { prepareSummaryLine } from '../../src/server/places/summary-line';
 import {
   type PreparedTrack,
   prepareTrack,
@@ -26,9 +27,10 @@ import { MAX_RECORDING_BYTES, decodeWhole } from '../recording/codec';
 import { matchingTiles, readMatchingTiles } from './tiles';
 
 /**
- * Place matching for recordings held here, for Node actions: the application
- * matcher, coverage and track preparation, reading recordings from file
- * storage and published candidate places by tile for the ingestion worker.
+ * Place matching for recordings held here, and for the summary lines of
+ * activities that have none yet, for Node actions: the application matcher,
+ * coverage and track preparation, reading recordings from file storage and
+ * published candidate places by tile for the ingestion worker.
  */
 
 const policy = SERVER_MATCHER_POLICY;
@@ -53,7 +55,8 @@ export type MatchRecording = {
 export type PreparedActivity = {
   key: string;
   id: string;
-  recording: Pick<MatchRecording, 'id' | 'generation' | 'revision'>;
+  /** The samples the result names; `LINE_SOURCE` for a summary line. */
+  source: { generation: string | null; revision: string };
   track: PreparedTrack | undefined;
   tooLarge: boolean;
 };
@@ -94,11 +97,29 @@ export async function prepareActivity(
   return {
     key: item.key,
     id: item.id,
-    recording,
+    source: recording,
     tooLarge,
     track: tooLarge
       ? undefined
       : prepareTrack(payload as Parameters<typeof prepareTrack>[0], policy),
+  };
+}
+
+/** What clients expect of an activity without a recording. */
+const LINE_SOURCE = { generation: null, revision: '0' };
+
+/** Prepare the summary line of an activity without a recording. */
+export function prepareLine(item: {
+  key: string;
+  id: string;
+  line: string;
+}): PreparedActivity {
+  return {
+    key: item.key,
+    id: item.id,
+    source: LINE_SOURCE,
+    tooLarge: false,
+    track: prepareSummaryLine(item.line, policy) ?? undefined,
   };
 }
 
@@ -115,7 +136,6 @@ export async function matchPrepared(
 ): Promise<
   {
     key: string;
-    recording: Id<'recordings'>;
     result: ActivityPlacesResponse;
     tiles: string[];
   }[]
@@ -151,7 +171,6 @@ export async function matchPrepared(
   for (const [index, item] of prepared.entries())
     results.push({
       key: item.key,
-      recording: item.recording.id,
       tiles: matchingTiles(windowsOf[index]!),
       result: activityPlacesResponseSchema.parse(
         await matcher.match(
@@ -160,8 +179,8 @@ export async function matchPrepared(
             activityId: item.id,
             input: {
               payload: null,
-              generation: item.recording.generation,
-              revision: item.recording.revision,
+              generation: item.source.generation,
+              revision: item.source.revision,
               too_large: item.tooLarge,
             },
           },
