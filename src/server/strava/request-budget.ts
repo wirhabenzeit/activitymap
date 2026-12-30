@@ -30,10 +30,10 @@ export class StravaBudgetBusyError extends StravaBudgetExceededError {
  * What reading account histories leaves of each window for everything else:
  * the activity lists of new accounts (one read for 100 activities), sign-ins,
  * token refreshes, new activities and edits. All accounts share
- * what remains, so any number of new accounts reads at most 2,000 of
+ * what remains, so any number of new accounts reads at most 1,500 of
  * Strava's 3,000 reads a day.
  */
-export const STRAVA_BACKFILL_RESERVES = { fifteenMinutes: 175, daily: 1000 };
+export const STRAVA_BACKFILL_RESERVES = { fifteenMinutes: 175, daily: 1500 };
 
 export const STRAVA_RATE_LIMIT_15_MINUTE_RESERVE = 25;
 export const STRAVA_RATE_LIMIT_DAILY_RESERVE = 100;
