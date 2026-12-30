@@ -107,6 +107,8 @@ const WINDOWS = [
 ] as const;
 const RESERVE_15_MINUTES = 25;
 const RESERVE_DAILY = 100;
+/** How often one request may pass a daily limit reached by our own count. */
+const PROBE_INTERVAL_MS = 60_000;
 const reserveOf = (duration: number) =>
   duration === 900_000 ? RESERVE_15_MINUTES : RESERVE_DAILY;
 const startOf = (now: number, duration: number) =>
@@ -114,7 +116,12 @@ const startOf = (now: number, duration: number) =>
 
 /** Reserve one request. Answers when it was reserved, or why not: the
  * budget is used up (with the seconds to wait) or too many requests are in
- * flight. Nothing is reserved unless every window has room. */
+ * flight. Nothing is reserved unless every window has room.
+ *
+ * Our count can be too high, and without requests nothing would correct it.
+ * So while a day is used up by our count alone, one request a minute is let
+ * through: its answer brings the provider's count (`observe`), which either
+ * makes room again or blocks the window until it ends. */
 export const reserve = internalMutation({
   args: {
     read: v.boolean(),
@@ -154,7 +161,21 @@ export const reserve = internalMutation({
         (window.duration === 900_000 ? args.fifteenMinutes : args.daily) ?? 0,
       );
       const blocked = blockedUntil !== undefined && blockedUntil > startedAt;
-      if (blocked || used >= Math.max(0, ceiling - held))
+      const full = used >= Math.max(0, ceiling - held);
+      const probe =
+        full &&
+        !blocked &&
+        window.duration === 86_400_000 &&
+        // A caller that leaves more to others is not the one to ask.
+        held === RESERVE_DAILY &&
+        startedAt - ((sameWindow && previous.probedAt) || 0) >=
+          PROBE_INTERVAL_MS;
+      const probedAt = probe
+        ? startedAt
+        : sameWindow
+          ? previous.probedAt
+          : undefined;
+      if (blocked || (full && !probe))
         return {
           ok: false,
           busy: false,
@@ -177,6 +198,7 @@ export const reserve = internalMutation({
           ceiling,
           ...(sameWindow &&
             previous.reported !== undefined && { reported: previous.reported }),
+          ...(probedAt !== undefined && { probedAt }),
         },
       });
     }

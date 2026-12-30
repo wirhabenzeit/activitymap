@@ -830,17 +830,69 @@ void test('reading histories stops early enough to leave budget for everything e
         });
       }
     });
-  await used(1999, 0);
+  await used(2499, 0);
   await backfill.reserve(true);
   await assert.rejects(backfill.reserve(true), StravaBudgetExceededError);
   await other.reserve(true);
-  await used(2899, 0);
-  await other.reserve(true);
-  await assert.rejects(other.reserve(true), StravaBudgetExceededError);
+  // What it leaves is not touched by probing (see the next test).
+  await used(2900, 0);
+  await assert.rejects(backfill.reserve(true), StravaBudgetExceededError);
   // The same within a quarter of an hour.
   await used(0, 175);
   await assert.rejects(backfill.reserve(true), StravaBudgetExceededError);
   await other.reserve(true);
+});
+
+void test('a day used up by our own count is checked against the provider', async (t) => {
+  const { convex, call } = setup(t);
+  const budget = convexStravaRequestBudget(undefined, call);
+  const full = async () => {
+    await convex.run(async (ctx) => {
+      for (const row of await ctx.db.query('providerBudget').collect())
+        await ctx.db.patch('providerBudget', row._id, {
+          used: row.key.endsWith(':day') ? 2900 : 0,
+          ceiling: row.key.endsWith(':day') ? 3000 : 300,
+          probedAt: undefined,
+        });
+    });
+  };
+  const usage = (usageDaily: number) => {
+    const window = {
+      limit15Minutes: 300,
+      limitDaily: 3000,
+      usage15Minutes: 1,
+      usageDaily,
+    };
+    return { overall: window, read: window };
+  };
+  await budget.observe(await budget.reserve(true), null, 200);
+
+  // One request passes; the others wait for its answer.
+  await full();
+  const probe = await budget.reserve(true);
+  await assert.rejects(budget.reserve(true), StravaBudgetExceededError);
+  // The provider counted far less: there is room again.
+  await budget.observe(probe, usage(1681), 200);
+  await budget.observe(await budget.reserve(true), usage(1682), 200);
+
+  // An answer without a count (a token refresh) allows another a minute on.
+  await full();
+  await budget.observe(await budget.reserve(true), null, 200);
+  await assert.rejects(budget.reserve(true), StravaBudgetExceededError);
+  await convex.run(async (ctx) => {
+    for (const row of await ctx.db.query('providerBudget').collect())
+      if (row.probedAt !== undefined)
+        await ctx.db.patch('providerBudget', row._id, {
+          probedAt: row.probedAt - 60_000,
+        });
+  });
+  // The provider agrees that the day is used up: nothing passes any more.
+  await budget.observe(await budget.reserve(true), usage(2900), 200);
+  await convex.run(async (ctx) => {
+    for (const row of await ctx.db.query('providerBudget').collect())
+      await ctx.db.patch('providerBudget', row._id, { probedAt: 0 });
+  });
+  await assert.rejects(budget.reserve(true), StravaBudgetExceededError);
 });
 
 void test('batched rate limits retain ordered rejection and do not count later buckets', async (t) => {

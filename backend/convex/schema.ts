@@ -216,6 +216,8 @@ export default defineSchema({
     used: v.number(),
     /** The most the provider reported for this window. */
     reported: v.optional(v.number()),
+    /** When a request was last let through to learn the provider's count. */
+    probedAt: v.optional(v.number()),
     inFlight: v.number(),
     ceiling: v.number(),
     blockedUntil: v.optional(v.number()),

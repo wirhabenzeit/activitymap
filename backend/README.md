@@ -467,7 +467,7 @@ full.
   read decides. The same walk asks for activities that are in the list but
   incomplete here: never read in full, photos out of date, or no recording.
   At most 20 are asked for per hour and owner, less those still waiting.
-  They read as backfills: all owners together stop at 2,000 of the provider's
+  They read as backfills: all owners together stop at 2,500 of the provider's
   3,000 daily reads (`STRAVA_BACKFILL_RESERVES`), which leaves the rest to
   sign-ins, token refreshes and new activities. A backfill that is refused
   waits, and comes back within an hour after the window ends; an event for
