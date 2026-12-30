@@ -2,10 +2,12 @@ import { v } from 'convex/values';
 
 import type { Doc } from './_generated/dataModel';
 import {
+  type MutationCtx,
   type QueryCtx,
   internalMutation,
   internalQuery,
 } from './_generated/server';
+import { ownerReturned } from './ingestionSweep';
 
 /**
  * The sign-in store: the records the app's auth library (Better Auth) keeps,
@@ -252,6 +254,12 @@ export const count = internalQuery({
     (await select(ctx, known(args.model), args.where ?? [])).length,
 });
 
+/** A new or renewed session is a person using the app. */
+async function sessionWritten(ctx: MutationCtx, name: Model, doc: Fields) {
+  if (name === 'session' && typeof doc.userId === 'string')
+    await ownerReturned(ctx, doc.userId);
+}
+
 export const create = internalMutation({
   args: { model, data: v.any() },
   handler: async (ctx, args): Promise<Fields> => {
@@ -265,6 +273,7 @@ export const create = internalMutation({
       .unique();
     if (taken) throw new Error('An auth record with this id exists');
     await ctx.db.insert('authRecords', record);
+    await sessionWritten(ctx, name, record.doc as Fields);
     return record.doc;
   },
 });
@@ -290,6 +299,7 @@ export const update = internalMutation({
       const next = { ...(row.doc as Fields), ...(args.update as Fields) };
       next.id = (row.doc as Fields).id;
       await ctx.db.replace('authRecords', row._id, stored(name, next));
+      await sessionWritten(ctx, name, next);
       last = args.returning === 'before' ? (row.doc as Fields) : next;
     }
     return args.many ? targets.length : last;

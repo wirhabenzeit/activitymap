@@ -50,6 +50,8 @@ import { idKey, ownerFor } from './owners';
  *   waiting. They read as backfills (`ingestion.isBackfill`), for which all
  *   owners share one part of the request budget, so neither a wrong list, a
  *   large backlog nor many new accounts can use up the rest.
+ *   Incomplete activities are left out while the owner is away
+ *   (`recentlyActive`), and the walk starts over when they return.
  *
  * Leases, claims and the writer check work as they do for jobs.
  */
@@ -58,6 +60,9 @@ export const SWEEP_INTERVAL_MS = 6 * 24 * 60 * 60_000;
 export const CONFIRM_LIMIT = 20;
 export const CONFIRM_INTERVAL_MS = 60 * 60_000;
 const CONFIRM_PAGE = 200;
+/** How long after an owner last used the app their history is completed.
+ * Someone who signs in once does not get thousands of provider reads. */
+export const ACTIVE_FOR_MS = 5 * 24 * 60 * 60_000;
 /** Rejected credentials: look again once a day. */
 const BLOCKED_RETRY_MS = 24 * 60 * 60_000;
 export const SWEEP_PAGE_SIZE = 100;
@@ -95,6 +100,49 @@ export function jobFor(ctx: QueryCtx, owner: Id<'owners'>, activity: string) {
       q.eq('owner', owner).eq('activity', activity),
     )
     .unique();
+}
+
+/**
+ * Whether the owner used the app (website or iOS) in the last days. A sign-in
+ * creates a session, and Better Auth renews it when it is used more than a
+ * day after the last renewal (`updateAge` in src/lib/auth.ts), so this is
+ * exact to a day. Provider events do not touch sessions.
+ */
+async function recentlyActive(ctx: QueryCtx, userId: string, now: number) {
+  const sessions = await ctx.db
+    .query('authRecords')
+    .withIndex('by_model_userId', (q) =>
+      q.eq('model', 'session').eq('userId', userId),
+    )
+    .order('desc')
+    .take(100);
+  return sessions.some(({ doc }) => {
+    const { updatedAt } = doc as { updatedAt?: string | number };
+    return (
+      updatedAt !== undefined &&
+      now - new Date(updatedAt).getTime() < ACTIVE_FOR_MS
+    );
+  });
+}
+
+/** The owner signed in or their session was renewed (convex/authStore.ts):
+ * go on completing the history if that was paused. */
+export async function ownerReturned(ctx: MutationCtx, userId: string) {
+  const owner = await ownerFor(ctx, userId);
+  const sweep = owner && (await sweepFor(ctx, owner._id));
+  if (!owner || !sweep?.detailsPaused) return;
+  const resumed = { detailsPaused: undefined, after: '' };
+  // An unfinished sweep gets there by itself, at its own time.
+  if (sweep.phase !== 'idle')
+    return ctx.db.patch('ingestionSweeps', sweep._id, resumed);
+  // The list was read; only the walk is repeated.
+  const now = Date.now();
+  await ctx.db.patch('ingestionSweeps', sweep._id, {
+    ...resumed,
+    phase: 'confirming',
+    dueAt: now,
+  });
+  await schedule(ctx, owner._id, now);
 }
 
 /** Strava refuses to list the owner's activities: access was withdrawn, or
@@ -221,6 +269,7 @@ export const claim = internalMutation({
             page: 1,
             scanBefore: Math.floor(now / 1000),
             after: '',
+            detailsPaused: undefined,
           }
         : {};
     const lease = { claim: number, expiresAt: now + LEASE_MS };
@@ -414,8 +463,10 @@ export const confirm = internalMutation({
       // Newest first: what an account looks at most is completed first.
       .order('desc')
       .take(CONFIRM_PAGE);
+    const active = await recentlyActive(ctx, owner.userId, now);
     let asked = 0;
     let after = sweep.after;
+    let detailsPaused = sweep.detailsPaused;
     for (const row of rows) {
       if (asked >= limit) break;
       after = row.key;
@@ -433,6 +484,11 @@ export const confirm = internalMutation({
         (!incomplete(row) || job.status === 'queued')
       )
         continue;
+      // In the list, so nothing is in doubt; only its details are missing.
+      if (!active && job?.seen === sweep.number) {
+        detailsPaused = true;
+        continue;
+      }
       await ctx.db.patch(
         'ingestionJobs',
         await requestIngestion(ctx, owner._id, row.key, { backfill: true }),
@@ -441,13 +497,17 @@ export const confirm = internalMutation({
       asked++;
     }
     if (asked >= limit)
-      return release(ctx, sweep, now + CONFIRM_INTERVAL_MS, { after });
+      return release(ctx, sweep, now + CONFIRM_INTERVAL_MS, {
+        after,
+        detailsPaused,
+      });
     if (rows.length === CONFIRM_PAGE)
-      return release(ctx, sweep, now, { after });
+      return release(ctx, sweep, now, { after, detailsPaused });
     await release(ctx, sweep, now + SWEEP_INTERVAL_MS, {
       phase: 'idle',
       after: '',
       completedAt: now,
+      detailsPaused,
     });
   },
 });

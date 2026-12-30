@@ -17,6 +17,7 @@ import {
   nextCheck,
   number,
   oldestDueAt,
+  paused,
   problemHref,
   problems,
   pushState,
@@ -219,6 +220,12 @@ export function UserView({ snapshot, user }: Props & { user: AdminUser }) {
           {sweep?.error && (
             <Row label="Last full check" value={reasonText(sweep.error)} />
           )}
+          {paused(user) && (
+            <Row
+              label="Import of older details"
+              value="Paused until they open the app"
+            />
+          )}
           {user.erasureDueAt !== null && (
             <Row label="Erasure" value={until(user.erasureDueAt, now)} />
           )}
@@ -301,19 +308,28 @@ export function ActivitiesView({ snapshot }: Props) {
           [number(sum.recordings.count), 'recordings'],
           [number(sum.photos.count), 'photos'],
           [number(sum.toFetch.count), 'to fetch'],
+          ...(sum.paused.count > 0
+            ? [[number(sum.paused.count), 'paused'] as [string, string]]
+            : []),
           [atLeast(sum.failed.count, sum.failed.capped), 'failed or blocked'],
         ]}
       />
       <Unfinished
         users={snapshot.users}
-        text={({ counts, jobs }) => [
-          ...(counts?.toFetch ? [`${number(counts.toFetch)} to fetch`] : []),
-          ...(jobs.failed.activities
-            ? [`${atLeast(jobs.failed.activities, jobs.failed.capped)} failed`]
-            : []),
-          ...(jobs.blocked.activities
+        text={(user) => [
+          ...(user.counts?.toFetch
             ? [
-                `${atLeast(jobs.blocked.activities, jobs.blocked.capped)} blocked`,
+                `${number(user.counts.toFetch)} ${paused(user) ? 'paused' : 'to fetch'}`,
+              ]
+            : []),
+          ...(user.jobs.failed.activities
+            ? [
+                `${atLeast(user.jobs.failed.activities, user.jobs.failed.capped)} failed`,
+              ]
+            : []),
+          ...(user.jobs.blocked.activities
+            ? [
+                `${atLeast(user.jobs.blocked.activities, user.jobs.blocked.capped)} blocked`,
               ]
             : []),
         ]}

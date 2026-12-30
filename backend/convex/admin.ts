@@ -264,6 +264,8 @@ async function userFigures(ctx: QueryCtx, owner: Doc<'owners'>, now: number) {
       /** `completedAt` for a sweep that finished before `listReadAt` was
        * recorded. */
       listReadAt: sweep.listReadAt ?? sweep.completedAt ?? null,
+      /** Older details wait until the user comes back (ingestionSweep). */
+      detailsPaused: sweep.detailsPaused === true,
     },
     jobs: {
       queued: split(queued),

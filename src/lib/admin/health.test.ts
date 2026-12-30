@@ -55,6 +55,7 @@ function user(change: Partial<AdminUser> = {}): AdminUser {
       running: false,
       error: null,
       listReadAt: now - 4 * DAY,
+      detailsPaused: false,
     },
     jobs: {
       queued: none,
@@ -463,4 +464,28 @@ void test('an athlete ID names the active record when two share it', () => {
   assert.equal(userByAthlete([old, real], '42'), real);
   assert.equal(userByAthlete([old], '42'), old);
   assert.equal(userByAthlete([old], '43'), undefined);
+});
+
+void test('a user who is away is paused, and what is left counts apart', () => {
+  const left = { counts: { ...user().counts!, toFetch: 7 } };
+  const away = user({ ...left, ...sweep({ detailsPaused: true }) });
+  assert.deepEqual(userState(away, now), { tone: 'off', text: 'Paused' });
+  assert.equal(userState(user(left), now).text, 'Importing');
+  // With nothing left there is nothing to pause.
+  assert.equal(
+    userState(user(sweep({ detailsPaused: true })), now).text,
+    'Connected',
+  );
+  // Work that was already queued still runs.
+  const { jobs } = away;
+  const queued = { ...jobs.queued, activities: 1 };
+  assert.equal(
+    userState({ ...away, jobs: { ...jobs, queued } }, now).text,
+    'Working',
+  );
+  const value = snapshot([away]);
+  assert.equal(totals(value).toFetch.count, 0);
+  assert.equal(totals(value).paused.count, 7);
+  assert.match(tabStates(value).activities.text, /7 paused/);
+  assert.equal(tabStates(value).activities.tone, 'ok');
 });

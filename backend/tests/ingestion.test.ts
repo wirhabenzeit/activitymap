@@ -31,6 +31,7 @@ import {
   requestMatch,
 } from '../convex/ingestion';
 import {
+  ACTIVE_FOR_MS,
   CONFIRM_INTERVAL_MS,
   CONFIRM_LIMIT,
   EXPLICIT_REQUEST_COOLDOWN_MS,
@@ -70,6 +71,7 @@ const modules = {
   './sync.ts': () => import('../convex/sync'),
   './library.ts': () => import('../convex/library'),
   './shares.ts': () => import('../convex/shares'),
+  './authStore.ts': () => import('../convex/authStore'),
 };
 
 const actor = { userId: 'owner', athleteId: '42' };
@@ -252,11 +254,28 @@ async function advance(convex: Convex, ms: number) {
   await settle(convex);
 }
 
-/** An owner that reads from Convex and that Convex writes for. */
+/** The owner uses the app at this time: a sign-in, or a renewed session. */
+async function visit(convex: Convex, at = Date.now()) {
+  const updatedAt = new Date(at).toISOString();
+  const renewed = await convex.mutation(internal.authStore.update, {
+    model: 'session',
+    where: [{ field: 'userId', value: actor.userId }],
+    update: { updatedAt },
+  });
+  if (!renewed)
+    await convex.mutation(internal.authStore.create, {
+      model: 'session',
+      data: { id: 's1', token: 't1', userId: actor.userId, updatedAt },
+    });
+}
+
+/** An owner that reads from Convex and that Convex writes for, and who uses
+ * the app all the time unless a test says otherwise. */
 async function owner(
   matching = { catalogue: 'a'.repeat(64), matchingVersion: 'b'.repeat(64) },
 ) {
   const convex = convexTest(schema, modules);
+  await visit(convex, Date.now() + 365 * 86_400_000);
   await convex.mutation(internal.owners.provision, {
     ...scope,
     backend: 'convex',
@@ -2769,6 +2788,87 @@ void test('an event lifts the wait of a backfill, also of one under way', async 
   assert.deepEqual(provider.reads.slice(3), ['activity 2', 'activity 2']);
   assert.equal(provider.backfills.length, 3);
   assert((await state(convex)).jobs.every((job) => job.status === 'idle'));
+});
+
+void test('the history of an owner who does not come back is completed only when they do', async () => {
+  const count = 2 * CONFIRM_LIMIT + 5;
+  const { provider, convex } = await newLibrary(count);
+  assert.equal(provider.reads.length, CONFIRM_LIMIT);
+  await visit(convex);
+  await settle(convex);
+
+  // Within the days after the visit the import goes on; after them it stops.
+  await advance(convex, CONFIRM_INTERVAL_MS);
+  assert.equal(provider.reads.length, 2 * CONFIRM_LIMIT);
+  await visit(convex, Date.now() - ACTIVE_FOR_MS);
+  await advance(convex, CONFIRM_INTERVAL_MS);
+  assert.equal(provider.reads.length, 2 * CONFIRM_LIMIT);
+  let { sweep } = await state(convex);
+  assert.deepEqual([sweep!.phase, sweep!.detailsPaused], ['idle', true]);
+
+  // The next sweeps keep the list up to date: a new activity and a deleted
+  // one are noticed, and the history stays as it is.
+  provider.remove('1');
+  await ingest(convex, '1');
+  const before = provider.reads.length;
+  provider.set(manual(99, 'New ride'));
+  await ingest(convex, '99');
+  assert.equal(provider.reads.length, before + 1);
+  provider.remove('2');
+  await advance(convex, SWEEP_INTERVAL_MS);
+  assert.deepEqual(provider.reads.slice(before + 1), ['activity 2']);
+  ({ sweep } = await state(convex));
+  assert.deepEqual([sweep!.phase, sweep!.detailsPaused], ['idle', true]);
+
+  // Back again: the rest follows at once, without reading the list again.
+  const lists = provider.lists.length;
+  await visit(convex);
+  await settle(convex);
+  assert.equal(provider.lists.length, lists);
+  const after = await state(convex);
+  assert.deepEqual(
+    [after.sweep!.phase, after.sweep!.detailsPaused],
+    ['idle', undefined],
+  );
+  assert(
+    after.activities.every(
+      (row) => row.deleted || row.dto?.geometry_state === 'detailed',
+    ),
+  );
+  // Another visit has nothing to resume.
+  const reads = provider.reads.length;
+  await visit(convex);
+  await settle(convex);
+  assert.equal(provider.reads.length, reads);
+});
+
+void test('an owner who returns in the middle of a walk gets what it had left out', async () => {
+  const { provider, convex } = await newLibrary(3);
+  await convex.run(async (ctx) => {
+    for (const row of await ctx.db.query('activities').collect())
+      await ctx.db.patch('activities', row._id, {
+        dto: { ...row.dto!, geometry_state: 'summary' },
+      });
+    const sweep = await ctx.db.query('ingestionSweeps').first();
+    // As after a first page without details; the next is due in an hour.
+    await ctx.db.patch('ingestionSweeps', sweep!._id, {
+      phase: 'confirming',
+      after: '00000000000000000002',
+      dueAt: Date.now() + CONFIRM_INTERVAL_MS,
+      detailsPaused: true,
+    });
+    await ctx.scheduler.runAfter(
+      CONFIRM_INTERVAL_MS,
+      internal.ingestionWorker.sweep,
+      { owner: sweep!.owner },
+    );
+  });
+  const before = provider.reads.length;
+  await visit(convex);
+  await settle(convex);
+  assert.equal(provider.reads.length, before);
+  await advance(convex, CONFIRM_INTERVAL_MS);
+  assert.equal(provider.reads.length, before + 3);
 });
 
 void test('jobs queued before backfills were marked are recognized', () => {
