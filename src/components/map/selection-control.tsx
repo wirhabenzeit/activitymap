@@ -9,7 +9,6 @@ import {
 import { type IControl, useControl } from 'react-map-gl/maplibre';
 
 import { MATCHED_PLACES_HIT_LAYER } from '~/lib/activity-places';
-import { onSingleTap } from '~/lib/map-single-tap';
 
 const styles = `
 .boxdraw {
@@ -54,7 +53,6 @@ export class SelectionControl implements IControl {
   box?: HTMLDivElement;
   rect?: DOMRect;
   suppressClickUntil = 0;
-  stopTaps?: () => void;
   _container: HTMLElement;
 
   constructor({
@@ -134,7 +132,7 @@ export class SelectionControl implements IControl {
     this.rect = this.canvas.getBoundingClientRect();
 
     map.on('mousedown', this.mouseDown);
-    this.stopTaps = onSingleTap(map, this.click);
+    map.on('click', this.click);
 
     return this._container;
   }
@@ -213,7 +211,7 @@ export class SelectionControl implements IControl {
 
   onRemove(map: MapLibreMap) {
     map.off('mousedown', this.mouseDown);
-    this.stopTaps?.();
+    map.off('click', this.click);
     this._container.parentNode?.removeChild(this._container);
   }
 }

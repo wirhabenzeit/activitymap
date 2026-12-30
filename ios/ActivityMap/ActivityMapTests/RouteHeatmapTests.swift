@@ -61,7 +61,6 @@ import UIKit
     }
 
     @Test func mapDrawsTheHeatmapAndStillFindsTappedRoutes() async throws {
-        RouteHeatmapTiles.register()
         let coordinates = [CLLocationCoordinate2D(latitude: 47.37, longitude: 8.44), .init(latitude: 47.37, longitude: 8.64)]
         let points = coordinates.map { RouteHeatmapRenderer.project(latitude: $0.latitude, longitude: $0.longitude) }
         let template = RouteHeatmapTiles.shared.publish([.init(color: red, routes: Array(repeating: .init(points: points)!, count: 20))])

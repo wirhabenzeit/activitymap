@@ -12,6 +12,7 @@ struct ActivityMapApp: App {
     #endif
 
     init() {
+        RouteHeatmapTiles.register()
         persistence = Result {
             try LocalStore(container: LocalStore.makeContainer(
                 inMemory: Self.usesInMemoryPersistence))

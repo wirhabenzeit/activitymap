@@ -74,7 +74,7 @@ nonisolated final class RouteHeatmapTiles: @unchecked Sendable {
     private var batchStart = 0.0, lastFinish = 0.0, running = 0
 
     /// MapLibre reads its session configuration when the first map loads, so
-    /// call this before creating a map view.
+    /// the app calls this at launch.
     @MainActor static func register() {
         let configuration = MLNNetworkConfiguration.sharedManager.sessionConfiguration ?? .default
         guard configuration.protocolClasses?.contains(where: { $0 == RouteHeatmapURLProtocol.self }) != true else { return }

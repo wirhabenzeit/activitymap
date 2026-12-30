@@ -9,8 +9,6 @@ import type { IControl, Map as MapLibreMap } from 'maplibre-gl';
 import React, { useEffect, useState } from 'react';
 import { Layer, Source, useControl } from 'react-map-gl/maplibre';
 
-import { onSingleTap } from '~/lib/map-single-tap';
-
 import { FeatureInfoCard } from './feature-info-card';
 
 type OverlayFeature = Feature<Geometry, GeoJsonProperties>;
@@ -22,7 +20,6 @@ type GeoJSONInteractionOptions = {
 
 export class GeoJSONInteractionControl implements IControl {
   private map?: MapLibreMap;
-  private stopTaps?: () => void;
   private container: HTMLElement;
   private layerId: string;
   private onFeatureClick?: (
@@ -38,13 +35,15 @@ export class GeoJSONInteractionControl implements IControl {
 
   onAdd(map: MapLibreMap) {
     this.map = map;
-    this.stopTaps = onSingleTap(map, this.click);
+    this.map.on('click', this.click);
 
     return this.container;
   }
 
   onRemove() {
-    this.stopTaps?.();
+    if (this.map) {
+      this.map.off('click', this.click);
+    }
   }
 
   click = (e: MapMouseEvent) => {
