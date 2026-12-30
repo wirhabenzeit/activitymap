@@ -85,6 +85,12 @@ nonisolated extension ActivityMapAPI {
         let showRouteEnds: Bool
     }
 
+    /// The shape of `ShareLinkSummary.recap`.
+    struct ShareLinkSummaryRecap: Codable, Hashable, Sendable {
+        let year: Int
+        let showName: Bool
+    }
+
     struct ShareLinkSummary: Codable, Hashable, Sendable {
         let id: String
         let createdAt: Date
@@ -92,6 +98,7 @@ nonisolated extension ActivityMapAPI {
         let revokedAt: Date?
         let fields: ShareLinkSummaryFields
         let activityCount: Int
+        let recap: ShareLinkSummaryRecap?
         let status: ShareLinkStatus
     }
 

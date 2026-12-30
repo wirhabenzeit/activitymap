@@ -40,8 +40,10 @@ import { MAX_PAGE_SIZE, paginatedSchema } from './pagination';
 import { photoDTOSchema } from './photo';
 import { SCHEMA_VERSION } from './primitives';
 import {
+  createRecapLinkRequestSchema,
   createShareLinkRequestSchema,
   createdShareLinkDTOSchema,
+  recapLinkPreviewDTOSchema,
   revokeShareLinkRequestSchema,
   revokeShareLinkResultSchema,
   shareLinkListDTOSchema,
@@ -66,6 +68,10 @@ import { currentUserDTOSchema } from './user';
 export function buildOpenApiDocument() {
   const registry = z.registry<{ id: string }>();
   registry.add(createShareLinkRequestSchema, { id: 'CreateShareLinkRequest' });
+  registry.add(createRecapLinkRequestSchema, { id: 'CreateRecapLinkRequest' });
+  registry.add(responseEnvelope(recapLinkPreviewDTOSchema), {
+    id: 'RecapLinkPreviewResponse',
+  });
   registry.add(responseEnvelope(createdShareLinkDTOSchema), {
     id: 'CreatedShareLinkResponse',
   });
@@ -245,6 +251,64 @@ export function buildOpenApiDocument() {
             '400': errorResponse('Invalid activity subset or expiry'),
             '401': errorResponse('Authentication required'),
             '403': errorResponse('Activity ownership or origin denied'),
+            '429': errorResponse('Rate limited'),
+            '500': errorResponse('Share request failed'),
+          },
+        },
+      },
+      '/api/v1/share-links/recap': {
+        get: {
+          operationId: 'previewRecapLink',
+          summary: 'The totals a yearly stats link would show the recipient',
+          security,
+          parameters: [
+            {
+              name: 'year',
+              in: 'query',
+              required: true,
+              schema: { type: 'integer' },
+            },
+          ],
+          responses: {
+            '200': {
+              description: 'Totals of the year, without private activities',
+              content: {
+                'application/json': {
+                  schema: ref('RecapLinkPreviewResponse'),
+                },
+              },
+            },
+            '400': errorResponse('Invalid year'),
+            '401': errorResponse('Authentication required'),
+            '429': errorResponse('Rate limited'),
+            '500': errorResponse('Share request failed'),
+          },
+        },
+        post: {
+          operationId: 'createRecapLink',
+          summary:
+            'Create an expiring link to one year’s totals, without activities',
+          security,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: ref('CreateRecapLinkRequest') },
+            },
+          },
+          responses: {
+            '201': {
+              description:
+                'Capability token returned once; open /share/recap/{token} on this deployment',
+              content: {
+                'application/json': { schema: ref('CreatedShareLinkResponse') },
+              },
+            },
+            '400': errorResponse('Invalid year or expiry'),
+            '401': errorResponse('Authentication required'),
+            '403': errorResponse('Origin denied'),
+            '409': errorResponse(
+              'The signed-in account is not the one whose totals were previewed',
+            ),
             '429': errorResponse('Rate limited'),
             '500': errorResponse('Share request failed'),
           },

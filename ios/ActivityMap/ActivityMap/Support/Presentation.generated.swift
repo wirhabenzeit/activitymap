@@ -2228,6 +2228,135 @@ nonisolated enum AppMessages {
     static func sharingExpiresAt(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("sharing.expiresAt", defaultValue: "Expires \(date)", table: "Presentation", locale: locale, comment: "Web share dialog. Link row detail; date is a formatted timestamp.")
     }
+    static func sharingRecapEntry(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.entry", defaultValue: "Share stats", table: "Presentation", locale: locale, comment: "Yearly stats link. Button in the open yearly recap. Shares totals only, never activities.")
+    }
+    static func sharingRecapTitle(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.title", defaultValue: "Share your \(year) stats", table: "Presentation", locale: locale, comment: "Yearly stats link. Dialog title.")
+    }
+    static func sharingRecapScope(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.scope", defaultValue: "Anyone with the link sees only the stats below. Your activities, routes and map are not shared.", table: "Presentation", locale: locale, comment: "Yearly stats link. Privacy statement in the dialog, above the exact stats. Must stay literally true.")
+    }
+    static func sharingRecapPrivateLeftOut(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.privateLeftOut", defaultValue: "Activities set to “Only You” on Strava are not counted, nor are ones whose visibility Strava has not confirmed. These totals can be lower than in your recap.", table: "Presentation", locale: locale, comment: "Yearly stats link. Explains why shared totals can differ. “Only You” is Strava’s own label.")
+    }
+    static func sharingRecapLive(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.live", defaultValue: "The stats are added up again each time the link is opened.", table: "Presentation", locale: locale, comment: "Yearly stats link. The shared numbers follow later changes.")
+    }
+    static func sharingRecapImporting(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.importing", defaultValue: "Your activities are still being imported. These totals will go up until that is done.", table: "Presentation", locale: locale, comment: "Yearly stats link. Shown before the first import has finished.")
+    }
+    static func sharingRecapAccountChanged(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.accountChanged", defaultValue: "You are now signed in with another account. These are its stats: check them before creating a link.", table: "Presentation", locale: locale, comment: "Yearly stats link. After the signed-in account changed in another tab, above the new account’s stats.")
+    }
+    static func sharingRecapReconnect(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.reconnect", defaultValue: "ActivityMap can’t read your activities on Strava. Connect Strava again and allow access to your activities to share stats.", table: "Presentation", locale: locale, comment: "Yearly stats link. Instead of the stats when Strava access is missing.")
+    }
+    static func sharingRecapShowName(_ name: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.showName", defaultValue: "Show my first name (\(name))", table: "Presentation", locale: locale, comment: "Yearly stats link. Switch, off by default.")
+    }
+    static func sharingRecapNameHidden(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.nameHidden", defaultValue: "Off: the page does not say whose stats these are.", table: "Presentation", locale: locale, comment: "Yearly stats link. Under the first-name switch.")
+    }
+    static func sharingRecapEmpty(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.empty", defaultValue: "There is nothing to share for \(year): no activities, or only ones that shared stats leave out, such as those set to “Only You” on Strava.", table: "Presentation", locale: locale, comment: "Yearly stats link. Shown instead of the stats when all totals are zero.")
+    }
+    static func sharingRecapLoading(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.loading", defaultValue: "Adding up your stats…", table: "Presentation", locale: locale, comment: "Yearly stats link. While the server calculates the preview.")
+    }
+    static func sharingRecapLoadFailed(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.loadFailed", defaultValue: "Couldn’t add up your stats. Check your connection and try again.", table: "Presentation", locale: locale, comment: "Yearly stats link. Preview failed to load.")
+    }
+    static func sharingRecapCreated(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.created", defaultValue: "Send this link to anyone you want to see your stats. It cannot be shown again.", table: "Presentation", locale: locale, comment: "Yearly stats link. After creation; the link is shown once.")
+    }
+    static func sharingRecapSend(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.send", defaultValue: "Send…", table: "Presentation", locale: locale, comment: "Yearly stats link. Opens the system share sheet with the new link.")
+    }
+    static func sharingRecapLinkTitle(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.linkTitle", defaultValue: "\(year) stats", table: "Presentation", locale: locale, comment: "Yearly stats link. A yearly stats link in the list of share links.")
+    }
+    static func sharingRecapLinkDetail(_ detail: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.linkDetail", defaultValue: "Stats only · \(detail)", table: "Presentation", locale: locale, comment: "Yearly stats link. Under a yearly stats link; detail is its expiry or status.")
+    }
+    static func sharingRecapPageNamed(_ name: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.page.named", defaultValue: "\(name)’s year in numbers", table: "Presentation", locale: locale, comment: "Yearly stats link. Heading of the shared page.")
+    }
+    static func sharingRecapPageUnnamed(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.page.unnamed", defaultValue: "A year in numbers", table: "Presentation", locale: locale, comment: "Yearly stats link. Heading of the shared page when the name is not shared.")
+    }
+    static func sharingRecapPageSoFar(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.page.soFar", defaultValue: "so far", table: "Presentation", locale: locale, comment: "Yearly stats link. After the year while it is still running.")
+    }
+    static func sharingRecapPageActivities(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.page.activities", defaultValue: "Activities", table: "Presentation", locale: locale, comment: "Yearly stats link. Label of a count.")
+    }
+    static func sharingRecapPageTime(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.page.time", defaultValue: "Moving time", table: "Presentation", locale: locale, comment: "Yearly stats link. Label of a total.")
+    }
+    static func sharingRecapPageStreakDays(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.page.streakDays", defaultValue: "\(count) days", table: "Presentation", locale: locale, comment: "Yearly stats link. Length of the longest streak.")
+    }
+    static func sharingRecapPageSports(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.page.sports", defaultValue: "Sports by moving time", table: "Presentation", locale: locale, comment: "Yearly stats link. Section heading.")
+    }
+    static func sharingRecapPageMonths(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.page.months", defaultValue: "Moving time per month", table: "Presentation", locale: locale, comment: "Yearly stats link. Section heading.")
+    }
+    static func sharingRecapPageMonthValue(_ month: String, _ value: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.page.monthValue", defaultValue: "\(month): \(value)", table: "Presentation", locale: locale, comment: "Yearly stats link. One month for screen readers.")
+    }
+    static func sharingRecapPageStatsOnly(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.page.statsOnly", defaultValue: "This page shares stats only. It gives no access to activities, routes or maps.", table: "Presentation", locale: locale, comment: "Yearly stats link. Footer of the shared page. Must stay literally true.")
+    }
+    static func sharingRecapPageExpires(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.page.expires", defaultValue: "Link expires \(date)", table: "Presentation", locale: locale, comment: "Yearly stats link. Footer of the shared page.")
+    }
+    static func sharingRecapCompareButton(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.compare.button", defaultValue: "Compare with mine", table: "Presentation", locale: locale, comment: "Yearly stats link. Button at the end of the shared page.")
+    }
+    static func sharingRecapCompareButtonHint(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.compare.buttonHint", defaultValue: "Sign in with Strava to see both years side by side. Only you see the comparison.", table: "Presentation", locale: locale, comment: "Yearly stats link. Under Compare with mine.")
+    }
+    static func sharingRecapCompareTitle(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.compare.title", defaultValue: "\(year), side by side", table: "Presentation", locale: locale, comment: "Yearly stats link. Heading of the comparison page.")
+    }
+    static func sharingRecapCompareYou(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.compare.you", defaultValue: "You", table: "Presentation", locale: locale, comment: "Yearly stats link. Column of the signed-in visitor.")
+    }
+    static func sharingRecapCompareThem(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.compare.them", defaultValue: "Them", table: "Presentation", locale: locale, comment: "Yearly stats link. Column of the person who shared, when their name is not shared.")
+    }
+    static func sharingRecapComparePrivate(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.compare.private", defaultValue: "Only you see this comparison. Your stats are not sent to the person who shared this link.", table: "Presentation", locale: locale, comment: "Yearly stats link. Privacy statement on the comparison page. Must stay literally true.")
+    }
+    static func sharingRecapCompareMethod(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.compare.method", defaultValue: "Activities set to “Only You” on Strava, or whose visibility Strava has not confirmed, are left out on both sides.", table: "Presentation", locale: locale, comment: "Yearly stats link. How both sides are counted.")
+    }
+    static func sharingRecapCompareSignIn(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.compare.signIn", defaultValue: "Connect Strava to add up your own \(year).", table: "Presentation", locale: locale, comment: "Yearly stats link. Signed-out comparison page.")
+    }
+    static func sharingRecapCompareReconnect(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.compare.reconnect", defaultValue: "ActivityMap can’t read your activities on Strava. Connect again and allow access to your activities to compare.", table: "Presentation", locale: locale, comment: "Yearly stats link. Comparison page when the visitor’s Strava access is missing, above the connect button.")
+    }
+    static func sharingRecapCompareImporting(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.compare.importing", defaultValue: "Your activities are being imported from Strava. The comparison appears here once your list is complete.", table: "Presentation", locale: locale, comment: "Yearly stats link. New account on the comparison page; refreshes by itself.")
+    }
+    static func sharingRecapCompareOwn(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.compare.own", defaultValue: "This is your own link. Send it to someone so they can compare.", table: "Presentation", locale: locale, comment: "Yearly stats link. The owner opened Compare with mine on their own link.")
+    }
+    static func sharingRecapCompareShareBack(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.compare.shareBack", defaultValue: "Share my stats back", table: "Presentation", locale: locale, comment: "Yearly stats link. Opens the dialog that creates the visitor’s own stats link.")
+    }
+    static func sharingRecapCompareBackToStats(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.compare.backToStats", defaultValue: "Back to the shared stats", table: "Presentation", locale: locale, comment: "Yearly stats link. Link from the comparison to the shared page.")
+    }
+    static func sharingRecapReturnSignedIn(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.return.signedIn", defaultValue: "Open the shared link again to compare your stats.", table: "Presentation", locale: locale, comment: "Yearly stats link. After sign-in when the browser no longer knows which link it came from.")
+    }
+    static func sharingRecapReturnOpenApp(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("sharing.recap.return.openApp", defaultValue: "Open ActivityMap", table: "Presentation", locale: locale, comment: "Yearly stats link. Link to the app.")
+    }
     static func sharingDetailWithEnds(_ detail: String, locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("sharing.detailWithEnds", defaultValue: "\(detail) · Start and finish shown", table: "Presentation", locale: locale, comment: "Web share dialog. Link row detail for a link that shows route ends; detail is one of the complete status messages.")
     }

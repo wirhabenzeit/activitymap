@@ -62,7 +62,8 @@ const CONNECTION_STRING_CREDENTIAL_PATTERN =
   /(:\/\/)([^\s"'/@]+):([^\s"'@]+)@/gi;
 
 // Matches a private share link's capability token embedded in a `/share/...`
-// URL path (bare, or as part of a full `https://.../share/<token>` link) -
+// URL path (bare, or as part of a full `https://.../share/<token>` link),
+// and in the yearly stats paths `/share/recap/<token>[/compare]` -
 // issue #132's "never let the raw token leak ... into application logs"
 // requirement. The token itself is the only credential for a share
 // (docs/strava-data-policy.md §5), so a log line that merely interpolated a
@@ -71,7 +72,7 @@ const CONNECTION_STRING_CREDENTIAL_PATTERN =
 // even though no `key=value`/`Bearer` shape is present. Matches
 // base64url-ish tokens of 16+ characters, the same alphabet
 // `~/server/sharing/tokens.ts` generates.
-const SHARE_LINK_PATH_PATTERN = /(\/share\/)([A-Za-z0-9_-]{16,})/g;
+const SHARE_LINK_PATH_PATTERN = /(\/share\/(?:recap\/)?)([A-Za-z0-9_-]{16,})/g;
 
 function normalize(key: string): string {
   return key.toLowerCase().replace(/[_-]/g, '');

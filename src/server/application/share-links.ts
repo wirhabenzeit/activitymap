@@ -116,6 +116,8 @@ export type ShareLinkSummary = {
   revokedAt: Date | null;
   fields: ShareLinkFieldOptions;
   activityCount: number;
+  /** Set on a link to a year's totals, which shares no activities. */
+  recap: { year: number; showName: boolean } | null;
   status: ShareLinkStatus;
 };
 
@@ -135,6 +137,7 @@ export async function listShareLinksForActor(
       revokedAt: link.revokedAt === null ? null : new Date(link.revokedAt),
       fields: link.fields,
       activityCount: link.activityIds.length,
+      recap: link.recap,
       status:
         link.revokedAt !== null
           ? 'revoked'

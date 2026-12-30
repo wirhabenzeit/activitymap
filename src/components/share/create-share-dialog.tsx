@@ -9,6 +9,7 @@ import {
   AppDialogFooter,
   AppDialogHeader,
 } from '~/components/app-dialog';
+import { EXPIRY_OPTIONS, expiryLabel } from '~/components/share/expiry-options';
 import {
   MY_SHARE_LINKS_QUERY_KEY,
   formatTimestamp,
@@ -40,23 +41,6 @@ import {
   type ShareLinkFieldOptions,
 } from '~/lib/sharing/fields';
 import { SHARED_ROUTE_END_TRIM_METERS } from '~/lib/sharing/route-trim';
-
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
-
-const EXPIRY_OPTIONS = [
-  { hours: 1, ms: HOUR_MS },
-  { days: 1, ms: DAY_MS },
-  { days: 3, ms: 3 * DAY_MS },
-  { days: 7, ms: 7 * DAY_MS },
-  { days: 14, ms: 14 * DAY_MS },
-  { days: 30, ms: 30 * DAY_MS },
-] as const;
-
-const expiryLabel = (option: (typeof EXPIRY_OPTIONS)[number]) =>
-  'hours' in option
-    ? message('sharing.expiryHours', { count: option.hours })
-    : message('sharing.expiryDays', { count: option.days });
 
 type Step = 'configure' | 'created';
 

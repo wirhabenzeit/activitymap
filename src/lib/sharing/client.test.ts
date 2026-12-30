@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { createShareLinksHandler } from '~/app/api/v1/share-links/handler';
 import { makeEnvelope } from '~/contracts/v1/envelope';
 import { errorEnvelope } from '~/contracts/v1/error';
+
 import { createShareLink, listMyShareLinks, revokeShareLink } from './client';
 
 const id = '8f75ec62-e2e8-4a0e-93aa-bc06268a72cb';
@@ -48,6 +49,7 @@ void test('web create/list/revoke round-trip through the shared handlers using t
           revokedAt,
           fields: input.fields,
           activityCount: 2,
+          recap: null,
           status: revokedAt ? 'revoked' : 'active',
         },
       ];
@@ -101,6 +103,7 @@ void test('web create/list/revoke round-trip through the shared handlers using t
     revokedAt: null,
     fields: { showRouteEnds: true },
     activityCount: 2,
+    recap: null,
     status: 'active',
   });
   assert.ok(!JSON.stringify(active).includes('private-capability'));

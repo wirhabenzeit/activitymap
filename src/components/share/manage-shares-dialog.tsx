@@ -29,6 +29,13 @@ export function formatActivityCount(count: number) {
   return message('selection.count', { count });
 }
 
+/** What a link shares: a year's stats, or this many activities. */
+function shareTitle({ recap, activityCount }: ShareLinkSummaryDTO) {
+  return recap
+    ? message('sharing.recap.linkTitle', { year: String(recap.year) })
+    : formatActivityCount(activityCount);
+}
+
 export function formatTimestamp(value: string) {
   return new Date(value).toLocaleString(undefined, {
     dateStyle: 'medium',
@@ -123,8 +130,7 @@ export function ManageSharesDialog({ onBack }: { onBack: () => void }) {
         </AppDialogHeader>
         <AppDialogBody>
           <p className="text-sm text-muted-foreground">
-            {formatActivityCount(confirming.activityCount)} ·{' '}
-            {describeShare(confirming)}
+            {shareTitle(confirming)} · {describeShare(confirming)}
           </p>
         </AppDialogBody>
         <AppDialogFooter>
@@ -200,7 +206,7 @@ export function ManageSharesDialog({ onBack }: { onBack: () => void }) {
                           'text-sm leading-none font-medium',
                         )}
                       >
-                        {formatActivityCount(share.activityCount)}
+                        {shareTitle(share)}
                       </span>
                       <span
                         className={cn(
@@ -212,9 +218,11 @@ export function ManageSharesDialog({ onBack }: { onBack: () => void }) {
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {share.fields.showRouteEnds
-                        ? message('sharing.detailWithEnds', { detail })
-                        : detail}
+                      {share.recap
+                        ? message('sharing.recap.linkDetail', { detail })
+                        : share.fields.showRouteEnds
+                          ? message('sharing.detailWithEnds', { detail })
+                          : detail}
                     </p>
                   </div>
                   {share.status === 'active' && (

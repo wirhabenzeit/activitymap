@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-
 import { test } from 'node:test';
+
 import { z } from 'zod';
 
 import {
@@ -45,7 +45,13 @@ function setup(
     list: async (...args) => {
       calls.push(args);
       return [
-        { ...created, activityCount: 2, revokedAt: null, status: 'active' },
+        {
+          ...created,
+          activityCount: 2,
+          recap: null,
+          revokedAt: null,
+          status: 'active',
+        },
       ];
     },
     revoke: async (...args) => {
@@ -93,6 +99,7 @@ void test('list excludes tokens and activity IDs; revocation receives the authen
       revokedAt: null,
       fields: input.fields,
       activityCount: 2,
+      recap: null,
       status: 'active',
     },
   ]);

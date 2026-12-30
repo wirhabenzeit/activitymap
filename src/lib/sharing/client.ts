@@ -3,11 +3,23 @@ import { z } from 'zod';
 import { responseEnvelope } from '~/contracts/v1/envelope';
 import { errorEnvelopeSchema } from '~/contracts/v1/error';
 import {
+  type CreateRecapLinkRequest,
+  type CreateShareLinkRequest,
   createdShareLinkDTOSchema,
+  recapLinkPreviewDTOSchema,
   revokeShareLinkResultSchema,
   shareLinkListDTOSchema,
-  type CreateShareLinkRequest,
 } from '~/contracts/v1/share-links';
+
+/** A refusal by the server, with its stable code. */
+export class ShareRequestError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
 
 async function shareRequest<T extends z.ZodType>(
   path: string,
@@ -33,11 +45,14 @@ async function shareRequest<T extends z.ZodType>(
   options.signal?.throwIfAborted();
   if (!response.ok) {
     const failure = errorEnvelopeSchema.safeParse(body);
-    throw new Error(
-      failure.success
-        ? failure.data.error.message
-        : 'The share request could not be completed. Please try again.',
-    );
+    throw failure.success
+      ? new ShareRequestError(
+          failure.data.error.message,
+          failure.data.error.code,
+        )
+      : new ShareRequestError(
+          'The share request could not be completed. Please try again.',
+        );
   }
   const envelope = responseEnvelope(z.unknown()).safeParse(body);
   const result = schema.safeParse(
@@ -55,6 +70,21 @@ async function shareRequest<T extends z.ZodType>(
 /** Creation is explicit and never retried automatically. Keep the returned token in UI state only. */
 export function createShareLink(input: CreateShareLinkRequest) {
   return shareRequest('/api/v1/share-links', createdShareLinkDTOSchema, {
+    body: input,
+  });
+}
+
+/** The totals a yearly stats link would show, calculated by the server. */
+export function previewRecapLink(year: number, signal?: AbortSignal) {
+  return shareRequest(
+    `/api/v1/share-links/recap?year=${year}`,
+    recapLinkPreviewDTOSchema,
+    { signal },
+  );
+}
+
+export function createRecapLink(input: CreateRecapLinkRequest) {
+  return shareRequest('/api/v1/share-links/recap', createdShareLinkDTOSchema, {
     body: input,
   });
 }

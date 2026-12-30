@@ -9,9 +9,6 @@ Status: **Accepted**
   credentials and approved response data.
 - ActivityMap does not expose Strava data through feeds, search, discovery, or
   a general public API.
-- The optional Skitourenguru overlay requests public tiles from Cloudflare.
-  The tile coordinates reveal the viewed area. Requests carry no activity
-  identifiers, private tracks or Strava credentials.
 
 Account resolution requires an explicit user or Strava account identity. The
 read-only repository lookup is separate from credential normalization,
@@ -124,3 +121,48 @@ A private share must:
 
 The athlete chooses recipients by deciding who receives the link. Broader or
 public sharing requires a new policy decision.
+
+### Yearly stats links
+
+The athlete can also share the stats of one calendar year. This link shares
+**totals only**. It never shares the activity library, a list of activities,
+or any single activity's name, date, route, place or photo.
+
+It discloses a fixed allow-list, enforced in `src/contracts/share/recap.ts`:
+the year, number of activities, distance, elevation gain, moving time, active
+days, length of the longest streak, sport split in percent, and moving time
+per month. The athlete's first name is a separate, explicit opt-in.
+
+In addition to the rules above for tokens, expiry, revocation, indexing,
+analytics and access, a yearly stats link must:
+
+- show the athlete the exact stats, calculated by the server, before
+  **Create link**;
+- leave out private activities, and every activity whose visibility Strava has
+  not confirmed: the setting is unknown, or the latest read is still owed,
+  failed or was refused, or Strava's list no longer holds the activity;
+- show nothing at all while Strava refuses ActivityMap access to the
+  athlete's activities;
+- send recipients totals no more precise than the preview shows them;
+- be created only by the account whose stats were previewed: after a change of
+  account the new account's stats need their own review;
+- store no totals and name no activities: totals are added up when the link is
+  opened, so deleted or newly private activities drop out; and
+- never accept totals from a client.
+
+**Compare with mine** requires sign-in and shows the visitor's totals, by the
+same rules, next to the shared ones. It is one-way: the athlete who created the
+link is not told about the visit and never receives the visitor's totals. The
+visitor can share back only by creating their own link. The link's token is not
+stored for the sign-in round trip; it stays in the browser tab.
+
+Strava requires explicit consent before one user's data is shared with other
+users:
+
+> You must always respect Strava users and comply with their privacy choices.
+> This includes not sharing a Strava user's data with other users, end users of
+> your application, or third parties without explicit consent.
+
+The athlete gives that consent by reviewing the exact stats and choosing
+**Create link**, and withdraws it by revoking the link. The visitor's stats are
+shown only to the visitor, so comparing shares nothing of theirs.

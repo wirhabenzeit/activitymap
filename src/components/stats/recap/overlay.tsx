@@ -4,6 +4,7 @@
 // same moves on every input (tap or arrow keys to step, hold or Space to
 // pause, swipe on touch). The URL owns which year is open.
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ChevronLeft,
   ChevronRight,
@@ -29,7 +30,14 @@ import {
   useState,
 } from 'react';
 
+import { AppDialogContent } from '~/components/app-dialog';
 import { inspectedActivity } from '~/components/list/inspection';
+import {
+  MY_SHARE_LINKS_QUERY_KEY,
+  ManageSharesDialog,
+} from '~/components/share/manage-shares-dialog';
+import { RecapShareDialog } from '~/components/share/recap/recap-share-dialog';
+import { Dialog, DialogTrigger } from '~/components/ui/dialog';
 import { useBrowsingState } from '~/hooks/use-browsing-context';
 import { useDisplayUnits } from '~/hooks/use-display-preferences';
 import { type Activity } from '~/lib/activity';
@@ -50,6 +58,7 @@ import { dayOf } from '~/lib/stats/tile-data';
 import { localToday, toStatsActivity } from '~/lib/stats/tile-series';
 import { cn } from '~/lib/utils';
 import { type RecapCardID, statsRecap } from '~/settings/stats-recap.generated';
+import { useShallowStore } from '~/store';
 
 import { OpeningCard, RhythmCard, TotalsCard } from './cards';
 import {
@@ -156,6 +165,8 @@ export default function RecapOverlay({
     }),
     [activities, stats, recap],
   );
+  const [sharing, setSharing] = useState(false);
+  const canShare = useShallowStore((state) => !!state.user && !state.isGuest);
   // Never play a half-loaded library: its totals would be wrong.
   const playable = status === 'ready' && recap.totals.count > 0;
   const picker = (
@@ -211,6 +222,16 @@ export default function RecapOverlay({
                 key={year}
                 story={story}
                 picker={picker}
+                share={
+                  canShare && (
+                    <ShareStats
+                      year={year}
+                      open={sharing}
+                      onOpenChange={setSharing}
+                    />
+                  )
+                }
+                suspended={sharing}
                 onOpenActivity={onOpenActivity}
               />
             ) : (
@@ -248,14 +269,58 @@ export default function RecapOverlay({
   );
 }
 
+/** Shares the year's totals, not the story: its cards show activities. */
+function ShareStats({
+  year,
+  open,
+  onOpenChange,
+}: {
+  year: number;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const client = useQueryClient();
+  const [managing, setManaging] = useState(false);
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        onOpenChange(next);
+        if (next) setManaging(false);
+      }}
+    >
+      <DialogTrigger className="ml-auto flex h-11 items-center rounded-full px-3 text-sm font-semibold text-white hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-hidden">
+        {message('sharing.recap.entry')}
+      </DialogTrigger>
+      <AppDialogContent closeLabel={message('sharing.close')} layout="sections">
+        {managing ? (
+          <ManageSharesDialog onBack={() => setManaging(false)} />
+        ) : (
+          <RecapShareDialog
+            year={year}
+            onShowLinks={() => setManaging(true)}
+            onCreated={() =>
+              void client.invalidateQueries({
+                queryKey: MY_SHARE_LINKS_QUERY_KEY,
+              })
+            }
+          />
+        )}
+      </AppDialogContent>
+    </Dialog>
+  );
+}
+
 function Frame({
   picker,
+  share,
   progress,
   controls,
   quiet = false,
   children,
 }: {
   picker: ReactNode;
+  share?: ReactNode;
   progress?: ReactNode;
   controls?: ReactNode;
   /** Fades everything around the card while it is held. */
@@ -272,6 +337,7 @@ function Frame({
         {progress}
         <div className="mt-1 flex items-center justify-between">
           <div className="-ml-2">{picker}</div>
+          {share}
           <DialogPrimitive.Close
             aria-label={message('stats.recap.control.close')}
             className={cn(controlStyle, '-mr-2')}
@@ -315,10 +381,15 @@ function CurrentProgress({
 function Story({
   story,
   picker,
+  share,
+  suspended,
   onOpenActivity,
 }: {
   story: RecapStory;
   picker: ReactNode;
+  share: ReactNode;
+  /** Another dialog is in front: the story waits and ignores its keys. */
+  suspended: boolean;
   onOpenActivity?: (id: number) => void;
 }) {
   const units = useDisplayUnits();
@@ -353,7 +424,7 @@ function Story({
   // A swipe or hold that starts on a button must not also press it.
   const suppressClick = useRef(false);
   const stage = useRef<HTMLDivElement>(null);
-  const paused = pausedByUser || pressing;
+  const paused = pausedByUser || pressing || suspended;
   const last = index === cards.length - 1;
   const { id, seconds, Card } = cards[index]!;
   const title = message(`stats.recap.card.${id}`);
@@ -375,6 +446,7 @@ function Story({
   // The dialog itself holds focus, above this component.
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (
+      suspended ||
       event.defaultPrevented ||
       event.altKey ||
       event.ctrlKey ||
@@ -438,6 +510,7 @@ function Story({
   return (
     <Frame
       picker={picker}
+      share={share}
       quiet={holding}
       progress={
         <div aria-hidden="true" className="flex gap-1.5">

@@ -22,7 +22,9 @@ export const overlayGroups = catalog.overlayGroups.map((group) => ({
   country: 'country' in group ? group.country : undefined,
   overlays: [...group.overlays, ...(webOverlayGroupAdditions[group.id] ?? [])],
 }));
-/** Skitourenguru stays admin-only until its publishers agree to its use. This
+/** Skitourenguru stays admin-only until its publishers agree to its use. Before
+ * opening it to everyone, tell users in the privacy policy that Cloudflare
+ * serves its tiles and sees their IP address and the viewed area. This
  * applies to saved choices and shared links too, not just to the menu. */
 export const isOverlayAvailable = (
   id: string,

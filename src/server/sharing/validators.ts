@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { recapYearSchema } from '~/contracts/share/recap';
 import { DEFAULT_SHARE_LINK_FIELD_OPTIONS } from '~/lib/sharing/fields';
 
 /**
@@ -17,7 +18,8 @@ import { DEFAULT_SHARE_LINK_FIELD_OPTIONS } from '~/lib/sharing/fields';
  */
 export const MIN_SHARE_LINK_TTL_MS = 60 * 60 * 1000;
 export const MAX_SHARE_LINK_TTL_DAYS = 30;
-export const MAX_SHARE_LINK_TTL_MS = MAX_SHARE_LINK_TTL_DAYS * 24 * 60 * 60 * 1000;
+export const MAX_SHARE_LINK_TTL_MS =
+  MAX_SHARE_LINK_TTL_DAYS * 24 * 60 * 60 * 1000;
 
 /** An arbitrary but generous bound so a share cannot be used to smuggle an unbounded query. */
 export const MAX_SHARE_LINK_ACTIVITIES = 200;
@@ -27,6 +29,27 @@ export const shareLinkFieldOptionsSchema = z
     showRouteEnds: z.boolean().default(false),
   })
   .strict();
+
+const expiresInMsSchema = z
+  .number()
+  .int()
+  .min(MIN_SHARE_LINK_TTL_MS, 'A share link must last at least one hour.')
+  .max(
+    MAX_SHARE_LINK_TTL_MS,
+    `A share link cannot last more than ${MAX_SHARE_LINK_TTL_DAYS} days.`,
+  );
+
+/** Validated input for a link to one year's totals. */
+export const createRecapLinkInputSchema = z
+  .object({
+    year: recapYearSchema,
+    /** Whose preview was confirmed (`RecapLinkPreviewDTO.accountId`). */
+    accountId: z.string().min(1).max(128),
+    showName: z.boolean(),
+    expiresInMs: expiresInMsSchema,
+  })
+  .strict();
+export type CreateRecapLinkInput = z.input<typeof createRecapLinkInputSchema>;
 
 /**
  * Validated input for creating a share link. `activityIds` must be a
@@ -43,14 +66,7 @@ export const createShareLinkInputSchema = z.object({
       `A share link can cover at most ${MAX_SHARE_LINK_ACTIVITIES} activities.`,
     )
     .transform((ids) => Array.from(new Set(ids))),
-  expiresInMs: z
-    .number()
-    .int()
-    .min(MIN_SHARE_LINK_TTL_MS, 'A share link must last at least one hour.')
-    .max(
-      MAX_SHARE_LINK_TTL_MS,
-      `A share link cannot last more than ${MAX_SHARE_LINK_TTL_DAYS} days.`,
-    ),
+  expiresInMs: expiresInMsSchema,
   fields: shareLinkFieldOptionsSchema.default(DEFAULT_SHARE_LINK_FIELD_OPTIONS),
 });
 

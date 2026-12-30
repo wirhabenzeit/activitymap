@@ -200,7 +200,11 @@ struct ShareLinksListView: View {
                 if links.isEmpty { Text(String(localized: AppMessages.sharingYouHaveNoShareLinks(locale: locale))).foregroundStyle(.secondary) }
                 ForEach(links, id: \.id) { link in
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(AppMessages.selectionCount(link.activityCount, locale: locale)).font(.headline)
+                        if let recap = link.recap {
+                            Text(AppMessages.sharingRecapLinkTitle(String(recap.year), locale: locale)).font(.headline)
+                        } else {
+                            Text(AppMessages.selectionCount(link.activityCount, locale: locale)).font(.headline)
+                        }
                         Text(AppMessages.sharingCreatedAt(link.createdAt.formatted(date: .abbreviated, time: .shortened), locale: locale)).font(.caption)
                         Text(AppMessages.sharingStatusExpiry(statusLabel(link.status), link.expiresAt.formatted(date: .abbreviated, time: .shortened), locale: locale))
                             .font(.caption).foregroundStyle(.secondary)

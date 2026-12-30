@@ -28,9 +28,9 @@ export default function TermsPage() {
       <h2>The service</h2>
       <p>
         ActivityMap is a free tool to view your own Strava activities on a map,
-        in a list and in statistics, and to share chosen tracks by private link.
-        It is not made or endorsed by Strava. &ldquo;Strava&rdquo; and its logos
-        belong to Strava, Inc.
+        in a list and in statistics, and to share chosen tracks or a
+        year&rsquo;s totals by private link. It is not made or endorsed by
+        Strava. &ldquo;Strava&rdquo; and its logos belong to Strava, Inc.
       </p>
 
       <h2>Your account and Strava</h2>
