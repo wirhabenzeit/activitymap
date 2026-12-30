@@ -8,7 +8,10 @@ import {
   isStravaActivityNotFoundError,
   isStravaActivityPermissionError,
 } from '~/server/strava/client';
-import { StravaBudgetExceededError } from '~/server/strava/request-budget';
+import {
+  StravaBudgetExceededError,
+  type StravaRequestBudget,
+} from '~/server/strava/request-budget';
 
 import type { GatewayFailure, GatewayOperation } from './contract';
 
@@ -37,12 +40,18 @@ export async function readFromStrava(
   deps: {
     resolveAccount?: typeof getAccountInternal;
     createClient?: (accessToken: string) => Reads;
+    /** What the read reserves from; a token refresh always uses the default,
+     * since the new token serves every other request too. */
+    requestBudget?: StravaRequestBudget;
   } = {},
 ): Promise<unknown> {
   const resolve = deps.resolveAccount ?? getAccountInternal;
   const createClient =
     deps.createClient ??
-    ((token: string) => StravaClient.withAccessToken(token));
+    ((token: string) =>
+      StravaClient.withAccessToken(token, {
+        requestBudget: deps.requestBudget,
+      }));
   /** The owner's usable access token, refreshed first when asked to. */
   const accessToken = async (forceRefresh: boolean) => {
     // Resolving can refresh the token, and two requests can refresh at

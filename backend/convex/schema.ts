@@ -105,8 +105,14 @@ export default defineSchema({
         claim: v.number(),
         expiresAt: v.number(),
         requested: v.number(),
+        /** The run reads as a backfill, whatever was asked for since. */
+        backfill: v.optional(v.boolean()),
       }),
     ),
+    /** The activity is wanted only to complete the owner's history, which
+     * leaves most of the provider's budget to others (ingestion.isBackfill).
+     * Absent on jobs last asked for before the field existed. */
+    backfill: v.optional(v.boolean()),
     /** A match against the owner's current catalogue is owed, and no
      * provider read with it (ingestion.requestMatch). Set while a run holds
      * the job, and on a job queued only for that match. */
@@ -206,7 +212,12 @@ export default defineSchema({
   providerBudget: defineTable({
     key: v.string(),
     windowStart: v.number(),
+    /** What the provider last reported, plus what it has not reported on. */
     used: v.number(),
+    /** The most the provider reported for this window. */
+    reported: v.optional(v.number()),
+    /** When a request was last let through to learn the provider's count. */
+    probedAt: v.optional(v.number()),
     inFlight: v.number(),
     ceiling: v.number(),
     blockedUntil: v.optional(v.number()),

@@ -198,7 +198,8 @@ timestamp and the exact body, valid for 30 seconds
 streams, its photos, or a page of the owner's activity summaries. The app
 resolves the owner's account, refreshes an expired token and stores the new
 one, reserves from the shared budget for every request (the refresh
-included), and answers with the provider payload.
+included), and answers with the provider payload. A request marked `backfill`
+leaves more of the budget to others; see [Reconciliation](#reconciliation).
 
 A read that fails in a way the caller can act on is answered 200 with a typed
 failure: `rate_limited` (with the seconds to wait), `credentials_rejected`
@@ -465,8 +466,12 @@ full.
   as deleted. The sweep asks for each such activity, and the job's detail
   read decides. The same walk asks for activities that are in the list but
   incomplete here: never read in full, photos out of date, or no recording.
-  At most 20 are asked for per hour in total, so neither a
-  wrong list nor a large backlog can spend the request budget at once. The
+  At most 20 are asked for per hour and owner, less those still waiting.
+  They read as backfills: all owners together stop at 1,500 of the provider's
+  3,000 daily reads (`STRAVA_BACKFILL_RESERVES`), which leaves the rest to
+  sign-ins, token refreshes and new activities. A backfill that is refused
+  waits, and comes back within an hour after the window ends; an event for
+  its activity lifts the wait. The
   walk goes from the newest activity to the oldest, so what an account
   looks at most is completed first. Activities that started after the sweep
   began are left alone.

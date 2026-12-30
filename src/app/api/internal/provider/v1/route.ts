@@ -5,6 +5,7 @@ import {
   gatewayFailureFor,
   readFromStrava,
 } from '~/server/provider-gateway/strava';
+import { stravaBackfillBudget } from '~/server/repositories/strava-budget';
 
 import { createProviderGatewayHandler } from './handler';
 
@@ -18,7 +19,10 @@ export const POST = createProviderGatewayHandler({
     (await findUserInternal(userId))?.writer === 'convex',
   athleteFor: async (userId) =>
     (await findUserInternal(userId))?.athlete_id ?? null,
-  read: readFromStrava,
+  read: (owner, operation, { backfill }) =>
+    readFromStrava(owner, operation, {
+      requestBudget: backfill ? stravaBackfillBudget : undefined,
+    }),
   failureFor: gatewayFailureFor,
   onFailure: (failure, operation) =>
     logger.info('Provider gateway read failed', {

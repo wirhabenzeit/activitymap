@@ -14,6 +14,7 @@ import {
   LEASE_MS,
   incomplete,
   ingests,
+  isBackfill,
   requestIngestion,
   retryDelayMs,
 } from './ingestion';
@@ -45,8 +46,10 @@ import { idKey, ownerFor } from './owners';
  *   The same walk asks for activities that are in the list but incomplete
  *   here (never read in full, photos out of date, or no recording), which is
  *   how a library copied from Postgres mid-backfill is finished. At most
- *   `CONFIRM_LIMIT` are asked for per hour in total, so neither a wrong list
- *   nor a large backlog can spend the request budget at once.
+ *   `CONFIRM_LIMIT` are asked for per hour and owner, less those still
+ *   waiting. They read as backfills (`ingestion.isBackfill`), for which all
+ *   owners share one part of the request budget, so neither a wrong list, a
+ *   large backlog nor many new accounts can use up the rest.
  *
  * Leases, claims and the writer check work as they do for jobs.
  */
@@ -386,6 +389,19 @@ export const confirm = internalMutation({
     const { sweep, owner } = holder;
     if (!ingests(owner)) throw new Error('Activity owner unavailable');
     const now = Date.now();
+    // Asking for more while the last ones wait for the request budget would
+    // only pile them up. A full page is a library busy with other work.
+    const queued = await ctx.db
+      .query('ingestionJobs')
+      .withIndex('by_owner_status', (q) =>
+        q.eq('owner', owner._id).eq('status', 'queued'),
+      )
+      .take(CONFIRM_PAGE);
+    const limit =
+      queued.length === CONFIRM_PAGE
+        ? 0
+        : CONFIRM_LIMIT - queued.filter(isBackfill).length;
+    if (limit <= 0) return release(ctx, sweep, now + CONFIRM_INTERVAL_MS);
     const rows = await ctx.db
       .query('activities')
       .withIndex('by_owner_live_key', (q) =>
@@ -401,7 +417,7 @@ export const confirm = internalMutation({
     let asked = 0;
     let after = sweep.after;
     for (const row of rows) {
-      if (asked >= CONFIRM_LIMIT) break;
+      if (asked >= limit) break;
       after = row.key;
       // The list ended at the sweep's start: anything newer was not in it.
       if (
@@ -419,12 +435,12 @@ export const confirm = internalMutation({
         continue;
       await ctx.db.patch(
         'ingestionJobs',
-        await requestIngestion(ctx, owner._id, row.key),
+        await requestIngestion(ctx, owner._id, row.key, { backfill: true }),
         { seen: sweep.number, summary: undefined },
       );
       asked++;
     }
-    if (asked >= CONFIRM_LIMIT)
+    if (asked >= limit)
       return release(ctx, sweep, now + CONFIRM_INTERVAL_MS, { after });
     if (rows.length === CONFIRM_PAGE)
       return release(ctx, sweep, now, { after });
