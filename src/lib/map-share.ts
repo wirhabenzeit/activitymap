@@ -1,6 +1,7 @@
 import { type ViewState } from 'react-map-gl/maplibre';
 
 import { baseMaps, defaultMapPosition, overlayMaps } from '~/settings/map';
+import { type RouteDisplay, isRouteDisplay } from '~/store/map';
 
 type SearchParamsLike = Pick<URLSearchParams, 'get' | 'has'>;
 
@@ -16,6 +17,7 @@ export type SharedMapStateSnapshot = {
   threeDim: boolean;
   showPhotos: boolean;
   showPlaces: boolean;
+  routeDisplay: RouteDisplay;
 };
 
 export type SharedMapStatePatch = Partial<SharedMapStateSnapshot>;
@@ -75,6 +77,7 @@ export const appendMapShareParams = (
   url.searchParams.set('m3d', state.threeDim ? '1' : '0');
   url.searchParams.set('mph', state.showPhotos ? '1' : '0');
   url.searchParams.set('mpl', state.showPlaces ? '1' : '0');
+  url.searchParams.set('mrt', state.routeDisplay);
 };
 
 export const parseMapShareParams = (
@@ -90,7 +93,8 @@ export const parseMapShareParams = (
     searchParams.has('mpitch') ||
     searchParams.has('m3d') ||
     searchParams.has('mph') ||
-    searchParams.has('mpl');
+    searchParams.has('mpl') ||
+    searchParams.has('mrt');
 
   const hasPositionRequest =
     searchParams.has('mlng') ||
@@ -163,6 +167,10 @@ export const parseMapShareParams = (
   const showPlaces = parseBoolean(searchParams.get('mpl'));
   if (showPlaces !== undefined) {
     patch.showPlaces = showPlaces;
+  }
+  const routeDisplay = searchParams.get('mrt');
+  if (isRouteDisplay(routeDisplay)) {
+    patch.routeDisplay = routeDisplay;
   }
 
   return {

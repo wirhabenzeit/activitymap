@@ -19,6 +19,7 @@ struct MapScreen: View {
     /// Valid only while its transition is still current.
     @State private var location = MapLocationController()
     @State private var positions = MapPositionState()
+    @State private var heatmap = RouteHeatmap()
 
     init(store: ActivityStore, topOcclusion: CGFloat = 0, picker: RoutePicker? = nil) {
         _picker = State(initialValue: picker ?? RoutePicker())
@@ -49,8 +50,9 @@ struct MapScreen: View {
         #endif
         // Observe the geometry snapshot in this body, before GeometryReader's
         // escaping closure, so its first publication updates native sources.
-        let routes = RouteLayers(file: store.routeGeometry.fileURL, visibleIDs: store.visibleActivityIDs,
+        var routes = RouteLayers(file: store.routeGeometry.fileURL, visibleIDs: store.visibleActivityIDs,
             selectedIDs: store.selectedActivityIDs, activeID: store.activeActivityID)
+        let _ = routes.hidesOrdinary = heatmap.template != nil
         ZStack(alignment: .bottomTrailing) {
             GeometryReader { geometry in
                 mapView(proxy: proxy, geometry: geometry, routes: routes)
@@ -185,6 +187,7 @@ struct MapScreen: View {
         let overlays = context.activeOverlays
         let vectorOverlays = context.visibleVectorOverlays
         let pitched = context.isPitched
+        let heatmapTemplate = heatmap.template
         return MapLibreView(proxy: proxy, initialCamera: context.camera, style: mapStyle,
             bottomInset: geometry.safeAreaInsets.bottom,
             compassCenter: MapCompassLayout.center(size: geometry.size,
@@ -194,7 +197,7 @@ struct MapScreen: View {
             sync: { style in
                 MapLayerSync.sync(style: style, base: context.baseStyle, overlays: overlays,
                     vectorOverlays: vectorOverlays,
-                    routes: routes, places: places, showPlaceLabels: context.showPlaces, pitched: pitched)
+                    routes: routes, heatmap: heatmapTemplate, places: places, showPlaceLabels: context.showPlaces, pitched: pitched)
             }, styleLoaded: {
                 refreshPhotos(proxy: proxy, geometry: geometry)
                 refreshPlaces(proxy: proxy, geometry: geometry)
@@ -270,6 +273,7 @@ struct MapScreen: View {
         }
         .onChange(of: store.photosRevision) { _, _ in refreshPhotos(proxy: proxy, geometry: geometry) }
         .onChange(of: store.visibleActivityIDs) { _, _ in
+            refreshHeatmap()
             refreshPhotos(proxy: proxy, geometry: geometry)
             refreshPlaces(proxy: proxy, geometry: geometry)
         }
@@ -282,7 +286,13 @@ struct MapScreen: View {
         .onChange(of: store.activitiesRevision, initial: true) { _, revision in
             picker.reconcile(with: store)
             store.routeGeometry.update(activities: store.activities, revision: revision)
+            refreshHeatmap()
         }
+        .onChange(of: context.routeDisplay) { _, _ in refreshHeatmap() }
+    }
+
+    private func refreshHeatmap() {
+        heatmap.update(routes: store.routeGeometry.routes, visibleIDs: store.visibleActivityIDs, isShown: context.routeDisplay == .heatmap)
     }
 
     private var locateIcon: String {
@@ -598,6 +608,17 @@ struct MapScreen: View {
                     .menuActionDismissBehavior(.disabled)
                 if context.showPlaces, placeModels.isEmpty, store.activityPlaces?.overviewLoading != true {
                     Text("No matched places saved in the current filter")
+                }
+                Menu {
+                    Picker("Routes", selection: $context.routeDisplay) {
+                        ForEach(RouteDisplay.allCases) { display in
+                            Label(display.title, systemImage: display.systemImage).tag(display)
+                        }
+                    }.pickerStyle(.inline)
+                } label: {
+                    Text("Routes")
+                    Text(context.routeDisplay.title)
+                    Image(systemName: RouteDisplay.routes.systemImage)
                 }
                 Divider()
                 Section("Base map") {

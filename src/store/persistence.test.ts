@@ -25,6 +25,7 @@ void test('new saved state omits derived sport groups but keeps the toggles', ()
     threeDim: false,
     showPhotos: true,
     showPlaces: false,
+    routeDisplay: 'routes',
     statsSports: {},
     sportType: { ...initializeSportType(), Ride: false },
     sportGroup: { ...initializeSportGroup(), ride: 'mixed' },
@@ -42,6 +43,7 @@ void test('new saved state omits derived sport groups but keeps the toggles', ()
 
   assert.equal(Object.hasOwn(persisted, 'sportGroup'), false);
   assert.equal(persisted.sportType.Ride, false);
+  assert.equal(persisted.routeDisplay, 'routes');
   assert.deepEqual(persisted.values.distance, {
     value: 1_000,
     operator: '>=',

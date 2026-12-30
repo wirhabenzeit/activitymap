@@ -15,6 +15,9 @@ struct RouteLayers {
     let visibleIDs: Set<Int>
     let selectedIDs: Set<Int>
     let activeID: Int?
+    /// The heatmap draws the ordinary routes instead. Their lines stay barely
+    /// opaque: MapLibre finds no tapped features in a fully transparent layer.
+    var hidesOrdinary = false
 
     init(data: MLNShape, visibleIDs: Set<Int>, selectedIDs: Set<Int>, activeID: Int?) {
         self.init(content: .shape(data), visibleIDs: visibleIDs, selectedIDs: selectedIDs, activeID: activeID)
@@ -75,6 +78,7 @@ struct RouteLayers {
             layer.predicate = filter
             layer.lineWidth = NSExpression(forConstantValue: width)
             layer.lineColor = color.map { NSExpression(forConstantValue: $0) } ?? RouteSource.lineColor
+            layer.lineOpacity = NSExpression(forConstantValue: hidesOrdinary && id == RouteSource.ordinaryLayerID ? 0.004 : 1)
             layer.lineJoin = NSExpression(forConstantValue: "round")
             layer.lineCap = NSExpression(forConstantValue: "round")
             if style.layer(withIdentifier: id) == nil { style.addLayer(layer) }

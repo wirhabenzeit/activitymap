@@ -9,6 +9,7 @@ export type PersistedUiState = Pick<
   | 'threeDim'
   | 'showPhotos'
   | 'showPlaces'
+  | 'routeDisplay'
   | 'statsSports'
   | 'sportType'
   | 'dateRange'
@@ -27,6 +28,7 @@ export const persistedUiState = (state: RootState): PersistedUiState => ({
   threeDim: state.threeDim,
   showPhotos: state.showPhotos,
   showPlaces: state.showPlaces,
+  routeDisplay: state.routeDisplay,
   statsSports: state.statsSports,
   sportType: state.sportType,
   dateRange: state.dateRange,
