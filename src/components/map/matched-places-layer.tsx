@@ -18,6 +18,7 @@ import {
   mapPlacePolicy,
 } from '~/lib/map-places';
 import type { MapPointGroup } from '~/lib/map-point-groups';
+import { onSingleTap } from '~/lib/map-single-tap';
 import {
   type PlaceKind,
   placeSymbolId,
@@ -268,10 +269,7 @@ export const MatchedPlacesLayer = memo(function MatchedPlacesLayer({
       const id: unknown = event.features?.[0]?.properties?.id;
       if (typeof id === 'string') openPlace(id);
     };
-    map.on('click', MATCHED_PLACES_HIT_LAYER, click);
-    return () => {
-      map.off('click', MATCHED_PLACES_HIT_LAYER, click);
-    };
+    return onSingleTap(map.getMap(), click, MATCHED_PLACES_HIT_LAYER);
   }, [map, query.userId, openPlace]);
   useEffect(() => {
     if (!focus || !selected || !map || handledFocus.current === focus.sequence)

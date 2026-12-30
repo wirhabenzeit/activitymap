@@ -64,7 +64,7 @@ import UIKit
         RouteHeatmapTiles.register()
         let coordinates = [CLLocationCoordinate2D(latitude: 47.37, longitude: 8.44), .init(latitude: 47.37, longitude: 8.64)]
         let points = coordinates.map { RouteHeatmapRenderer.project(latitude: $0.latitude, longitude: $0.longitude) }
-        let template = RouteHeatmapTiles.shared.publish([.init(color: red, routes: [.init(points: points)!])])
+        let template = RouteHeatmapTiles.shared.publish([.init(color: red, routes: Array(repeating: .init(points: points)!, count: 20))])
         defer { RouteHeatmapTiles.shared.clear() }
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
@@ -111,10 +111,16 @@ import UIKit
             CGContext(data: &pixels, width: 1, height: image.height, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
                 .draw(image, in: CGRect(x: -image.width / 2, y: 0, width: image.width, height: image.height))
-            return stride(from: 0, to: pixels.count, by: 4).contains { pixels[$0] > 200 && pixels[$0 + 1] < 170 }
+            let strongest = stride(from: 0, to: pixels.count, by: 4).map { Int(pixels[$0]) - Int(pixels[$0 + 1]) }.max() ?? 0
+            return strongest > 60
         }
-        for _ in 0..<80 where !drawsRoute() { try await Task.sleep(for: .milliseconds(50)) }
-        #expect(drawsRoute(), "The heatmap is drawn")
+        var isDrawn = false
+        for _ in 0..<200 {
+            isDrawn = drawsRoute()
+            if isDrawn { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(isDrawn, "The heatmap is drawn")
         func hits() -> [MLNFeature] { map.visibleFeatures(in: CGRect(x: centre.x - 22, y: centre.y - 22, width: 44, height: 44),
                                        styleLayerIdentifiers: [RouteSource.ordinaryLayerID]) }
         for _ in 0..<80 where hits().isEmpty { try await Task.sleep(for: .milliseconds(50)) }

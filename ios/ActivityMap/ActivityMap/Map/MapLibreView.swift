@@ -112,10 +112,16 @@ struct MapLibreView: UIViewRepresentable {
         let recognizer = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:)))
         recognizer.delegate = context.coordinator
         view.addGestureRecognizer(recognizer)
-        for existing in view.gestureRecognizers ?? [] where existing !== recognizer {
-            if let tap = existing as? UITapGestureRecognizer, tap.numberOfTapsRequired > 1 { recognizer.require(toFail: tap) }
-        }
+        for zoom in Self.zoomsStartingWithTap(in: view) { recognizer.require(toFail: zoom) }
         return view
+    }
+    /// The map's double tap, and its tap, hold and slide. Neither may also
+    /// count its first tap as a tap on a route.
+    static func zoomsStartingWithTap(in view: MLNMapView) -> [UIGestureRecognizer] {
+        (view.gestureRecognizers ?? []).filter {
+            if let tap = $0 as? UITapGestureRecognizer { return tap.numberOfTapsRequired > 1 }
+            return (($0 as? UILongPressGestureRecognizer)?.numberOfTapsRequired ?? 0) > 0
+        }
     }
     func updateUIView(_ view: MLNMapView, context: Context) {
         let coordinator = context.coordinator
