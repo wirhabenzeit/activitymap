@@ -53,6 +53,9 @@ import { applyPhotoSet, photosOfActivities } from './photos';
  * 4. `match` phase, when the activity has a current recording without a
  *    current match for the owner's catalogue: the worker matches it against
  *    the place catalogue and `matched` publishes the result.
+ *    An activity known only from the provider's list has no recording yet;
+ *    its summary line is matched instead (`requestMatch`). Publishing its
+ *    recording removes that match, and this phase replaces it.
  * 5. The run ends. If the activity was requested again while it ran, the
  *    job starts over at once.
  *
@@ -187,8 +190,9 @@ export async function requestIngestion(
 /**
  * Ask for an activity's place match to be computed again, without reading
  * the provider: the owner's catalogue or the places its match read changed
- * (convex/catalogue.ts). The caller has already checked that Convex writes
- * for the owner and that the activity has a current recording.
+ * (convex/catalogue.ts), or it has never been matched. The caller has already
+ * checked that Convex writes for the owner and that the activity has something
+ * to match (`matchable`).
  */
 export async function requestMatch(
   ctx: MutationCtx,
@@ -306,6 +310,24 @@ export function needsRecording(row: Doc<'activities'> | null) {
   );
 }
 
+/** The activity's summary line, while there is no recording to match. Not
+ * after its samples went out of date: clients then wait for the new ones. */
+const lineOf = (row: Doc<'activities'>) =>
+  !row.recording && !row.projection?.streams
+    ? (row.dto?.map_summary_polyline ?? null)
+    : null;
+
+/** Whether the activity's places can be found: it has a current recording,
+ * or a summary line until it has one. */
+export function matchable(row: Doc<'activities'>) {
+  return (
+    !!row.dto &&
+    !row.deleted &&
+    ((!!row.recording && row.projection?.streams?.state === 'current') ||
+      !!lineOf(row))
+  );
+}
+
 /** Whether reconciliation should ask for an activity although its summary
  * has not changed: it was never read in full, its photos are out of date, or
  * it has no recording. An activity without samples gets an empty recording,
@@ -373,8 +395,8 @@ function staleMatch(
   return revision >= 1 && revision < (live?.revision ?? 0);
 }
 
-/** What a matching run needs, or null when the activity has no current
- * recording or already has a current match for the owner's catalogue: one
+/** What a matching run needs, or null when the activity has nothing to
+ * match (`matchable`) or already has a current match for the owner's catalogue: one
  * for that catalogue at its completed revision. The worker matches against
  * `live` when the owner's matching version is the deployed recipe's. */
 async function matchTarget(
@@ -383,33 +405,32 @@ async function matchTarget(
   activity: string,
 ) {
   const row = await activityFor(ctx, owner._id, activity);
-  if (
-    !row?.dto ||
-    row.deleted ||
-    !row.recording ||
-    row.projection?.streams?.state !== 'current'
-  )
-    return null;
+  if (!row || !matchable(row)) return null;
   const live = await liveCatalogue(ctx);
-  const { match } = row.projection;
+  const match = row.projection?.match;
   if (
     match?.catalogue === owner.catalogue &&
     !match.placeholder &&
     !staleMatch(match, live)
   )
     return null;
-  const recording = await ctx.db.get('recordings', row.recording);
-  if (!recording) return null;
+  const recording =
+    row.recording && (await ctx.db.get('recordings', row.recording));
+  if (row.recording && !recording) return null;
   return {
     phase: 'match' as const,
     sourceRevision: row.sourceRevision,
-    recording: {
-      id: recording._id,
-      file: recording.file,
-      manifest: recording.manifest,
-      generation: recording.generation,
-      revision: recording.revision,
-    },
+    /** The recording to match, or else the summary line. */
+    recording: recording
+      ? {
+          id: recording._id,
+          file: recording.file,
+          manifest: recording.manifest,
+          generation: recording.generation,
+          revision: recording.revision,
+        }
+      : null,
+    line: lineOf(row),
     matchingVersion: owner.matchingVersion,
     live,
   };
@@ -564,7 +585,13 @@ export const claim = internalMutation({
     // An expired lease that nothing recovered yet was a lost run.
     const attempt = job.attempt + (job.lease ? 1 : 0);
     if (job.phase !== 'source') {
-      const target = await nextTarget(ctx, owner, job.activity);
+      // A match never turns into a read of the recording: the activity may
+      // be waiting for its share of the budget (`ingestionSweep.confirm`).
+      const target = await (job.phase === 'match' ? matchTarget : nextTarget)(
+        ctx,
+        owner,
+        job.activity,
+      );
       if (target) {
         await ctx.scheduler.runAt(lease.expiresAt, internal.ingestion.recover, {
           job: job._id,
@@ -695,9 +722,9 @@ export const advance = internalMutation({
   },
 });
 
-/** Publish the match computed for the activity's current recording with the
- * catalogue tiles it read, and end the run. A result for a recording that
- * has been replaced is dropped, and so is one that started at a catalogue
+/** Publish the match computed for the activity's current recording (or its
+ * summary line) with the catalogue tiles it read, and end the run. A result
+ * for a recording or line that has been replaced is dropped, and so is one that started at a catalogue
  * revision no newer than the stored match's (`publishMatchRecord`). One
  * that started before the live catalogue's last publication completed is
  * matched again afterwards. */
@@ -705,7 +732,8 @@ export const matched = internalMutation({
   args: {
     job: v.id('ingestionJobs'),
     claim: v.number(),
-    recording: v.id('recordings'),
+    recording: v.union(v.id('recordings'), v.null()),
+    line: v.optional(v.union(v.string(), v.null())),
     result: placeMatchValidator,
     /** The live catalogue revision current when the match started. */
     revision: v.number(),
@@ -739,6 +767,7 @@ export const matched = internalMutation({
       sourceRevision: row?.sourceRevision ?? job.revision,
       writer: 'convex',
       recording: args.recording,
+      line: args.line,
       catalogue: owner.catalogue,
       revision: args.revision,
       result: args.result,

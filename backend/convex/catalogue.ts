@@ -13,7 +13,7 @@ import {
   publishChange,
   replacePlaceTiles,
 } from './activityWrites';
-import { ingests, requestMatch } from './ingestion';
+import { ingests, matchable, requestMatch } from './ingestion';
 import { publicationFor } from './livePlaces';
 import { writerValidator } from './ownerScope';
 import {
@@ -64,19 +64,36 @@ export async function selectFor(
     throw new Error('Catalogue and matching version must advance together');
   const head = await requireHead(ctx, owner._id);
   await ctx.db.patch('owners', owner._id, { catalogue, matchingVersion });
-  await ctx.db.patch('ownerHeads', head._id, { catalogueAfter: '' });
   // Matches for another catalogue no longer count.
   await recountMatches(ctx, owner._id);
+  await startWalk(ctx, { ...owner, catalogue }, head);
+  return true;
+}
+
+async function startWalk(
+  ctx: MutationCtx,
+  owner: Doc<'owners'>,
+  head: Doc<'ownerHeads'>,
+) {
+  await ctx.db.patch('ownerHeads', head._id, { catalogueAfter: '' });
   await ctx.scheduler.runAfter(0, internal.catalogue.next, {
     scope: {
       userId: owner.userId,
       athleteId: owner.athleteId,
       epoch: owner.epoch,
     },
-    catalogue,
+    catalogue: owner.catalogue,
     writer: writerOf(owner),
   });
-  return true;
+}
+
+/** Ask for a match of every activity that can have one and has none, with
+ * the walk below: the activities a sweep added from the provider's list, and
+ * matches that failed. A walk already under way is left to finish; what it
+ * has passed waits for the next sweep. */
+export async function matchMissing(ctx: MutationCtx, owner: Doc<'owners'>) {
+  const head = await requireHead(ctx, owner._id);
+  if (head.catalogueAfter === undefined) await startWalk(ctx, owner, head);
 }
 
 /**
@@ -145,8 +162,8 @@ export const adopt = internalMutation({
  * is: nothing runs during a handoff, and `owners.setWriter` schedules the
  * rest for the store that writes next.
  *
- * For a library Convex writes, the walk also asks for each recording to be
- * matched against the new catalogue (`ingestion.requestMatch`), and pauses
+ * For a library Convex writes, the walk also asks for each recording (or
+ * summary line) to be matched against the catalogue (`ingestion.requestMatch`), and pauses
  * between steps so the matches do not all start at once.
  */
 export const next = internalMutation({
@@ -212,11 +229,7 @@ export const next = internalMutation({
         await replacePlaceTiles(ctx, owner._id, row.key, []);
         await publishChange(ctx, owner, row.dto.id, 'upsert');
       }
-      if (
-        writer === 'convex' &&
-        row.recording &&
-        row.projection?.streams?.state === 'current'
-      ) {
+      if (writer === 'convex' && matchable(row)) {
         await requestMatch(ctx, owner._id, row.key);
         requested++;
       }
@@ -337,11 +350,9 @@ export const rematchTiles = internalMutation({
         const activity = await activityFor(ctx, owner._id, row.activity);
         const matchedAt = activity?.projection?.match?.revision ?? 0;
         if (
-          activity?.dto &&
-          !activity.deleted &&
+          activity &&
+          matchable(activity) &&
           activity.generation === owner.generation &&
-          activity.recording &&
-          activity.projection?.streams?.state === 'current' &&
           matchedAt >= 1 &&
           matchedAt < revision
         ) {

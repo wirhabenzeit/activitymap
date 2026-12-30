@@ -362,6 +362,14 @@ provider gateway and never holds a provider credential:
    depends on the owner's matching version (see "Place catalogue"); when
    it names none that is available, the activity is finished without a
    match.
+   An activity known only from the provider's list has no recording yet. Its
+   summary line is matched instead (`src/server/places/summary-line.ts`) with
+   the same settings, but without altitudes and without distances for the
+   elevation profile. The match names no recording (`streamGeneration` null).
+   It stays while that line is unchanged, and publishing the recording
+   replaces it. In December 2026 the lines of 1,856 recorded activities gave
+   98% of the places their recordings gave, and 2% of what they gave was not
+   in the recordings' matches.
 5. **Complete.** If the activity was requested again while the run was
    under way, the job starts over at once.
 
@@ -461,7 +469,11 @@ full.
   fingerprint differs from the one the previous sweep recorded, or when its
   job is blocked or failed. The first time a known activity is seen, the
   summary is compared with the stored activity instead. An unchanged library
-  costs only the list reads. An empty page ends the scan.
+  costs only the list reads. An empty page ends the scan and starts a walk
+  over the library (`catalogue.matchMissing`) that asks for a match of every
+  activity that can have one and has none: from its recording, or from its
+  summary line until it has one. It needs no provider read, so places appear
+  also for owners whose details are paused.
 - **Confirming.** An activity that the list did not contain is not treated
   as deleted. The sweep asks for each such activity, and the job's detail
   read decides. The same walk asks for activities that are in the list but

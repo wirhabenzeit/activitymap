@@ -21,6 +21,7 @@ import {
   isLiveMatchingVersion,
   matchPrepared,
   prepareActivity,
+  prepareLine,
   readCatalogue,
 } from '../matching/activity-match';
 import { encodeWhole, validateRecording } from '../recording/codec';
@@ -195,9 +196,10 @@ async function recording(
   return ctx.runMutation(internal.ingestion.advance, { job, claim });
 }
 
-/** The places along the activity's recording. */
+/** The places along the activity's recording, or along its summary line
+ * while it has none. */
 async function match(ctx: ActionCtx, step: IngestionStep & { phase: 'match' }) {
-  const { job, claim, id } = step;
+  const { job, claim, id, recording, line } = step;
   // Matching versions need node:crypto, so this is decided here and not when
   // the step is made. After a deployment that changed the matching recipe the
   // owner names the old one until `catalogueWorker.adopt` has moved it.
@@ -210,11 +212,9 @@ async function match(ctx: ActionCtx, step: IngestionStep & { phase: 'match' }) {
     await ctx.runMutation(internal.ingestion.complete, { job, claim });
     return null;
   }
-  const prepared = await prepareActivity(ctx, {
-    key: id,
-    id,
-    recording: step.recording,
-  });
+  const prepared = recording
+    ? await prepareActivity(ctx, { key: id, id, recording })
+    : prepareLine({ key: id, id, line: line ?? '' });
   const [matched] = await matchPrepared(
     ctx,
     {
@@ -227,7 +227,8 @@ async function match(ctx: ActionCtx, step: IngestionStep & { phase: 'match' }) {
   await ctx.runMutation(internal.ingestion.matched, {
     job,
     claim,
-    recording: step.recording.id,
+    recording: recording?.id ?? null,
+    line,
     // Published match results name the current matching version.
     result: { ...matched!.result, matchingVersion: step.matchingVersion },
     revision: catalogue.revision,
