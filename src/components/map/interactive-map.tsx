@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Box } from 'lucide-react';
+import { ArrowLeft, Box, Flame } from 'lucide-react';
 import {
   type ExpressionSpecification,
   type FilterSpecification,
@@ -37,6 +37,7 @@ import Overlay from '~/components/map/overlay';
 import { PanelColumnMenu } from '~/components/map/panel-column-menu';
 import { PanelResizeHandle } from '~/components/map/panel-resize-handle';
 import PhotoLayer from '~/components/map/photo';
+import { RouteHeatmapLayer } from '~/components/map/route-heatmap-layer';
 import { Selection } from '~/components/map/selection-control';
 import { Button } from '~/components/ui/button';
 import { useActivityGeoJsonFromActivities } from '~/hooks/use-activities';
@@ -153,11 +154,14 @@ const RouteLayer = React.memo(function RouteLayer({
   filterIDs,
   selected,
   highlighted,
+  heatmap,
 }: {
   activities: Activity[];
   filterIDs: number[];
   selected: number[];
   highlighted: number;
+  /** The heatmap draws the ordinary routes, so hide their lines here. */
+  heatmap: boolean;
 }) {
   const geoJson = useActivityGeoJsonFromActivities(activities);
 
@@ -178,6 +182,7 @@ const RouteLayer = React.memo(function RouteLayer({
     lineFilter: FilterSpecification,
     lineColor: ExpressionSpecification | string,
     width: number,
+    opacity = 1,
   ) => (
     <Layer
       source="routeSource"
@@ -186,6 +191,7 @@ const RouteLayer = React.memo(function RouteLayer({
       paint={{
         'line-color': lineColor,
         'line-width': width,
+        'line-opacity': opacity,
       }}
       layout={ROUTE_LINE_LAYOUT}
       filter={lineFilter}
@@ -194,8 +200,15 @@ const RouteLayer = React.memo(function RouteLayer({
 
   return (
     <Source data={geoJson} id="routeSource" type="geojson">
-      {/* routeLayerBG / routeLayerBGsel double as the pick targets. */}
-      {line('routeLayerBG', filterAll, color, ROUTE_WIDTHS.ordinary)}
+      {/* routeLayerBG / routeLayerBGsel double as the pick targets, also while
+          transparent under the heatmap. */}
+      {line(
+        'routeLayerBG',
+        filterAll,
+        color,
+        ROUTE_WIDTHS.ordinary,
+        heatmap ? 0 : 1,
+      )}
       {line(
         'routeLayerBGsel',
         filterSel,
@@ -262,6 +275,7 @@ export default function InteractiveMap({
   const [panelHeight, setPanelHeight] = useState<number | null>(null);
   // Bumped on every map pick so a new list starts scrolled to the top.
   const [pickCount, setPickCount] = useState(0);
+  const [showHeatmap, setShowHeatmap] = useState(false);
   const onMouseEnter = useCallback(() => setCursor('pointer'), []);
   const onMouseLeave = useCallback(() => setCursor('auto'), []);
 
@@ -989,13 +1003,34 @@ export default function InteractiveMap({
               <Box color={pitched ? 'hsl(var(--header-background))' : 'gray'} />
             </MapControlIconButton>
           </Overlay>
+          <Overlay position="top-left">
+            <MapControlIconButton
+              onClick={() => setShowHeatmap((shown) => !shown)}
+              aria-label="Heatmap"
+              title="Heatmap"
+              aria-pressed={showHeatmap}
+            >
+              <Flame
+                color={showHeatmap ? 'hsl(var(--header-background))' : 'gray'}
+              />
+            </MapControlIconButton>
+          </Overlay>
           {overlayMapComponents}
           <RouteLayer
             activities={shownActivities}
             filterIDs={shownVisibleIDs}
             selected={shownSelected}
             highlighted={shownHighlighted}
+            heatmap={showHeatmap}
           />
+          {/* After RouteLayer: it inserts itself below routeLayerBG. */}
+          {showHeatmap && (
+            <RouteHeatmapLayer
+              activities={shownActivities}
+              visibleIDs={shownVisibleIDSet}
+              hasOverlays={overlays.length > 0}
+            />
+          )}
           <ElevationRouteMarker
             activities={shownActivityDict}
             visibleIDs={shownVisibleIDSet}

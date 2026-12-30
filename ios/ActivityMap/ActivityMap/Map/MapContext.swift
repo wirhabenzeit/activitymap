@@ -29,6 +29,8 @@ final class MapContext {
     @ObservationIgnored var saveCamera: (() -> Void)?
     var showPhotos = false { didSet { saveAppearance() } }
     var showPlaces = false { didSet { saveAppearance() } }
+    /// Experimental, so not saved with the other choices.
+    var showHeatmap = false
     var baseStyle = BaseStyle.street { didSet { saveAppearance() } }
     var activeOverlays = Set(SharedMapCatalog.rasterOverlays.filter(\.visibleByDefault)) { didSet { saveAppearance() } }
     var activeVectorOverlays = Set(SharedMapCatalog.vectorOverlays.filter(\.visibleByDefault)) { didSet { saveAppearance() } }

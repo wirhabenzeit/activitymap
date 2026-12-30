@@ -5,7 +5,7 @@ import UIKit
 enum MapLayerSync {
     static func sync(style: MLNStyle, base: BaseStyle, overlays: Set<SharedRasterOverlayDefinition>,
                      vectorOverlays: Set<SharedVectorOverlayDefinition> = [],
-                     routes: RouteLayers, places: [DisplayMatchedPlace], showPlaceLabels: Bool, pitched: Bool = false) {
+                     routes: RouteLayers, heatmap: String? = nil, places: [DisplayMatchedPlace], showPlaceLabels: Bool, pitched: Bool = false) {
         for layer in style.layers where layer is MLNFillExtrusionStyleLayer { layer.isVisible = pitched }
         func raster(id: String, url: String, tileSize: Double, attribution: String?, opacity: Double) {
             guard style.source(withIdentifier: id) == nil else { return }
@@ -57,6 +57,7 @@ enum MapLayerSync {
                 style.insertLayer(layer, below: route)
             }
         }
+        syncHeatmap(style: style, template: heatmap, coversLabels: !overlayLayerIDs.isEmpty)
         if !places.isEmpty, style.source(withIdentifier: "matched-places-attribution") == nil {
             style.addSource(MLNVectorTileSource(identifier: "matched-places-attribution", tileURLTemplates: [], options: [
                 .attributionHTMLString: "<a href=\"https://www.openstreetmap.org/copyright\">© OpenStreetMap contributors</a>, <a href=\"https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model\">© DLR e.V. and Airbus, Copernicus programme</a>"
@@ -92,6 +93,48 @@ enum MapLayerSync {
         layer.textHaloColor = NSExpression(forConstantValue: UIColor.white)
         layer.textHaloWidth = NSExpression(forConstantValue: 1.5)
         if style.layer(withIdentifier: layer.identifier) == nil { style.addLayer(layer) }
+    }
+
+    /// Below the base map's labels. Overlays and raster base maps lie above
+    /// those labels, so with one of them it goes directly below the routes.
+    private static func syncHeatmap(style: MLNStyle, template: String?, coversLabels: Bool) {
+        let prefix = "route-heatmap:"
+        let id = template.map { prefix + $0 }
+        for source in style.sources where source.identifier.hasPrefix(prefix) && source.identifier != id {
+            if let layer = style.layer(withIdentifier: source.identifier + "-layer") { style.removeLayer(layer) }
+            style.removeSource(source)
+        }
+        guard let id, let template else { return }
+        let below = style.layers.filter { $0.identifier != id + "-layer" }.prefix { $0.identifier != RouteSource.ordinaryLayerID }
+        guard let route = style.layer(withIdentifier: RouteSource.ordinaryLayerID) else { return }
+        let labels = coversLabels ? nil : longestRun(below.map { $0 is MLNSymbolStyleLayer }).map { below[$0] }
+        let anchor = labels ?? route
+        if let layer = style.layer(withIdentifier: id + "-layer") {
+            let identifiers = style.layers.map(\.identifier)
+            if identifiers.firstIndex(of: layer.identifier).map({ identifiers[$0 + 1] }) != anchor.identifier {
+                style.removeLayer(layer)
+                style.insertLayer(layer, below: anchor)
+            }
+            return
+        }
+        let source = MLNRasterTileSource(identifier: id, tileURLTemplates: [template], options: [.tileSize: 256, .maximumZoomLevel: 18])
+        // Drawn from private routes: never keep the tiles on disk.
+        source.isVolatile = true
+        style.addSource(source)
+        let layer = MLNRasterStyleLayer(identifier: id + "-layer", source: source)
+        layer.rasterFadeDuration = NSExpression(forConstantValue: 0)
+        style.insertLayer(layer, below: anchor)
+    }
+
+    /// Start of the longest run of `true`: a style's main block of labels.
+    /// Styles also have single labels between roads and fills above the block.
+    static func longestRun(_ values: [Bool]) -> Int? {
+        var best = 0, start: Int?, length = 0
+        for (index, value) in values.enumerated() {
+            length = value ? length + 1 : 0
+            if length > best { best = length; start = index - length + 1 }
+        }
+        return start
     }
 
     private static func vectorLayerIdentifiers(for active: Set<SharedVectorOverlayDefinition>) -> [String] {

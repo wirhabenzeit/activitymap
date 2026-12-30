@@ -15,7 +15,7 @@ final class RouteGeometryCache {
     /// The current routes as GeoJSON, once written. Nil while there are no
     /// routes or the file for a change is still being written.
     private(set) var fileURL: URL?
-    @ObservationIgnored private var routes: [RouteSource.Route] = []
+    @ObservationIgnored private(set) var routes: [RouteSource.Route] = []
     @ObservationIgnored private var shape: MLNShape?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var writer: Task<Void, Never>?
