@@ -159,7 +159,8 @@ export default defineSchema({
     listReadAt: v.optional(v.number()),
   }).index('by_owner', ['owner']),
   /** Private share links of an owner Convex writes for (convex/shares.ts).
-   * `activities` are activity keys. */
+   * `activities` are activity keys. A link with `recap` shares the totals of
+   * that year instead, and names no activities. */
   shareLinks: defineTable({
     owner: v.id('owners'),
     tokenHash: v.string(),
@@ -168,6 +169,7 @@ export default defineSchema({
     revokedAt: v.optional(v.number()),
     fields: v.object({ showRouteEnds: v.boolean() }),
     activities: v.array(v.string()),
+    recap: v.optional(v.object({ year: v.number(), showName: v.boolean() })),
   })
     .index('by_token', ['tokenHash'])
     .index('by_owner', ['owner']),

@@ -123,9 +123,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Cloudflare</strong> runs the scheduled job that triggers
-          background updates. When you enable Skitourenguru, Cloudflare also
-          serves the ski route tiles and sees your IP address and the area you
-          are viewing. These requests contain no activity data.
+          background updates.
         </li>
         <li>
           <strong>Map providers</strong> (MapTiler, OpenFreeMap, Mapterhorn, and
@@ -143,14 +141,24 @@ export default function PrivacyPage() {
 
       <h2>Sharing with others</h2>
       <p>
-        Nobody else can see your data unless you create a share link. A link
-        shows only the activities you picked, as a map with route, elevation,
-        name, sport, date, distance, time and climb. It never shows heart rate,
-        power, photos, descriptions, other athletes, or the exact start and end
-        of a route (the first and last 200 m are hidden unless you turn that
-        off). Links expire after at most 30 days and you can revoke them at any
-        time. Anyone who has the link can open it, so send it only to people you
-        trust.
+        Nobody else can see your data unless you create a share link. A link to
+        activities shows only the ones you picked, as a map with route,
+        elevation, name, sport, date, distance, time and climb. It never shows
+        heart rate, power, photos, descriptions, other athletes, or the exact
+        start and end of a route (the first and last 200 m are hidden unless you
+        turn that off). Links expire after at most 30 days and you can revoke
+        them at any time. Anyone who has the link can open it, so send it only
+        to people you trust.
+      </p>
+      <p>
+        You can also share the <strong>stats of one year</strong>. That link
+        shares totals only: number of activities, distance, elevation, moving
+        time, active days, longest streak, sport split and moving time per
+        month, plus your first name if you turn that on. It does not share your
+        activities, routes or map, and leaves out activities set to &ldquo;Only
+        You&rdquo; on Strava. Someone who signs in to compare their own year
+        sees both; you do not see their stats and are not told that they
+        compared.
       </p>
 
       <h2>How long we keep it</h2>

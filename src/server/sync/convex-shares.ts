@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 
 import { sharedActivityDTOSchema } from '~/contracts/share/activity';
+import { sharedRecapStatsSchema } from '~/contracts/share/recap';
 import type { Actor } from '~/server/auth/actor';
 
 import { convexWriteBridge } from './convex-writer';
@@ -15,6 +16,11 @@ const linkSchema = z.object({
   revokedAt: z.number().nullable(),
   fields: fieldsSchema,
   activityIds: z.array(z.string()),
+  /** Set on a link to a year's totals; such a link names no activities. */
+  recap: z
+    .object({ year: z.number(), showName: z.boolean() })
+    .nullable()
+    .default(null),
 });
 export type ConvexShareLink = z.infer<typeof linkSchema>;
 
@@ -25,6 +31,19 @@ const viewSchema = z
     expiresAt: z.number(),
     fields: fieldsSchema,
     activities: z.array(sharedActivityDTOSchema),
+  })
+  .nullable();
+
+const ownRecapSchema = z.object({
+  imported: z.boolean(),
+  stats: sharedRecapStatsSchema,
+});
+const recapViewSchema = z
+  .object({
+    athleteId: z.string(),
+    expiresAt: z.number(),
+    showName: z.boolean(),
+    stats: sharedRecapStatsSchema,
   })
   .nullable();
 
@@ -63,6 +82,25 @@ export function convexShareLinks(
           ),
         );
     },
+    async createRecap(input: {
+      tokenHash: string;
+      expiresAt: number;
+      year: number;
+      showName: boolean;
+    }) {
+      return linkSchema.parse(
+        await writer.write(
+          { kind: 'createRecapShare', ...input },
+          await current(),
+        ),
+      );
+    },
+    /** The owner's own totals, exactly as a link to them would show them. */
+    async recapStats(year: number) {
+      return ownRecapSchema.parse(
+        await writer.write({ kind: 'recapStats', year }, await current()),
+      );
+    },
     async list() {
       return z
         .array(linkSchema)
@@ -94,6 +132,21 @@ export async function convexShareView(
   );
   if (!writer) return null;
   return viewSchema.parse(await writer.write({ kind: 'shareView', tokenHash }));
+}
+
+/** The totals a yearly stats token discloses, or null. */
+export async function convexRecapView(
+  tokenHash: string,
+  fetcher: typeof fetch = fetch,
+) {
+  const writer = convexWriteBridge(
+    { userId: 'share-view', athleteId: 0 },
+    fetcher,
+  );
+  if (!writer) return null;
+  return recapViewSchema.parse(
+    await writer.write({ kind: 'recapShareView', tokenHash }),
+  );
 }
 
 /**

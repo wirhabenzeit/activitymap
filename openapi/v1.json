@@ -38,6 +38,143 @@
         "required": ["activityIds", "expiresInMs", "fields"],
         "additionalProperties": false
       },
+      "CreateRecapLinkRequest": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "minimum": 1970,
+            "maximum": 2100
+          },
+          "showName": {
+            "type": "boolean"
+          },
+          "expiresInMs": {
+            "type": "integer",
+            "minimum": 3600000,
+            "maximum": 2592000000
+          }
+        },
+        "required": ["year", "showName", "expiresInMs"],
+        "additionalProperties": false
+      },
+      "RecapLinkPreviewResponse": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string",
+            "const": "1"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "stats": {
+                "type": "object",
+                "properties": {
+                  "year": {
+                    "type": "integer",
+                    "minimum": 1970,
+                    "maximum": 2100
+                  },
+                  "complete": {
+                    "type": "boolean"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "distance": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "elevation": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "time": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "active_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 366
+                  },
+                  "longest_streak": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 366
+                  },
+                  "sports": {
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "sport": {
+                          "type": "string",
+                          "enum": [
+                            "bcXcSki",
+                            "trailHike",
+                            "run",
+                            "ride",
+                            "misc"
+                          ]
+                        },
+                        "percent": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        }
+                      },
+                      "required": ["sport", "percent"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "months": {
+                    "minItems": 12,
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "required": [
+                  "year",
+                  "complete",
+                  "count",
+                  "distance",
+                  "elevation",
+                  "time",
+                  "active_days",
+                  "longest_streak",
+                  "sports",
+                  "months"
+                ],
+                "additionalProperties": false
+              },
+              "name": {
+                "type": ["string", "null"]
+              },
+              "imported": {
+                "type": "boolean"
+              }
+            },
+            "required": ["stats", "name", "imported"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["schemaVersion", "serverTime", "data"],
+        "additionalProperties": false
+      },
       "CreatedShareLinkResponse": {
         "type": "object",
         "properties": {
@@ -137,6 +274,28 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "recap": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "year": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "showName": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["year", "showName"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "status": {
                       "type": "string",
@@ -4598,6 +4757,166 @@
           },
           "403": {
             "description": "Activity ownership or origin denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Share request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/share-links/recap": {
+      "get": {
+        "operationId": "previewRecapLink",
+        "summary": "The totals a yearly stats link would show the recipient",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Totals of the year, without private activities",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecapLinkPreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid year",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Share request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createRecapLink",
+        "summary": "Create an expiring link to one year’s totals, without activities",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecapLinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Capability token returned once; open /share/recap/{token} on this deployment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedShareLinkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid year or expiry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin denied",
             "content": {
               "application/json": {
                 "schema": {

@@ -325,6 +325,140 @@ const scenarios = {
     await card(page, 'opening').waitFor();
   },
 };
+const sharedStats = {
+  year: 2026,
+  complete: false,
+  count: 3,
+  distance: 30.1,
+  elevation: 402,
+  time: 5,
+  active_days: 3,
+  longest_streak: 1,
+  sports: [{ sport: 'run', percent: 100 }],
+  months: [2, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+};
+async function mockStatsLinks(page) {
+  const created = [];
+  const envelope = (data) => ({
+    schemaVersion: '1',
+    serverTime: '2026-12-23T12:00:00.000Z',
+    data,
+  });
+  await page.route('**/api/v1/share-links/recap**', async (route) => {
+    const request = route.request();
+    if (request.method() === 'GET')
+      return route.fulfill({
+        json: envelope({ stats: sharedStats, name: 'Sample', imported: true }),
+      });
+    created.push(request.postDataJSON());
+    return route.fulfill({
+      status: 201,
+      json: envelope({
+        id: 'link',
+        token: 'A'.repeat(43),
+        expiresAt: '2027-01-22T12:00:00.000Z',
+      }),
+    });
+  });
+  return created;
+}
+const promise =
+  'Anyone with the link sees only the stats below. Your activities, routes and map are not shared.';
+Object.assign(scenarios, {
+  // The dialog lies over the story, which waits and keeps its own keys.
+  async shareStats(page, directory) {
+    const created = await mockStatsLinks(page);
+    await page.goto(new URL(`${path}?user&recap=2026`, base).href);
+    await card(page, 'opening').waitFor();
+    await page.getByRole('button', { name: 'Share stats' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Share your 2026 stats' });
+    await dialog.getByText(promise).waitFor();
+    await dialog.getByText('Run 100%').waitFor();
+    await page.screenshot({ path: join(directory, 'dialog.png') });
+    const progress = () =>
+      page.evaluate(
+        () => document.querySelector('[data-recap-progress]').style.transform,
+      );
+    const before = await progress();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(500);
+    assert.equal(await progress(), before, 'the story plays behind the dialog');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    await card(page, 'opening').waitFor();
+    assert.equal(search(page).get('recap'), '2026');
+
+    await page.getByRole('button', { name: 'Share stats' }).click();
+    const named = dialog.getByRole('switch', { name: /Show my first name/ });
+    assert.equal(await named.isChecked(), false);
+    await dialog.getByRole('button', { name: 'Create link' }).click();
+    const link = page.getByLabel('Share link');
+    await link.waitFor();
+    assert.equal(
+      new URL(await link.inputValue()).pathname,
+      `/share/recap/${'A'.repeat(43)}`,
+    );
+    assert.deepEqual(created, [
+      { year: 2026, showName: false, expiresInMs: 2_592_000_000 },
+    ]);
+  },
+  async statsLinkPages(page, directory) {
+    const created = await mockStatsLinks(page);
+    for (const [name, width, height] of [
+      ['phone', 360, 740],
+      ['desktop', 1280, 850],
+    ]) {
+      await page.setViewportSize({ width, height });
+      for (const [mode, text] of [
+        ['shared', 'Compare with mine'],
+        ['compare', 'Share my stats back'],
+        ['signin', 'Connect Strava to add up your own 2026.'],
+      ]) {
+        await page.goto(new URL(`${path}?${mode}`, base).href);
+        await page.getByText(text).waitFor();
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        assert.ok(overflow <= 0, `${mode} is ${overflow}px too wide`);
+        await page.screenshot({
+          path: join(directory, `${mode}-${name}.png`),
+          fullPage: true,
+        });
+      }
+    }
+    // Sharing back works without the app around the page.
+    await page.goto(new URL(`${path}?compare`, base).href);
+    await page.getByRole('button', { name: 'Share my stats back' }).click();
+    await page.getByText(promise).waitFor();
+    await page.getByRole('switch', { name: /Show my first name/ }).click();
+    await page.getByRole('button', { name: 'Create link' }).click();
+    await page.getByLabel('Share link').waitFor();
+    assert.equal(created[0].showName, true);
+  },
+  // Signing in must not hand the link's token to the server, and comes back.
+  async compareReturn(page) {
+    const pathname = `/share/recap/${'A'.repeat(43)}/compare`;
+    await page.goto(new URL(`${path}?signin`, base).href);
+    await page.getByText('Strava connection was cancelled').waitFor();
+    await page.evaluate(
+      (value) => sessionStorage.setItem('activitymap.compare-return', value),
+      pathname,
+    );
+    await page.route(`**${pathname}*`, (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<h1>Compared</h1>' }),
+    );
+    await page.goto(new URL('/share/return?error=access_denied', base).href);
+    await page.getByRole('heading', { name: 'Compared' }).waitFor();
+    assert.equal(
+      page.url(),
+      new URL(`${pathname}?error=access_denied`, base).href,
+    );
+    await page.goto(new URL('/share/return', base).href);
+    await page.getByText('Open the shared link again').waitFor();
+  },
+});
 // Every card fits these viewports without scrolling.
 for (const [name, width, height] of [
   ['phone', 390, 844],
@@ -366,6 +500,8 @@ await mkdir(output, { recursive: true });
 let browser;
 try {
   await waitForFixtureRoute(new URL(path, base));
+  // Compiled now: a first compile during the scenarios reloads their pages.
+  await waitForFixtureRoute(new URL('/share/return', base));
   browser = await launchBrowser();
   const run = async ([name, scenario]) => {
     const directory = join(output, name);

@@ -3,10 +3,12 @@ import { z } from 'zod';
 import { responseEnvelope } from '~/contracts/v1/envelope';
 import { errorEnvelopeSchema } from '~/contracts/v1/error';
 import {
+  type CreateRecapLinkRequest,
+  type CreateShareLinkRequest,
   createdShareLinkDTOSchema,
+  recapLinkPreviewDTOSchema,
   revokeShareLinkResultSchema,
   shareLinkListDTOSchema,
-  type CreateShareLinkRequest,
 } from '~/contracts/v1/share-links';
 
 async function shareRequest<T extends z.ZodType>(
@@ -55,6 +57,21 @@ async function shareRequest<T extends z.ZodType>(
 /** Creation is explicit and never retried automatically. Keep the returned token in UI state only. */
 export function createShareLink(input: CreateShareLinkRequest) {
   return shareRequest('/api/v1/share-links', createdShareLinkDTOSchema, {
+    body: input,
+  });
+}
+
+/** The totals a yearly stats link would show, calculated by the server. */
+export function previewRecapLink(year: number, signal?: AbortSignal) {
+  return shareRequest(
+    `/api/v1/share-links/recap?year=${year}`,
+    recapLinkPreviewDTOSchema,
+    { signal },
+  );
+}
+
+export function createRecapLink(input: CreateRecapLinkRequest) {
+  return shareRequest('/api/v1/share-links/recap', createdShareLinkDTOSchema, {
     body: input,
   });
 }

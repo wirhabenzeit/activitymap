@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
+import test, { mock } from 'node:test';
 
 import { convexTest } from 'convex-test';
-import test, { mock } from 'node:test';
 
 import {
   createRefreshActivityHandler,
   createUpdateActivityHandler,
 } from '../../src/app/api/v1/activities/[id]/mutation-handler';
 import { createShareLinksHandler } from '../../src/app/api/v1/share-links/handler';
+import { sharedRecapStatsSchema } from '../../src/contracts/share/recap';
 import { ActivityMutationError } from '../../src/server/application/activities';
 import {
   type ConvexActivityCommandDeps,
@@ -24,6 +25,12 @@ import {
   listShareLinksForActor,
   revokeShareLinkForActor,
 } from '../../src/server/application/share-links';
+import {
+  type ShareRecapsDeps,
+  createRecapLinkForActor,
+  getSharedRecap,
+  ownRecapForActor,
+} from '../../src/server/application/share-recaps';
 import type { Actor } from '../../src/server/auth/actor';
 import { startLibrary } from '../../src/server/library';
 import { convexLiveUrlFor } from '../../src/server/library/live-configuration';
@@ -39,6 +46,7 @@ import type {
 } from '../../src/server/strava/types';
 import { convexActivityCommands } from '../../src/server/sync/convex-commands';
 import {
+  convexRecapView,
   convexShareLinks,
   convexShareView,
   revokeAllSharesInConvex,
@@ -755,6 +763,163 @@ void test('share links of an account Convex writes for are made, shown and revok
     ShareLinkUnavailableError,
   );
   clock += 1;
+});
+
+void test('a yearly stats link shows current totals without private activities, and nothing else', async (t) => {
+  const { convex, seed } = await setup(t, 'convex');
+  const fetcher: typeof fetch = (url, init) =>
+    convex.fetch(new URL(String(url)).pathname, init);
+  const ride = (id: number, day: string, overrides: object = {}) =>
+    manual(id, 'Secret name', {
+      sport_type: 'Ride',
+      start_date: `${day}T08:00:00Z`,
+      start_date_local: `${day}T09:00:00Z`,
+      distance: 20_000,
+      moving_time: 3600,
+      total_elevation_gain: 300,
+      private: false,
+      ...overrides,
+    });
+  await seed(ride(1, '2025-06-01'));
+  await seed(ride(2, '2025-06-02'));
+  await seed(ride(3, '2025-06-03', { private: true }));
+  await seed(ride(4, '2024-06-03'));
+  // New Year's Eve in UTC, but already the new year for the athlete.
+  await seed(
+    ride(5, '2024-12-31', { start_date_local: '2025-01-01T00:30:00Z' }),
+  );
+
+  let revokedAt: Date | null = null;
+  const deps: ShareRecapsDeps = {
+    links: (owner) => convexShareLinks(owner, fetcher),
+    view: (tokenHash) => convexRecapView(tokenHash, fetcher),
+    startLibrary: async () => undefined,
+    nameOf: async () => 'Sample Athlete',
+    account: async () => ({ userId: actor.userId, revokedAt }),
+  };
+  const linkDeps: ShareLinksServiceDeps = {
+    isAthleteRevoked: async () => false,
+    links: (owner) => convexShareLinks(owner, fetcher),
+    view: (tokenHash) => convexShareView(tokenHash, fetcher),
+  };
+  const input = { year: 2025, showName: false, expiresInMs: 3_600_000 };
+  const link = await createRecapLinkForActor(actor, input, deps);
+  const shared = await getSharedRecap(link.token, deps);
+  assert.deepEqual(shared.stats, {
+    year: 2025,
+    complete: true,
+    count: 3,
+    distance: 60,
+    elevation: 900,
+    time: 3,
+    active_days: 3,
+    longest_streak: 2,
+    sports: [{ sport: 'ride', percent: 100 }],
+    months: [1, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0],
+  });
+  assert.equal(shared.name, null);
+  // The preview the athlete confirms is what the recipient gets.
+  const own = await ownRecapForActor(actor, 2025, deps);
+  assert.deepEqual(own.stats, shared.stats);
+  assert.equal(own.name, 'Sample');
+
+  // The bridge itself answers with totals only, before any page renders.
+  const raw = await convex.run(async (ctx) =>
+    ctx.db.query('shareLinks').collect(),
+  );
+  assert.deepEqual(raw[0]!.activities, []);
+  const view = await convexRecapView(raw[0]!.tokenHash, fetcher);
+  assert.deepEqual(Object.keys(view!).sort(), [
+    'athleteId',
+    'expiresAt',
+    'showName',
+    'stats',
+  ]);
+  sharedRecapStatsSchema.parse(view!.stats);
+
+  // The two kinds of link do not open each other's page.
+  await assert.rejects(
+    getShareView(link.token, linkDeps),
+    ShareLinkUnavailableError,
+  );
+  const activityLink = await createShareLinkForActor(
+    actor,
+    { activityIds: [1], expiresInMs: 3_600_000 },
+    linkDeps,
+  );
+  await assert.rejects(
+    getSharedRecap(activityLink.token, deps),
+    ShareLinkUnavailableError,
+  );
+
+  // An activity made private afterwards drops out of the open link.
+  await seed(ride(2, '2025-06-02', { private: true }), 2);
+  assert.equal((await getSharedRecap(link.token, deps)).stats.count, 2);
+
+  // The first name appears only when the athlete chose it.
+  const named = await createRecapLinkForActor(
+    actor,
+    { ...input, showName: true },
+    deps,
+  );
+  assert.equal((await getSharedRecap(named.token, deps)).name, 'Sample');
+
+  // Listed and revoked like any other link; withdrawn access closes all.
+  const listed = await listShareLinksForActor(actor, linkDeps);
+  assert.deepEqual(listed.find(({ id }) => id === link.id)?.recap, {
+    year: 2025,
+    showName: false,
+  });
+  await revokeShareLinkForActor(actor, link.id, linkDeps);
+  await assert.rejects(
+    getSharedRecap(link.token, deps),
+    ShareLinkUnavailableError,
+  );
+  revokedAt = new Date();
+  await assert.rejects(
+    getSharedRecap(named.token, deps),
+    ShareLinkUnavailableError,
+  );
+});
+
+void test('a year with more activities than one read is added up in full', async (t) => {
+  const { convex, seed } = await setup(t, 'convex');
+  for (let id = 1; id <= 205; id++)
+    await seed(
+      manual(id, 'Walk', {
+        start_date: '2025-06-01T08:00:00Z',
+        start_date_local: '2025-06-01T08:00:00Z',
+        private: false,
+      }),
+    );
+  const links = convexShareLinks(actor, (url, init) =>
+    convex.fetch(new URL(String(url)).pathname, init),
+  );
+  assert.equal((await links.recapStats(2025)).stats.count, 205);
+});
+
+void test('totals are marked unfinished until the activity list was read once', async (t) => {
+  const { convex, seed } = await setup(t, 'convex');
+  await seed(manual(1, 'Walk'));
+  const links = convexShareLinks(actor, (url, init) =>
+    convex.fetch(new URL(String(url)).pathname, init),
+  );
+  assert.equal((await links.recapStats(2025)).imported, true);
+  await convex.run(async (ctx) => {
+    const owner = (await ctx.db.query('owners').first())!;
+    await ctx.db.insert('ingestionSweeps', {
+      owner: owner._id,
+      number: 1,
+      phase: 'scanning',
+      dueAt: 0,
+      scanBefore: 0,
+      page: 2,
+      after: '',
+      attempt: 0,
+      claims: 1,
+    });
+  });
+  assert.equal((await links.recapStats(2025)).imported, false);
 });
 
 void test('deauthorization durably revokes share links so re-sign-in cannot revive them (#481)', async (t) => {

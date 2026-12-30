@@ -4578,6 +4578,234 @@ export const presentation = {
         "date": "string"
       }
     },
+    "sharing.recap.entry": {
+      "source": "Share stats",
+      "context": "Yearly stats link. Button in the open yearly recap. Shares totals only, never activities.",
+      "arguments": {}
+    },
+    "sharing.recap.title": {
+      "source": "Share your {year} stats",
+      "context": "Yearly stats link. Dialog title.",
+      "arguments": {
+        "year": "string"
+      }
+    },
+    "sharing.recap.scope": {
+      "source": "Anyone with the link sees only the stats below. Your activities, routes and map are not shared.",
+      "context": "Yearly stats link. Privacy statement in the dialog, above the exact stats. Must stay literally true.",
+      "arguments": {}
+    },
+    "sharing.recap.privateLeftOut": {
+      "source": "Activities set to “Only You” on Strava are not counted, so these totals can be lower than in your recap.",
+      "context": "Yearly stats link. Explains why shared totals can differ. “Only You” is Strava’s own label.",
+      "arguments": {}
+    },
+    "sharing.recap.live": {
+      "source": "The stats are added up again each time the link is opened.",
+      "context": "Yearly stats link. The shared numbers follow later changes.",
+      "arguments": {}
+    },
+    "sharing.recap.importing": {
+      "source": "Your activities are still being imported. These totals will go up until that is done.",
+      "context": "Yearly stats link. Shown before the first import has finished.",
+      "arguments": {}
+    },
+    "sharing.recap.showName": {
+      "source": "Show my first name ({name})",
+      "context": "Yearly stats link. Switch, off by default.",
+      "arguments": {
+        "name": "string"
+      }
+    },
+    "sharing.recap.nameHidden": {
+      "source": "Off: the page does not say whose stats these are.",
+      "context": "Yearly stats link. Under the first-name switch.",
+      "arguments": {}
+    },
+    "sharing.recap.empty": {
+      "source": "There is nothing to share for {year}: no activities, or only ones set to “Only You” on Strava.",
+      "context": "Yearly stats link. Shown instead of the stats when all totals are zero.",
+      "arguments": {
+        "year": "string"
+      }
+    },
+    "sharing.recap.loading": {
+      "source": "Adding up your stats…",
+      "context": "Yearly stats link. While the server calculates the preview.",
+      "arguments": {}
+    },
+    "sharing.recap.loadFailed": {
+      "source": "Couldn’t add up your stats. Check your connection and try again.",
+      "context": "Yearly stats link. Preview failed to load.",
+      "arguments": {}
+    },
+    "sharing.recap.created": {
+      "source": "Send this link to anyone you want to see your stats. It cannot be shown again.",
+      "context": "Yearly stats link. After creation; the link is shown once.",
+      "arguments": {}
+    },
+    "sharing.recap.send": {
+      "source": "Send…",
+      "context": "Yearly stats link. Opens the system share sheet with the new link.",
+      "arguments": {}
+    },
+    "sharing.recap.linkTitle": {
+      "source": "{year} stats",
+      "context": "Yearly stats link. A yearly stats link in the list of share links.",
+      "arguments": {
+        "year": "string"
+      }
+    },
+    "sharing.recap.linkDetail": {
+      "source": "Stats only · {detail}",
+      "context": "Yearly stats link. Under a yearly stats link; detail is its expiry or status.",
+      "arguments": {
+        "detail": "string"
+      }
+    },
+    "sharing.recap.page.named": {
+      "source": "{name}’s year in numbers",
+      "context": "Yearly stats link. Heading of the shared page.",
+      "arguments": {
+        "name": "string"
+      }
+    },
+    "sharing.recap.page.unnamed": {
+      "source": "A year in numbers",
+      "context": "Yearly stats link. Heading of the shared page when the name is not shared.",
+      "arguments": {}
+    },
+    "sharing.recap.page.soFar": {
+      "source": "so far",
+      "context": "Yearly stats link. After the year while it is still running.",
+      "arguments": {}
+    },
+    "sharing.recap.page.activities": {
+      "source": "Activities",
+      "context": "Yearly stats link. Label of a count.",
+      "arguments": {}
+    },
+    "sharing.recap.page.time": {
+      "source": "Moving time",
+      "context": "Yearly stats link. Label of a total.",
+      "arguments": {}
+    },
+    "sharing.recap.page.streakDays": {
+      "source": "{count} days",
+      "context": "Yearly stats link. Length of the longest streak.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} day",
+        "other": "{count} days"
+      }
+    },
+    "sharing.recap.page.sports": {
+      "source": "Sports by moving time",
+      "context": "Yearly stats link. Section heading.",
+      "arguments": {}
+    },
+    "sharing.recap.page.months": {
+      "source": "Moving time per month",
+      "context": "Yearly stats link. Section heading.",
+      "arguments": {}
+    },
+    "sharing.recap.page.monthValue": {
+      "source": "{month}: {value}",
+      "context": "Yearly stats link. One month for screen readers.",
+      "arguments": {
+        "month": "string",
+        "value": "string"
+      }
+    },
+    "sharing.recap.page.statsOnly": {
+      "source": "This page shares stats only. It gives no access to activities, routes or maps.",
+      "context": "Yearly stats link. Footer of the shared page. Must stay literally true.",
+      "arguments": {}
+    },
+    "sharing.recap.page.expires": {
+      "source": "Link expires {date}",
+      "context": "Yearly stats link. Footer of the shared page.",
+      "arguments": {
+        "date": "string"
+      }
+    },
+    "sharing.recap.compare.button": {
+      "source": "Compare with mine",
+      "context": "Yearly stats link. Button at the end of the shared page.",
+      "arguments": {}
+    },
+    "sharing.recap.compare.buttonHint": {
+      "source": "Sign in with Strava to see both years side by side. Only you see the comparison.",
+      "context": "Yearly stats link. Under Compare with mine.",
+      "arguments": {}
+    },
+    "sharing.recap.compare.title": {
+      "source": "{year}, side by side",
+      "context": "Yearly stats link. Heading of the comparison page.",
+      "arguments": {
+        "year": "string"
+      }
+    },
+    "sharing.recap.compare.you": {
+      "source": "You",
+      "context": "Yearly stats link. Column of the signed-in visitor.",
+      "arguments": {}
+    },
+    "sharing.recap.compare.them": {
+      "source": "Them",
+      "context": "Yearly stats link. Column of the person who shared, when their name is not shared.",
+      "arguments": {}
+    },
+    "sharing.recap.compare.private": {
+      "source": "Only you see this comparison. Your stats are not sent to the person who shared this link.",
+      "context": "Yearly stats link. Privacy statement on the comparison page. Must stay literally true.",
+      "arguments": {}
+    },
+    "sharing.recap.compare.method": {
+      "source": "Activities set to “Only You” on Strava are left out on both sides.",
+      "context": "Yearly stats link. How both sides are counted.",
+      "arguments": {}
+    },
+    "sharing.recap.compare.signIn": {
+      "source": "Connect Strava to add up your own {year}.",
+      "context": "Yearly stats link. Signed-out comparison page.",
+      "arguments": {
+        "year": "string"
+      }
+    },
+    "sharing.recap.compare.importing": {
+      "source": "Your activities are being imported from Strava. The comparison appears here once your list is complete.",
+      "context": "Yearly stats link. New account on the comparison page; refreshes by itself.",
+      "arguments": {}
+    },
+    "sharing.recap.compare.own": {
+      "source": "This is your own link. Send it to someone so they can compare.",
+      "context": "Yearly stats link. The owner opened Compare with mine on their own link.",
+      "arguments": {}
+    },
+    "sharing.recap.compare.shareBack": {
+      "source": "Share my stats back",
+      "context": "Yearly stats link. Opens the dialog that creates the visitor’s own stats link.",
+      "arguments": {}
+    },
+    "sharing.recap.compare.backToStats": {
+      "source": "Back to the shared stats",
+      "context": "Yearly stats link. Link from the comparison to the shared page.",
+      "arguments": {}
+    },
+    "sharing.recap.return.signedIn": {
+      "source": "Open the shared link again to compare your stats.",
+      "context": "Yearly stats link. After sign-in when the browser no longer knows which link it came from.",
+      "arguments": {}
+    },
+    "sharing.recap.return.openApp": {
+      "source": "Open ActivityMap",
+      "context": "Yearly stats link. Link to the app.",
+      "arguments": {}
+    },
     "sharing.detailWithEnds": {
       "source": "{detail} · Start and finish shown",
       "context": "Web share dialog. Link row detail for a link that shows route ends; detail is one of the complete status messages.",
@@ -6080,6 +6308,46 @@ export type MessageArguments = {
   "sharing.revokedAt": { date: string };
   "sharing.expiredAt": { date: string };
   "sharing.expiresAt": { date: string };
+  "sharing.recap.entry": Record<never, never>;
+  "sharing.recap.title": { year: string };
+  "sharing.recap.scope": Record<never, never>;
+  "sharing.recap.privateLeftOut": Record<never, never>;
+  "sharing.recap.live": Record<never, never>;
+  "sharing.recap.importing": Record<never, never>;
+  "sharing.recap.showName": { name: string };
+  "sharing.recap.nameHidden": Record<never, never>;
+  "sharing.recap.empty": { year: string };
+  "sharing.recap.loading": Record<never, never>;
+  "sharing.recap.loadFailed": Record<never, never>;
+  "sharing.recap.created": Record<never, never>;
+  "sharing.recap.send": Record<never, never>;
+  "sharing.recap.linkTitle": { year: string };
+  "sharing.recap.linkDetail": { detail: string };
+  "sharing.recap.page.named": { name: string };
+  "sharing.recap.page.unnamed": Record<never, never>;
+  "sharing.recap.page.soFar": Record<never, never>;
+  "sharing.recap.page.activities": Record<never, never>;
+  "sharing.recap.page.time": Record<never, never>;
+  "sharing.recap.page.streakDays": { count: number };
+  "sharing.recap.page.sports": Record<never, never>;
+  "sharing.recap.page.months": Record<never, never>;
+  "sharing.recap.page.monthValue": { month: string; value: string };
+  "sharing.recap.page.statsOnly": Record<never, never>;
+  "sharing.recap.page.expires": { date: string };
+  "sharing.recap.compare.button": Record<never, never>;
+  "sharing.recap.compare.buttonHint": Record<never, never>;
+  "sharing.recap.compare.title": { year: string };
+  "sharing.recap.compare.you": Record<never, never>;
+  "sharing.recap.compare.them": Record<never, never>;
+  "sharing.recap.compare.private": Record<never, never>;
+  "sharing.recap.compare.method": Record<never, never>;
+  "sharing.recap.compare.signIn": { year: string };
+  "sharing.recap.compare.importing": Record<never, never>;
+  "sharing.recap.compare.own": Record<never, never>;
+  "sharing.recap.compare.shareBack": Record<never, never>;
+  "sharing.recap.compare.backToStats": Record<never, never>;
+  "sharing.recap.return.signedIn": Record<never, never>;
+  "sharing.recap.return.openApp": Record<never, never>;
   "sharing.detailWithEnds": { detail: string };
   "filters.summaryActive": { summary: string; count: number };
   "filters.onlySelected": Record<never, never>;

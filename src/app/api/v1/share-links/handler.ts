@@ -68,6 +68,7 @@ export function createShareLinksHandler(
             revokedAt: link.revokedAt?.toISOString() ?? null,
             fields: link.fields,
             activityCount: link.activityCount,
+            recap: link.recap,
             status: link.status,
           })),
         });

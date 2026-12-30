@@ -3,6 +3,7 @@ import { ConvexError } from 'convex/values';
 
 import { internal } from './_generated/api';
 import { httpAction } from './_generated/server';
+import { recapStatsOf } from './shares';
 
 const headers = { 'Cache-Control': 'private, no-store' };
 const router = httpRouter();
@@ -394,6 +395,35 @@ router.route({
             tokenHash: args.tokenHash,
           });
           break;
+        case 'createRecapShare':
+          result = await ctx.runMutation(internal.shares.createRecap, {
+            scope,
+            ...args,
+          });
+          break;
+        // The athlete's own totals, as a yearly stats link would show them.
+        case 'recapStats': {
+          const { owner, imported } = await ctx.runQuery(
+            internal.shares.recapOwner,
+            { scope },
+          );
+          result = {
+            imported,
+            stats: await recapStatsOf(ctx, owner, args.year),
+          };
+          break;
+        }
+        // The token is the credential: no owner scope.
+        case 'recapShareView': {
+          const link = await ctx.runQuery(internal.shares.recapLink, {
+            tokenHash: args.tokenHash,
+          });
+          if (link) {
+            const { owner, year, ...shown } = link;
+            result = { ...shown, stats: await recapStatsOf(ctx, owner, year) };
+          }
+          break;
+        }
         // Account erasure (convex/erasure.ts), before the app deletes the
         // account's sign-in records (src/server/library/erase.ts).
         case 'eraseOwner':

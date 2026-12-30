@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
+import { sharedRecapStatsSchema } from '~/contracts/share/recap';
 import {
   MAX_SHARE_LINK_ACTIVITIES,
   MAX_SHARE_LINK_TTL_MS,
   MIN_SHARE_LINK_TTL_MS,
+  createRecapLinkInputSchema,
   shareLinkFieldOptionsSchema,
 } from '~/server/sharing/validators';
 
@@ -50,6 +52,11 @@ export const shareLinkSummaryDTOSchema = z.object({
   revokedAt: isoDateTime.nullable(),
   fields: shareLinkFieldOptionsSchema,
   activityCount: z.number().int().nonnegative(),
+  /** Set on a link to one year's totals; it shares no activities. */
+  recap: z
+    .object({ year: z.number().int(), showName: z.boolean() })
+    .nullable()
+    .optional(),
   status: z.enum(['active', 'expired', 'revoked']),
 });
 export const shareLinkListDTOSchema = z.object({
@@ -62,6 +69,20 @@ export const revokeShareLinkResultSchema = z.object({
   status: z.literal('revoked'),
 });
 
+export const createRecapLinkRequestSchema = createRecapLinkInputSchema;
+/** What a link would show now, for the athlete to check before creating it. */
+export const recapLinkPreviewDTOSchema = z.object({
+  stats: sharedRecapStatsSchema,
+  /** The first name `showName` adds, or null when none is known. */
+  name: z.string().nullable(),
+  /** False until all activities were imported once: totals are still short. */
+  imported: z.boolean(),
+});
+
+export type CreateRecapLinkRequest = z.input<
+  typeof createRecapLinkRequestSchema
+>;
+export type RecapLinkPreviewDTO = z.infer<typeof recapLinkPreviewDTOSchema>;
 export type CreateShareLinkRequest = z.input<
   typeof createShareLinkRequestSchema
 >;

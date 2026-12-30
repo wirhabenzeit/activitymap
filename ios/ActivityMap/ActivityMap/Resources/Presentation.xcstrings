@@ -9385,6 +9385,498 @@
         }
       }
     },
+    "sharing.recap.entry": {
+      "comment": "Yearly stats link. Button in the open yearly recap. Shares totals only, never activities.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share stats"
+          }
+        }
+      }
+    },
+    "sharing.recap.title": {
+      "comment": "Yearly stats link. Dialog title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share your %@ stats"
+          }
+        }
+      }
+    },
+    "sharing.recap.scope": {
+      "comment": "Yearly stats link. Privacy statement in the dialog, above the exact stats. Must stay literally true.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anyone with the link sees only the stats below. Your activities, routes and map are not shared."
+          }
+        }
+      }
+    },
+    "sharing.recap.privateLeftOut": {
+      "comment": "Yearly stats link. Explains why shared totals can differ. “Only You” is Strava’s own label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activities set to “Only You” on Strava are not counted, so these totals can be lower than in your recap."
+          }
+        }
+      }
+    },
+    "sharing.recap.live": {
+      "comment": "Yearly stats link. The shared numbers follow later changes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The stats are added up again each time the link is opened."
+          }
+        }
+      }
+    },
+    "sharing.recap.importing": {
+      "comment": "Yearly stats link. Shown before the first import has finished.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your activities are still being imported. These totals will go up until that is done."
+          }
+        }
+      }
+    },
+    "sharing.recap.showName": {
+      "comment": "Yearly stats link. Switch, off by default.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show my first name (%@)"
+          }
+        }
+      }
+    },
+    "sharing.recap.nameHidden": {
+      "comment": "Yearly stats link. Under the first-name switch.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: the page does not say whose stats these are."
+          }
+        }
+      }
+    },
+    "sharing.recap.empty": {
+      "comment": "Yearly stats link. Shown instead of the stats when all totals are zero.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is nothing to share for %@: no activities, or only ones set to “Only You” on Strava."
+          }
+        }
+      }
+    },
+    "sharing.recap.loading": {
+      "comment": "Yearly stats link. While the server calculates the preview.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adding up your stats…"
+          }
+        }
+      }
+    },
+    "sharing.recap.loadFailed": {
+      "comment": "Yearly stats link. Preview failed to load.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t add up your stats. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "sharing.recap.created": {
+      "comment": "Yearly stats link. After creation; the link is shown once.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send this link to anyone you want to see your stats. It cannot be shown again."
+          }
+        }
+      }
+    },
+    "sharing.recap.send": {
+      "comment": "Yearly stats link. Opens the system share sheet with the new link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send…"
+          }
+        }
+      }
+    },
+    "sharing.recap.linkTitle": {
+      "comment": "Yearly stats link. A yearly stats link in the list of share links.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ stats"
+          }
+        }
+      }
+    },
+    "sharing.recap.linkDetail": {
+      "comment": "Yearly stats link. Under a yearly stats link; detail is its expiry or status.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stats only · %@"
+          }
+        }
+      }
+    },
+    "sharing.recap.page.named": {
+      "comment": "Yearly stats link. Heading of the shared page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@’s year in numbers"
+          }
+        }
+      }
+    },
+    "sharing.recap.page.unnamed": {
+      "comment": "Yearly stats link. Heading of the shared page when the name is not shared.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A year in numbers"
+          }
+        }
+      }
+    },
+    "sharing.recap.page.soFar": {
+      "comment": "Yearly stats link. After the year while it is still running.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "so far"
+          }
+        }
+      }
+    },
+    "sharing.recap.page.activities": {
+      "comment": "Yearly stats link. Label of a count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activities"
+          }
+        }
+      }
+    },
+    "sharing.recap.page.time": {
+      "comment": "Yearly stats link. Label of a total.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving time"
+          }
+        }
+      }
+    },
+    "sharing.recap.page.streakDays": {
+      "comment": "Yearly stats link. Length of the longest streak.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "sharing.recap.page.sports": {
+      "comment": "Yearly stats link. Section heading.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sports by moving time"
+          }
+        }
+      }
+    },
+    "sharing.recap.page.months": {
+      "comment": "Yearly stats link. Section heading.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving time per month"
+          }
+        }
+      }
+    },
+    "sharing.recap.page.monthValue": {
+      "comment": "Yearly stats link. One month for screen readers.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
+        }
+      }
+    },
+    "sharing.recap.page.statsOnly": {
+      "comment": "Yearly stats link. Footer of the shared page. Must stay literally true.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page shares stats only. It gives no access to activities, routes or maps."
+          }
+        }
+      }
+    },
+    "sharing.recap.page.expires": {
+      "comment": "Yearly stats link. Footer of the shared page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link expires %@"
+          }
+        }
+      }
+    },
+    "sharing.recap.compare.button": {
+      "comment": "Yearly stats link. Button at the end of the shared page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare with mine"
+          }
+        }
+      }
+    },
+    "sharing.recap.compare.buttonHint": {
+      "comment": "Yearly stats link. Under Compare with mine.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with Strava to see both years side by side. Only you see the comparison."
+          }
+        }
+      }
+    },
+    "sharing.recap.compare.title": {
+      "comment": "Yearly stats link. Heading of the comparison page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, side by side"
+          }
+        }
+      }
+    },
+    "sharing.recap.compare.you": {
+      "comment": "Yearly stats link. Column of the signed-in visitor.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You"
+          }
+        }
+      }
+    },
+    "sharing.recap.compare.them": {
+      "comment": "Yearly stats link. Column of the person who shared, when their name is not shared.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Them"
+          }
+        }
+      }
+    },
+    "sharing.recap.compare.private": {
+      "comment": "Yearly stats link. Privacy statement on the comparison page. Must stay literally true.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only you see this comparison. Your stats are not sent to the person who shared this link."
+          }
+        }
+      }
+    },
+    "sharing.recap.compare.method": {
+      "comment": "Yearly stats link. How both sides are counted.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activities set to “Only You” on Strava are left out on both sides."
+          }
+        }
+      }
+    },
+    "sharing.recap.compare.signIn": {
+      "comment": "Yearly stats link. Signed-out comparison page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect Strava to add up your own %@."
+          }
+        }
+      }
+    },
+    "sharing.recap.compare.importing": {
+      "comment": "Yearly stats link. New account on the comparison page; refreshes by itself.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your activities are being imported from Strava. The comparison appears here once your list is complete."
+          }
+        }
+      }
+    },
+    "sharing.recap.compare.own": {
+      "comment": "Yearly stats link. The owner opened Compare with mine on their own link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is your own link. Send it to someone so they can compare."
+          }
+        }
+      }
+    },
+    "sharing.recap.compare.shareBack": {
+      "comment": "Yearly stats link. Opens the dialog that creates the visitor’s own stats link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share my stats back"
+          }
+        }
+      }
+    },
+    "sharing.recap.compare.backToStats": {
+      "comment": "Yearly stats link. Link from the comparison to the shared page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the shared stats"
+          }
+        }
+      }
+    },
+    "sharing.recap.return.signedIn": {
+      "comment": "Yearly stats link. After sign-in when the browser no longer knows which link it came from.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the shared link again to compare your stats."
+          }
+        }
+      }
+    },
+    "sharing.recap.return.openApp": {
+      "comment": "Yearly stats link. Link to the app.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open ActivityMap"
+          }
+        }
+      }
+    },
     "sharing.detailWithEnds": {
       "comment": "Web share dialog. Link row detail for a link that shows route ends; detail is one of the complete status messages.",
       "extractionState": "manual",

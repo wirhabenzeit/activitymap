@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import { DEFAULT_SHARE_LINK_FIELD_OPTIONS } from '~/lib/sharing/fields';
@@ -48,6 +47,7 @@ function library() {
         id: `link-${stored.length + 1}`,
         createdAt: NOW.getTime() + stored.length,
         revokedAt: null,
+        recap: null,
         ...input,
       };
       stored.push(link);
