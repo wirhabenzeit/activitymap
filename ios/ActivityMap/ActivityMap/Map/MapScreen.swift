@@ -293,11 +293,11 @@ struct MapScreen: View {
             store.routeGeometry.update(activities: store.activities, revision: revision)
             refreshHeatmap()
         }
-        .onChange(of: context.showHeatmap) { _, _ in refreshHeatmap() }
+        .onChange(of: context.routeDisplay) { _, _ in refreshHeatmap() }
     }
 
     private func refreshHeatmap() {
-        heatmap.update(routes: store.routeGeometry.routes, visibleIDs: store.visibleActivityIDs, isShown: context.showHeatmap)
+        heatmap.update(routes: store.routeGeometry.routes, visibleIDs: store.visibleActivityIDs, isShown: context.routeDisplay == .heatmap)
     }
 
     private var locateIcon: String {
@@ -614,8 +614,17 @@ struct MapScreen: View {
                 if context.showPlaces, placeModels.isEmpty, store.activityPlaces?.overviewLoading != true {
                     Text("No matched places saved in the current filter")
                 }
-                Toggle(isOn: $context.showHeatmap) { Label("Heatmap", systemImage: "flame") }
-                    .menuActionDismissBehavior(.disabled)
+                Menu {
+                    Picker("Routes", selection: $context.routeDisplay) {
+                        ForEach(RouteDisplay.allCases) { display in
+                            Label(display.title, systemImage: display.systemImage).tag(display)
+                        }
+                    }.pickerStyle(.inline)
+                } label: {
+                    Text("Routes")
+                    Text(context.routeDisplay.title)
+                    Image(systemName: RouteDisplay.routes.systemImage)
+                }
                 Divider()
                 Section("Base map") {
                     ForEach(SharedMapCatalog.baseMapGroups) { group in

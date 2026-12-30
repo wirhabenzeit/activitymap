@@ -20,6 +20,24 @@ struct MapCamera {
 
 }
 
+/// How the map draws the filtered routes. The web saves the same names.
+enum RouteDisplay: String, CaseIterable, Identifiable {
+    case heatmap, routes
+    var id: Self { self }
+    var title: String {
+        switch self {
+        case .heatmap: "Heatmap"
+        case .routes: "Routes"
+        }
+    }
+    var systemImage: String {
+        switch self {
+        case .heatmap: "flame"
+        case .routes: "point.topleft.down.to.point.bottomright.curvepath"
+        }
+    }
+}
+
 /// Survives MapScreen recreation. Actual camera updates are not observable:
 /// dragging must not invalidate the SwiftUI hierarchy on every rendering frame.
 @Observable
@@ -29,8 +47,7 @@ final class MapContext {
     @ObservationIgnored var saveCamera: (() -> Void)?
     var showPhotos = false { didSet { saveAppearance() } }
     var showPlaces = false { didSet { saveAppearance() } }
-    /// Experimental, so not saved with the other choices.
-    var showHeatmap = false
+    var routeDisplay = RouteDisplay.heatmap { didSet { saveAppearance() } }
     var baseStyle = BaseStyle.street { didSet { saveAppearance() } }
     var activeOverlays = Set(SharedMapCatalog.rasterOverlays.filter(\.visibleByDefault)) { didSet { saveAppearance() } }
     var activeVectorOverlays = Set(SharedMapCatalog.vectorOverlays.filter(\.visibleByDefault)) { didSet { saveAppearance() } }
@@ -50,6 +67,8 @@ final class MapContext {
         var overlays: [String]
         var photos: Bool
         var places: Bool
+        /// Missing in choices saved before the heatmap.
+        var routes: String?
     }
     private let appearanceKey = "browsing.v1.mapAppearance"
     init(defaults: UserDefaults? = nil) {
@@ -61,11 +80,13 @@ final class MapContext {
             activeVectorOverlays = Set(SharedMapCatalog.vectorOverlays.filter { saved.overlays.contains($0.id) })
             showPhotos = saved.photos
             showPlaces = saved.places
+            routeDisplay = saved.routes.flatMap(RouteDisplay.init) ?? .heatmap
         }
     }
     private func saveAppearance() {
         guard let defaults, let data = try? JSONEncoder().encode(Appearance(baseStyle: baseStyle.id,
-            overlays: (activeOverlays.map(\.id) + activeVectorOverlays.map(\.id)).sorted(), photos: showPhotos, places: showPlaces)) else { return }
+            overlays: (activeOverlays.map(\.id) + activeVectorOverlays.map(\.id)).sorted(), photos: showPhotos, places: showPlaces,
+            routes: routeDisplay.rawValue)) else { return }
         defaults.set(data, forKey: appearanceKey)
     }
     func restoreCamera(_ saved: MapCamera?) {

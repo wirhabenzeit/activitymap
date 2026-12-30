@@ -22,7 +22,7 @@ import { colorMap } from '~/settings/category';
 const ROUTES = 'routeLayerBG';
 
 /**
- * Experimental: the filtered routes as a heatmap, drawn in the browser as
+ * The filtered routes as a heatmap, drawn in the browser as
  * raster tiles. Render it after the route layer, which it sits below. It also
  * stays below the base map's labels, unless overlays already cover those.
  */

@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Box, Flame } from 'lucide-react';
+import { ArrowLeft, Box } from 'lucide-react';
 import {
   type ExpressionSpecification,
   type FilterSpecification,
@@ -275,7 +275,6 @@ export default function InteractiveMap({
   const [panelHeight, setPanelHeight] = useState<number | null>(null);
   // Bumped on every map pick so a new list starts scrolled to the top.
   const [pickCount, setPickCount] = useState(0);
-  const [showHeatmap, setShowHeatmap] = useState(false);
   const onMouseEnter = useCallback(() => setCursor('pointer'), []);
   const onMouseLeave = useCallback(() => setCursor('auto'), []);
 
@@ -303,6 +302,7 @@ export default function InteractiveMap({
     threeDim,
     showPhotos,
     showPlaces,
+    routeDisplay,
     compactList,
     summaryUserId,
     routeFitRequest,
@@ -324,6 +324,7 @@ export default function InteractiveMap({
     threeDim: state.threeDim,
     showPhotos: state.showPhotos,
     showPlaces: state.showPlaces,
+    routeDisplay: state.routeDisplay,
     compactList: state.compactList,
     routeFitRequest: state.routeFitRequest,
     requestRouteFit: state.requestRouteFit,
@@ -806,6 +807,9 @@ export default function InteractiveMap({
   );
 
   const baseMapStyle = useBaseMapStyle(baseMap);
+  // Browsers that cannot draw tiles in a worker keep the route lines.
+  const showHeatmap =
+    routeDisplay === 'heatmap' && typeof OffscreenCanvas !== 'undefined';
 
   useEffect(() => {
     if (!mapLoaded) return;
@@ -1001,18 +1005,6 @@ export default function InteractiveMap({
               aria-pressed={pitched}
             >
               <Box color={pitched ? 'hsl(var(--header-background))' : 'gray'} />
-            </MapControlIconButton>
-          </Overlay>
-          <Overlay position="top-left">
-            <MapControlIconButton
-              onClick={() => setShowHeatmap((shown) => !shown)}
-              aria-label="Heatmap"
-              title="Heatmap"
-              aria-pressed={showHeatmap}
-            >
-              <Flame
-                color={showHeatmap ? 'hsl(var(--header-background))' : 'gray'}
-              />
             </MapControlIconButton>
           </Overlay>
           {overlayMapComponents}

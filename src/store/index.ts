@@ -22,7 +22,7 @@ import {
   sanitizePersistedDateRange,
 } from './filter';
 import { type ListSlice, createListSlice } from './list';
-import { type MapSlice, createMapSlice } from './map';
+import { type MapSlice, createMapSlice, isRouteDisplay } from './map';
 import {
   type NotificationSlice,
   createNotificationSlice,
@@ -189,6 +189,9 @@ export const store = create<RootState>()(
               typeof persisted.showPlaces === 'boolean'
                 ? persisted.showPlaces
                 : currentState.showPlaces,
+            routeDisplay: isRouteDisplay(persisted.routeDisplay)
+              ? persisted.routeDisplay
+              : currentState.routeDisplay,
             statsSports: sanitizeStatsSports(
               persisted.statsSports,
               initialStatsSports(sportType),

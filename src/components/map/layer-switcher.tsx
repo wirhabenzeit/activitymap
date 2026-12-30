@@ -1,4 +1,10 @@
-import { Image as ImageIcon, Layers, MapPin } from 'lucide-react';
+import {
+  Flame,
+  Image as ImageIcon,
+  Layers,
+  MapPin,
+  Route as RouteIcon,
+} from 'lucide-react';
 import { type ReactNode, useMemo } from 'react';
 
 import { RegionIcon } from '~/components/map/country-flag';
@@ -37,8 +43,14 @@ import {
   renderableBaseMap,
 } from '~/settings/map';
 import { useShallowStore } from '~/store';
+import { type RouteDisplay, routeDisplays } from '~/store/map';
 
 type OverlayId = keyof typeof overlayMapSettings;
+
+const routeDisplaySettings = {
+  heatmap: { label: 'Heatmap', Icon: Flame },
+  routes: { label: 'Routes', Icon: RouteIcon },
+} satisfies Record<RouteDisplay, unknown>;
 
 const noActivityIds: number[] = [];
 const noActivities: ReadonlyMap<number, Activity> = new Map();
@@ -72,14 +84,14 @@ function RowValue({ children }: { children: ReactNode }) {
   return <span className="text-xs text-muted-foreground">{children}</span>;
 }
 
-function RegionSubTrigger({
-  country,
+function RowSubTrigger({
+  icon,
   label,
   active = false,
   value,
   count,
 }: {
-  country?: string;
+  icon: ReactNode;
   label: string;
   /** Draws the radio dot when the active base map is in this submenu. */
   active?: boolean;
@@ -96,7 +108,7 @@ function RegionSubTrigger({
           <span className="h-2 w-2 rounded-full bg-current" />
         </span>
       )}
-      <RegionIcon country={country} />
+      {icon}
       <RowText>{label}</RowText>
       {value && <RowValue>{value}</RowValue>}
       {!!count && (
@@ -132,6 +144,8 @@ export function LayerSwitcher({
     togglePhotos,
     showPlaces,
     togglePlaces,
+    routeDisplay,
+    setRouteDisplay,
   } = useShallowStore((state) => ({
     user: state.user,
     overlayMaps: state.overlayMaps,
@@ -142,6 +156,8 @@ export function LayerSwitcher({
     togglePhotos: state.togglePhotos,
     showPlaces: state.showPlaces,
     togglePlaces: state.togglePlaces,
+    routeDisplay: state.routeDisplay,
+    setRouteDisplay: state.setRouteDisplay,
   }));
   const hasLocatedPhotos = useMemo(() => {
     const visible = new Set(visibleIds);
@@ -198,6 +214,33 @@ export function LayerSwitcher({
             No matched places saved in the current filter
           </LayerHint>
         )}
+        <DropdownMenuSub>
+          <RowSubTrigger
+            icon={<RouteIcon className="h-4 w-4" aria-hidden="true" />}
+            label="Routes"
+            value={routeDisplaySettings[routeDisplay].label}
+          />
+          <PreferenceMenuSubContent>
+            <DropdownMenuRadioGroup
+              value={routeDisplay}
+              onValueChange={(value) => setRouteDisplay(value as RouteDisplay)}
+            >
+              {routeDisplays.map((id) => {
+                const { label, Icon } = routeDisplaySettings[id];
+                return (
+                  <DropdownMenuRadioItem
+                    value={id}
+                    key={id}
+                    className={rowClass}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    {label}
+                  </DropdownMenuRadioItem>
+                );
+              })}
+            </DropdownMenuRadioGroup>
+          </PreferenceMenuSubContent>
+        </DropdownMenuSub>
         <DropdownMenuSeparator />
         <SectionLabel>Base map</SectionLabel>
         <DropdownMenuRadioGroup
@@ -226,8 +269,8 @@ export function LayerSwitcher({
             const active = maps.includes(activeBaseMap);
             return (
               <DropdownMenuSub key={group.id}>
-                <RegionSubTrigger
-                  country={group.country}
+                <RowSubTrigger
+                  icon={<RegionIcon country={group.country} />}
                   label={group.label}
                   active={active}
                   value={active ? baseMaps[activeBaseMap].label : undefined}
@@ -258,8 +301,8 @@ export function LayerSwitcher({
           if (!ids.length) return null;
           return (
             <DropdownMenuSub key={group.id}>
-              <RegionSubTrigger
-                country={group.country}
+              <RowSubTrigger
+                icon={<RegionIcon country={group.country} />}
                 label={group.label}
                 count={ids.filter((id) => activeOverlays.includes(id)).length}
               />

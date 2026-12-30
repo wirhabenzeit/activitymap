@@ -11,6 +11,12 @@ import {
 
 import { type RootState } from './index';
 
+/** How the map draws the filtered routes. */
+export const routeDisplays = ['heatmap', 'routes'] as const;
+export type RouteDisplay = (typeof routeDisplays)[number];
+export const isRouteDisplay = (value: unknown): value is RouteDisplay =>
+  routeDisplays.some((display) => display === value);
+
 export type MapState = {
   baseMap: keyof typeof baseMaps;
   overlayMaps: (keyof typeof overlayMaps)[];
@@ -19,6 +25,7 @@ export type MapState = {
   threeDim: boolean;
   showPhotos: boolean;
   showPlaces: boolean;
+  routeDisplay: RouteDisplay;
   routeFitRequest: { id: string; activityIDs: number[] } | null;
   placeFlyRequest: { id: string; latitude: number; longitude: number } | null;
   /** A place picked in header search: pinned on the map until the next pick,
@@ -29,6 +36,7 @@ export type MapState = {
 export type MapActions = {
   togglePhotos: () => void;
   togglePlaces: () => void;
+  setRouteDisplay: (display: RouteDisplay) => void;
   setBaseMap: (key: keyof typeof baseMaps) => void;
   toggleOverlayMap: (key: keyof typeof overlayMaps) => void;
   toggleThreeDim: () => void;
@@ -43,6 +51,7 @@ export type MapActions = {
         | 'threeDim'
         | 'showPhotos'
         | 'showPlaces'
+        | 'routeDisplay'
       >
     >,
   ) => void;
@@ -72,6 +81,7 @@ export const createMapSlice: StateCreator<
   threeDim: false,
   showPhotos: false,
   showPlaces: false,
+  routeDisplay: 'heatmap',
   routeFitRequest: null,
   placeFlyRequest: null,
   searchPlace: null,
@@ -107,6 +117,11 @@ export const createMapSlice: StateCreator<
   togglePlaces: () =>
     set((state) => {
       state.showPlaces = !state.showPlaces;
+    }),
+
+  setRouteDisplay: (display) =>
+    set((state) => {
+      state.routeDisplay = display;
     }),
 
   setBaseMap: (key) =>
@@ -150,6 +165,9 @@ export const createMapSlice: StateCreator<
       }
       if (mapState.showPlaces !== undefined) {
         state.showPlaces = mapState.showPlaces;
+      }
+      if (mapState.routeDisplay !== undefined) {
+        state.routeDisplay = mapState.routeDisplay;
       }
     }),
 
