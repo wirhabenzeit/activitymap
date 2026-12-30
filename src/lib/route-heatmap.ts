@@ -223,7 +223,7 @@ const blur = (src: Float32Array, size: number, radius: number) => {
 export function drawTile(
   routes: ProjectedRoute[],
   tile: { z: number; x: number; y: number },
-): ImageBitmap | null {
+): ImageData | null {
   const scale = 2 ** tile.z;
   const width = lineWidth(tile.z);
   const radius = blurRadius(tile.z);
@@ -250,11 +250,9 @@ export function drawTile(
   const size = TILE_PIXELS + 2 * border;
   const counts = new OffscreenCanvas(size, size);
   const countCtx = counts.getContext('2d', { willReadFrequently: true });
-  const output = new OffscreenCanvas(TILE_PIXELS, TILE_PIXELS);
-  const outputCtx = output.getContext('2d');
-  const layer = new OffscreenCanvas(TILE_PIXELS, TILE_PIXELS);
-  const layerCtx = layer.getContext('2d');
-  if (!countCtx || !outputCtx || !layerCtx) return null;
+  if (!countCtx) return null;
+  const image = new ImageData(TILE_PIXELS, TILE_PIXELS);
+  const out = image.data;
 
   const toPx = TILE_PIXELS * scale;
   const offsetX = tile.x * TILE_PIXELS - border;
@@ -300,9 +298,8 @@ export function drawTile(
     }
     blur(density, size, radius);
 
-    // Pass 3: density -> heat ramp, cropped to the tile.
-    const image = layerCtx.createImageData(TILE_PIXELS, TILE_PIXELS);
-    const out = image.data;
+    // Pass 3: density -> heat ramp, cropped to the tile and blended over the
+    // categories below.
     const ramp = rampFor(color, singlePassAlpha(tile.z));
     for (let y = 0; y < TILE_PIXELS; y++) {
       for (let x = 0; x < TILE_PIXELS; x++) {
@@ -314,15 +311,16 @@ export function drawTile(
             : 1 + Math.min(1, Math.log(passes) / logSaturation);
         const o = Math.round((u / 2) * (RAMP_STEPS - 1)) * 4;
         const q = (y * TILE_PIXELS + x) * 4;
-        out[q] = ramp[o]!;
-        out[q + 1] = ramp[o + 1]!;
-        out[q + 2] = ramp[o + 2]!;
-        out[q + 3] = ramp[o + 3]!;
+        const above = ramp[o + 3]! / 255;
+        const below = (out[q + 3]! / 255) * (1 - above);
+        const alpha = above + below;
+        if (alpha === 0) continue;
+        for (let c = 0; c < 3; c++)
+          out[q + c] = (ramp[o + c]! * above + out[q + c]! * below) / alpha;
+        out[q + 3] = alpha * 255;
       }
     }
-    layerCtx.putImageData(image, 0, 0);
-    outputCtx.drawImage(layer, 0, 0);
   }
 
-  return output.transferToImageBitmap();
+  return image;
 }

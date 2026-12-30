@@ -19,11 +19,23 @@ const scope = self as unknown as {
 
 let routes: ProjectedRoute[] = [];
 
+async function draw(tile: Extract<Request, { type: 'tile' }>) {
+  let image: ImageBitmap | null = null;
+  try {
+    const pixels = drawTile(routes, tile);
+    // Not a canvas's transferToImageBitmap(): Safari uploads those to WebGL
+    // with wrong colours and unblended edges.
+    if (pixels) image = await createImageBitmap(pixels);
+  } catch (error) {
+    console.error('Heatmap tile failed', error);
+  }
+  scope.postMessage({ id: tile.id, image }, image ? [image] : []);
+}
+
 scope.addEventListener('message', ({ data }) => {
   if (data.type === 'routes') {
     routes = data.routes;
     return;
   }
-  const image = drawTile(routes, data);
-  scope.postMessage({ id: data.id, image }, image ? [image] : []);
+  void draw(data);
 });
