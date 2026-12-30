@@ -149,6 +149,12 @@ export function userByAthlete(users: readonly AdminUser[], athleteId: string) {
   return found.find((user) => user.active) ?? found[0];
 }
 
+/** What is left to fetch waits until the user opens the app again. */
+export const paused = (user: AdminUser) =>
+  !disconnected(user) &&
+  user.sweep?.detailsPaused === true &&
+  (user.counts?.toFetch ?? 0) > 0;
+
 export const mustReconnect = (user: AdminUser) =>
   !disconnected(user) &&
   (user.jobs.blocked.activities + user.jobs.blocked.matches > 0 ||
@@ -327,10 +333,11 @@ export function userState(
   if (mustReconnect(user)) return { tone: 'warn', text: 'Must reconnect' };
   if (tone === 'warn') return { tone, text: 'Failures' };
   const { queued } = user.jobs;
-  if ((user.counts?.toFetch ?? 0) > 0)
+  if ((user.counts?.toFetch ?? 0) > 0 && !paused(user))
     return { tone: 'run', text: 'Importing' };
   if (queued.activities + queued.matches > 0)
     return { tone: 'run', text: 'Working' };
+  if (paused(user)) return { tone: 'off', text: 'Paused' };
   return { tone: 'ok', text: 'Connected' };
 }
 
@@ -352,7 +359,13 @@ export function totals({ users, catalogue }: AdminSnapshot) {
     activities: total(users, (user) => user.counts?.activities ?? 0),
     recordings: total(users, (user) => user.counts?.recordings ?? 0),
     photos: total(users, (user) => user.counts?.photos ?? 0),
-    toFetch: total(connected, (user) => user.counts?.toFetch ?? 0),
+    toFetch: total(connected, (user) =>
+      paused(user) ? 0 : (user.counts?.toFetch ?? 0),
+    ),
+    /** Left to fetch for users who are away. */
+    paused: total(connected, (user) =>
+      paused(user) ? (user.counts?.toFetch ?? 0) : 0,
+    ),
     failed: total(
       connected,
       (user) => user.jobs.failed.activities + user.jobs.blocked.activities,
@@ -450,6 +463,7 @@ export function tabStates(
       text: [
         `${show(sum.activities)} activities`,
         sum.toFetch.count > 0 && `${show(sum.toFetch)} to fetch`,
+        sum.paused.count > 0 && `${show(sum.paused)} paused`,
         sum.failed.count > 0 && `${show(sum.failed)} failed or blocked`,
       ]
         .filter(Boolean)

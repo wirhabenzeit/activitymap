@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import test, { after, before, mock } from 'node:test';
 
 import { convexTest } from 'convex-test';
-import test, { after, before, mock } from 'node:test';
 
 import { readAdminFigures } from '../../src/server/admin/convex-admin';
 import { internal } from '../convex/_generated/api';
@@ -264,6 +264,7 @@ void test('a user is counts, states and times, and nothing personal', async () =
       running: true,
       error: 'upstream_error',
       listReadAt: now - 20,
+      detailsPaused: false,
     },
     jobs: {
       queued: { activities: 2, matches: 1, capped: false },

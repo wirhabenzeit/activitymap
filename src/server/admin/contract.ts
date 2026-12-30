@@ -103,6 +103,9 @@ export const adminUserSchema = z.strictObject({
       running: z.boolean(),
       error: z.string().nullable(),
       listReadAt: time.nullable(),
+      /** Older details wait until the user comes back. A backend from before
+       * this field does not pause. */
+      detailsPaused: z.boolean().default(false),
     })
     .nullable(),
   jobs: z.strictObject({

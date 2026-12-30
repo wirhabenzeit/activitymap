@@ -163,6 +163,9 @@ export default defineSchema({
     /** When a scan last reached the end of the provider's list. The sweep
      * itself completes later, once it has asked for what is missing. */
     listReadAt: v.optional(v.number()),
+    /** The walk left out incomplete activities because the owner was away;
+     * it starts over when they return (ingestionSweep.ownerReturned). */
+    detailsPaused: v.optional(v.boolean()),
   }).index('by_owner', ['owner']),
   /** Private share links of an owner Convex writes for (convex/shares.ts).
    * `activities` are activity keys. A link with `recap` shares the totals of

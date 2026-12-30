@@ -475,6 +475,12 @@ full.
   walk goes from the newest activity to the oldest, so what an account
   looks at most is completed first. Activities that started after the sweep
   began are left alone.
+  Incomplete activities are asked for only while the owner uses the app: a
+  session was created or renewed in the last 2 days (`ACTIVE_FOR_MS`).
+  Otherwise the sweep finishes without them (`detailsPaused`), and the next
+  sign-in or session renewal repeats the walk at once. New activities still
+  arrive through events, and activities missing from the list are still
+  checked.
 
 A list entry of another athlete stops the page before anything is recorded.
 A rate limit waits for the gateway's time, rejected credentials are tried
