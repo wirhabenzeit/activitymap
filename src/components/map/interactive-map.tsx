@@ -1,5 +1,6 @@
 'use client';
 
+import type { FeatureCollection } from 'geojson';
 import { ArrowLeft, Box } from 'lucide-react';
 import {
   type ExpressionSpecification,
@@ -45,7 +46,6 @@ import { useBaseMapStyle } from '~/hooks/use-base-map-style';
 import { useBrowsingIDs } from '~/hooks/use-browsing-activities';
 import { useBrowsingLibrary } from '~/hooks/use-browsing-library';
 import { usePhotos } from '~/hooks/use-photos';
-import type { Activity } from '~/lib/activity';
 import { MATCHED_PLACES_HIT_LAYER } from '~/lib/activity-places';
 import { sortActivities } from '~/lib/activity-presentation';
 import { syncBuildingExtrusions } from '~/lib/map-buildings';
@@ -150,21 +150,19 @@ const sportColorExpression = (): ExpressionSpecification =>
   ] as unknown as ExpressionSpecification;
 
 const RouteLayer = React.memo(function RouteLayer({
-  activities,
+  geoJson,
   filterIDs,
   selected,
   highlighted,
   heatmap,
 }: {
-  activities: Activity[];
+  geoJson: FeatureCollection;
   filterIDs: number[];
   selected: number[];
   highlighted: number;
   /** The heatmap draws the ordinary routes, so hide their lines here. */
   heatmap: boolean;
 }) {
-  const geoJson = useActivityGeoJsonFromActivities(activities);
-
   const color = sportColorExpression();
 
   const filter: FilterSpecification = ['in', 'id', ...filterIDs];
@@ -808,8 +806,12 @@ export default function InteractiveMap({
 
   const baseMapStyle = useBaseMapStyle(baseMap);
   // Browsers that cannot draw tiles in a worker keep the route lines.
+  const [heatmapFailed, setHeatmapFailed] = useState(false);
+  const onHeatmapFailure = useCallback(() => setHeatmapFailed(true), []);
   const showHeatmap =
-    routeDisplay === 'heatmap' && typeof OffscreenCanvas !== 'undefined';
+    routeDisplay === 'heatmap' &&
+    !heatmapFailed &&
+    typeof OffscreenCanvas !== 'undefined';
 
   useEffect(() => {
     if (!mapLoaded) return;
@@ -932,6 +934,8 @@ export default function InteractiveMap({
 
   // What the map layers draw; frozen while another tab is on screen.
   const shownActivities = useHeldWhileHidden(activities, active);
+  // Decoded once for the route lines, which also find taps, and the heatmap.
+  const routeGeoJson = useActivityGeoJsonFromActivities(shownActivities);
   const shownActivityDict = useHeldWhileHidden(activityDict, active);
   const shownVisibleIDs = useHeldWhileHidden(visibleIDs, active);
   const shownVisibleIDSet = useHeldWhileHidden(visibleIDSet, active);
@@ -1009,7 +1013,7 @@ export default function InteractiveMap({
           </Overlay>
           {overlayMapComponents}
           <RouteLayer
-            activities={shownActivities}
+            geoJson={routeGeoJson}
             filterIDs={shownVisibleIDs}
             selected={shownSelected}
             highlighted={shownHighlighted}
@@ -1018,7 +1022,8 @@ export default function InteractiveMap({
           {/* After RouteLayer: it inserts itself below routeLayerBG. */}
           {showHeatmap && (
             <RouteHeatmapLayer
-              activities={shownActivities}
+              geoJson={routeGeoJson}
+              onFailure={onHeatmapFailure}
               visibleIDs={shownVisibleIDSet}
               hasOverlays={overlays.length > 0}
             />

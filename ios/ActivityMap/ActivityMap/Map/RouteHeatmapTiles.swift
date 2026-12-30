@@ -68,10 +68,14 @@ nonisolated final class RouteHeatmapTiles: @unchecked Sendable {
     /// PNGs by URL, nil for empty tiles. The map forgets tiles that leave the
     /// screen, and the zoomed-out ones it loads as placeholders are the slowest.
     private var drawn: [String: Data?] = [:]
-    private var drawnBytes = 0
-    private static let maximumBytes = 32_000_000
+    private var drawnCost = 0
+    private let maximumCost: Int
+    /// Charged for every tile, so empty ones cannot pile up either.
+    private static let minimumTileCost = 4_096
     private var batch = Timing()
     private var batchStart = 0.0, lastFinish = 0.0, running = 0
+
+    init(maximumCost: Int = 32_000_000) { self.maximumCost = maximumCost }
 
     /// MapLibre reads its session configuration when the first map loads, so
     /// the app calls this at launch.
@@ -80,7 +84,15 @@ nonisolated final class RouteHeatmapTiles: @unchecked Sendable {
         guard configuration.protocolClasses?.contains(where: { $0 == RouteHeatmapURLProtocol.self }) != true else { return }
         configuration.protocolClasses = [RouteHeatmapURLProtocol.self] + (configuration.protocolClasses ?? [])
         MLNNetworkConfiguration.sharedManager.sessionConfiguration = configuration
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { _ in
+            shared.releaseMemory()
+        }
     }
+
+    /// Drops the kept tiles; the map asks again for those it still needs.
+    func releaseMemory() { lock.withLock { forgetTiles() } }
+
+    var keptTileCount: Int { lock.withLock { drawn.count } }
 
     /// A new URL per route set makes the map draw tiles it already has again.
     func publish(_ layers: [RouteHeatmapRenderer.Layer]) -> String {
@@ -96,7 +108,7 @@ nonisolated final class RouteHeatmapTiles: @unchecked Sendable {
 
     private func forgetTiles() {
         drawn.removeAll()
-        drawnBytes = 0
+        drawnCost = 0
     }
 
     var timing: Timing { lock.withLock { batch } }
@@ -124,9 +136,13 @@ nonisolated final class RouteHeatmapTiles: @unchecked Sendable {
             batch.milliseconds.append((end - start) * 1000)
             if batch.milliseconds.last! > batch.slowest { batch.slowest = batch.milliseconds.last!; batch.slowestZoom = numbers[1] }
             guard numbers[0] == revision else { return }
-            if drawnBytes > Self.maximumBytes { forgetTiles() }
+            // Another request may have drawn the same tile meanwhile.
+            guard drawn[key] == nil else { return }
+            let cost = max(Self.minimumTileCost, data?.count ?? 0)
+            if drawnCost + cost > maximumCost { forgetTiles() }
+            guard cost <= maximumCost else { return }
             drawn.updateValue(data, forKey: key)
-            drawnBytes += data?.count ?? 0
+            drawnCost += cost
         }
         return data
     }

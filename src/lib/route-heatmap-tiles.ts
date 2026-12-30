@@ -31,10 +31,13 @@ export type RouteHeatmapTiles = {
   dispose: () => void;
 };
 
-export function createRouteHeatmapTiles(): RouteHeatmapTiles {
+/** `onFailure` is called when this browser turns out unable to draw tiles. */
+export function createRouteHeatmapTiles(
+  onFailure: () => void,
+): RouteHeatmapTiles {
   registerProtocol();
   const id = nextPoolId++;
-  const pool = new RouteHeatmapPool();
+  const pool = new RouteHeatmapPool(onFailure);
   pools.set(id, pool);
   let revision = 0;
   return {

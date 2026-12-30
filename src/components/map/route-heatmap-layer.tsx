@@ -1,10 +1,9 @@
 'use client';
 
-import type { LineString } from 'geojson';
-import React, { useEffect, useMemo, useState } from 'react';
+import type { FeatureCollection, LineString } from 'geojson';
+import React, { useEffect, useState } from 'react';
 import { Layer, Source, useMap } from 'react-map-gl/maplibre';
 
-import { useActivityGeoJsonFromActivities } from '~/hooks/use-activities';
 import type { Activity } from '~/lib/activity';
 import {
   type HeatmapRoute,
@@ -27,16 +26,27 @@ const ROUTES = 'routeLayerBG';
  * stays below the base map's labels, unless overlays already cover those.
  */
 export const RouteHeatmapLayer = React.memo(function RouteHeatmapLayer({
-  activities,
+  geoJson,
   visibleIDs,
   hasOverlays,
+  onFailure,
 }: {
-  activities: Activity[];
+  geoJson: FeatureCollection;
   visibleIDs: ReadonlySet<number>;
   hasOverlays: boolean;
+  /** Must be stable; called when this browser cannot draw the heatmap. */
+  onFailure: () => void;
 }) {
-  const geoJson = useActivityGeoJsonFromActivities(activities);
-  const routes = useMemo(() => {
+  const [heatmap, setHeatmap] = useState<RouteHeatmapTiles | null>(null);
+  useEffect(() => {
+    const created = createRouteHeatmapTiles(onFailure);
+    setHeatmap(created);
+    return () => created.dispose();
+  }, [onFailure]);
+
+  const [tiles, setTiles] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!heatmap) return;
     const visible: HeatmapRoute[] = [];
     for (const { geometry, properties } of geoJson.features) {
       if (!visibleIDs.has(properties?.id as number)) continue;
@@ -47,20 +57,9 @@ export const RouteHeatmapLayer = React.memo(function RouteHeatmapLayer({
         coordinates: (geometry as LineString).coordinates,
       });
     }
-    return projectRoutes(orderByCategory(visible));
-  }, [geoJson, visibleIDs]);
-
-  const [heatmap, setHeatmap] = useState<RouteHeatmapTiles | null>(null);
-  useEffect(() => {
-    const created = createRouteHeatmapTiles();
-    setHeatmap(created);
-    return () => created.dispose();
-  }, []);
-
-  const [tiles, setTiles] = useState<string[] | null>(null);
-  useEffect(() => {
-    if (heatmap) setTiles([heatmap.setRoutes(routes)]);
-  }, [heatmap, routes]);
+    // Not kept here: the workers have their own copies.
+    setTiles([heatmap.setRoutes(projectRoutes(orderByCategory(visible)))]);
+  }, [heatmap, geoJson, visibleIDs]);
 
   const { current: map } = useMap();
   const [labels, setLabels] = useState<string>();

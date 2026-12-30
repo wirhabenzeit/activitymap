@@ -9,7 +9,7 @@ import {
 import { RouteHeatmapPool } from './route-heatmap-pool';
 
 class FakeWorker extends EventTarget {
-  sent: { type: string; id?: number }[] = [];
+  sent: { type: string; id?: number; routes?: unknown }[] = [];
   terminated = false;
   postMessage(message: { type: string; id?: number }) {
     this.sent.push(message);
@@ -17,16 +17,47 @@ class FakeWorker extends EventTarget {
   terminate() {
     this.terminated = true;
   }
-  reply(image: unknown) {
-    const id = this.sent.at(-1)?.id;
-    this.dispatchEvent(new MessageEvent('message', { data: { id, image } }));
+  reply(image: unknown, failed = false) {
+    this.dispatchEvent(
+      new MessageEvent('message', { data: { image, failed } }),
+    );
+  }
+  get tiles() {
+    return this.sent.filter(({ type }) => type === 'tile').map(({ id }) => id);
+  }
+  get routes() {
+    return this.sent.filter(({ type }) => type === 'routes');
   }
 }
 
+const routesOf = (points: number) => [
+  {
+    color: '#ff0000',
+    points: new Float32Array(points * 2),
+    minX: 0,
+    minY: 0,
+    maxX: 1,
+    maxY: 1,
+  },
+];
+const poolOf = (size: number) => {
+  const workers: FakeWorker[] = [];
+  let failures = 0;
+  const pool = new RouteHeatmapPool(
+    () => failures++,
+    size,
+    () => {
+      const worker = new FakeWorker();
+      workers.push(worker);
+      return worker as unknown as Worker;
+    },
+  );
+  pool.setRoutes(routesOf(2));
+  return { pool, workers, failures: () => failures };
+};
 const poolWithOneWorker = () => {
-  const worker = new FakeWorker();
-  const pool = new RouteHeatmapPool(1, () => worker as unknown as Worker);
-  return { pool, worker };
+  const { pool, workers, failures } = poolOf(1);
+  return { pool, worker: workers[0]!, failures };
 };
 const tile = { z: 1, x: 0, y: 0 };
 const image = { width: 512 } as ImageBitmap;
@@ -44,7 +75,11 @@ void test('routes project to web mercator with their bounds', () => {
   ]);
   assert.equal(rest.length, 0, 'a single point is not a route');
   assert.ok(route);
-  assert.deepEqual([...route.points.slice(0, 2)], [0.5, 0.5]);
+  assert.equal(route.minX, 0.5);
+  // Offsets from the route's top left corner.
+  assert.deepEqual([...route.points.slice(0, 1), route.points[3]], [0, 0]);
+  assert.ok(Math.abs(route.points[1]! - 0.25) < 1e-6);
+  assert.equal(route.points[2], 0.25);
   assert.equal(route.maxX, 0.75);
   assert.ok(Math.abs(route.minY - 0.25) < 1e-6);
   assert.equal(route.maxY, 0.5);
@@ -71,16 +106,10 @@ void test('a worker draws one tile at a time, newest request first', async () =>
   const first = pool.drawTile(tile);
   void pool.drawTile(tile);
   void pool.drawTile(tile);
-  assert.deepEqual(
-    worker.sent.map(({ id }) => id),
-    [0],
-  );
+  assert.deepEqual(worker.tiles, [0]);
   worker.reply(image);
   assert.equal(await first, image);
-  assert.deepEqual(
-    worker.sent.map(({ id }) => id),
-    [0, 2],
-  );
+  assert.deepEqual(worker.tiles, [0, 2]);
 });
 
 void test('an aborted queued tile settles and is never drawn', async () => {
@@ -91,16 +120,57 @@ void test('an aborted queued tile settles and is never drawn', async () => {
   abort.abort();
   assert.equal(await queued, null);
   worker.reply(image);
-  assert.equal(worker.sent.length, 1);
+  assert.equal(worker.tiles.length, 1);
 });
 
-void test('a failed tile settles and frees its worker', async () => {
-  const { pool, worker } = poolWithOneWorker();
-  const failed = pool.drawTile(tile);
+void test('a worker that fails to start is not used again', async () => {
+  const { pool, workers, failures } = poolOf(2);
+  workers[1]!.dispatchEvent(new Event('error'));
+  assert.ok(workers[1]!.terminated);
+  assert.equal(failures(), 0);
+  const drawn = pool.drawTile(tile);
+  workers[0]!.reply(image);
+  assert.equal(await drawn, image);
+  assert.equal(workers[1]!.sent.length, 0);
+});
+
+void test('without a working worker every tile settles and the pool reports it', async () => {
+  const { pool, worker, failures } = poolWithOneWorker();
   worker.dispatchEvent(new Event('error'));
-  assert.equal(await failed, null);
+  assert.equal(failures(), 1);
+  assert.equal(await pool.drawTile(tile), null);
+
+  const later = poolWithOneWorker();
+  const pending = [later.pool.drawTile(tile), later.pool.drawTile(tile)];
+  later.worker.reply(null, true);
+  assert.deepEqual(await Promise.all(pending), [null, null]);
+  assert.equal(later.failures(), 1);
+});
+
+void test('a busy worker only receives the latest routes', () => {
+  const { pool, worker } = poolWithOneWorker();
   void pool.drawTile(tile);
-  assert.equal(worker.sent.length, 2);
+  assert.equal(worker.routes.length, 1);
+  const latest = routesOf(3);
+  pool.setRoutes(routesOf(4));
+  pool.setRoutes(latest);
+  void pool.drawTile(tile);
+  assert.equal(worker.routes.length, 1);
+  worker.reply(image);
+  assert.equal(worker.routes.length, 2);
+  assert.equal(worker.routes[1]!.routes, latest);
+});
+
+void test('large libraries are copied to fewer workers', async () => {
+  const { pool, workers } = poolOf(4);
+  const running = [1, 2, 3, 4].map(() => pool.drawTile(tile));
+  // 8 MB, of which the limit allows two copies.
+  pool.setRoutes(routesOf(1024 * 1024));
+  assert.equal(workers.filter(({ terminated }) => !terminated).length, 2);
+  for (const worker of workers) if (!worker.terminated) worker.reply(image);
+  assert.equal((await Promise.all(running)).filter(Boolean).length, 2);
+  pool.setRoutes(routesOf(2));
+  assert.equal(workers.filter(({ terminated }) => !terminated).length, 4);
 });
 
 void test('terminating settles running, queued and later tiles', async () => {

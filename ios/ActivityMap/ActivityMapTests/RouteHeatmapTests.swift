@@ -48,6 +48,19 @@ import UIKit
         #expect(tiles.png(for: url(second)) == nil)
     }
 
+    @Test func keptTilesStayWithinTheLimitEvenWhenEmpty() {
+        let tiles = RouteHeatmapTiles(maximumCost: 10 * 4_096)
+        let template = tiles.publish([.init(color: red, routes: [route([(0.05, 0.25), (0.06, 0.25)])])])
+        var most = 0
+        for x in 100..<200 {
+            #expect(tiles.png(for: URL(string: template.replacing("{z}/{x}/{y}", with: "8/\(x)/200"))!) == nil)
+            most = max(most, tiles.keptTileCount)
+        }
+        #expect(most == 10)
+        tiles.releaseMemory()
+        #expect(tiles.keptTileCount == 0)
+    }
+
     @Test func labelsStartAtTheLongestRun() {
         #expect(MapLayerSync.longestRun([false, true, false, true, true, true, false, true]) == 3)
         #expect(MapLayerSync.longestRun([false, false]) == nil)

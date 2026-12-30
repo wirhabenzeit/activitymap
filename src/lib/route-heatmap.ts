@@ -11,8 +11,9 @@ export type HeatmapRoute = {
 
 export type ProjectedRoute = {
   color: string;
-  // Interleaved mercator x, y in [0, 1].
-  points: Float64Array;
+  // Interleaved mercator x, y from (minX, minY). As offsets, half the bytes
+  // are precise enough at the closest zoom.
+  points: Float32Array;
   minX: number;
   minY: number;
   maxX: number;
@@ -76,19 +77,21 @@ export function projectRoutes(routes: HeatmapRoute[]): ProjectedRoute[] {
   return routes
     .filter((route) => route.coordinates.length > 1)
     .map(({ color, coordinates }) => {
-      const points = new Float64Array(coordinates.length * 2);
+      const mercator = coordinates.map(([lon, lat]) => project(lon!, lat!));
       let minX = Infinity;
       let minY = Infinity;
       let maxX = -Infinity;
       let maxY = -Infinity;
-      coordinates.forEach(([lon, lat], i) => {
-        const [x, y] = project(lon!, lat!);
-        points[i * 2] = x;
-        points[i * 2 + 1] = y;
+      for (const [x, y] of mercator) {
         minX = Math.min(minX, x);
         minY = Math.min(minY, y);
         maxX = Math.max(maxX, x);
         maxY = Math.max(maxY, y);
+      }
+      const points = new Float32Array(mercator.length * 2);
+      mercator.forEach(([x, y], i) => {
+        points[i * 2] = x - minX;
+        points[i * 2 + 1] = y - minY;
       });
       return { color, points, minX, minY, maxX, maxY };
     });
@@ -250,7 +253,7 @@ export function drawTile(
   const size = TILE_PIXELS + 2 * border;
   const counts = new OffscreenCanvas(size, size);
   const countCtx = counts.getContext('2d', { willReadFrequently: true });
-  if (!countCtx) return null;
+  if (!countCtx) throw new Error('No canvas for heatmap tiles');
   const image = new ImageData(TILE_PIXELS, TILE_PIXELS);
   const out = image.data;
 
@@ -271,14 +274,16 @@ export function drawTile(
     countCtx.lineWidth = width;
     countCtx.lineJoin = 'round';
     countCtx.lineCap = 'round';
-    for (const { points } of list) {
+    for (const { points, minX, minY } of list) {
+      const startX = minX * toPx - offsetX;
+      const startY = minY * toPx - offsetY;
       countCtx.beginPath();
-      let lastX = points[0]! * toPx - offsetX;
-      let lastY = points[1]! * toPx - offsetY;
+      let lastX = startX + points[0]! * toPx;
+      let lastY = startY + points[1]! * toPx;
       countCtx.moveTo(lastX, lastY);
       for (let i = 2; i < points.length; i += 2) {
-        const px = points[i]! * toPx - offsetX;
-        const py = points[i + 1]! * toPx - offsetY;
+        const px = startX + points[i]! * toPx;
+        const py = startY + points[i + 1]! * toPx;
         // Skip sub-pixel steps: at low zooms most vertices collapse.
         if (Math.abs(px - lastX) < 0.75 && Math.abs(py - lastY) < 0.75)
           continue;

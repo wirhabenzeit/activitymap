@@ -1,4 +1,5 @@
 import { type ProjectedRoute, drawTile } from '~/lib/route-heatmap';
+import type { WorkerReply } from '~/lib/route-heatmap-pool';
 
 /**
  * Draws heatmap tiles off the main thread so map interaction stays smooth.
@@ -20,16 +21,17 @@ const scope = self as unknown as {
 let routes: ProjectedRoute[] = [];
 
 async function draw(tile: Extract<Request, { type: 'tile' }>) {
-  let image: ImageBitmap | null = null;
+  const reply: WorkerReply = { image: null };
   try {
     const pixels = drawTile(routes, tile);
     // Not a canvas's transferToImageBitmap(): Safari uploads those to WebGL
     // with wrong colours and unblended edges.
-    if (pixels) image = await createImageBitmap(pixels);
+    if (pixels) reply.image = await createImageBitmap(pixels);
   } catch (error) {
     console.error('Heatmap tile failed', error);
+    reply.failed = true;
   }
-  scope.postMessage({ id: tile.id, image }, image ? [image] : []);
+  scope.postMessage(reply, reply.image ? [reply.image] : []);
 }
 
 scope.addEventListener('message', ({ data }) => {
