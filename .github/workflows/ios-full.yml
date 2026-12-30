@@ -2,7 +2,8 @@ name: Full iOS runtime
 
 on:
   workflow_dispatch:
-  # Pull requests run only the unit suites; this adds the UI journeys. Weekly,
+  # Pull requests run the unit tests on macOS and only compile the app; this
+  # builds it and runs every suite on a simulator, with the UI journeys. Weekly,
   # because the hosted Xcode 27 runners are scarce.
   schedule:
     - cron: '23 2 * * 1'
@@ -14,7 +15,7 @@ jobs:
   ios-full:
     runs-on: xcode-27
     # Boot overlaps the build; then 15m of tests, with setup/upload headroom.
-    timeout-minutes: 50
+    timeout-minutes: 55
     env:
       IOS_TEST_PROFILE: full
     steps:
@@ -52,12 +53,35 @@ jobs:
           key: ios-derived-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('ios/**/Package.resolved', 'ios/**/Config/*.xcconfig') }}-${{ github.sha }}
           restore-keys: |
             ios-derived-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('ios/**/Package.resolved', 'ios/**/Config/*.xcconfig') }}-
-      - name: Verify old and new Swift clients decode stream metadata
+      - name: Restore Swift packages for the fast checks
+        id: packages
+        uses: actions/cache/restore@v6
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          path: |
+            ios/.build/artifacts
+            ios/.build/checkouts
+            ios/.build/repositories
+            ios/.build/workspace-state.json
+          key: ios-packages-v1-${{ runner.arch }}-${{ hashFiles('ios/Package.resolved') }}
+      - name: Run the pull-request checks
         run: |
           git fetch origin +refs/heads/main:refs/remotes/origin/main --depth=1
-          bash scripts/verify-stream-dtos.sh origin/main
-      - name: Verify compact summary codecs and encoded cache round trips
-        run: bash scripts/verify-compact-stream-codec.sh
+          scripts/quality/ios-fast.sh
+      # Pull requests can only restore caches saved by their own branch or main.
+      - name: Save Swift packages for the fast checks
+        if: ${{ success() && steps.packages.outputs.cache-hit != 'true' && steps.packages.outputs.cache-primary-key != '' }}
+        uses: actions/cache/save@v6
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          path: |
+            ios/.build/artifacts
+            ios/.build/checkouts
+            ios/.build/repositories
+            ios/.build/workspace-state.json
+          key: ${{ steps.packages.outputs.cache-primary-key }}
       - name: Run full iOS runtime regressions on an owned simulator
         id: native
         run: node scripts/quality/native-harness.mjs

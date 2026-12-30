@@ -1,7 +1,9 @@
 import Foundation
 import Observation
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#endif
 
 /// Runs merge requests for the signed-in account.
 @MainActor @Observable
@@ -135,8 +137,11 @@ final class ActivityMergeModel: Identifiable {
         let request = request, metadata = metadata
         work = Task {
             // Leaving the app should not cut off an answer that is on its way.
+            #if canImport(UIKit)
             let background = UIApplication.shared.beginBackgroundTask()
-            defer { UIApplication.shared.endBackgroundTask(background); work = nil }
+            defer { UIApplication.shared.endBackgroundTask(background) }
+            #endif
+            defer { work = nil }
             await upload(request, metadata: metadata, using: service)
         }
     }

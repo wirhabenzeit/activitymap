@@ -26,54 +26,34 @@ commands:
               git fetch --no-tags --depth=1 origin "$expected"
               git checkout --detach "$expected"
             fi
-  ensure_node_22:
-    steps:
-      - run:
-          name: Ensure Node.js 22
-          command: |
-            if command -v node >/dev/null 2>&1 && node -e "process.exit(Number(process.versions.node.split('.')[0]) === 22 ? 0 : 1)"; then
-              echo "Using preinstalled $(node -v)"
-              exit 0
-            fi
-            if [ -s "$HOME/.nvm/nvm.sh" ]; then
-              . "$HOME/.nvm/nvm.sh"
-              nvm install 22
-              echo "export PATH=\"$(dirname "$(which node)"):\$PATH\"" >> "$BASH_ENV"
-              exit 0
-            fi
-            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install node@22
-            echo 'export PATH="/opt/homebrew/opt/node@22/bin:$PATH"' >> "$BASH_ENV"
 
 jobs:
   ios-app:
     macos:
       xcode: '27.3.0'
     resource_class: m4pro.medium
-    environment:
-      IOS_TEST_PROFILE: pr
     steps:
       - checkout
       - verify_revision
-      - ensure_node_22
+      - restore_cache:
+          keys:
+            - ios-packages-v1-{{ arch }}-{{ checksum "ios/Package.resolved" }}
       - run:
-          name: Record the toolchain
+          name: Run unit tests and compile the app
           command: |
             xcodebuild -version
-            xcodebuild -showsdks | grep -i iphonesimulator
-            xcrun simctl list runtimes
-      - run:
-          name: Verify Swift stream DTOs and compact codecs
-          command: |
             git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
-            bash scripts/verify-stream-dtos.sh origin/main
-            bash scripts/verify-compact-stream-codec.sh
-      - run:
-          name: Run iOS unit and UI smoke regressions on an owned simulator
-          no_output_timeout: 30m
-          command: node scripts/quality/native-harness.mjs
+            scripts/quality/ios-fast.sh
+      - save_cache:
+          key: ios-packages-v1-{{ arch }}-{{ checksum "ios/Package.resolved" }}
+          paths:
+            - ios/.build/artifacts
+            - ios/.build/checkouts
+            - ios/.build/repositories
+            - ios/.build/workspace-state.json
       - store_artifacts:
-          path: output/quality/ios
-          destination: ios-runtime
+          path: output/quality/ios-fast
+          destination: ios-fast
 
 workflows:
   ios-app-fallback:

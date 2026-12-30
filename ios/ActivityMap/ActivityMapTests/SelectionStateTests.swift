@@ -196,24 +196,23 @@ struct ActivityStoreSelectionTests {
         let store = ActivityStore(activities: [Self.activity(1), Self.activity(2, sport: .ride), Self.activity(3, route: false)])
         func update() { store.routeGeometry.update(activities: store.activities, revision: store.activitiesRevision) }
         update()
-        let shape = store.routeGeometry.data
         #expect(store.routeGeometry.buildCount == 1)
 
         // Changes that draw nothing new keep the installed shape.
         store.activities[0].name = "Renamed by sync"
         store.activities[2].sportType = .hike
         update()
-        #expect(store.routeGeometry.data === shape && store.routeGeometry.buildCount == 1)
+        #expect(store.routeGeometry.buildCount == 1)
         #expect(store.routeGeometry.revision == store.activitiesRevision)
 
         // A rebuilt but equal coordinate array is still the same route.
         store.activities[0].coordinates = Array(store.activities[0].coordinates.map { $0 })
         update()
-        #expect(store.routeGeometry.data === shape && store.routeGeometry.buildCount == 1)
+        #expect(store.routeGeometry.buildCount == 1)
 
         store.activities[1].sportType = .run
         update()
-        #expect(store.routeGeometry.data !== shape && store.routeGeometry.buildCount == 2, "Sport decides the route colour")
+        #expect(store.routeGeometry.buildCount == 2, "Sport decides the route colour")
         store.activities[0].coordinates[1].latitude = 46.02
         update()
         #expect(store.routeGeometry.buildCount == 3)

@@ -2,7 +2,9 @@ import CryptoKit
 import Foundation
 import ImageIO
 import Observation
+#if canImport(UIKit)
 import UIKit
+#endif
 
 /// The byte store owns disk/network work and fences every suspended request.
 actor PhotoByteCache {
@@ -24,7 +26,7 @@ actor PhotoByteCache {
     private var requests: [String: Task<Data, Error>] = [:]
     private var requestGeneration = UUID()
 
-    init(root: URL = URL.cachesDirectory.appending(path: "ActivityMapPhotos", directoryHint: .isDirectory),
+    init(root: URL = AppResources.caches.appending(path: "ActivityMapPhotos", directoryHint: .isDirectory),
          budget: Int = 64 * 1024 * 1024, fileLimit: Int = 12 * 1024 * 1024,
          fetch: @escaping @Sendable (URL) async throws -> Data = PhotoByteCache.download) {
         self.root = root

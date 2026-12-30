@@ -46,14 +46,14 @@ jobs:
                   ;;
                 ios/*|shared/*|scripts/proofs/*|scripts/verify-stream-dtos.sh|scripts/verify-compact-stream-codec.sh)
                   native=true ;;
-                scripts/quality/native-harness.mjs|scripts/quality/process.mjs|.github/workflows/ci.yml)
+                scripts/quality/ios-fast.sh|.github/workflows/ci.yml)
                   native=true ;;
               esac
               case "$path" in
                 # The browser harness reads this fixture.
                 ios/ActivityMap/ActivityMapTests/Gallery/*.json)
                   web=true ;;
-                ios/*|docs/*|*.md|scripts/testflight/*|scripts/proofs/*|scripts/quality/native-harness.mjs)
+                ios/*|docs/*|*.md|scripts/testflight/*|scripts/proofs/*|scripts/quality/native-harness.mjs|scripts/quality/ios-fast.sh)
                   ;;
                 *)
                   web=true ;;
@@ -166,9 +166,12 @@ jobs:
           path: output/library-owner/
           if-no-files-found: warn
 
-  # Builds the real app and runs the unit/app-hosted suites on an owned
-  # simulator. UI journeys run only in ios-full.yml. When GitHub assigns no
-  # runner, `pnpm ci:local <PR>` runs the same profile on the local Mac.
+  # Runs the unit tests natively on macOS and compiles the whole app and its
+  # tests for the iOS simulator, without booting one or building the app: that
+  # overhead took 7-17 minutes around 10 seconds of tests. ios-full.yml builds
+  # the real app and runs every suite, including UI journeys, on a simulator.
+  # When GitHub assigns no runner, `pnpm ci:local <PR>` runs the app-hosted
+  # unit suites on the local Mac.
   #
   # The minimum deployment target is iOS 26. The iOS 27 SDK is still needed
   # to compile optional, availability-guarded APIs such as cross-fade navigation.
@@ -177,81 +180,44 @@ jobs:
     needs: changes
     if: needs.changes.outputs.native == 'true'
     runs-on: xcode-27
-    # Boot (up to 2 x 6m attempts) overlaps the 28m cold build; then 8m of
-    # tests, with setup/upload headroom.
-    timeout-minutes: 46
-    env:
-      IOS_TEST_PROFILE: pr
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - name: Restore Swift packages for the fast checks
+        id: packages
+        uses: actions/cache/restore@v6
+        timeout-minutes: 2
+        continue-on-error: true
         with:
-          node-version: 22
-      - name: Record the toolchain
-        id: toolchain
+          path: |
+            ios/.build/artifacts
+            ios/.build/checkouts
+            ios/.build/repositories
+            ios/.build/workspace-state.json
+          key: ios-packages-v1-${{ runner.arch }}-${{ hashFiles('ios/Package.resolved') }}
+      - name: Fetch main for the stream DTO compatibility check
+        run: git fetch origin +refs/heads/main:refs/remotes/origin/main --depth=1
+      - name: Run unit tests and compile the app
         run: |
           xcodebuild -version
-          xcodebuild -showsdks | grep -i iphonesimulator
-          fingerprint=$( { xcodebuild -version; xcodebuild -showsdks; sw_vers -buildVersion; } | shasum -a 256 | cut -d ' ' -f 1)
-          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
-      - name: Restore Swift packages
-        id: spm-cache
-        uses: actions/cache/restore@v6
-        timeout-minutes: 2
-        continue-on-error: true
-        with:
-          path: .quality/ios-derived/SourcePackages
-          key: ios-spm-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ios/**/Package.resolved') }}
-      - name: Restore compiled simulator build cache
-        id: native-cache
-        uses: actions/cache/restore@v6
-        timeout-minutes: 2
-        continue-on-error: true
-        with:
-          path: |
-            .quality/ios-derived/Build
-            .quality/ios-derived/ModuleCache.noindex
-            .quality/ios-derived/SDKStatCaches.noindex
-            .quality/ios-derived/SDKExplicitPrecompiledModules
-            .quality/ios-derived/CompilationCache.noindex
-          key: ios-derived-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('ios/**/Package.resolved', 'ios/**/Config/*.xcconfig') }}-${{ github.sha }}
-          restore-keys: |
-            ios-derived-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('ios/**/Package.resolved', 'ios/**/Config/*.xcconfig') }}-
-      - name: Verify old and new Swift clients decode stream metadata
-        run: |
-          git fetch origin +refs/heads/main:refs/remotes/origin/main --depth=1
-          bash scripts/verify-stream-dtos.sh origin/main
-      - name: Verify compact summary codecs and encoded cache round trips
-        run: bash scripts/verify-compact-stream-codec.sh
-      - name: Run iOS unit regressions on an owned simulator
-        id: native
-        run: node scripts/quality/native-harness.mjs
-      - name: Save Swift packages cache
-        if: ${{ (success() || failure()) && steps.native.outputs.build_succeeded == 'true' && steps.spm-cache.outputs.cache-hit != 'true' && steps.spm-cache.outputs.cache-primary-key != '' }}
-        uses: actions/cache/save@v6
-        timeout-minutes: 2
-        continue-on-error: true
-        with:
-          path: .quality/ios-derived/SourcePackages
-          key: ${{ steps.spm-cache.outputs.cache-primary-key }}
-      - name: Save successful build even when runtime tests fail
-        if: ${{ (success() || failure()) && steps.native.outputs.build_succeeded == 'true' && steps.native-cache.outputs.cache-hit != 'true' && steps.native-cache.outputs.cache-primary-key != '' }}
+          scripts/quality/ios-fast.sh
+      - name: Save Swift packages for the fast checks
+        if: ${{ success() && steps.packages.outputs.cache-hit != 'true' && steps.packages.outputs.cache-primary-key != '' }}
         uses: actions/cache/save@v6
         timeout-minutes: 2
         continue-on-error: true
         with:
           path: |
-            .quality/ios-derived/Build
-            .quality/ios-derived/ModuleCache.noindex
-            .quality/ios-derived/SDKStatCaches.noindex
-            .quality/ios-derived/SDKExplicitPrecompiledModules
-            .quality/ios-derived/CompilationCache.noindex
-          key: ${{ steps.native-cache.outputs.cache-primary-key }}
-      - name: Upload native result bundle and test summary
-        if: always()
+            ios/.build/artifacts
+            ios/.build/checkouts
+            ios/.build/repositories
+            ios/.build/workspace-state.json
+          key: ${{ steps.packages.outputs.cache-primary-key }}
+      - name: Upload logs
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: ios-runtime-${{ github.run_attempt }}
-          path: output/quality/ios/
+          name: ios-fast-${{ github.run_attempt }}
+          path: output/quality/ios-fast/
           if-no-files-found: warn
           retention-days: 7

@@ -1,0 +1,24 @@
+{
+  "originHash" : "f24d3b608f6a5fc81b9b7059a2b6b47ced302b7864386e01cc36e6dcc0a59423",
+  "pins" : [
+    {
+      "identity" : "convex-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/convex/convex-swift.git",
+      "state" : {
+        "revision" : "1c69cdd9723ffb5857f48aa360d079ed09d614fd",
+        "version" : "0.8.2"
+      }
+    },
+    {
+      "identity" : "maplibre-gl-native-distribution",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/maplibre/maplibre-gl-native-distribution.git",
+      "state" : {
+        "revision" : "1eb8b2dca57bec9cf9f19fc3a398773cf3ed0e97",
+        "version" : "2026.11.2-globe"
+      }
+    }
+  ],
+  "version" : 3
+}

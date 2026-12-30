@@ -1,6 +1,10 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
+#if canImport(UIKit)
 import UIKit
+#endif
 @testable import ActivityMap
 
 /// The authentication side of a launch. `verification` is what the next
@@ -57,10 +61,19 @@ private final class Installation {
         directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defaults = try #require(UserDefaults(suiteName: defaultsName))
-        photoHost = PhotoHost(data: try #require(UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40)).image { context in
-            UIColor.systemOrange.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 40, height: 40))
-        }.pngData()))
+        photoHost = PhotoHost(data: try Self.orangePNG())
+    }
+
+    private static func orangePNG() throws -> Data {
+        let context = try #require(CGContext(data: nil, width: 40, height: 40, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(red: 1, green: 0.6, blue: 0, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 40, height: 40))
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try #require(context.makeImage()), nil)
+        #expect(CGImageDestinationFinalize(destination))
+        return data as Data
     }
 
     func remove() {

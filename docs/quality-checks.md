@@ -19,6 +19,7 @@ deployment. The Convex backend has its own checks and tests
 | `pnpm test:place-search-ui`            | Standalone Chromium check for local place autocomplete, filters and details                                                                                                                              |
 | `pnpm test:places-ui`                  | Standalone Chromium check for the Places view: sorting, table options, paging, filters, detail, history, search and layouts with synthetic activities                                                    |
 | `pnpm test:library-owner`              | Isolated browser check (separate `library-owner-browser` CI job) for committed library updates, offline recovery and account cleanup                                                                     |
+| `pnpm test:ios:fast`                   | Pull-request iOS checks without a simulator: unit tests on macOS, a compile check of the whole app, and the codec proofs                                                                                 |
 | `IOS_TEST_PROFILE=pr pnpm test:ios`    | Build the real iOS app and run the selected unit/app-hosted suites on iOS 27                                                                                                                             |
 | `pnpm ci:local <PR>`                   | Run the native PR profile on the local Mac when GitHub assigned no runner; see [Local Mac fallback](#local-mac-fallback)                                                                                 |
 | `pnpm test:ios`                        | Build the app and run the full native selection, including every selected UI suite, on iOS 27                                                                                                            |
@@ -129,15 +130,28 @@ The `xcode-27` runner and local Xcode 27+ run
 dependency install is needed. `IOS_TEST_PROFILE` selects `pr` or `full`; the
 local default is `full`, and any other value fails before a simulator is created.
 
-Pull-request CI uses `IOS_TEST_PROFILE=pr` when native-related files change: iOS
-sources, shared fixtures and catalogs, the stream codec proofs, the native harness
-and `ci.yml`. Generated Swift is committed under `ios/`, and `quality` fails when it
-is stale, so contract and generator changes reach the job through their output. An
-invalid comparison runs the job. It builds the real app and runs the unit and
-app-hosted suites, which take about 30 seconds.
+Pull-request CI does not use this harness. When native-related files change (iOS
+sources, shared fixtures and catalogs, the stream codec proofs, `ios-fast.sh` and
+`ci.yml`), `ios-app` runs `scripts/quality/ios-fast.sh` (`pnpm test:ios:fast`),
+which needs no simulator:
 
-No UI journey runs on a pull request, and pushes to main run no Mac job. The four
-journeys that used to run took 187 of the 217 test seconds.
+- `tests` runs the unit suites natively on macOS with `swift test`. `ios/Package.swift`
+  lists the app sources that need no UIKit or MapLibre; every file in
+  `ActivityMapTests` runs unless it is excluded there.
+- `compile` checks the whole app and both test targets against the iOS simulator
+  SDK, including initialisation and data-race errors, without generating code.
+- `codecs` runs the stream DTO and compact codec proofs.
+
+Building the app and booting a simulator took 7 to 17 minutes around 10 seconds of
+tests. In exchange, a pull request no longer proves that the app links, launches or
+finds its resources, and iOS-only runtime behaviour waits for the full workflow.
+When a test needs another source file, add it to `ios/Package.swift`; keep logic in
+files without UIKit or MapLibre so it can be tested there. The dependency pins in
+`ios/Package.resolved` must match the Xcode project's, which the script checks.
+
+Generated Swift is committed under `ios/`, and `quality` fails when it is stale, so
+contract and generator changes reach the job through their output. An invalid
+comparison runs the job. Pushes to main run no Mac job.
 The [Full iOS runtime workflow](../.github/workflows/ios-full.yml) runs every
 method in the selected UI suites and compiles the generated OpenAPI Swift client.
 It runs weekly on the default branch and can be requested at any time with
@@ -154,7 +168,7 @@ IOS_TEST_PROFILE=full pnpm test:ios
 
 GitHub cancels `ios-app` after about 15 minutes if it cannot assign a runner. The
 job then has no steps, only the annotation "The job was not acquired by Runner".
-Run the same profile on the local Mac:
+Run the app-hosted unit suites on the local Mac instead:
 
 ```sh
 pnpm ci:local <PR>                 # only if ios-app got no runner
@@ -204,6 +218,9 @@ The shared unit/app-hosted selection covers these `ActivityMapTests` suites:
   store selection reconciliation.
 - `PhotoGalleryTests`: shared photo variant/ordering fixtures, offline byte
   cache reopen, eviction and account scope fencing.
+- `MapContextTests`, `MapTapTests`, `RouteHeatmapRendererTests`, `RouteHeatmapTests`:
+  saved map choices, tap gestures and heatmap drawing. The tap and map-rendering suites need MapLibre, so only the
+  simulator runs them.
 
 The full UI selection additionally exercises every method in these
 `ActivityMapUITests` suites: `ActivityPlacesUITests`, `FilterPanelUITests`,
@@ -219,7 +236,7 @@ end-to-end integration and contract tests over microscopic unit tests.
 | ------------------------------------------- | ---------- | ------------ |
 | Cold `build-for-testing`                    | 28 minutes | 28 minutes   |
 | `test-without-building`                     | 8 minutes  | 15 minutes   |
-| CI job, including setup and artifact upload | 46 minutes | 50 minutes   |
+| CI job, including setup and artifact upload | not in CI  | 55 minutes   |
 
 The simulator boots while the app builds. On ephemeral CI runners, the harness
 reuses a pre-created matching simulator when available to avoid a multi-minute
@@ -232,7 +249,7 @@ a workflow warning and listed under `retriedTests` in `summary.json`. A journey
 that fails twice fails the job. Individual test timeouts and
 zero-failure/zero-skip validation remain unchanged.
 
-Both workflows cache Swift packages (`SourcePackages`, keyed on
+The full workflow caches Swift packages (`SourcePackages`, keyed on
 `Package.resolved`) separately from compiled simulator products and module
 caches (`DerivedData/Build` and module caches, keyed on the Xcode/SDK/OS
 fingerprint, `Package.resolved` and `Config/*.xcconfig`). Xcode still builds
@@ -266,8 +283,8 @@ build cache; otherwise `.quality/ios-derived` is retained for later runs.
 
 Build settings use inert API/Mapbox fixture values. UI journeys launch
 DEBUG-only offline app fixtures; app-hosted suites supply isolated stores and
-fixtures within their tests. Both workflows retain stream DTO compatibility and
-compact-codec prechecks. The DTO check compiles the baseline separately only
+fixtures within their tests. The full workflow runs `ios-fast.sh` first, which also
+saves the package cache that pull requests restore. The DTO check compiles the baseline separately only
 when its generated source differs; the current proof already includes all
 baseline assertions. Evidence in `output/quality/ios/<timestamp>/` records the
 profile and selection, separate `xcodebuild-build.log` and
