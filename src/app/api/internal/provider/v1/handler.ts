@@ -28,6 +28,7 @@ export function createProviderGatewayHandler(deps: {
   read: (
     owner: { userId: string; athleteId: number },
     operation: GatewayOperation,
+    options: { backfill: boolean },
   ) => Promise<unknown>;
   failureFor: (error: unknown) => GatewayFailure | null;
   now?: () => number;
@@ -61,7 +62,7 @@ export function createProviderGatewayHandler(deps: {
       return answer(400);
     }
     if (!parsed.success) return answer(400);
-    const { userId, operation } = parsed.data;
+    const { userId, operation, backfill = false } = parsed.data;
     const athleteId = Number(parsed.data.athleteId);
     try {
       if (
@@ -71,7 +72,7 @@ export function createProviderGatewayHandler(deps: {
         return answer(403);
       return answer(200, {
         ok: true,
-        data: await deps.read({ userId, athleteId }, operation),
+        data: await deps.read({ userId, athleteId }, operation, { backfill }),
       });
     } catch (error) {
       const failure = deps.failureFor(error);

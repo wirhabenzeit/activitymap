@@ -105,8 +105,14 @@ export default defineSchema({
         claim: v.number(),
         expiresAt: v.number(),
         requested: v.number(),
+        /** The run reads as a backfill, whatever was asked for since. */
+        backfill: v.optional(v.boolean()),
       }),
     ),
+    /** The activity is wanted only to complete the owner's history, which
+     * leaves most of the provider's budget to others (ingestion.isBackfill).
+     * Absent on jobs last asked for before the field existed. */
+    backfill: v.optional(v.boolean()),
     /** A match against the owner's current catalogue is owed, and no
      * provider read with it (ingestion.requestMatch). Set while a run holds
      * the job, and on a job queued only for that match. */

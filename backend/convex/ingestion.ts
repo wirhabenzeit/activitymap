@@ -80,6 +80,10 @@ import { applyPhotoSet, photosOfActivities } from './photos';
 /** Longer than one provider read through the gateway can take. */
 export const LEASE_MS = 5 * 60_000;
 export const MAX_ATTEMPTS = 10;
+/** Backfills refused by the budget come back spread over this long after the
+ * wait: together they would only be refused again, and each would refresh
+ * the owner's expired token. */
+export const BACKFILL_SPREAD_MS = 60 * 60_000;
 const RETRY_BASE_MS = 60_000;
 const RETRY_CAP_MS = 6 * 60 * 60_000;
 const RESUME_PAGE = 128;
@@ -105,6 +109,15 @@ export function ingests(owner: Doc<'owners'> | null): owner is Doc<'owners'> {
 }
 
 /**
+ * Whether the job only completes the owner's history. Jobs from before the
+ * field are recognized by what the sweep's walk (`ingestionSweep.confirm`)
+ * leaves on a job it asked for: the sweep, but no summary.
+ */
+export const isBackfill = (
+  job: Pick<Doc<'ingestionJobs'>, 'backfill' | 'seen' | 'summary'>,
+) => job.backfill ?? (job.seen !== undefined && job.summary === undefined);
+
+/**
  * Ask for an activity to be brought up to date. The caller has already
  * checked that Convex writes for the owner.
  */
@@ -112,6 +125,7 @@ export async function requestIngestion(
   ctx: MutationCtx,
   owner: Id<'owners'>,
   activity: string,
+  { backfill = false }: { backfill?: boolean } = {},
 ) {
   const now = Date.now();
   const job = await ctx.db
@@ -127,6 +141,7 @@ export async function requestIngestion(
       status: 'queued',
       phase: 'source',
       requested: 1,
+      backfill,
       attempt: 0,
       dueAt: now,
       revision: 0,
@@ -136,22 +151,29 @@ export async function requestIngestion(
     return id;
   }
   const requested = job.requested + 1;
+  // What is already wanted sooner stays so.
+  const pending = { requested, backfill: backfill && isBackfill(job) };
   // A running job notices the new count when it completes.
   if (job.lease && job.lease.expiresAt > now) {
-    await ctx.db.patch('ingestionJobs', job._id, { requested });
+    await ctx.db.patch('ingestionJobs', job._id, pending);
     return job._id;
   }
   // A job that waits for a retry keeps its time and its attempts: one more
-  // event is no reason to ask the provider sooner.
+  // event is no reason to ask the provider sooner. Only a backfill that waits
+  // for its smaller share of the budget need not wait any longer.
   if (job.status === 'queued') {
+    const sooner = isBackfill(job) && !backfill && job.error === 'rate_limited';
     await ctx.db.patch('ingestionJobs', job._id, {
-      requested,
+      ...pending,
       phase: 'source',
+      ...(sooner && { dueAt: now }),
     });
+    if (sooner) await schedule(ctx, job._id, now);
     return job._id;
   }
   await ctx.db.patch('ingestionJobs', job._id, {
     requested,
+    backfill,
     status: 'queued',
     phase: 'source',
     attempt: 0,
@@ -424,6 +446,7 @@ function stepFor(
     },
     id: activityIdOf(job.activity),
     generation: owner.generation,
+    backfill: isBackfill(job),
     ...rest,
   };
 }
@@ -536,6 +559,7 @@ export const claim = internalMutation({
       claim: number,
       expiresAt: now + LEASE_MS,
       requested: job.requested,
+      backfill: isBackfill(job),
     };
     // An expired lease that nothing recovered yet was a lost run.
     const attempt = job.attempt + (job.lease ? 1 : 0);
@@ -775,8 +799,14 @@ export const fail = internalMutation({
     }
     switch (failure.kind) {
       case 'rate_limited': {
-        const dueAt =
-          now + Math.max(1, Math.ceil(failure.retryAfterSeconds)) * 1000;
+        const wait = Math.max(1, Math.ceil(failure.retryAfterSeconds)) * 1000;
+        const dueAt = !job.lease?.backfill
+          ? now + wait
+          : isBackfill(job)
+            ? now + wait + Math.floor(Math.random() * BACKFILL_SPREAD_MS)
+            : // Wanted sooner since the run began: it need not wait for the
+              // backfills' share of the budget.
+              now;
         await ctx.db.patch('ingestionJobs', job._id, {
           status: 'queued',
           phase: phaseAfter(job),

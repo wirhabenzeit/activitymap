@@ -28,32 +28,41 @@ export function providerGatewayClient(options: {
   )
     throw new Error('Invalid provider gateway configuration');
   const fetcher = options.fetcher ?? fetch;
+  const send = (request: object) => {
+    const body = JSON.stringify(request);
+    const timestamp = String((options.now ?? Date.now)());
+    return fetcher(url, {
+      method: 'POST',
+      cache: 'no-store',
+      redirect: 'error',
+      // The route itself is limited to 60 seconds.
+      signal: AbortSignal.timeout(70_000),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-ActivityMap-Key-Id': options.keyId,
+        'X-ActivityMap-Timestamp': timestamp,
+        'X-ActivityMap-Signature': signGatewayRequest(
+          options.keyId,
+          options.secret,
+          timestamp,
+          body,
+        ),
+      },
+      body,
+    });
+  };
   return {
     async call(
       owner: { userId: string; athleteId: string },
       operation: GatewayOperation,
+      { backfill = false }: { backfill?: boolean } = {},
     ): Promise<GatewayResult> {
-      const body = JSON.stringify({ ...owner, operation });
-      const timestamp = String((options.now ?? Date.now)());
-      const response = await fetcher(url, {
-        method: 'POST',
-        cache: 'no-store',
-        redirect: 'error',
-        // The route itself is limited to 60 seconds.
-        signal: AbortSignal.timeout(70_000),
-        headers: {
-          'Content-Type': 'application/json',
-          'X-ActivityMap-Key-Id': options.keyId,
-          'X-ActivityMap-Timestamp': timestamp,
-          'X-ActivityMap-Signature': signGatewayRequest(
-            options.keyId,
-            options.secret,
-            timestamp,
-            body,
-          ),
-        },
-        body,
-      });
+      const request = { ...owner, operation };
+      let response = await send(
+        backfill ? { ...request, backfill: true } : request,
+      );
+      // An app from before `backfill` refuses the field without reading.
+      if (backfill && response.status === 400) response = await send(request);
       if (!response.ok)
         throw new Error(
           `Provider gateway refused the request (${response.status})`,

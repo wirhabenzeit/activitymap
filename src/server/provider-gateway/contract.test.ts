@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import {
@@ -68,6 +67,13 @@ void test('requests name one owner and one bounded read', () => {
   assert(!valid({ kind: 'activity', id: '0' }));
   assert(!valid({ kind: 'activity', id: '1', extra: true }));
   assert(!valid({ kind: 'update', id: '1' }));
+  assert(
+    gatewayRequestSchema.safeParse({
+      ...owner,
+      operation: { kind: 'activity', id: '1' },
+      backfill: true,
+    }).success,
+  );
   assert(
     !gatewayRequestSchema.safeParse({
       ...owner,

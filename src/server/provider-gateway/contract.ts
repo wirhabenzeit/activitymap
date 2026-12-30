@@ -47,6 +47,9 @@ export const gatewayRequestSchema = z.strictObject({
   userId: z.string().min(1).max(128),
   athleteId: activityId,
   operation: gatewayOperationSchema,
+  /** Part of reading an account's history: it leaves more of the shared
+   * budget to other requests, and is `rate_limited` sooner. */
+  backfill: z.boolean().optional(),
 });
 export type GatewayRequest = z.infer<typeof gatewayRequestSchema>;
 

@@ -23,7 +23,13 @@ import type {
 } from '../../src/server/provider-gateway/contract';
 import type { RawActivityStreams } from '../../src/server/strava/streams';
 import { internal } from '../convex/_generated/api';
-import { LEASE_MS, MAX_ATTEMPTS, requestMatch } from '../convex/ingestion';
+import {
+  BACKFILL_SPREAD_MS,
+  LEASE_MS,
+  MAX_ATTEMPTS,
+  isBackfill,
+  requestMatch,
+} from '../convex/ingestion';
 import {
   CONFIRM_INTERVAL_MS,
   CONFIRM_LIMIT,
@@ -92,11 +98,14 @@ function fakeProvider() {
   const recorded = new Map<string, RawActivityStreams>();
   let hidden = false;
   const reads: string[] = [];
+  /** The reads that were marked as completing an account's history. */
+  const backfills: string[] = [];
   /** Reads of the activity list, kept apart from reads of one activity. */
   const lists: string[] = [];
   const failures: { failure: GatewayFailure; kind?: string }[] = [];
   const provider = {
     reads,
+    backfills,
     lists,
     set(activity: ReturnType<typeof detail>, withPhotos: string[] = []) {
       const id = String(activity.id);
@@ -131,10 +140,11 @@ function fakeProvider() {
     serves: async (userId) => userId === actor.userId,
     athleteFor: async () => 42,
     failureFor: (error) => (error instanceof Refused ? error.failure : null),
-    read: async (_owner, operation: GatewayOperation) => {
+    read: async (_owner, operation: GatewayOperation, { backfill }) => {
       const id = 'id' in operation ? operation.id : '';
       if (operation.kind === 'activities') lists.push(`page ${operation.page}`);
       else reads.push(`${operation.kind} ${id}`);
+      if (backfill) backfills.push(`${operation.kind} ${id}`);
       const answer = () => {
         const index = failures.findIndex(
           (entry) => !entry.kind || entry.kind === operation.kind,
@@ -2667,6 +2677,104 @@ void test('a new library appears from the list at once and is completed newest f
   assert.equal(provider.reads.length, count);
   assert.deepEqual(summaryOnly(), []);
   assert.equal(sweep!.phase, 'idle');
+});
+
+/** An account whose whole history is at the provider, after the first walk;
+ * the budget refuses the first `refused` reads for four hours. */
+async function newLibrary(count: number, refused = 0) {
+  const provider = fakeProvider();
+  const convex = await owner();
+  for (let id = 1; id <= count; id++) provider.set(manual(id, `Ride ${id}`));
+  await advance(convex, 10 * 60_000);
+  for (let i = 0; i < refused; i++)
+    provider.fail(
+      { kind: 'rate_limited', retryAfterSeconds: 4 * 3600 },
+      'activity',
+    );
+  await convex.mutation(internal.ingestionSweep.requestNow, { scope });
+  await settle(convex);
+  return { provider, convex };
+}
+
+void test('only the history is read as a backfill, not what an event asks for', async () => {
+  const { provider, convex } = await newLibrary(3);
+  assert.deepEqual([...provider.backfills].sort(), [
+    'activity 1',
+    'activity 2',
+    'activity 3',
+  ]);
+  provider.set(manual(9, 'New ride'));
+  await ingest(convex, '9', '2');
+  assert.equal(provider.reads.length, 5);
+  assert.equal(provider.backfills.length, 3);
+});
+
+void test('no more history is asked for while the last of it waits for the budget', async () => {
+  const { provider, convex } = await newLibrary(
+    CONFIRM_LIMIT + 5,
+    CONFIRM_LIMIT,
+  );
+  assert.equal(provider.reads.length, CONFIRM_LIMIT);
+  await advance(convex, CONFIRM_INTERVAL_MS);
+  await advance(convex, CONFIRM_INTERVAL_MS);
+  assert.equal(provider.reads.length, CONFIRM_LIMIT);
+  const { jobs, sweep } = await state(convex);
+  assert.equal(
+    jobs.filter((job) => job.status === 'queued').length,
+    CONFIRM_LIMIT,
+  );
+  assert.equal(sweep!.phase, 'confirming');
+  // They come back spread out after the wait, not all at once.
+  const due = jobs.flatMap((job) => job.dueAt ?? []);
+  assert(new Set(due).size > CONFIRM_LIMIT / 2);
+  const end = startedAt + 10 * 60_000 + 4 * 3600_000;
+  assert(due.every((at) => at >= end && at <= end + BACKFILL_SPREAD_MS));
+
+  // The wait and the spread, then an hour until the walk asks for the rest.
+  for (let hour = 0; hour < 7; hour++)
+    await advance(convex, CONFIRM_INTERVAL_MS);
+  const after = await state(convex);
+  assert.equal(after.sweep!.phase, 'idle');
+  assert(
+    after.activities.every((row) => row.dto?.geometry_state === 'detailed'),
+  );
+});
+
+void test('an event lifts the wait of a backfill, also of one under way', async () => {
+  const { provider, convex } = await newLibrary(2, 2);
+  assert.equal(provider.reads.length, 2);
+  await ingest(convex, '1');
+  assert.deepEqual(provider.reads.slice(2), ['activity 1']);
+  assert.equal(provider.backfills.length, 2);
+
+  // Activity 2 is refused just as an event for it arrives.
+  await convex.run(async (ctx) => {
+    for (const job of await ctx.db.query('ingestionJobs').collect())
+      if (job.status === 'queued')
+        await ctx.db.patch('ingestionJobs', job._id, { dueAt: Date.now() });
+  });
+  const waiting = (await state(convex)).jobs.find(
+    (job) => job.status === 'queued',
+  )!;
+  provider.fail({ kind: 'rate_limited', retryAfterSeconds: 4 * 3600 });
+  provider.during = () => event(convex, '2', 'update');
+  await convex.run((ctx) =>
+    ctx.scheduler.runAfter(0, internal.ingestionWorker.run, {
+      job: waiting._id,
+    }),
+  );
+  await settle(convex);
+  assert.deepEqual(provider.reads.slice(3), ['activity 2', 'activity 2']);
+  assert.equal(provider.backfills.length, 3);
+  assert((await state(convex)).jobs.every((job) => job.status === 'idle'));
+});
+
+void test('jobs queued before backfills were marked are recognized', () => {
+  // Asked for by a sweep's walk, by an event, and seen unchanged in a scan.
+  assert.equal(isBackfill({ seen: 1 }), true);
+  assert.equal(isBackfill({}), false);
+  assert.equal(isBackfill({ seen: 1, summary: 'f' }), false);
+  assert.equal(isBackfill({ seen: 1, backfill: false }), false);
 });
 
 void test('an explicit import retries a repaired gateway configuration without waiting for its backoff', async () => {

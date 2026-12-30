@@ -112,11 +112,13 @@ function failureOf(error: unknown): Failure {
 }
 
 async function read(
-  step: Pick<IngestionStep, 'scope'>,
+  step: Pick<IngestionStep, 'scope'> & { backfill?: boolean },
   operation: GatewayOperation,
 ) {
   const { userId, athleteId } = step.scope;
-  return gateway().call({ userId, athleteId }, operation);
+  return gateway().call({ userId, athleteId }, operation, {
+    backfill: step.backfill,
+  });
 }
 
 /** The activity and its photos, or its deletion. */

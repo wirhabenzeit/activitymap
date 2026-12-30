@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import { betterAuth } from 'better-auth';
 import { convexTest } from 'convex-test';
-import test from 'node:test';
 
 import {
   convexAuthAdapter,
@@ -20,6 +20,7 @@ import {
   handleWebhookOnConvex,
 } from '../../src/server/strava/convex-webhook';
 import {
+  STRAVA_BACKFILL_RESERVES,
   StravaBudgetBusyError,
   StravaBudgetExceededError,
 } from '../../src/server/strava/request-budget';
@@ -770,6 +771,35 @@ void test('rate limit windows count exactly and the provider budget holds reques
     return true;
   });
   assert.deepEqual(await rows(), before);
+});
+
+void test('reading histories stops early enough to leave budget for everything else', async (t) => {
+  const { convex, call } = setup(t);
+  const backfill = convexStravaRequestBudget(STRAVA_BACKFILL_RESERVES, call);
+  const other = convexStravaRequestBudget(undefined, call);
+  await other.reserve(true);
+  const used = (day: number, quarter: number) =>
+    convex.run(async (ctx) => {
+      for (const row of await ctx.db.query('providerBudget').collect()) {
+        const long = row.key.endsWith(':day');
+        const overall = row.key.startsWith('overall') ? 2 : 1;
+        await ctx.db.patch('providerBudget', row._id, {
+          used: long ? day : quarter,
+          ceiling: (long ? 3000 : 300) * overall,
+        });
+      }
+    });
+  await used(1999, 0);
+  await backfill.reserve(true);
+  await assert.rejects(backfill.reserve(true), StravaBudgetExceededError);
+  await other.reserve(true);
+  await used(2899, 0);
+  await other.reserve(true);
+  await assert.rejects(other.reserve(true), StravaBudgetExceededError);
+  // The same within a quarter of an hour.
+  await used(0, 175);
+  await assert.rejects(backfill.reserve(true), StravaBudgetExceededError);
+  await other.reserve(true);
 });
 
 void test('batched rate limits retain ordered rejection and do not count later buckets', async (t) => {

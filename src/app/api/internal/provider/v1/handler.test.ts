@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
 
 import { providerGatewayClient } from '~/server/provider-gateway/client';
@@ -43,8 +42,8 @@ function gateway(
     now: client.clock ?? (() => 1_000_000),
     fetcher: (url, init) => handler(new Request(url, init)),
   });
-  const call: typeof caller.call = (target, operation) =>
-    caller.call(target, operation);
+  const call: typeof caller.call = (target, operation, options) =>
+    caller.call(target, operation, options);
   return { call, handler, reads, errors, failures };
 }
 
@@ -146,4 +145,38 @@ void test('provider failures are typed; anything else is a bare 500', async () =
     }),
   );
   assert.equal(await response.text(), '');
+});
+
+void test('a backfill read is passed on as one, and is still served by an app that does not know the field', async () => {
+  const seen: boolean[] = [];
+  const { call, handler } = gateway({
+    read: async (_target, _operation, { backfill }) => {
+      seen.push(backfill);
+      return 1;
+    },
+  });
+  await call(owner, activity);
+  await call(owner, activity, { backfill: true });
+  assert.deepEqual(seen, [false, true]);
+
+  const bodies: string[] = [];
+  const older = providerGatewayClient({
+    origin: 'https://app.test',
+    keyId: 'k1',
+    secret,
+    now: () => 1_000_000,
+    fetcher: async (url, init) => {
+      const request = new Request(url, init);
+      const body = await request.clone().text();
+      bodies.push(body);
+      return body.includes('backfill')
+        ? new Response(null, { status: 400 })
+        : handler(request);
+    },
+  });
+  assert.deepEqual(await older.call(owner, activity, { backfill: true }), {
+    ok: true,
+    data: 1,
+  });
+  assert.equal(bodies.length, 2);
 });
