@@ -237,11 +237,6 @@ struct MapScreen: View {
             }
         }
         .overlay { annotationOverlay }
-        .overlay(alignment: .topLeading) {
-            if heatmapTemplate != nil, RouteHeatmapTimingLabel.isAvailable {
-                RouteHeatmapTimingLabel().padding(.top, max(topOcclusion, geometry.safeAreaInsets.top) + 60).padding(.leading, 12)
-            }
-        }
         .overlay { MapPositionOverlay(state: positions) }
         // Scrubbing moves the cursor per touch event. Observing it here, not
         // in this body, repositions the dot without rebuilding map content.

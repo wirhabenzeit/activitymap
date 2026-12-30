@@ -54,14 +54,6 @@ nonisolated final class RouteHeatmapTiles: @unchecked Sendable {
     static let shared = RouteHeatmapTiles()
     static let scheme = "activity-heatmap"
 
-    /// Cost of the tiles drawn since the map last had none to draw.
-    struct Timing: Equatable {
-        var milliseconds: [Double] = []
-        var elapsed: Double = 0
-        var slowest = 0.0, slowestZoom = 0
-        var median: Double { milliseconds.isEmpty ? 0 : milliseconds.sorted()[milliseconds.count / 2] }
-    }
-
     private let lock = NSLock()
     private var revision = 0
     private var layers: [RouteHeatmapRenderer.Layer] = []
@@ -72,8 +64,6 @@ nonisolated final class RouteHeatmapTiles: @unchecked Sendable {
     private let maximumCost: Int
     /// Charged for every tile, so empty ones cannot pile up either.
     private static let minimumTileCost = 4_096
-    private var batch = Timing()
-    private var batchStart = 0.0, lastFinish = 0.0, running = 0
 
     init(maximumCost: Int = 32_000_000) { self.maximumCost = maximumCost }
 
@@ -111,30 +101,17 @@ nonisolated final class RouteHeatmapTiles: @unchecked Sendable {
         drawnCost = 0
     }
 
-    var timing: Timing { lock.withLock { batch } }
-
     /// Nil when the tile is empty or its routes have been replaced.
     func png(for url: URL) -> Data? {
         let numbers = url.pathComponents.compactMap { Int($0) }
         guard numbers.count == 4, (0...24).contains(numbers[1]) else { return nil }
-        let start = CACurrentMediaTime(), key = url.absoluteString
+        let key = url.absoluteString
         if let known = lock.withLock({ numbers[0] == revision ? drawn[key] : nil }) { return known }
-        let layers: [RouteHeatmapRenderer.Layer]? = lock.withLock {
-            guard numbers[0] == revision else { return nil }
-            if running == 0, start - lastFinish > 0.3 { batch = Timing(); batchStart = start }
-            running += 1
-            return self.layers
-        }
+        let layers = lock.withLock { numbers[0] == revision ? self.layers : nil }
         guard let layers else { return nil }
         let data = RouteHeatmapRenderer.tile(z: numbers[1], x: numbers[2], y: numbers[3], layers: layers)
             .flatMap(RouteHeatmapRenderer.png)
-        let end = CACurrentMediaTime()
         lock.withLock {
-            running -= 1
-            lastFinish = end
-            batch.elapsed = (end - batchStart) * 1000
-            batch.milliseconds.append((end - start) * 1000)
-            if batch.milliseconds.last! > batch.slowest { batch.slowest = batch.milliseconds.last!; batch.slowestZoom = numbers[1] }
             guard numbers[0] == revision else { return }
             // Another request may have drawn the same tile meanwhile.
             guard drawn[key] == nil else { return }

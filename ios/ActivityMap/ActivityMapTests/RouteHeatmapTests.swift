@@ -42,7 +42,7 @@ import UIKit
         let first = tiles.publish([.init(color: red, routes: [route([(0.05, 0.25), (0.45, 0.25)])])])
         let data = try #require(tiles.png(for: url(first)))
         #expect(tiles.png(for: url(first)) == data)
-        #expect(tiles.timing.milliseconds.count == 1, "Drawn once")
+        #expect(tiles.keptTileCount == 1)
         let second = tiles.publish([])
         #expect(tiles.png(for: url(first)) == nil)
         #expect(tiles.png(for: url(second)) == nil)
