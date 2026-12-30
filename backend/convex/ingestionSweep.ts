@@ -61,8 +61,10 @@ export const CONFIRM_LIMIT = 20;
 export const CONFIRM_INTERVAL_MS = 60 * 60_000;
 const CONFIRM_PAGE = 200;
 /** How long after an owner last used the app their history is completed.
- * Someone who signs in once does not get thousands of provider reads. */
-export const ACTIVE_FOR_MS = 5 * 24 * 60 * 60_000;
+ * At `CONFIRM_LIMIT` an hour, someone who signs in once gets at most 960
+ * activities. Sessions are renewed about once a day, so a window of one day
+ * would also pause people who use the app daily. */
+export const ACTIVE_FOR_MS = 2 * 24 * 60 * 60_000;
 /** Rejected credentials: look again once a day. */
 const BLOCKED_RETRY_MS = 24 * 60 * 60_000;
 export const SWEEP_PAGE_SIZE = 100;
