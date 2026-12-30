@@ -1,5 +1,4 @@
 import CoreLocation
-import MapLibre
 import Observation
 
 /// Owned by the activity store so switching tabs also reuses this snapshot.
@@ -16,7 +15,6 @@ final class RouteGeometryCache {
     /// routes or the file for a change is still being written.
     private(set) var fileURL: URL?
     @ObservationIgnored private(set) var routes: [RouteSource.Route] = []
-    @ObservationIgnored private var shape: MLNShape?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var writer: Task<Void, Never>?
     @ObservationIgnored private let directory = RouteGeometryFiles.claimDirectory()
@@ -24,14 +22,6 @@ final class RouteGeometryCache {
     deinit {
         writer?.cancel()
         RouteGeometryFiles.release(directory)
-    }
-
-    /// The same routes as an in-memory shape, for hosts that install one directly.
-    var data: MLNShape {
-        if let shape { return shape }
-        let built = RouteSource.data(routes: routes)
-        shape = built
-        return built
     }
 
     /// Publishes new routes only when a drawn route changed. Most activity
@@ -42,7 +32,6 @@ final class RouteGeometryCache {
         let next = activities.compactMap(RouteSource.Route.init)
         guard next != routes else { return }
         routes = next
-        shape = nil
         buildCount += 1
         generation += 1
         writer?.cancel()
@@ -79,7 +68,7 @@ nonisolated enum RouteGeometryFiles {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var live: Set<String> = []
     private static var root: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("RouteGeometry", isDirectory: true)
+        AppResources.caches.appending(path: "RouteGeometry", directoryHint: .isDirectory)
     }
 
     static func claimDirectory() -> URL {

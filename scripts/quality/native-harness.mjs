@@ -61,6 +61,10 @@ export const nativeSuites = [
   'ActivityMapTests/ActivityStoreSelectionTests',
   'ActivityMapTests/SelectionFixtureTests',
   'ActivityMapTests/PhotoGalleryTests',
+  'ActivityMapTests/MapContextTests',
+  'ActivityMapTests/MapTapTests',
+  'ActivityMapTests/RouteHeatmapRendererTests',
+  'ActivityMapTests/RouteHeatmapTests',
   'ActivityMapUITests/ActivityPlacesUITests',
   'ActivityMapUITests/FilterPanelUITests',
   'ActivityMapUITests/ListSelectionUITests',
@@ -71,8 +75,9 @@ export function nativeTestProfile(name = 'full') {
   assert(['pr', 'full'].includes(name), `Unknown IOS_TEST_PROFILE: ${name}`);
   return {
     name,
-    // Pull requests run the unit/integration suites. The end-to-end UI
-    // journeys run in the full profile (see ios-full.yml).
+    // `pr` is the unit suites, for the local Mac fallback; hosted pull requests
+    // run scripts/quality/ios-fast.sh. The full profile (see ios-full.yml) adds
+    // the end-to-end UI journeys.
     suites:
       name === 'pr'
         ? nativeSuites.filter((suite) => suite.startsWith('ActivityMapTests/'))

@@ -3,2743 +3,2743 @@ import Foundation
 
 nonisolated enum AppMessages {
     static func categoryBcXcSki(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("category.bcXcSki", defaultValue: "BC & XC Ski", table: "Presentation", locale: locale, comment: "Sport category name used in filters, legends and accessible labels. Preserve the category identity; sport protocol values are never translated.")
+        LocalizedStringResource("category.bcXcSki", defaultValue: "BC & XC Ski", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Sport category name used in filters, legends and accessible labels. Preserve the category identity; sport protocol values are never translated.")
     }
     static func categoryTrailHike(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("category.trailHike", defaultValue: "Trail / Hike", table: "Presentation", locale: locale, comment: "Sport category name used in filters, legends and accessible labels. Preserve the category identity; sport protocol values are never translated.")
+        LocalizedStringResource("category.trailHike", defaultValue: "Trail / Hike", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Sport category name used in filters, legends and accessible labels. Preserve the category identity; sport protocol values are never translated.")
     }
     static func categoryRun(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("category.run", defaultValue: "Run", table: "Presentation", locale: locale, comment: "Sport category name used in filters, legends and accessible labels. Preserve the category identity; sport protocol values are never translated.")
+        LocalizedStringResource("category.run", defaultValue: "Run", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Sport category name used in filters, legends and accessible labels. Preserve the category identity; sport protocol values are never translated.")
     }
     static func categoryRide(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("category.ride", defaultValue: "Ride", table: "Presentation", locale: locale, comment: "Sport category name used in filters, legends and accessible labels. Preserve the category identity; sport protocol values are never translated.")
+        LocalizedStringResource("category.ride", defaultValue: "Ride", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Sport category name used in filters, legends and accessible labels. Preserve the category identity; sport protocol values are never translated.")
     }
     static func categoryMisc(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("category.misc", defaultValue: "Miscellaneous", table: "Presentation", locale: locale, comment: "Sport category name used in filters, legends and accessible labels. Preserve the category identity; sport protocol values are never translated.")
+        LocalizedStringResource("category.misc", defaultValue: "Miscellaneous", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Sport category name used in filters, legends and accessible labels. Preserve the category identity; sport protocol values are never translated.")
     }
     static func actionBack(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.back", defaultValue: "Back", table: "Presentation", locale: locale, comment: "Return to the preceding screen; does not dismiss a modal.")
+        LocalizedStringResource("action.back", defaultValue: "Back", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Return to the preceding screen; does not dismiss a modal.")
     }
     static func actionClose(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.close", defaultValue: "Close", table: "Presentation", locale: locale, comment: "Dismiss the current presentation.")
+        LocalizedStringResource("action.close", defaultValue: "Close", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Dismiss the current presentation.")
     }
     static func actionFit(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.fit", defaultValue: "Fit activities", table: "Presentation", locale: locale, comment: "Fit available activity routes in the map viewport.")
+        LocalizedStringResource("action.fit", defaultValue: "Fit activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Fit available activity routes in the map viewport.")
     }
     static func actionShowOnMap(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.showOnMap", defaultValue: "Show on map", table: "Presentation", locale: locale, comment: "Activate an activity and show its route; selection is independent.")
+        LocalizedStringResource("action.showOnMap", defaultValue: "Show on map", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activate an activity and show its route; selection is independent.")
     }
     static func actionClearFiltersAndShowOnMap(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.clearFiltersAndShowOnMap", defaultValue: "Clear filters and show on map", table: "Presentation", locale: locale, comment: "Clear incompatible filters before activating an activity.")
+        LocalizedStringResource("action.clearFiltersAndShowOnMap", defaultValue: "Clear filters and show on map", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Clear incompatible filters before activating an activity.")
     }
     static func actionSelect(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.select", defaultValue: "Select", table: "Presentation", locale: locale, comment: "Add to the selection set, independent of map activation.")
+        LocalizedStringResource("action.select", defaultValue: "Select", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Add to the selection set, independent of map activation.")
     }
     static func actionActivate(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.activate", defaultValue: "Activate on map", table: "Presentation", locale: locale, comment: "Make this activity the active map route without changing selection.")
+        LocalizedStringResource("action.activate", defaultValue: "Activate on map", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Make this activity the active map route without changing selection.")
     }
     static func actionExportGPX(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.exportGPX", defaultValue: "Download GPX", table: "Presentation", locale: locale, comment: "Export route data: browser downloads a file; iOS presents the system share sheet.")
+        LocalizedStringResource("action.exportGPX", defaultValue: "Download GPX", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Export route data: browser downloads a file; iOS presents the system share sheet.")
     }
     static func metricDistance(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.distance", defaultValue: "Distance", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.distance", defaultValue: "Distance", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricMovingTime(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.moving_time", defaultValue: "Moving time", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.moving_time", defaultValue: "Moving time", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricElapsedTime(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.elapsed_time", defaultValue: "Elapsed time", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.elapsed_time", defaultValue: "Elapsed time", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricTotalElevationGain(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.total_elevation_gain", defaultValue: "Elevation gain", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.total_elevation_gain", defaultValue: "Elevation gain", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricElevHigh(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.elev_high", defaultValue: "Maximum elevation", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.elev_high", defaultValue: "Maximum elevation", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricElevLow(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.elev_low", defaultValue: "Minimum elevation", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.elev_low", defaultValue: "Minimum elevation", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricDate(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.date", defaultValue: "Date", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.date", defaultValue: "Date", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricAverageSpeed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.average_speed", defaultValue: "Average speed", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.average_speed", defaultValue: "Average speed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricMaxSpeed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.max_speed", defaultValue: "Maximum speed", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.max_speed", defaultValue: "Maximum speed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricAveragePace(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.average_pace", defaultValue: "Average pace", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.average_pace", defaultValue: "Average pace", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricBestPace(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.best_pace", defaultValue: "Best pace", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.best_pace", defaultValue: "Best pace", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricAverageWatts(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.average_watts", defaultValue: "Average power", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.average_watts", defaultValue: "Average power", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricMaxWatts(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.max_watts", defaultValue: "Maximum power", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.max_watts", defaultValue: "Maximum power", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricWeightedAverageWatts(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.weighted_average_watts", defaultValue: "Weighted average power", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.weighted_average_watts", defaultValue: "Weighted average power", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricAverageHeartrate(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.average_heartrate", defaultValue: "Average heart rate", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.average_heartrate", defaultValue: "Average heart rate", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricMaxHeartrate(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.max_heartrate", defaultValue: "Maximum heart rate", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.max_heartrate", defaultValue: "Maximum heart rate", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricCalories(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.calories", defaultValue: "Energy", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.calories", defaultValue: "Energy", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func metricKilojoules(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.kilojoules", defaultValue: "Work", table: "Presentation", locale: locale, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
+        LocalizedStringResource("metric.kilojoules", defaultValue: "Work", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Standalone metric label and accessible name. Contextual short labels in detail groups may intentionally differ.")
     }
     static func connectTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.title", defaultValue: "Connect Strava to see your activities", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.title", defaultValue: "Connect Strava to see your activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectPurpose(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.purpose", defaultValue: "ActivityMap shows your Strava activities on a map, in a list and as stats.", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.purpose", defaultValue: "ActivityMap shows your Strava activities on a map, in a list and as stats.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectPermissions(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.permissions", defaultValue: "ActivityMap reads your activities, including private ones, and updates those you edit here.", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.permissions", defaultValue: "ActivityMap reads your activities, including private ones, and updates those you edit here.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectButton(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.button", defaultValue: "Connect with Strava", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.button", defaultValue: "Connect with Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.hint", defaultValue: "Opens Strava to approve access to your activities.", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.hint", defaultValue: "Opens Strava to approve access to your activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectWaiting(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.waiting", defaultValue: "Waiting for Strava", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.waiting", defaultValue: "Waiting for Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.failed", defaultValue: "Couldn’t connect to Strava. Please try again.", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.failed", defaultValue: "Couldn’t connect to Strava. Please try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectCancelled(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.cancelled", defaultValue: "Strava connection was cancelled. Connect again whenever you’re ready.", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.cancelled", defaultValue: "Strava connection was cancelled. Connect again whenever you’re ready.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectExpiredTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.expired.title", defaultValue: "Your sign-in has expired", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.expired.title", defaultValue: "Your sign-in has expired", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectExpiredMessage(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.expired.message", defaultValue: "Connect with Strava again to restore access to your activities.", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.expired.message", defaultValue: "Connect with Strava again to restore access to your activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectDisconnectedTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.disconnected.title", defaultValue: "Strava is disconnected", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.disconnected.title", defaultValue: "Strava is disconnected", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectDisconnectedMessage(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.disconnected.message", defaultValue: "Connect with Strava again to load your activities.", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.disconnected.message", defaultValue: "Connect with Strava again to load your activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectVerifyTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.verify.title", defaultValue: "Couldn’t verify your session", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.verify.title", defaultValue: "Couldn’t verify your session", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectVerifyPending(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.verify.pending", defaultValue: "Checking session…", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.verify.pending", defaultValue: "Checking session…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func connectVerifyRetry(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.verify.retry", defaultValue: "Retry session verification", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("connect.verify.retry", defaultValue: "Retry session verification", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func permissionNone(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("permission.none", defaultValue: "No activities are shared.", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("permission.none", defaultValue: "No activities are shared.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func permissionPublic(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("permission.public", defaultValue: "Private activities aren’t shared.", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("permission.public", defaultValue: "Private activities aren’t shared.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func permissionEdit(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("permission.edit", defaultValue: "Editing isn’t allowed.", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("permission.edit", defaultValue: "Editing isn’t allowed.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func permissionReconnect(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("permission.reconnect", defaultValue: "Connect with Strava again to grant the missing permissions.", table: "Presentation", locale: locale, comment: "Strava authorization permission, recovery or accessibility copy.")
+        LocalizedStringResource("permission.reconnect", defaultValue: "Connect with Strava again to grant the missing permissions.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava authorization permission, recovery or accessibility copy.")
     }
     static func selectionSelected(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("selection.selected", defaultValue: "Selected", table: "Presentation", locale: locale, comment: "Accessible state; selection is independent of activation. Missing values are never zero.")
+        LocalizedStringResource("selection.selected", defaultValue: "Selected", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Accessible state; selection is independent of activation. Missing values are never zero.")
     }
     static func selectionNotSelected(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("selection.notSelected", defaultValue: "Not selected", table: "Presentation", locale: locale, comment: "Accessible state; selection is independent of activation. Missing values are never zero.")
+        LocalizedStringResource("selection.notSelected", defaultValue: "Not selected", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Accessible state; selection is independent of activation. Missing values are never zero.")
     }
     static func selectionMixed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("selection.mixed", defaultValue: "Partially selected", table: "Presentation", locale: locale, comment: "Accessible state; selection is independent of activation. Missing values are never zero.")
+        LocalizedStringResource("selection.mixed", defaultValue: "Partially selected", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Accessible state; selection is independent of activation. Missing values are never zero.")
     }
     static func metricNotRecorded(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.notRecorded", defaultValue: "Not recorded", table: "Presentation", locale: locale, comment: "Accessible state; selection is independent of activation. Missing values are never zero.")
+        LocalizedStringResource("metric.notRecorded", defaultValue: "Not recorded", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Accessible state; selection is independent of activation. Missing values are never zero.")
     }
     static func connectVerifyMessage(_ reason: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.verify.message", defaultValue: "Your sign-in was saved. \(reason)", table: "Presentation", locale: locale, comment: "Session verification recovery; reason is a verbatim diagnostic from the current error owner, not translated here.")
+        LocalizedStringResource("connect.verify.message", defaultValue: "Your sign-in was saved. \(reason)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Session verification recovery; reason is a verbatim diagnostic from the current error owner, not translated here.")
     }
     static func selectionCount(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("selection.count", defaultValue: "\(count) activities", table: "Presentation", locale: locale, comment: "Complete selected activity count; zero uses the other form in English. Do not build the sentence by concatenation.")
+        LocalizedStringResource("selection.count", defaultValue: "\(count) activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete selected activity count; zero uses the other form in English. Do not build the sentence by concatenation.")
     }
     static func actionExportGPXNative(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.exportGPXNative", defaultValue: "Export GPX", table: "Presentation", locale: locale, comment: "Native export action. Presents the system share sheet after preparing a GPX file.")
+        LocalizedStringResource("action.exportGPXNative", defaultValue: "Export GPX", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native export action. Presents the system share sheet after preparing a GPX file.")
     }
     static func actionPreparingGPX(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.preparingGPX", defaultValue: "Preparing GPX…", table: "Presentation", locale: locale, comment: "Native GPX export action while the file is being prepared.")
+        LocalizedStringResource("action.preparingGPX", defaultValue: "Preparing GPX…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native GPX export action while the file is being prepared.")
     }
     static func actionCloseActivityDetails(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.closeActivityDetails", defaultValue: "Close activity details", table: "Presentation", locale: locale, comment: "Dismiss adjacent activity inspection; leaves selection unchanged.")
+        LocalizedStringResource("action.closeActivityDetails", defaultValue: "Close activity details", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Dismiss adjacent activity inspection; leaves selection unchanged.")
     }
     static func actionActivateActivity(_ name: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.activateActivity", defaultValue: "Make active: \(name)", table: "Presentation", locale: locale, comment: "Make the named activity the active map route without changing selection.")
+        LocalizedStringResource("action.activateActivity", defaultValue: "Make active: \(name)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Make the named activity the active map route without changing selection.")
     }
     static func actionDeactivateActivity(_ name: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.deactivateActivity", defaultValue: "Deactivate: \(name)", table: "Presentation", locale: locale, comment: "Clear the active map route without changing selection.")
+        LocalizedStringResource("action.deactivateActivity", defaultValue: "Deactivate: \(name)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Clear the active map route without changing selection.")
     }
     static func actionActivateHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.activateHint", defaultValue: "Makes this activity active without opening details or changing selection", table: "Presentation", locale: locale, comment: "Accessibility hint for the inactive route toggle.")
+        LocalizedStringResource("action.activateHint", defaultValue: "Makes this activity active without opening details or changing selection", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Accessibility hint for the inactive route toggle.")
     }
     static func actionDeactivateHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.deactivateHint", defaultValue: "Clears the active route without changing selection", table: "Presentation", locale: locale, comment: "Accessibility hint for the active route toggle.")
+        LocalizedStringResource("action.deactivateHint", defaultValue: "Clears the active route without changing selection", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Accessibility hint for the active route toggle.")
     }
     static func stateActiveRoute(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("state.activeRoute", defaultValue: "Active on map", table: "Presentation", locale: locale, comment: "The activity is the active map route; distinct from selection.")
+        LocalizedStringResource("state.activeRoute", defaultValue: "Active on map", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "The activity is the active map route; distinct from selection.")
     }
     static func stateInactiveRoute(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("state.inactiveRoute", defaultValue: "Not active", table: "Presentation", locale: locale, comment: "The activity is not the active map route; distinct from selection.")
+        LocalizedStringResource("state.inactiveRoute", defaultValue: "Not active", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "The activity is not the active map route; distinct from selection.")
     }
     static func stateSelectedActiveRoute(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("state.selectedActiveRoute", defaultValue: "Selected. Active on map", table: "Presentation", locale: locale, comment: "Accessibility value for a selected activity that is also the active map route.")
+        LocalizedStringResource("state.selectedActiveRoute", defaultValue: "Selected. Active on map", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Accessibility value for a selected activity that is also the active map route.")
     }
     static func activityEditTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.title", defaultValue: "Edit activity", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.title", defaultValue: "Edit activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditName(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.name", defaultValue: "Name", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.name", defaultValue: "Name", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.description", defaultValue: "Description", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.description", defaultValue: "Description", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditSport(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.sport", defaultValue: "Sport", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.sport", defaultValue: "Sport", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditSave(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.save", defaultValue: "Save changes", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.save", defaultValue: "Save changes", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditSaving(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.saving", defaultValue: "Saving to Strava…", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.saving", defaultValue: "Saving to Strava…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditCancel(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.cancel", defaultValue: "Cancel", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.cancel", defaultValue: "Cancel", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditDiscard(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.discard", defaultValue: "Discard changes", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.discard", defaultValue: "Discard changes", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditKeepEditing(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.keepEditing", defaultValue: "Keep editing", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.keepEditing", defaultValue: "Keep editing", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditDiscardQuestion(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.discardQuestion", defaultValue: "Discard your changes?", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.discardQuestion", defaultValue: "Discard your changes?", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditClose(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.close", defaultValue: "Close Edit activity", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.close", defaultValue: "Close Edit activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditNamePlaceholder(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.namePlaceholder", defaultValue: "Activity name", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.namePlaceholder", defaultValue: "Activity name", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditChooseSport(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.chooseSport", defaultValue: "Choose a sport", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.chooseSport", defaultValue: "Choose a sport", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditFindSport(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.findSport", defaultValue: "Find a sport", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.findSport", defaultValue: "Find a sport", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditFooter(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.footer", defaultValue: "Changes are saved to Strava", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.footer", defaultValue: "Changes are saved to Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditSavedAnnouncement(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.savedAnnouncement", defaultValue: "Activity saved to Strava", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.savedAnnouncement", defaultValue: "Activity saved to Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditSavingAnnouncement(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.savingAnnouncement", defaultValue: "Saving to Strava", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.savingAnnouncement", defaultValue: "Saving to Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditSubtitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.subtitle", defaultValue: "Change name, sport or description", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.subtitle", defaultValue: "Change name, sport or description", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditValidationName(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.validationName", defaultValue: "Enter an activity name.", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.validationName", defaultValue: "Enter an activity name.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditValidationDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.validationDescription", defaultValue: "The description is too long.", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.validationDescription", defaultValue: "The description is too long.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditValidationSport(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.validationSport", defaultValue: "Choose a valid sport.", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.validationSport", defaultValue: "Choose a valid sport.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityDetailsTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.details.title", defaultValue: "Activity details", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.details.title", defaultValue: "Activity details", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityPhotos(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.photos", defaultValue: "Activity photos", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.photos", defaultValue: "Activity photos", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityGroupTimeSpeed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.group.timeSpeed", defaultValue: "Time & speed", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.group.timeSpeed", defaultValue: "Time & speed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityGroupTimePace(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.group.timePace", defaultValue: "Time & pace", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.group.timePace", defaultValue: "Time & pace", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityGroupElevation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.group.elevation", defaultValue: "Elevation", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.group.elevation", defaultValue: "Elevation", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityGroupPower(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.group.power", defaultValue: "Power", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.group.power", defaultValue: "Power", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityGroupHeartRate(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.group.heartRate", defaultValue: "Heart rate", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.group.heartRate", defaultValue: "Heart rate", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityGroupEnergy(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.group.energy", defaultValue: "Energy", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.group.energy", defaultValue: "Energy", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityGroupSocial(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.group.social", defaultValue: "Social", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.group.social", defaultValue: "Social", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityGroupActivity(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.group.activity", defaultValue: "Activity", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.group.activity", defaultValue: "Activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func metricShortMinimum(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.short.minimum", defaultValue: "Minimum", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("metric.short.minimum", defaultValue: "Minimum", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func metricShortMaximum(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.short.maximum", defaultValue: "Maximum", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("metric.short.maximum", defaultValue: "Maximum", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func metricShortAverage(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.short.average", defaultValue: "Average", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("metric.short.average", defaultValue: "Average", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func metricShortWeightedAverage(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.short.weightedAverage", defaultValue: "Weighted average", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("metric.short.weightedAverage", defaultValue: "Weighted average", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func metricShortCalories(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.short.calories", defaultValue: "Calories", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("metric.short.calories", defaultValue: "Calories", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionsMore(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("actions.more", defaultValue: "More activity actions", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("actions.more", defaultValue: "More activity actions", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionEdit(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.edit", defaultValue: "Edit", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.edit", defaultValue: "Edit", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionShareActivity(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.shareActivity", defaultValue: "Share activity", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.shareActivity", defaultValue: "Share activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionOpenInStrava(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.openInStrava", defaultValue: "View on Strava", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.openInStrava", defaultValue: "View on Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionOpeningStrava(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.openingStrava", defaultValue: "Opening Strava…", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.openingStrava", defaultValue: "Opening Strava…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionRefresh(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.refresh", defaultValue: "Refresh from Strava", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.refresh", defaultValue: "Refresh from Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionClearSelection(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.clearSelection", defaultValue: "Clear selection", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.clearSelection", defaultValue: "Clear selection", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionCollapse(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.collapse", defaultValue: "Collapse activity details", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.collapse", defaultValue: "Collapse activity details", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionPreviousActivity(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.previousActivity", defaultValue: "Previous activity", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.previousActivity", defaultValue: "Previous activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionNextActivity(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.nextActivity", defaultValue: "Next activity", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.nextActivity", defaultValue: "Next activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionOk(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.ok", defaultValue: "OK", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.ok", defaultValue: "OK", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionDone(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.done", defaultValue: "Done", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.done", defaultValue: "Done", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionContinue(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.continue", defaultValue: "Continue", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.continue", defaultValue: "Continue", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionRetry(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.retry", defaultValue: "Retry", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.retry", defaultValue: "Retry", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func actionClearFilters(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.clearFilters", defaultValue: "Clear filters", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("action.clearFilters", defaultValue: "Clear filters", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityActionShowOnMapHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.action.showOnMapHint", defaultValue: "Select this activity and frame its route", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.action.showOnMapHint", defaultValue: "Select this activity and frame its route", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityActionNoRoute(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.action.noRoute", defaultValue: "This activity has no GPS route", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.action.noRoute", defaultValue: "This activity has no GPS route", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityActionShareHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.action.shareHint", defaultValue: "Create an expiring link to its map", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.action.shareHint", defaultValue: "Create an expiring link to its map", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityActionStravaHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.action.stravaHint", defaultValue: "View the original activity", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.action.stravaHint", defaultValue: "View the original activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityActionOpenFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.action.openFailed", defaultValue: "Couldn’t open Strava", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.action.openFailed", defaultValue: "Couldn’t open Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityActionShareGPXFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.action.shareGPXFailed", defaultValue: "Couldn’t share GPX", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.action.shareGPXFailed", defaultValue: "Couldn’t share GPX", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func mutationSuccessTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.success.title", defaultValue: "Activity saved", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("mutation.success.title", defaultValue: "Activity saved", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func mutationSuccessDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.success.description", defaultValue: "Your changes have been saved to Strava.", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("mutation.success.description", defaultValue: "Your changes have been saved to Strava.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func mutationRefreshTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.refresh.title", defaultValue: "Activity refreshed", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("mutation.refresh.title", defaultValue: "Activity refreshed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func mutationRefreshDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.refresh.description", defaultValue: "Activity details and photos are up to date.", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("mutation.refresh.description", defaultValue: "Activity details and photos are up to date.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func mutationPartialTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.partial.title", defaultValue: "Activity refreshed; photos pending", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("mutation.partial.title", defaultValue: "Activity refreshed; photos pending", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func mutationPartialDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.partial.description", defaultValue: "Activity details were saved. Photos could not be refreshed; try refreshing again later.", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("mutation.partial.description", defaultValue: "Activity details were saved. Photos could not be refreshed; try refreshing again later.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func mutationCacheFailureTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.cacheFailure.title", defaultValue: "Saved to Strava; local update pending", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("mutation.cacheFailure.title", defaultValue: "Saved to Strava; local update pending", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func mutationCacheFailureDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.cacheFailure.description", defaultValue: "The remote change succeeded. Your local library could not be updated; sync again to load the saved activity.", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("mutation.cacheFailure.description", defaultValue: "The remote change succeeded. Your local library could not be updated; sync again to load the saved activity.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func mutationErrorTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.error.title", defaultValue: "Couldn’t save activity", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("mutation.error.title", defaultValue: "Couldn’t save activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func mutationErrorDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.error.description", defaultValue: "Your changes could not be saved. Try again.", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("mutation.error.description", defaultValue: "Your changes could not be saved. Try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func navigationMap(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.map", defaultValue: "Map", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("navigation.map", defaultValue: "Map", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func navigationActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.activities", defaultValue: "Activities", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("navigation.activities", defaultValue: "Activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func navigationPlaces(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.places", defaultValue: "Places", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("navigation.places", defaultValue: "Places", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func navigationStats(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.stats", defaultValue: "Stats", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("navigation.stats", defaultValue: "Stats", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func navigationAccount(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.account", defaultValue: "Account", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("navigation.account", defaultValue: "Account", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func navigationFilters(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.filters", defaultValue: "Filters", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("navigation.filters", defaultValue: "Filters", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func filtersGroupTotals(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.group.totals", defaultValue: "Totals", table: "Presentation", locale: locale, comment: "Section heading for the distance, elevation gain and elapsed time filters.")
+        LocalizedStringResource("filters.group.totals", defaultValue: "Totals", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Section heading for the distance, elevation gain and elapsed time filters.")
     }
     static func filtersGroupFlags(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.group.flags", defaultValue: "Flags", table: "Presentation", locale: locale, comment: "Section heading for the commute, private and flagged activity filters.")
+        LocalizedStringResource("filters.group.flags", defaultValue: "Flags", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Section heading for the commute, private and flagged activity filters.")
     }
     static func navigationSettings(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.settings", defaultValue: "Settings", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("navigation.settings", defaultValue: "Settings", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func navigationCategories(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.categories", defaultValue: "Categories", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("navigation.categories", defaultValue: "Categories", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func navigationView(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.view", defaultValue: "View", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("navigation.view", defaultValue: "View", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func navigationExpanded(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.expanded", defaultValue: "Expanded", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("navigation.expanded", defaultValue: "Expanded", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func navigationCollapsed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.collapsed", defaultValue: "Collapsed", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("navigation.collapsed", defaultValue: "Collapsed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func valueNotRecorded(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("value.notRecorded", defaultValue: "Not recorded", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("value.notRecorded", defaultValue: "Not recorded", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func mutationRequestID(_ requestID: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.requestID", defaultValue: "Request ID: \(requestID)", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("mutation.requestID", defaultValue: "Request ID: \(requestID)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func mutationRetryAfter(_ time: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.retryAfter", defaultValue: "Try again after \(time).", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("mutation.retryAfter", defaultValue: "Try again after \(time).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityMetricAccessibility(_ group: String, _ metric: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.metric.accessibility", defaultValue: "\(group), \(metric)", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.metric.accessibility", defaultValue: "\(group), \(metric)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityPosition(_ position: Int, _ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.position", defaultValue: "\(position) of \(count)", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.position", defaultValue: "\(position) of \(count)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func navigationCurrentView(_ view: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.currentView", defaultValue: "View: \(view)", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("navigation.currentView", defaultValue: "View: \(view)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func navigationActiveFilters(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.activeFilters", defaultValue: "Filters, \(count) active", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("navigation.activeFilters", defaultValue: "Filters, \(count) active", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditNameLength(_ maximum: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.nameLength", defaultValue: "Use no more than \(maximum) characters for the activity name.", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.nameLength", defaultValue: "Use no more than \(maximum) characters for the activity name.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func activityEditDescriptionLength(_ maximum: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.descriptionLength", defaultValue: "Use no more than \(maximum) characters for the description.", table: "Presentation", locale: locale, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
+        LocalizedStringResource("activity.edit.descriptionLength", defaultValue: "Use no more than \(maximum) characters for the description.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned activity and navigation copy. User content passed as arguments stays verbatim.")
     }
     static func statusProgressNotStarted(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.progress.notStarted", defaultValue: "Not started", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.progress.notStarted", defaultValue: "Not started", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusProgressInProgress(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.progress.inProgress", defaultValue: "Partially available", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.progress.inProgress", defaultValue: "Partially available", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusProgressComplete(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.progress.complete", defaultValue: "Covered", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.progress.complete", defaultValue: "Covered", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusProgressUnknown(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.progress.unknown", defaultValue: "Unknown", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.progress.unknown", defaultValue: "Unknown", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusSchedulingIdle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.scheduling.idle", defaultValue: "No work pending", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.scheduling.idle", defaultValue: "No work pending", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusSchedulingScheduled(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.scheduling.scheduled", defaultValue: "Automatic processing scheduled", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.scheduling.scheduled", defaultValue: "Automatic processing scheduled", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusSchedulingWaiting(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.scheduling.waiting", defaultValue: "Waiting to retry", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.scheduling.waiting", defaultValue: "Waiting to retry", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusSchedulingBlocked(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.scheduling.blocked", defaultValue: "Reconnect Strava to continue", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.scheduling.blocked", defaultValue: "Reconnect Strava to continue", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusSchedulingDisabled(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.scheduling.disabled", defaultValue: "Background processing is disabled on the server", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.scheduling.disabled", defaultValue: "Background processing is disabled on the server", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusSchedulingStalled(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.scheduling.stalled", defaultValue: "Background processing has stopped reporting; contact support if this continues", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.scheduling.stalled", defaultValue: "Background processing has stopped reporting; contact support if this continues", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusSchedulingNotScheduled(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.scheduling.notScheduled", defaultValue: "No automatic refresh is scheduled", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.scheduling.notScheduled", defaultValue: "No automatic refresh is scheduled", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusSchedulingUnknown(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.scheduling.unknown", defaultValue: "No background run has been recorded", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.scheduling.unknown", defaultValue: "No background run has been recorded", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusReasonRateLimited(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.reason.rateLimited", defaultValue: "Strava request limit reached; processing will resume on a later run", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.reason.rateLimited", defaultValue: "Strava request limit reached; processing will resume on a later run", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusReasonTimeBudget(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.reason.timeBudget", defaultValue: "More work remains for the next scheduled run", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.reason.timeBudget", defaultValue: "More work remains for the next scheduled run", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusReasonCredentialsUnavailable(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.reason.credentialsUnavailable", defaultValue: "Reconnect Strava to continue", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.reason.credentialsUnavailable", defaultValue: "Reconnect Strava to continue", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusReasonUnauthorized(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.reason.unauthorized", defaultValue: "Strava rejected the connection; reconnect Strava", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.reason.unauthorized", defaultValue: "Strava rejected the connection; reconnect Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusReasonUpstreamError(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.reason.upstreamError", defaultValue: "Strava could not be reached", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.reason.upstreamError", defaultValue: "Strava could not be reached", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusReasonInvalidResponse(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.reason.invalidResponse", defaultValue: "Strava returned data that could not be read", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.reason.invalidResponse", defaultValue: "Strava returned data that could not be read", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusReasonDetailFailures(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.reason.detailFailures", defaultValue: "Some activity details could not be fetched and will be retried", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.reason.detailFailures", defaultValue: "Some activity details could not be fetched and will be retried", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusReasonPhotoRefreshFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.reason.photoRefreshFailed", defaultValue: "Photo metadata could not be refreshed", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.reason.photoRefreshFailed", defaultValue: "Photo metadata could not be refreshed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusReasonHistoryFetchFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.reason.historyFetchFailed", defaultValue: "Activity history could not be fetched", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.reason.historyFetchFailed", defaultValue: "Activity history could not be fetched", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusReasonPersistenceFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.reason.persistenceFailed", defaultValue: "The server could not save the update", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.reason.persistenceFailed", defaultValue: "The server could not save the update", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusReasonInternalError(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.reason.internalError", defaultValue: "The server could not finish processing", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.reason.internalError", defaultValue: "The server could not finish processing", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusOutcomeSucceeded(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.outcome.succeeded", defaultValue: "Last run succeeded", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.outcome.succeeded", defaultValue: "Last run succeeded", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusOutcomePartial(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.outcome.partial", defaultValue: "Last run partly succeeded", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.outcome.partial", defaultValue: "Last run partly succeeded", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusOutcomeDeferred(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.outcome.deferred", defaultValue: "Last run deferred", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.outcome.deferred", defaultValue: "Last run deferred", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusOutcomeFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.outcome.failed", defaultValue: "Last run failed", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.outcome.failed", defaultValue: "Last run failed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusOutcomeBlocked(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.outcome.blocked", defaultValue: "Last run blocked", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.outcome.blocked", defaultValue: "Last run blocked", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusPipelineHistory(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.pipeline.history", defaultValue: "Activity history", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.pipeline.history", defaultValue: "Activity history", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusPipelineDetails(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.pipeline.details", defaultValue: "Activity details", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.pipeline.details", defaultValue: "Activity details", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusPipelineStreams(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.pipeline.streams", defaultValue: "Streams & charts", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.pipeline.streams", defaultValue: "Streams & charts", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusPipelinePhotos(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.pipeline.photos", defaultValue: "Photo metadata", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.pipeline.photos", defaultValue: "Photo metadata", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusSummaryHistory(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.summary.history", defaultValue: "History", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.summary.history", defaultValue: "History", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusSummaryDetails(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.summary.details", defaultValue: "Details", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.summary.details", defaultValue: "Details", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusSummaryStreams(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.summary.streams", defaultValue: "Streams", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.summary.streams", defaultValue: "Streams", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusSummaryPhotos(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.summary.photos", defaultValue: "Photos", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.summary.photos", defaultValue: "Photos", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusCompactReconnect(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.compact.reconnect", defaultValue: "Reconnect", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.compact.reconnect", defaultValue: "Reconnect", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusCompactPaused(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.compact.paused", defaultValue: "Paused", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.compact.paused", defaultValue: "Paused", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusCompactNeedsAttention(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.compact.needsAttention", defaultValue: "Needs attention", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.compact.needsAttention", defaultValue: "Needs attention", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusCompactScheduleUnknown(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.compact.scheduleUnknown", defaultValue: "Schedule unknown", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.compact.scheduleUnknown", defaultValue: "Schedule unknown", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusCompactWaiting(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.compact.waiting", defaultValue: "Waiting", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.compact.waiting", defaultValue: "Waiting", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusCompactRefreshPending(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.compact.refreshPending", defaultValue: "Refresh pending", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.compact.refreshPending", defaultValue: "Refresh pending", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusCompactChecking(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.compact.checking", defaultValue: "Checking", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.compact.checking", defaultValue: "Checking", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusCompactQueued(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.compact.queued", defaultValue: "Queued", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.compact.queued", defaultValue: "Queued", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusCompactImporting(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.compact.importing", defaultValue: "Importing", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.compact.importing", defaultValue: "Importing", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusCompactReady(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.compact.ready", defaultValue: "Ready", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.compact.ready", defaultValue: "Ready", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusCompactUnknown(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.compact.unknown", defaultValue: "Unknown", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.compact.unknown", defaultValue: "Unknown", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusCompactNotStarted(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.compact.notStarted", defaultValue: "Not started", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.compact.notStarted", defaultValue: "Not started", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusOutcomeWithReason(_ outcome: String, _ reason: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.outcome.withReason", defaultValue: "\(outcome): \(reason)", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.outcome.withReason", defaultValue: "\(outcome): \(reason)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusHistoryUnknown(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.historyUnknown", defaultValue: "\(count) activities imported · Strava total not yet known", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.historyUnknown", defaultValue: "\(count) activities imported · Strava total not yet known", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusHistoryComplete(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.historyComplete", defaultValue: "\(count) activities imported · full history discovered", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.historyComplete", defaultValue: "\(count) activities imported · full history discovered", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusDetailsCounts(_ fetched: Int, _ awaiting: Int, _ invalidated: Int, _ retrying: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.detailsCounts", defaultValue: "\(fetched) fetched · \(awaiting) awaiting first fetch · \(invalidated) awaiting refresh · \(retrying) of these waiting to retry", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.detailsCounts", defaultValue: "\(fetched) fetched · \(awaiting) awaiting first fetch · \(invalidated) awaiting refresh · \(retrying) of these waiting to retry", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusStreamsCounts(_ withData: Int, _ withoutData: Int, _ queued: Int, _ waiting: Int, _ blocked: Int, _ failed: Int, _ summaries: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.streamsCounts", defaultValue: "\(withData) with data · \(withoutData) with no sensor data · \(queued) queued · \(waiting) waiting · \(blocked) blocked · \(failed) failed. \(summaries) chart summaries available.", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.streamsCounts", defaultValue: "\(withData) with data · \(withoutData) with no sensor data · \(queued) queued · \(waiting) waiting · \(blocked) blocked · \(failed) failed. \(summaries) chart summaries available.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusPhotosCounts(_ current: Int, _ total: Int, _ refresh: Int, _ unknown: Int, _ photos: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.photosCounts", defaultValue: "\(current) of \(total) activities with photos checked · \(refresh) awaiting refresh · \(unknown) not checked. \(photos) photo records; image downloads are separate.", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.photosCounts", defaultValue: "\(current) of \(total) activities with photos checked · \(refresh) awaiting refresh · \(unknown) not checked. \(photos) photo records; image downloads are separate.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusHistorySummary(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.historySummary", defaultValue: "\(count) imported", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.historySummary", defaultValue: "\(count) imported", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusHistorySummaryUnknown(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.historySummaryUnknown", defaultValue: "\(count) imported · total unknown", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.historySummaryUnknown", defaultValue: "\(count) imported · total unknown", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusDetailsSummary(_ count: Int, _ total: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.detailsSummary", defaultValue: "\(count) of \(total) ready", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.detailsSummary", defaultValue: "\(count) of \(total) ready", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusStreamsSummary(_ count: Int, _ total: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.streamsSummary", defaultValue: "\(count) of \(total) checked", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.streamsSummary", defaultValue: "\(count) of \(total) checked", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusPhotosSummary(_ count: Int, _ total: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.photosSummary", defaultValue: "\(count) of \(total) activities have photos available", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.photosSummary", defaultValue: "\(count) of \(total) activities have photos available", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusNoPhotos(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.noPhotos", defaultValue: "No photos reported", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.noPhotos", defaultValue: "No photos reported", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func statusPhotosUnknown(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.photosUnknown", defaultValue: "Photo availability not reported by this server", table: "Presentation", locale: locale, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
+        LocalizedStringResource("status.photosUnknown", defaultValue: "Photo availability not reported by this server", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Import coverage and recovery status. This is server scheduling state; keep the distinction between coverage, scheduled work and retry availability.")
     }
     static func navigationHome(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.home", defaultValue: "ActivityMap home", table: "Presentation", locale: locale, comment: "Accessible name of the app mark which navigates to the Map.")
+        LocalizedStringResource("navigation.home", defaultValue: "ActivityMap home", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Accessible name of the app mark which navigates to the Map.")
     }
     static func metricKudos(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.kudos", defaultValue: "Kudos", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("metric.kudos", defaultValue: "Kudos", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func metricComments(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.comments", defaultValue: "Comments", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("metric.comments", defaultValue: "Comments", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func metricAchievements(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.achievements", defaultValue: "Achievements", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("metric.achievements", defaultValue: "Achievements", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func metricPhotos(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.photos", defaultValue: "Photos", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("metric.photos", defaultValue: "Photos", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func metricCommute(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.commute", defaultValue: "Commute", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("metric.commute", defaultValue: "Commute", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func metricPrivate(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.private", defaultValue: "Private", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("metric.private", defaultValue: "Private", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func metricIndoor(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.indoor", defaultValue: "Indoor", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("metric.indoor", defaultValue: "Indoor", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func metricManual(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.manual", defaultValue: "Manual", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("metric.manual", defaultValue: "Manual", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func metricFlagged(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.flagged", defaultValue: "Flagged", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("metric.flagged", defaultValue: "Flagged", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func metricGeometryStatus(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.geometryStatus", defaultValue: "Geometry status", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("metric.geometryStatus", defaultValue: "Geometry status", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func geometrySummary(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("geometry.summary", defaultValue: "Summary", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("geometry.summary", defaultValue: "Summary", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func geometryDetailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("geometry.detailed", defaultValue: "Detailed", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("geometry.detailed", defaultValue: "Detailed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func geometryRefreshRequired(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("geometry.refreshRequired", defaultValue: "Refresh required", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("geometry.refreshRequired", defaultValue: "Refresh required", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func valueYes(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("value.yes", defaultValue: "Yes", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("value.yes", defaultValue: "Yes", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func valueNo(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("value.no", defaultValue: "No", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("value.no", defaultValue: "No", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func activitySummary(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.summary", defaultValue: "Activity summary", table: "Presentation", locale: locale, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
+        LocalizedStringResource("activity.summary", defaultValue: "Activity summary", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity detail measurement or recorded context flag. Recorded false remains No; missing is separate from false.")
     }
     static func activityActionNamed(_ action: String, _ name: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.action.named", defaultValue: "\(action): \(name)", table: "Presentation", locale: locale, comment: "Activity action accessible name or refresh recovery. Activity name and server reason are verbatim arguments.")
+        LocalizedStringResource("activity.action.named", defaultValue: "\(action): \(name)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity action accessible name or refresh recovery. Activity name and server reason are verbatim arguments.")
     }
     static func activityActionUnavailable(_ action: String, _ name: String, _ reason: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.action.unavailable", defaultValue: "\(action): \(name). \(reason)", table: "Presentation", locale: locale, comment: "Activity action accessible name or refresh recovery. Activity name and server reason are verbatim arguments.")
+        LocalizedStringResource("activity.action.unavailable", defaultValue: "\(action): \(name). \(reason)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity action accessible name or refresh recovery. Activity name and server reason are verbatim arguments.")
     }
     static func actionActiveOnMap(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.activeOnMap", defaultValue: "Active on map", table: "Presentation", locale: locale, comment: "Activity action accessible name or refresh recovery. Activity name and server reason are verbatim arguments.")
+        LocalizedStringResource("action.activeOnMap", defaultValue: "Active on map", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity action accessible name or refresh recovery. Activity name and server reason are verbatim arguments.")
     }
     static func mutationRefreshErrorTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.refreshError.title", defaultValue: "Couldn’t refresh activity", table: "Presentation", locale: locale, comment: "Activity action accessible name or refresh recovery. Activity name and server reason are verbatim arguments.")
+        LocalizedStringResource("mutation.refreshError.title", defaultValue: "Couldn’t refresh activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity action accessible name or refresh recovery. Activity name and server reason are verbatim arguments.")
     }
     static func mutationRefreshErrorDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.refreshError.description", defaultValue: "Activity details could not be refreshed from Strava. Try again.", table: "Presentation", locale: locale, comment: "Activity action accessible name or refresh recovery. Activity name and server reason are verbatim arguments.")
+        LocalizedStringResource("mutation.refreshError.description", defaultValue: "Activity details could not be refreshed from Strava. Try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity action accessible name or refresh recovery. Activity name and server reason are verbatim arguments.")
     }
     static func statusBrowsingPauseSync(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.pauseSync", defaultValue: "Pause sync", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.pauseSync", defaultValue: "Pause sync", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingTheseActivitiesHaveNoGPSRoutes(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.theseActivitiesHaveNoGPSRoutes", defaultValue: "These activities have no GPS routes", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.theseActivitiesHaveNoGPSRoutes", defaultValue: "These activities have no GPS routes", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingClearFilters(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.clearFilters", defaultValue: "Clear filters", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.clearFilters", defaultValue: "Clear filters", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingCouldnTLoadActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.couldnTLoadActivities", defaultValue: "Couldn’t load activities", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.couldnTLoadActivities", defaultValue: "Couldn’t load activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingLoadingWasPausedRetryToFinishDownloadingYourLibrary(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.loadingWasPausedRetryToFinishDownloadingYourLibrary", defaultValue: "Loading was paused. Retry to finish downloading your library.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.loadingWasPausedRetryToFinishDownloadingYourLibrary", defaultValue: "Loading was paused. Retry to finish downloading your library.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingSyncFailedSavedActivitiesAvailable(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.syncFailedSavedActivitiesAvailable", defaultValue: "Sync failed · saved activities available", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.syncFailedSavedActivitiesAvailable", defaultValue: "Sync failed · saved activities available", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingReadingYourSavedSessionAndActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.readingYourSavedSessionAndActivities", defaultValue: "Reading your saved session and activities.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.readingYourSavedSessionAndActivities", defaultValue: "Reading your saved session and activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingConnectingToStrava(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.connectingToStrava", defaultValue: "Connecting to Strava…", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.connectingToStrava", defaultValue: "Connecting to Strava…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingNoActivitiesInYourLibrary(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.noActivitiesInYourLibrary", defaultValue: "No activities in your library", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.noActivitiesInYourLibrary", defaultValue: "No activities in your library", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingStravaIsDisconnected(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.stravaIsDisconnected", defaultValue: "Strava is disconnected", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.stravaIsDisconnected", defaultValue: "Strava is disconnected", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingActivitySyncPaused(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.activitySyncPaused", defaultValue: "Activity sync paused", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.activitySyncPaused", defaultValue: "Activity sync paused", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingViewActivitiesInList(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.viewActivitiesInList", defaultValue: "View activities in List", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.viewActivitiesInList", defaultValue: "View activities in List", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingYourLibraryIsStillSavedClearFiltersOrChange(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.yourLibraryIsStillSavedClearFiltersOrChange", defaultValue: "Your library is still saved. Clear filters or change a restriction to see activities.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.yourLibraryIsStillSavedClearFiltersOrChange", defaultValue: "Your library is still saved. Clear filters or change a restriction to see activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingSyncingSavedActivitiesAvailable(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.syncingSavedActivitiesAvailable", defaultValue: "Syncing · saved activities available", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.syncingSavedActivitiesAvailable", defaultValue: "Syncing · saved activities available", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingConnectWithStrava(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.connectWithStrava", defaultValue: "Connect with Strava", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.connectWithStrava", defaultValue: "Connect with Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingActivitySyncComplete(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.activitySyncComplete", defaultValue: "Activity sync complete", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.activitySyncComplete", defaultValue: "Activity sync complete", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingOfflineNoCompletedActivityCache(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.offlineNoCompletedActivityCache", defaultValue: "Offline · no completed activity cache", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.offlineNoCompletedActivityCache", defaultValue: "Offline · no completed activity cache", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingLastSyncAndStravaReconciliationAreSeparateChecks(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.lastSyncAndStravaReconciliationAreSeparateChecks", defaultValue: "Last sync and Strava reconciliation are separate checks.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.lastSyncAndStravaReconciliationAreSeparateChecks", defaultValue: "Last sync and Strava reconciliation are separate checks.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingConnectToTheInternetAndRetryToFinishLoading(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.connectToTheInternetAndRetryToFinishLoading", defaultValue: "Connect to the internet and retry to finish loading your library.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.connectToTheInternetAndRetryToFinishLoading", defaultValue: "Connect to the internet and retry to finish loading your library.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingSyncDidNotCompleteRetryOrReviewSyncDetails(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.syncDidNotCompleteRetryOrReviewSyncDetails", defaultValue: "Sync did not complete. Retry, or review Sync Details for the error.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.syncDidNotCompleteRetryOrReviewSyncDetails", defaultValue: "Sync did not complete. Retry, or review Sync Details for the error.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingRetryIsAvailableAfterTheServerSRequestedWait(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.retryIsAvailableAfterTheServerSRequestedWait", defaultValue: "Retry is available after the server’s requested wait. Sync Details shows the exact time.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.retryIsAvailableAfterTheServerSRequestedWait", defaultValue: "Retry is available after the server’s requested wait. Sync Details shows the exact time.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingNoActivitiesMatchYourFilters(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.noActivitiesMatchYourFilters", defaultValue: "No activities match your filters", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.noActivitiesMatchYourFilters", defaultValue: "No activities match your filters", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingYourSavedActivityDataRemainsAvailableReconnectToSync(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.yourSavedActivityDataRemainsAvailableReconnectToSync", defaultValue: "Your saved activity data remains available. Reconnect to sync changes.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.yourSavedActivityDataRemainsAvailableReconnectToSync", defaultValue: "Your saved activity data remains available. Reconnect to sync changes.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingYourSavedLibraryIsStillReadableRetryToLoad(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.yourSavedLibraryIsStillReadableRetryToLoad", defaultValue: "Your saved library is still readable. Retry to load changes.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.yourSavedLibraryIsStillReadableRetryToLoad", defaultValue: "Your saved library is still readable. Retry to load changes.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingKeepBrowsingWhileChangesAreDownloaded(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.keepBrowsingWhileChangesAreDownloaded", defaultValue: "Keep browsing while changes are downloaded.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.keepBrowsingWhileChangesAreDownloaded", defaultValue: "Keep browsing while changes are downloaded.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingYourSignInHasExpired(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.yourSignInHasExpired", defaultValue: "Your sign-in has expired", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.yourSignInHasExpired", defaultValue: "Your sign-in has expired", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingConnectWithStravaAgainToRestoreAccessToYour(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.connectWithStravaAgainToRestoreAccessToYour", defaultValue: "Connect with Strava again to restore access to your activities.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.connectWithStravaAgainToRestoreAccessToYour", defaultValue: "Connect with Strava again to restore access to your activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingSyncWaitingForTheServer(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.syncWaitingForTheServer", defaultValue: "Sync waiting for the server", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.syncWaitingForTheServer", defaultValue: "Sync waiting for the server", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingApproveOrCancelInTheStravaSheetToContinue(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.approveOrCancelInTheStravaSheetToContinue", defaultValue: "Approve or cancel in the Strava sheet to continue.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.approveOrCancelInTheStravaSheetToContinue", defaultValue: "Approve or cancel in the Strava sheet to continue.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingPreparingActivityData(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.preparingActivityData", defaultValue: "Preparing activity data", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.preparingActivityData", defaultValue: "Preparing activity data", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingTheFirstSyncDownloadsActivityAndPhotoMetadataYou(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.theFirstSyncDownloadsActivityAndPhotoMetadataYou", defaultValue: "The first sync downloads activity and photo metadata. You can pause and retry.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.theFirstSyncDownloadsActivityAndPhotoMetadataYou", defaultValue: "The first sync downloads activity and photo metadata. You can pause and retry.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingYourSavedLibraryIsStillReadableRetryWhenYou(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.yourSavedLibraryIsStillReadableRetryWhenYou", defaultValue: "Your saved library is still readable. Retry when you’re ready.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.yourSavedLibraryIsStillReadableRetryWhenYou", defaultValue: "Your saved library is still readable. Retry when you’re ready.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingTheCompletedSyncContainsNoActivitiesRecordAnActivity(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.theCompletedSyncContainsNoActivitiesRecordAnActivity", defaultValue: "The completed sync contains no activities. Record an activity in Strava, then sync again.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.theCompletedSyncContainsNoActivitiesRecordAnActivity", defaultValue: "The completed sync contains no activities. Record an activity in Strava, then sync again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingLoadingYourActivityLibrary(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.loadingYourActivityLibrary", defaultValue: "Loading your activity library", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.loadingYourActivityLibrary", defaultValue: "Loading your activity library", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingOfflineBrowsingSavedActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.offlineBrowsingSavedActivities", defaultValue: "Offline · browsing saved activities", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.offlineBrowsingSavedActivities", defaultValue: "Offline · browsing saved activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingConnectWithStravaAgainToLoadYourActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.connectWithStravaAgainToLoadYourActivities", defaultValue: "Connect with Strava again to load your activities.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.connectWithStravaAgainToLoadYourActivities", defaultValue: "Connect with Strava again to load your activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingConnectStravaToSeeYourActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.connectStravaToSeeYourActivities", defaultValue: "Connect Strava to see your activities", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.connectStravaToSeeYourActivities", defaultValue: "Connect Strava to see your activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingSyncWaitingSavedActivitiesAvailable(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.syncWaitingSavedActivitiesAvailable", defaultValue: "Sync waiting · saved activities available", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.syncWaitingSavedActivitiesAvailable", defaultValue: "Sync waiting · saved activities available", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingRetrySync(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.retrySync", defaultValue: "Retry sync", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.retrySync", defaultValue: "Retry sync", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingNoRoutesMessage(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.noRoutesMessage", defaultValue: "\(count) filtered activities remain available in the list, including their measurements and known photo metadata.", table: "Presentation", locale: locale, comment: "Map empty-state explanation. The activities remain inspectable in List when they have no route.")
+        LocalizedStringResource("status.browsing.noRoutesMessage", defaultValue: "\(count) filtered activities remain available in the list, including their measurements and known photo metadata.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Map empty-state explanation. The activities remain inspectable in List when they have no route.")
     }
     static func statusBrowsingSeparateSyncAndReconciliationTimes(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.separateSyncAndReconciliationTimes", defaultValue: "Sync and reconciliation times", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.separateSyncAndReconciliationTimes", defaultValue: "Sync and reconciliation times", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingStravaReconciliation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.stravaReconciliation", defaultValue: "Strava reconciliation", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.stravaReconciliation", defaultValue: "Strava reconciliation", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingLastSuccessfulSync(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.lastSuccessfulSync", defaultValue: "Last successful sync", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.lastSuccessfulSync", defaultValue: "Last successful sync", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingActivityData(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.activityData", defaultValue: "Activity data", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.activityData", defaultValue: "Activity data", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingRetryAvailableAfter(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.retryAvailableAfter", defaultValue: "Retry available after", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.retryAvailableAfter", defaultValue: "Retry available after", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingSavedPhotoInformationDoesNotMeanThePhotoItself(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.savedPhotoInformationDoesNotMeanThePhotoItself", defaultValue: "Saved photo information does not mean the photo itself is downloaded. Opening a photo may require a connection.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.savedPhotoInformationDoesNotMeanThePhotoItself", defaultValue: "Saved photo information does not mean the photo itself is downloaded. Opening a photo may require a connection.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingASuccessfulSyncCopiesServerChangesStravaReconciliationSays(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.aSuccessfulSyncCopiesServerChangesStravaReconciliationSays", defaultValue: "A successful sync copies server changes. Strava reconciliation says when the server last checked Strava. Older or unreported dates do not expire a valid sign-in or remove saved activities.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.aSuccessfulSyncCopiesServerChangesStravaReconciliationSays", defaultValue: "A successful sync copies server changes. Strava reconciliation says when the server last checked Strava. Older or unreported dates do not expire a valid sign-in or remove saved activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingNoCompletedSync(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.noCompletedSync", defaultValue: "No completed sync", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.noCompletedSync", defaultValue: "No completed sync", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingNotReportedByServer(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.notReportedByServer", defaultValue: "Not reported by server", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.notReportedByServer", defaultValue: "Not reported by server", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingNoPhotos(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.noPhotos", defaultValue: "No photos", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.noPhotos", defaultValue: "No photos", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingSignInAgainFromAccountToCheckStatus(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.signInAgainFromAccountToCheckStatus", defaultValue: "Sign in again from Account to check status.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.signInAgainFromAccountToCheckStatus", defaultValue: "Sign in again from Account to check status.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingStravaImportStatus(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.stravaImportStatus", defaultValue: "Strava import status", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.stravaImportStatus", defaultValue: "Strava import status", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingImportStatusUnavailablePleaseTryAgainLater(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.importStatusUnavailablePleaseTryAgainLater", defaultValue: "Import status unavailable. Please try again later.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.importStatusUnavailablePleaseTryAgainLater", defaultValue: "Import status unavailable. Please try again later.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingCheckingYourImport(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.checkingYourImport", defaultValue: "Checking your import…", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.checkingYourImport", defaultValue: "Checking your import…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingFetchedForImportedActivitiesPhotosCountOnlyActivitiesWith(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.fetchedForImportedActivitiesPhotosCountOnlyActivitiesWith", defaultValue: "Fetched for imported activities. Photos count only activities with photos.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.fetchedForImportedActivitiesPhotosCountOnlyActivitiesWith", defaultValue: "Fetched for imported activities. Photos count only activities with photos.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingAllActivitiesImported(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.allActivitiesImported", defaultValue: "All activities imported", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.allActivitiesImported", defaultValue: "All activities imported", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingReconnectStravaFromAccountToContinueImporting(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.reconnectStravaFromAccountToContinueImporting", defaultValue: "Reconnect Strava from Account to continue importing.", table: "Presentation", locale: locale, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
+        LocalizedStringResource("status.browsing.reconnectStravaFromAccountToContinueImporting", defaultValue: "Reconnect Strava from Account to continue importing.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete browsing/import status or recovery action. Saved library availability is distinct from server import coverage. This text is app-owned, never user content.")
     }
     static func statusBrowsingKnownPhotos(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.knownPhotos", defaultValue: "\(count) known photos", table: "Presentation", locale: locale, comment: "Complete import status message with date/count supplied by the platform.")
+        LocalizedStringResource("status.browsing.knownPhotos", defaultValue: "\(count) known photos", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete import status message with date/count supplied by the platform.")
     }
     static func statusBrowsingLastKnown(_ time: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.lastKnown", defaultValue: "Last known status · \(time)", table: "Presentation", locale: locale, comment: "Complete import status message with date/count supplied by the platform.")
+        LocalizedStringResource("status.browsing.lastKnown", defaultValue: "Last known status · \(time)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete import status message with date/count supplied by the platform.")
     }
     static func statusBrowsingOfflineLastKnown(_ time: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.offlineLastKnown", defaultValue: "Offline. Last known status · \(time)", table: "Presentation", locale: locale, comment: "Complete import status message with date/count supplied by the platform.")
+        LocalizedStringResource("status.browsing.offlineLastKnown", defaultValue: "Offline. Last known status · \(time)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete import status message with date/count supplied by the platform.")
     }
     static func statsGroupNow(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.group.now", defaultValue: "Now", table: "Presentation", locale: locale, comment: "Stats dashboard section heading.")
+        LocalizedStringResource("stats.group.now", defaultValue: "Now", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats dashboard section heading.")
     }
     static func statsGroupThisYear(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.group.thisYear", defaultValue: "This year", table: "Presentation", locale: locale, comment: "Stats dashboard section heading.")
+        LocalizedStringResource("stats.group.thisYear", defaultValue: "This year", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats dashboard section heading.")
     }
     static func statsGroupPatterns(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.group.patterns", defaultValue: "Patterns", table: "Presentation", locale: locale, comment: "Stats dashboard section heading.")
+        LocalizedStringResource("stats.group.patterns", defaultValue: "Patterns", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats dashboard section heading.")
     }
     static func statsMetricCount(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.metric.count", defaultValue: "Activities", table: "Presentation", locale: locale, comment: "Stats aggregate metric label; stored values remain SI and unit preference is independent.")
+        LocalizedStringResource("stats.metric.count", defaultValue: "Activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats aggregate metric label; stored values remain SI and unit preference is independent.")
     }
     static func statsMetricDistance(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.metric.distance", defaultValue: "Distance", table: "Presentation", locale: locale, comment: "Stats aggregate metric label; stored values remain SI and unit preference is independent.")
+        LocalizedStringResource("stats.metric.distance", defaultValue: "Distance", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats aggregate metric label; stored values remain SI and unit preference is independent.")
     }
     static func statsMetricElevation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.metric.elevation", defaultValue: "Elevation", table: "Presentation", locale: locale, comment: "Stats aggregate metric label; stored values remain SI and unit preference is independent.")
+        LocalizedStringResource("stats.metric.elevation", defaultValue: "Elevation", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats aggregate metric label; stored values remain SI and unit preference is independent.")
     }
     static func statsMetricTime(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.metric.time", defaultValue: "Moving time", table: "Presentation", locale: locale, comment: "Stats aggregate metric label; stored values remain SI and unit preference is independent.")
+        LocalizedStringResource("stats.metric.time", defaultValue: "Moving time", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats aggregate metric label; stored values remain SI and unit preference is independent.")
     }
     static func statsTileThisWeek(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.thisWeek", defaultValue: "This week", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.thisWeek", defaultValue: "This week", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsToggleThisWeek(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.toggle.thisWeek", defaultValue: "Metric", table: "Presentation", locale: locale, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
+        LocalizedStringResource("stats.toggle.thisWeek", defaultValue: "Metric", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
     }
     static func statsTileMonthVsLastMonth(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.monthVsLastMonth", defaultValue: "This month", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.monthVsLastMonth", defaultValue: "This month", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsToggleMonthVsLastMonth(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.toggle.monthVsLastMonth", defaultValue: "Metric", table: "Presentation", locale: locale, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
+        LocalizedStringResource("stats.toggle.monthVsLastMonth", defaultValue: "Metric", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
     }
     static func statsTileWeeklyVolume(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.weeklyVolume", defaultValue: "Training volume", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.weeklyVolume", defaultValue: "Training volume", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsToggleWeeklyVolume(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.toggle.weeklyVolume", defaultValue: "Metric", table: "Presentation", locale: locale, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
+        LocalizedStringResource("stats.toggle.weeklyVolume", defaultValue: "Metric", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
     }
     static func statsTileYearToDate(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.yearToDate", defaultValue: "Year to date", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.yearToDate", defaultValue: "Year to date", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsToggleYearToDate(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.toggle.yearToDate", defaultValue: "Metric", table: "Presentation", locale: locale, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
+        LocalizedStringResource("stats.toggle.yearToDate", defaultValue: "Metric", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
     }
     static func statsTileYearPace(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.yearPace", defaultValue: "Year-end projection", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.yearPace", defaultValue: "Year-end projection", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsToggleYearPace(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.toggle.yearPace", defaultValue: "Metric", table: "Presentation", locale: locale, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
+        LocalizedStringResource("stats.toggle.yearPace", defaultValue: "Metric", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
     }
     static func statsTileRecords(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.records", defaultValue: "Records", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.records", defaultValue: "Records", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsTileTotals(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.totals", defaultValue: "Totals", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.totals", defaultValue: "Totals", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsToggleTotals(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.toggle.totals", defaultValue: "Metric", table: "Presentation", locale: locale, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
+        LocalizedStringResource("stats.toggle.totals", defaultValue: "Metric", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
     }
     static func statsTileActivityCalendar(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.activityCalendar", defaultValue: "Activity calendar", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.activityCalendar", defaultValue: "Activity calendar", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsToggleActivityCalendar(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.toggle.activityCalendar", defaultValue: "Colour by", table: "Presentation", locale: locale, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
+        LocalizedStringResource("stats.toggle.activityCalendar", defaultValue: "Colour by", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
     }
     static func statsTileConsistency(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.consistency", defaultValue: "Consistency", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.consistency", defaultValue: "Consistency", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsToggleConsistency(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.toggle.consistency", defaultValue: "Range", table: "Presentation", locale: locale, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
+        LocalizedStringResource("stats.toggle.consistency", defaultValue: "Range", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
     }
     static func statsTileSportMix(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.sportMix", defaultValue: "Sport mix", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.sportMix", defaultValue: "Sport mix", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsToggleSportMix(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.toggle.sportMix", defaultValue: "Range", table: "Presentation", locale: locale, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
+        LocalizedStringResource("stats.toggle.sportMix", defaultValue: "Range", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
     }
     static func statsTileDistanceVsElevation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.distanceVsElevation", defaultValue: "Hilliness", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.distanceVsElevation", defaultValue: "Hilliness", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsTileTypicalWeek(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.typicalWeek", defaultValue: "Typical week", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.typicalWeek", defaultValue: "Typical week", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsTileBest30Days(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.best30Days", defaultValue: "Best 30 days", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.best30Days", defaultValue: "Best 30 days", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsToggleBest30Days(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.toggle.best30Days", defaultValue: "Metric", table: "Presentation", locale: locale, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
+        LocalizedStringResource("stats.toggle.best30Days", defaultValue: "Metric", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
     }
     static func statsTileRestDays(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.restDays", defaultValue: "Rest days", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.restDays", defaultValue: "Rest days", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsTileSpeedTrend(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.tile.speedTrend", defaultValue: "Speed trend", table: "Presentation", locale: locale, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+        LocalizedStringResource("stats.tile.speedTrend", defaultValue: "Speed trend", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
     static func statsToggleSpeedTrend(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.toggle.speedTrend", defaultValue: "Range", table: "Presentation", locale: locale, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
+        LocalizedStringResource("stats.toggle.speedTrend", defaultValue: "Range", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
     }
     static func listPageSelection(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.pageSelection", defaultValue: "Select this page", table: "Presentation", locale: locale, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
+        LocalizedStringResource("list.pageSelection", defaultValue: "Select this page", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
     }
     static func listAverageSpeedPace(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.averageSpeedPace", defaultValue: "Average speed / pace", table: "Presentation", locale: locale, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
+        LocalizedStringResource("list.averageSpeedPace", defaultValue: "Average speed / pace", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
     }
     static func listThisPage(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.thisPage", defaultValue: "This page", table: "Presentation", locale: locale, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
+        LocalizedStringResource("list.thisPage", defaultValue: "This page", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
     }
     static func listFiltered(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.filtered", defaultValue: "Filtered activities", table: "Presentation", locale: locale, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
+        LocalizedStringResource("list.filtered", defaultValue: "Filtered activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
     }
     static func listSelected(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.selected", defaultValue: "Selected activities", table: "Presentation", locale: locale, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
+        LocalizedStringResource("list.selected", defaultValue: "Selected activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
     }
     static func listUnrecorded(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.unrecorded", defaultValue: "* = unrecorded values", table: "Presentation", locale: locale, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
+        LocalizedStringResource("list.unrecorded", defaultValue: "* = unrecorded values", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
     }
     static func listWidthFit(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.width.fit", defaultValue: "Fit width", table: "Presentation", locale: locale, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
+        LocalizedStringResource("list.width.fit", defaultValue: "Fit width", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
     }
     static func listWidthPinned(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.width.pinned", defaultValue: "Pinned columns", table: "Presentation", locale: locale, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
+        LocalizedStringResource("list.width.pinned", defaultValue: "Pinned columns", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
     }
     static func listWidthFree(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.width.free", defaultValue: "Free scrolling", table: "Presentation", locale: locale, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
+        LocalizedStringResource("list.width.free", defaultValue: "Free scrolling", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
     }
     static func activityActionConnectStrava(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.action.connectStrava", defaultValue: "Connect Strava to change this activity", table: "Presentation", locale: locale, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
+        LocalizedStringResource("activity.action.connectStrava", defaultValue: "Connect Strava to change this activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
     }
     static func metricLocalDateTime(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("metric.localDateTime", defaultValue: "Local date & time", table: "Presentation", locale: locale, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
+        LocalizedStringResource("metric.localDateTime", defaultValue: "Local date & time", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
     }
     static func listActivityID(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.activityID", defaultValue: "Activity ID", table: "Presentation", locale: locale, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
+        LocalizedStringResource("list.activityID", defaultValue: "Activity ID", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "List presentation preference or activity command availability; native column names may use contextual variants while meaning remains stable.")
     }
     static func listRecordedValues(_ known: Int, _ total: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.recordedValues", defaultValue: "\(known) of \(total) activities with a recorded value", table: "Presentation", locale: locale, comment: "Complete list summary/accessibility sentence. Counts are interpolated once by the platform locale.")
+        LocalizedStringResource("list.recordedValues", defaultValue: "\(known) of \(total) activities with a recorded value", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete list summary/accessibility sentence. Counts are interpolated once by the platform locale.")
     }
     static func listSummaryAccessible(_ summary: String, _ known: Int, _ total: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.summaryAccessible", defaultValue: "\(summary); \(known) of \(total) recorded", table: "Presentation", locale: locale, comment: "Complete list summary/accessibility sentence. Counts are interpolated once by the platform locale.")
+        LocalizedStringResource("list.summaryAccessible", defaultValue: "\(summary); \(known) of \(total) recorded", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete list summary/accessibility sentence. Counts are interpolated once by the platform locale.")
     }
     static func listWidthSwitch(_ current: String, _ next: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.width.switch", defaultValue: "\(current). Switch to: \(next)", table: "Presentation", locale: locale, comment: "Complete list summary/accessibility sentence. Counts are interpolated once by the platform locale.")
+        LocalizedStringResource("list.width.switch", defaultValue: "\(current). Switch to: \(next)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete list summary/accessibility sentence. Counts are interpolated once by the platform locale.")
     }
     static func listHidden(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.hidden", defaultValue: "\(count) hidden by filters", table: "Presentation", locale: locale, comment: "Complete list summary/accessibility sentence. Counts are interpolated once by the platform locale.")
+        LocalizedStringResource("list.hidden", defaultValue: "\(count) hidden by filters", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete list summary/accessibility sentence. Counts are interpolated once by the platform locale.")
     }
     static func statsExpandTile(_ title: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.expandTile", defaultValue: "Expand \(title)", table: "Presentation", locale: locale, comment: "Accessible action name. Expanded/collapsed state is semantic, independent of displayed title.")
+        LocalizedStringResource("stats.expandTile", defaultValue: "Expand \(title)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Accessible action name. Expanded/collapsed state is semantic, independent of displayed title.")
     }
     static func statsCollapseTile(_ title: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.collapseTile", defaultValue: "Collapse \(title)", table: "Presentation", locale: locale, comment: "Accessible action name. Expanded/collapsed state is semantic, independent of displayed title.")
+        LocalizedStringResource("stats.collapseTile", defaultValue: "Collapse \(title)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Accessible action name. Expanded/collapsed state is semantic, independent of displayed title.")
     }
     static func navigationCloseFilters(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.closeFilters", defaultValue: "Close filters", table: "Presentation", locale: locale, comment: "Accessible action name. Expanded/collapsed state is semantic, independent of displayed title.")
+        LocalizedStringResource("navigation.closeFilters", defaultValue: "Close filters", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Accessible action name. Expanded/collapsed state is semantic, independent of displayed title.")
     }
     static func navigationToggleFilters(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("navigation.toggleFilters", defaultValue: "Toggle filters", table: "Presentation", locale: locale, comment: "Accessible action name. Expanded/collapsed state is semantic, independent of displayed title.")
+        LocalizedStringResource("navigation.toggleFilters", defaultValue: "Toggle filters", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Accessible action name. Expanded/collapsed state is semantic, independent of displayed title.")
     }
     static func activityGpxNoRoute(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.gpx.noRoute", defaultValue: "No GPS route", table: "Presentation", locale: locale, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
+        LocalizedStringResource("activity.gpx.noRoute", defaultValue: "No GPS route", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
     }
     static func activityGpxWithElevation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.gpx.withElevation", defaultValue: "Route with elevation", table: "Presentation", locale: locale, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
+        LocalizedStringResource("activity.gpx.withElevation", defaultValue: "Route with elevation", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
     }
     static func activityGpxRouteOnly(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.gpx.routeOnly", defaultValue: "Route only", table: "Presentation", locale: locale, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
+        LocalizedStringResource("activity.gpx.routeOnly", defaultValue: "Route only", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
     }
     static func activityGpxShareHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.gpx.shareHint", defaultValue: "Share the saved route as a GPX file", table: "Presentation", locale: locale, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
+        LocalizedStringResource("activity.gpx.shareHint", defaultValue: "Share the saved route as a GPX file", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
     }
     static func activityGpxDownloadHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.gpx.downloadHint", defaultValue: "Download the saved route as a GPX file", table: "Presentation", locale: locale, comment: "Web activity detail action. Downloading GPX is distinct from creating an expiring share link; native retains activity.gpx.shareHint for its system share sheet.")
+        LocalizedStringResource("activity.gpx.downloadHint", defaultValue: "Download the saved route as a GPX file", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web activity detail action. Downloading GPX is distinct from creating an expiring share link; native retains activity.gpx.shareHint for its system share sheet.")
     }
     static func activityGpxUnavailableHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.gpx.unavailableHint", defaultValue: "This activity has no GPS route to export", table: "Presentation", locale: locale, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
+        LocalizedStringResource("activity.gpx.unavailableHint", defaultValue: "This activity has no GPS route to export", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
     }
     static func activityGpxExportFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.gpx.exportFailed", defaultValue: "Couldn’t export GPX", table: "Presentation", locale: locale, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
+        LocalizedStringResource("activity.gpx.exportFailed", defaultValue: "Couldn’t export GPX", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
     }
     static func activityGpxCreateFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.gpx.createFailed", defaultValue: "The GPX file couldn’t be created. Please try again.", table: "Presentation", locale: locale, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
+        LocalizedStringResource("activity.gpx.createFailed", defaultValue: "The GPX file couldn’t be created. Please try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Offline GPX export availability. Sampled route elevation is distinct from detailed/raw recorded elevations; an unavailable route is not a retryable network failure.")
     }
     static func exportZipActionLabel(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.actionLabel", defaultValue: "Download \(count) selected activities as GPX (zip)", table: "Presentation", locale: locale, comment: "Web and iOS selection action. The archive is a distinct capability from single-activity GPX download and from sharing an expiring link.")
+        LocalizedStringResource("export.zip.actionLabel", defaultValue: "Download \(count) selected activities as GPX (zip)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web and iOS selection action. The archive is a distinct capability from single-activity GPX download and from sharing an expiring link.")
     }
     static func exportZipNothingTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.nothingTitle", defaultValue: "Nothing to download", table: "Presentation", locale: locale, comment: "GPX archive result. Every selected activity lacked cached route geometry.")
+        LocalizedStringResource("export.zip.nothingTitle", defaultValue: "Nothing to download", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "GPX archive result. Every selected activity lacked cached route geometry.")
     }
     static func exportZipNothingDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.nothingDescription", defaultValue: "None of the selected activities has a route.", table: "Presentation", locale: locale, comment: "GPX archive result. Every selected activity lacked cached route geometry.")
+        LocalizedStringResource("export.zip.nothingDescription", defaultValue: "None of the selected activities has a route.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "GPX archive result. Every selected activity lacked cached route geometry.")
     }
     static func exportZipDownloadedTitle(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.downloadedTitle", defaultValue: "Downloaded \(count) GPX files", table: "Presentation", locale: locale, comment: "GPX archive result. The count is the number of files actually written.")
+        LocalizedStringResource("export.zip.downloadedTitle", defaultValue: "Downloaded \(count) GPX files", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "GPX archive result. The count is the number of files actually written.")
     }
     static func exportZipMissingElevation(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.missingElevation", defaultValue: "\(count) downloaded files have no elevation (streams not imported yet).", table: "Presentation", locale: locale, comment: "GPX archive result. Elevation is optional and absent when no current stream summary is cached.")
+        LocalizedStringResource("export.zip.missingElevation", defaultValue: "\(count) downloaded files have no elevation (streams not imported yet).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "GPX archive result. Elevation is optional and absent when no current stream summary is cached.")
     }
     static func exportZipSkippedNoRoute(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.skippedNoRoute", defaultValue: "\(count) activities without a route were skipped.", table: "Presentation", locale: locale, comment: "GPX archive result. Skipped activities have no cached route and produce no file.")
+        LocalizedStringResource("export.zip.skippedNoRoute", defaultValue: "\(count) activities without a route were skipped.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "GPX archive result. Skipped activities have no cached route and produce no file.")
     }
     static func exportZipNotLoaded(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.notLoaded", defaultValue: "\(count) selected activities are not loaded yet and were left out.", table: "Presentation", locale: locale, comment: "GPX archive result. Selected activities that are not in the loaded library produce no file.")
+        LocalizedStringResource("export.zip.notLoaded", defaultValue: "\(count) selected activities are not loaded yet and were left out.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "GPX archive result. Selected activities that are not in the loaded library produce no file.")
     }
     static func exportZipFailedTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.failedTitle", defaultValue: "Download failed", table: "Presentation", locale: locale, comment: "GPX archive result. The archive could not be built or downloaded.")
+        LocalizedStringResource("export.zip.failedTitle", defaultValue: "Download failed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "GPX archive result. The archive could not be built or downloaded.")
     }
     static func exportZipFailedDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.failedDescription", defaultValue: "The GPX files could not be created. Try again.", table: "Presentation", locale: locale, comment: "GPX archive result. The archive could not be built or downloaded.")
+        LocalizedStringResource("export.zip.failedDescription", defaultValue: "The GPX files could not be created. Try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "GPX archive result. The archive could not be built or downloaded.")
     }
     static func settingsClose(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.close", defaultValue: "Close Settings", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.close", defaultValue: "Close Settings", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.description", defaultValue: "Web sync, Strava import status and display preferences.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.description", defaultValue: "Web sync, Strava import status and display preferences.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsSections(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.sections", defaultValue: "Settings sections", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.sections", defaultValue: "Settings sections", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsSyncData(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.syncData", defaultValue: "Sync & data", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.syncData", defaultValue: "Sync & data", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsDisplay(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.display", defaultValue: "Display", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.display", defaultValue: "Display", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsAbout(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.about", defaultValue: "About", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.about", defaultValue: "About", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsPrivacy(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.privacy", defaultValue: "Privacy policy", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.privacy", defaultValue: "Privacy policy", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsTerms(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.terms", defaultValue: "Terms of use", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.terms", defaultValue: "Terms of use", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsSupport(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.support", defaultValue: "Support", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.support", defaultValue: "Support", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsLegal(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.legal", defaultValue: "Legal", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.legal", defaultValue: "Legal", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func connectPoweredByStrava(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("connect.poweredByStrava", defaultValue: "Powered by Strava", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("connect.poweredByStrava", defaultValue: "Powered by Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsSignInToSync(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.signInToSync", defaultValue: "Sign in to sync your activities.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.signInToSync", defaultValue: "Sign in to sync your activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsOfflineSync(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.offlineSync", defaultValue: "Offline. Sync will resume when you’re back online.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.offlineSync", defaultValue: "Offline. Sync will resume when you’re back online.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsSyncing(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.syncing", defaultValue: "Syncing…", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.syncing", defaultValue: "Syncing…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsSyncError(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.syncError", defaultValue: "Couldn’t sync. Please try again.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.syncError", defaultValue: "Couldn’t sync. Please try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsLastWebSync(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.lastWebSync", defaultValue: "Last web sync", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.lastWebSync", defaultValue: "Last web sync", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsNotSynced(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.notSynced", defaultValue: "Not yet synced", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.notSynced", defaultValue: "Not yet synced", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsSyncNow(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.syncNow", defaultValue: "Sync now", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.syncNow", defaultValue: "Sync now", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsSignInStatus(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.signInStatus", defaultValue: "Sign in to see your import status.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.signInStatus", defaultValue: "Sign in to see your import status.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsGoToAccount(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.goToAccount", defaultValue: "Go to Account", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.goToAccount", defaultValue: "Go to Account", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsImportError(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.importError", defaultValue: "Couldn’t start the import. Please try again.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.importError", defaultValue: "Couldn’t start the import. Please try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsCoverageExplanation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.coverageExplanation", defaultValue: "Fetched for imported activities. Photos count only activities with photos.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.coverageExplanation", defaultValue: "Fetched for imported activities. Photos count only activities with photos.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsProgressName(_ category: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.progressName", defaultValue: "\(category) fetched", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.progressName", defaultValue: "\(category) fetched", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsRetryAfter(_ time: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.retryAfter", defaultValue: "Try again after \(time).", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.retryAfter", defaultValue: "Try again after \(time).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func settingsCheckStrava(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.checkStrava", defaultValue: "Check Strava for missing activities", table: "Presentation", locale: locale, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
+        LocalizedStringResource("settings.checkStrava", defaultValue: "Check Strava for missing activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
     }
     static func settingsCheckStravaExplanation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.checkStravaExplanation", defaultValue: "Looks through your Strava activity list in the background and adds anything missing or changed. A large history can take a while; you can close Settings meanwhile.", table: "Presentation", locale: locale, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
+        LocalizedStringResource("settings.checkStravaExplanation", defaultValue: "Looks through your Strava activity list in the background and adds anything missing or changed. A large history can take a while; you can close Settings meanwhile.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
     }
     static func settingsCheckStravaRequested(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.checkStrava.requested", defaultValue: "Check requested. Missing activities appear as they are found.", table: "Presentation", locale: locale, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
+        LocalizedStringResource("settings.checkStrava.requested", defaultValue: "Check requested. Missing activities appear as they are found.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
     }
     static func settingsCheckStravaScanning(_ time: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.checkStrava.scanning", defaultValue: "Checking your Strava activity list… Started \(time).", table: "Presentation", locale: locale, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
+        LocalizedStringResource("settings.checkStrava.scanning", defaultValue: "Checking your Strava activity list… Started \(time).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
     }
     static func settingsCheckStravaConfirming(_ time: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.checkStrava.confirming", defaultValue: "Activity list checked \(time). Remaining details are fetched in the background.", table: "Presentation", locale: locale, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
+        LocalizedStringResource("settings.checkStrava.confirming", defaultValue: "Activity list checked \(time). Remaining details are fetched in the background.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
     }
     static func settingsCheckStravaWaiting(_ time: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.checkStrava.waiting", defaultValue: "Strava’s request limit was reached. The check continues after \(time).", table: "Presentation", locale: locale, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
+        LocalizedStringResource("settings.checkStrava.waiting", defaultValue: "Strava’s request limit was reached. The check continues after \(time).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
     }
     static func settingsCheckStravaLastChecked(_ time: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.checkStrava.lastChecked", defaultValue: "Last checked \(time).", table: "Presentation", locale: locale, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
+        LocalizedStringResource("settings.checkStrava.lastChecked", defaultValue: "Last checked \(time).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
     }
     static func settingsCheckStravaRecent(_ time: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.checkStrava.recent", defaultValue: "Strava was checked recently. You can check again after \(time).", table: "Presentation", locale: locale, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
+        LocalizedStringResource("settings.checkStrava.recent", defaultValue: "Strava was checked recently. You can check again after \(time).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
     }
     static func settingsCheckStravaFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.checkStrava.failed", defaultValue: "Could not request a Strava check. Please try again later.", table: "Presentation", locale: locale, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
+        LocalizedStringResource("settings.checkStrava.failed", defaultValue: "Could not request a Strava check. Please try again later.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Strava check in Settings: one request that starts a background check of the account's Strava activity list. App-owned copy; {time} is a date and time formatted by the platform.")
     }
     static func settingsTagline(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("settings.tagline", defaultValue: "Your activities, on a map and beyond.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("settings.tagline", defaultValue: "Your activities, on a map and beyond.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountDeleted(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.deleted", defaultValue: "Your ActivityMap account has been deleted.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.deleted", defaultValue: "Your ActivityMap account has been deleted.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountCleanupFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.cleanupFailed", defaultValue: "Couldn’t clear this browser’s offline data. Retry to finish.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.cleanupFailed", defaultValue: "Couldn’t clear this browser’s offline data. Retry to finish.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountClearing(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.clearing", defaultValue: "Clearing local data…", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.clearing", defaultValue: "Clearing local data…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountFinishClearing(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.finishClearing", defaultValue: "Finish clearing local data", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.finishClearing", defaultValue: "Finish clearing local data", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountYourAccount(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.yourAccount", defaultValue: "Your account", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.yourAccount", defaultValue: "Your account", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountConnectToSee(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.connectToSee", defaultValue: "Connect Strava to see your activities.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.connectToSee", defaultValue: "Connect Strava to see your activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountStravaDisconnected(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.stravaDisconnected", defaultValue: "Strava not connected", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.stravaDisconnected", defaultValue: "Strava not connected", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountStravaLimited(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.stravaLimited", defaultValue: "Strava connected with limited access", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.stravaLimited", defaultValue: "Strava connected with limited access", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountStravaConnected(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.stravaConnected", defaultValue: "Strava connected", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.stravaConnected", defaultValue: "Strava connected", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountReconnect(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.reconnect", defaultValue: "Connect with Strava again to restore access to your activities.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.reconnect", defaultValue: "Connect with Strava again to restore access to your activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountSigningOut(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.signingOut", defaultValue: "Signing out…", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.signingOut", defaultValue: "Signing out…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountSignOut(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.signOut", defaultValue: "Sign out of ActivityMap", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.signOut", defaultValue: "Sign out of ActivityMap", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountSignOutFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.signOutFailed", defaultValue: "Couldn’t sign out. Please try again.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.signOutFailed", defaultValue: "Couldn’t sign out. Please try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountStravaStaysConnected(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.stravaStaysConnected", defaultValue: "Strava stays connected.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.stravaStaysConnected", defaultValue: "Strava stays connected.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountDelete(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.delete", defaultValue: "Delete account and data", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.delete", defaultValue: "Delete account and data", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountDeleteExplanation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.deleteExplanation", defaultValue: "Permanently delete your ActivityMap account, imported activities, photos and share links. Your original Strava activities stay on Strava. Signing in again creates a new account and starts a fresh import.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.deleteExplanation", defaultValue: "Permanently delete your ActivityMap account, imported activities, photos and share links. Your original Strava activities stay on Strava. Signing in again creates a new account and starts a fresh import.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountDeleteQuestion(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.deleteQuestion", defaultValue: "Delete your account and all ActivityMap data? This can’t be undone.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.deleteQuestion", defaultValue: "Delete your account and all ActivityMap data? This can’t be undone.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountDeleting(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.deleting", defaultValue: "Deleting account…", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.deleting", defaultValue: "Deleting account…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountConfirmDelete(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.confirmDelete", defaultValue: "Permanently delete my account", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.confirmDelete", defaultValue: "Permanently delete my account", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountOnlineToDelete(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.onlineToDelete", defaultValue: "Go online to delete your account.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.onlineToDelete", defaultValue: "Go online to delete your account.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func accountDeleteFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.deleteFailed", defaultValue: "Couldn’t confirm account deletion. Please try again.", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("account.deleteFailed", defaultValue: "Couldn’t confirm account deletion. Please try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func displayAppearance(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("display.appearance", defaultValue: "Appearance", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("display.appearance", defaultValue: "Appearance", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func displaySystem(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("display.system", defaultValue: "System", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("display.system", defaultValue: "System", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func displayLight(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("display.light", defaultValue: "Light", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("display.light", defaultValue: "Light", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func displayDark(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("display.dark", defaultValue: "Dark", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("display.dark", defaultValue: "Dark", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func displayUnits(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("display.units", defaultValue: "Units", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("display.units", defaultValue: "Units", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func displayMetric(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("display.metric", defaultValue: "Metric", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("display.metric", defaultValue: "Metric", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func displayImperial(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("display.imperial", defaultValue: "Imperial", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("display.imperial", defaultValue: "Imperial", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func displayDateFormat(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("display.dateFormat", defaultValue: "Date format", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("display.dateFormat", defaultValue: "Date format", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func displayDayFirst(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("display.dayFirst", defaultValue: "Day first (31.12.2026)", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("display.dayFirst", defaultValue: "Day first (31.12.2026)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func displayMonthFirst(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("display.monthFirst", defaultValue: "Month first (12/31/2026)", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("display.monthFirst", defaultValue: "Month first (12/31/2026)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func displayIso(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("display.iso", defaultValue: "ISO (2026-12-31)", table: "Presentation", locale: locale, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
+        LocalizedStringResource("display.iso", defaultValue: "ISO (2026-12-31)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Settings and account recovery. App-owned copy; account names, email and server diagnostics are passed verbatim.")
     }
     static func errorEditConnectWithStravaAgainInSettingsAndAllow(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.connectWithStravaAgainInSettingsAndAllow", defaultValue: "Connect with Strava again in Settings and allow ActivityMap to edit activities.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.connectWithStravaAgainInSettingsAndAllow", defaultValue: "Connect with Strava again in Settings and allow ActivityMap to edit activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditKeepTheNameWithinCharacters(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.keepTheNameWithinCharacters", defaultValue: "Keep the name within 255 characters.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.keepTheNameWithinCharacters", defaultValue: "Keep the name within 255 characters.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditConnectStravaAgainToEditThisActivity(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.connectStravaAgainToEditThisActivity", defaultValue: "Connect Strava again to edit this activity.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.connectStravaAgainToEditThisActivity", defaultValue: "Connect Strava again to edit this activity.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditSavingWasInterruptedCheckStravaAndSyncBefore(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.savingWasInterruptedCheckStravaAndSyncBefore", defaultValue: "Saving was interrupted. Check Strava and sync before trying again.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.savingWasInterruptedCheckStravaAndSyncBefore", defaultValue: "Saving was interrupted. Check Strava and sync before trying again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditKeepTheDescriptionWithinCharacters(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.keepTheDescriptionWithinCharacters", defaultValue: "Keep the description within 10,000 characters.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.keepTheDescriptionWithinCharacters", defaultValue: "Keep the description within 10,000 characters.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditTheSaveCouldNotBeConfirmedYourDraft(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.theSaveCouldNotBeConfirmedYourDraft", defaultValue: "The save could not be confirmed. Your draft is kept. Check Strava and sync before trying again.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.theSaveCouldNotBeConfirmedYourDraft", defaultValue: "The save could not be confirmed. Your draft is kept. Check Strava and sync before trying again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditTheServerIsUnavailableYourDraftIsKept(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.theServerIsUnavailableYourDraftIsKept", defaultValue: "The server is unavailable. Your draft is kept.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.theServerIsUnavailableYourDraftIsKept", defaultValue: "The server is unavailable. Your draft is kept.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditStravaAcceptedYourChangesButThisDeviceCould(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.stravaAcceptedYourChangesButThisDeviceCould", defaultValue: "Strava accepted your changes, but this device could not apply them. Close this editor and sync before editing again.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.stravaAcceptedYourChangesButThisDeviceCould", defaultValue: "Strava accepted your changes, but this device could not apply them. Close this editor and sync before editing again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditStravaIsBusyYourDraftIsKeptTry(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.stravaIsBusyYourDraftIsKeptTry", defaultValue: "Strava is busy. Your draft is kept; try again after the time below.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.stravaIsBusyYourDraftIsKeptTry", defaultValue: "Strava is busy. Your draft is kept; try again after the time below.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditTheSaveCouldNotBeConfirmedCloseThis(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.theSaveCouldNotBeConfirmedCloseThis", defaultValue: "The save could not be confirmed. Close this editor and sync before editing again.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.theSaveCouldNotBeConfirmedCloseThis", defaultValue: "The save could not be confirmed. Close this editor and sync before editing again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditSignInAgainToEditThisActivity(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.signInAgainToEditThisActivity", defaultValue: "Sign in again to edit this activity.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.signInAgainToEditThisActivity", defaultValue: "Sign in again to edit this activity.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditSignInToEditThisActivity(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.signInToEditThisActivity", defaultValue: "Sign in to edit this activity.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.signInToEditThisActivity", defaultValue: "Sign in to edit this activity.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditReconnectAndSyncBeforeSavingToStravaYour(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.reconnectAndSyncBeforeSavingToStravaYour", defaultValue: "Reconnect and sync before saving to Strava. Your draft stays here.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.reconnectAndSyncBeforeSavingToStravaYour", defaultValue: "Reconnect and sync before saving to Strava. Your draft stays here.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditEnterAnActivityName(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.enterAnActivityName", defaultValue: "Enter an activity name.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.edit.enterAnActivityName", defaultValue: "Enter an activity name.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorSharingALinkCanShareUpToActivitiesChoose(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.sharing.aLinkCanShareUpToActivitiesChoose", defaultValue: "A link can share up to 200 activities. Choose a smaller selection.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.sharing.aLinkCanShareUpToActivitiesChoose", defaultValue: "A link can share up to 200 activities. Choose a smaller selection.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorSharingSelectAtLeastOneActivityToShare(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.sharing.selectAtLeastOneActivityToShare", defaultValue: "Select at least one activity to share.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.sharing.selectAtLeastOneActivityToShare", defaultValue: "Select at least one activity to share.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorSharingTooManyRequestsTryAgainAfterTheTime(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.sharing.tooManyRequestsTryAgainAfterTheTime", defaultValue: "Too many requests. Try again after the time below.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.sharing.tooManyRequestsTryAgainAfterTheTime", defaultValue: "Too many requests. Try again after the time below.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorSharingCreationCouldNotBeConfirmedCheckYourLinks(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.sharing.creationCouldNotBeConfirmedCheckYourLinks", defaultValue: "Creation could not be confirmed. Check Your links before creating another link.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.sharing.creationCouldNotBeConfirmedCheckYourLinks", defaultValue: "Creation could not be confirmed. Check Your links before creating another link.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorSharingTheServerReturnedAnInvalidShareLink(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.sharing.theServerReturnedAnInvalidShareLink", defaultValue: "The server returned an invalid share link.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.sharing.theServerReturnedAnInvalidShareLink", defaultValue: "The server returned an invalid share link.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorSharingSignInToShareActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.sharing.signInToShareActivities", defaultValue: "Sign in to share activities.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.sharing.signInToShareActivities", defaultValue: "Sign in to share activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorSharingReconnectAndSyncBeforeSharingActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.sharing.reconnectAndSyncBeforeSharingActivities", defaultValue: "Reconnect and sync before sharing activities.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.sharing.reconnectAndSyncBeforeSharingActivities", defaultValue: "Reconnect and sync before sharing activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorImportStatusServerImportStatusIsNotAvailableShowingThe(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.importStatus.serverImportStatusIsNotAvailableShowingThe", defaultValue: "Server import status is not available. Showing the last known snapshot when available.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.importStatus.serverImportStatusIsNotAvailableShowingThe", defaultValue: "Server import status is not available. Showing the last known snapshot when available.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorImportStatusOfflineOrSessionNotVerifiedShowingTheLast(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.importStatus.offlineOrSessionNotVerifiedShowingTheLast", defaultValue: "Offline or session not verified. Showing the last known server status when available.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.importStatus.offlineOrSessionNotVerifiedShowingTheLast", defaultValue: "Offline or session not verified. Showing the last known server status when available.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorImportStatusSignInAgainToCheckServerImportStatus(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.importStatus.signInAgainToCheckServerImportStatus", defaultValue: "Sign in again to check server import status.", table: "Presentation", locale: locale, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
+        LocalizedStringResource("error.importStatus.signInAgainToCheckServerImportStatus", defaultValue: "Sign in again to check server import status.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete app-owned activity command or import error/recovery. Server messages, protocol IDs and request IDs remain verbatim. Preserve submitted-write uncertainty and reconciliation requirements.")
     }
     static func errorEditServerReconciliation(_ reason: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.edit.serverReconciliation", defaultValue: "\(reason) Close this editor and sync before editing again.", table: "Presentation", locale: locale, comment: "Server error plus a complete local recovery instruction. Server reason is verbatim; do not retry an uncertain write.")
+        LocalizedStringResource("error.edit.serverReconciliation", defaultValue: "\(reason) Close this editor and sync before editing again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Server error plus a complete local recovery instruction. Server reason is verbatim; do not retry an uncertain write.")
     }
     static func activityEditSaveNative(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.edit.saveNative", defaultValue: "Save", table: "Presentation", locale: locale, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
+        LocalizedStringResource("activity.edit.saveNative", defaultValue: "Save", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
     }
     static func errorFirstSummaryConnection(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.firstSummary.connection", defaultValue: "Could not connect to ActivityMap. Check your connection and try again.", table: "Presentation", locale: locale, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
+        LocalizedStringResource("error.firstSummary.connection", defaultValue: "Could not connect to ActivityMap. Check your connection and try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
     }
     static func errorFirstSummaryInvalidResponse(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.firstSummary.invalidResponse", defaultValue: "The server returned an invalid activity import response. Please try again.", table: "Presentation", locale: locale, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
+        LocalizedStringResource("error.firstSummary.invalidResponse", defaultValue: "The server returned an invalid activity import response. Please try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
     }
     static func errorFirstSummaryDownload(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.firstSummary.download", defaultValue: "Your activities were saved, but could not be downloaded. Check your connection and retry.", table: "Presentation", locale: locale, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
+        LocalizedStringResource("error.firstSummary.download", defaultValue: "Your activities were saved, but could not be downloaded. Check your connection and retry.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
     }
     static func errorImportStatusNotSupported(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.importStatus.notSupported", defaultValue: "Server import status is not available on this server yet.", table: "Presentation", locale: locale, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
+        LocalizedStringResource("error.importStatus.notSupported", defaultValue: "Server import status is not available on this server yet.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
     }
     static func errorImportStatusSignIn(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.importStatus.signIn", defaultValue: "Sign in again to check server import status.", table: "Presentation", locale: locale, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
+        LocalizedStringResource("error.importStatus.signIn", defaultValue: "Sign in again to check server import status.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
     }
     static func errorImportStatusFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.importStatus.failed", defaultValue: "Could not check server import status. Your last known status is shown when available.", table: "Presentation", locale: locale, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
+        LocalizedStringResource("error.importStatus.failed", defaultValue: "Could not check server import status. Your last known status is shown when available.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned import/mutation recovery. Native Save is a deliberate short toolbar variant of web Save changes; full accessible name remains Save changes.")
     }
     static func errorFirstSummaryHttp(_ status: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.firstSummary.http", defaultValue: "Activity import failed (HTTP \(status)).", table: "Presentation", locale: locale, comment: "Complete activity import error/recovery with a verbatim server reason. HTTP status is diagnostic context.")
+        LocalizedStringResource("error.firstSummary.http", defaultValue: "Activity import failed (HTTP \(status)).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete activity import error/recovery with a verbatim server reason. HTTP status is diagnostic context.")
     }
     static func errorFirstSummaryReconnect(_ reason: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.firstSummary.reconnect", defaultValue: "\(reason) Connect with Strava again in Settings.", table: "Presentation", locale: locale, comment: "Complete activity import error/recovery with a verbatim server reason. HTTP status is diagnostic context.")
+        LocalizedStringResource("error.firstSummary.reconnect", defaultValue: "\(reason) Connect with Strava again in Settings.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete activity import error/recovery with a verbatim server reason. HTTP status is diagnostic context.")
     }
     static func errorFirstSummarySignIn(_ reason: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.firstSummary.signIn", defaultValue: "\(reason) Sign in again to continue.", table: "Presentation", locale: locale, comment: "Complete activity import error/recovery with a verbatim server reason. HTTP status is diagnostic context.")
+        LocalizedStringResource("error.firstSummary.signIn", defaultValue: "\(reason) Sign in again to continue.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete activity import error/recovery with a verbatim server reason. HTTP status is diagnostic context.")
     }
     static func accountNativeCouldnTSyncPleaseTryAgainLater(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.couldnTSyncPleaseTryAgainLater", defaultValue: "Couldn’t sync. Please try again later.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.couldnTSyncPleaseTryAgainLater", defaultValue: "Couldn’t sync. Please try again later.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeDeleteYourAccountAndAllActivityMapData(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.deleteYourAccountAndAllActivityMapData", defaultValue: "Delete your account and all ActivityMap data?", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.deleteYourAccountAndAllActivityMapData", defaultValue: "Delete your account and all ActivityMap data?", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeSignInAgainFromAccountToSyncYour(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.signInAgainFromAccountToSyncYour", defaultValue: "Sign in again from Account to sync your activities.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.signInAgainFromAccountToSyncYour", defaultValue: "Sign in again from Account to sync your activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeTryAgain(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.tryAgain", defaultValue: "Try again", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.tryAgain", defaultValue: "Try again", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeAboutActivityMap(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.aboutActivityMap", defaultValue: "About ActivityMap", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.aboutActivityMap", defaultValue: "About ActivityMap", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeSigningIn(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.signingIn", defaultValue: "Signing in…", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.signingIn", defaultValue: "Signing in…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeCouldnTConfirmAccountDeletionCheckYourConnection(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.couldnTConfirmAccountDeletionCheckYourConnection", defaultValue: "Couldn’t confirm account deletion. Check your connection and try again.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.couldnTConfirmAccountDeletionCheckYourConnection", defaultValue: "Couldn’t confirm account deletion. Check your connection and try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeVersion(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.version", defaultValue: "Version", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.version", defaultValue: "Version", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeThisCanTBeUndoneYourOriginalStrava(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.thisCanTBeUndoneYourOriginalStrava", defaultValue: "This can’t be undone. Your original Strava activities stay on Strava. Signing in again creates a new account and starts a fresh import.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.thisCanTBeUndoneYourOriginalStrava", defaultValue: "This can’t be undone. Your original Strava activities stay on Strava. Signing in again creates a new account and starts a fresh import.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeSignOutFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.signOutFailed", defaultValue: "Sign-out failed", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.signOutFailed", defaultValue: "Sign-out failed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeYourAccountWasDeletedButLocalDataCould(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.yourAccountWasDeletedButLocalDataCould", defaultValue: "Your account was deleted, but local data could not be cleared. Retry to finish.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.yourAccountWasDeletedButLocalDataCould", defaultValue: "Your account was deleted, but local data could not be cleared. Retry to finish.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativePermanentlyDeleteYourActivityMapAccountImportedActivitiesPhotos(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.permanentlyDeleteYourActivityMapAccountImportedActivitiesPhotos", defaultValue: "Permanently delete your ActivityMap account, imported activities, photos and share links. Your original Strava activities stay on Strava.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.permanentlyDeleteYourActivityMapAccountImportedActivitiesPhotos", defaultValue: "Permanently delete your ActivityMap account, imported activities, photos and share links. Your original Strava activities stay on Strava.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeSyncPausedTapSyncNowToResume(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.syncPausedTapSyncNowToResume", defaultValue: "Sync paused. Tap Sync now to resume.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.syncPausedTapSyncNowToResume", defaultValue: "Sync paused. Tap Sync now to resume.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeBuild(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.build", defaultValue: "Build", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.build", defaultValue: "Build", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeLastDeviceSync(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.lastDeviceSync", defaultValue: "Last device sync", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.lastDeviceSync", defaultValue: "Last device sync", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeCheckingYourSession(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.checkingYourSession", defaultValue: "Checking your session…", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.checkingYourSession", defaultValue: "Checking your session…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeExploreYourActivitiesOnAMapInA(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.exploreYourActivitiesOnAMapInA", defaultValue: "Explore your activities on a map, in a list, and through meaningful summaries.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.exploreYourActivitiesOnAMapInA", defaultValue: "Explore your activities on a map, in a list, and through meaningful summaries.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func accountNativeReconnectStravaFromAccountToSyncYourActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("account.native.reconnectStravaFromAccountToSyncYourActivities", defaultValue: "Reconnect Strava from Account to sync your activities.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("account.native.reconnectStravaFromAccountToSyncYourActivities", defaultValue: "Reconnect Strava from Account to sync your activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingRouteElevationProfileNameSportDateAndTime(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.routeElevationProfileNameSportDateAndTime", defaultValue: "Route, elevation profile, name, sport, date and time, distance, moving time, elevation gain and average speed.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.routeElevationProfileNameSportDateAndTime", defaultValue: "Route, elevation profile, name, sport, date and time, distance, moving time, elevation gain and average speed.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingShownToRecipients(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.shownToRecipients", defaultValue: "Shown to recipients", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.shownToRecipients", defaultValue: "Shown to recipients", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingShareOrCopyItNowTheFullLink(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.shareOrCopyItNowTheFullLink", defaultValue: "Share or copy it now. The full link is only available until you close this sheet.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.shareOrCopyItNowTheFullLink", defaultValue: "Share or copy it now. The full link is only available until you close this sheet.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingCreateLink(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.createLink", defaultValue: "Create link", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.createLink", defaultValue: "Create link", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingCreating(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.creating", defaultValue: "Creating…", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.creating", defaultValue: "Creating…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingShareOnlyTheActivityWhoseDetailsAreOpen(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.shareOnlyTheActivityWhoseDetailsAreOpen", defaultValue: "Share only the activity whose details are open", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.shareOnlyTheActivityWhoseDetailsAreOpen", defaultValue: "Share only the activity whose details are open", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingTheFirstAndLastMOfEachRoute(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.theFirstAndLastMOfEachRoute", defaultValue: "The first and last 200 m of each route and elevation profile are hidden unless you choose to show them.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.theFirstAndLastMOfEachRoute", defaultValue: "The first and last 200 m of each route and elevation profile are hidden unless you choose to show them.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingExpires(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.expires", defaultValue: "Expires", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.expires", defaultValue: "Expires", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingShareTheSelectedGroupIncludingActivitiesHiddenBy(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.shareTheSelectedGroupIncludingActivitiesHiddenBy", defaultValue: "Share the selected group, including activities hidden by filters", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.shareTheSelectedGroupIncludingActivitiesHiddenBy", defaultValue: "Share the selected group, including activities hidden by filters", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingCouldnTLoadYourLinksCheckYourConnection(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.couldnTLoadYourLinksCheckYourConnection", defaultValue: "Couldn’t load your links. Check your connection and try again.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.couldnTLoadYourLinksCheckYourConnection", defaultValue: "Couldn’t load your links. Check your connection and try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingLoadingLinks(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.loadingLinks", defaultValue: "Loading links…", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.loadingLinks", defaultValue: "Loading links…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingHeartRatePowerCaloriesSocialInformationDescriptionsAnd(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.heartRatePowerCaloriesSocialInformationDescriptionsAnd", defaultValue: "Heart rate, power, calories, social information, descriptions and photos are excluded.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.heartRatePowerCaloriesSocialInformationDescriptionsAnd", defaultValue: "Heart rate, power, calories, social information, descriptions and photos are excluded.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingLinkCreated(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.linkCreated", defaultValue: "Link created", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.linkCreated", defaultValue: "Link created", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingShowStartAndFinish(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.showStartAndFinish", defaultValue: "Show start and finish", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.showStartAndFinish", defaultValue: "Show start and finish", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingRevokeLink(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.revokeLink", defaultValue: "Revoke link", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.revokeLink", defaultValue: "Revoke link", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingShareActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.shareActivities", defaultValue: "Share activities", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.shareActivities", defaultValue: "Share activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingAnyoneWithThisLinkWillLoseAccessImmediately(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.anyoneWithThisLinkWillLoseAccessImmediately", defaultValue: "Anyone with this link will lose access immediately.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.anyoneWithThisLinkWillLoseAccessImmediately", defaultValue: "Anyone with this link will lose access immediately.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingYourLinks(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.yourLinks", defaultValue: "Your links", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.yourLinks", defaultValue: "Your links", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingRevocationCouldNotBeConfirmedRefreshYourLinks(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.revocationCouldNotBeConfirmedRefreshYourLinks", defaultValue: "Revocation could not be confirmed. Refresh your links and try again.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.revocationCouldNotBeConfirmedRefreshYourLinks", defaultValue: "Revocation could not be confirmed. Refresh your links and try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingExpiresAfter(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.expiresAfter", defaultValue: "Expires after", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.expiresAfter", defaultValue: "Expires after", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingShareLink(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.shareLink", defaultValue: "Share link", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.shareLink", defaultValue: "Share link", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingShareSelectedActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.shareSelectedActivities", defaultValue: "Share selected activities", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.shareSelectedActivities", defaultValue: "Share selected activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingRevokeThisLink(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.revokeThisLink", defaultValue: "Revoke this link?", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.revokeThisLink", defaultValue: "Revoke this link?", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingYouHaveNoShareLinks(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.youHaveNoShareLinks", defaultValue: "You have no share links.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.youHaveNoShareLinks", defaultValue: "You have no share links.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func sharingOnlyTheseActivitiesAreIncludedAnyoneWithThe(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.onlyTheseActivitiesAreIncludedAnyoneWithThe", defaultValue: "Only these activities are included. Anyone with the link can view them until it expires or you revoke it. Activities marked private in Strava are omitted from the shared map.", table: "Presentation", locale: locale, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
+        LocalizedStringResource("sharing.onlyTheseActivitiesAreIncludedAnyoneWithThe", defaultValue: "Only these activities are included. Anyone with the link can view them until it expires or you revoke it. Activities marked private in Strava are omitted from the shared map.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "App-owned account/settings or activity-sharing interface. Native controls keep their existing availability, cancellation and privacy behavior. User names, activity names, links, server details and diagnostics are verbatim.")
     }
     static func displayMetricExplanation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("display.metricExplanation", defaultValue: "Distance, elevation and speed use kilometres, metres and km/h. Preferences are saved on this device.", table: "Presentation", locale: locale, comment: "Complete explanation of a saved display-unit choice, independent of locale and SI storage.")
+        LocalizedStringResource("display.metricExplanation", defaultValue: "Distance, elevation and speed use kilometres, metres and km/h. Preferences are saved on this device.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete explanation of a saved display-unit choice, independent of locale and SI storage.")
     }
     static func displayImperialExplanation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("display.imperialExplanation", defaultValue: "Distance, elevation and speed use miles, feet and mph. Preferences are saved on this device.", table: "Presentation", locale: locale, comment: "Complete explanation of a saved display-unit choice, independent of locale and SI storage.")
+        LocalizedStringResource("display.imperialExplanation", defaultValue: "Distance, elevation and speed use miles, feet and mph. Preferences are saved on this device.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete explanation of a saved display-unit choice, independent of locale and SI storage.")
     }
     static func sharingExpiryHours(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.expiryHours", defaultValue: "\(count) hours", table: "Presentation", locale: locale, comment: "Complete sharing duration or accessibility hint with a grammatical zero/one/many count.")
+        LocalizedStringResource("sharing.expiryHours", defaultValue: "\(count) hours", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete sharing duration or accessibility hint with a grammatical zero/one/many count.")
     }
     static func sharingExpiryDays(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.expiryDays", defaultValue: "\(count) days", table: "Presentation", locale: locale, comment: "Complete sharing duration or accessibility hint with a grammatical zero/one/many count.")
+        LocalizedStringResource("sharing.expiryDays", defaultValue: "\(count) days", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete sharing duration or accessibility hint with a grammatical zero/one/many count.")
     }
     static func sharingSelectionHint(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.selectionHint", defaultValue: "Review all \(count) selected activities, including those hidden by filters", table: "Presentation", locale: locale, comment: "Complete sharing duration or accessibility hint with a grammatical zero/one/many count.")
+        LocalizedStringResource("sharing.selectionHint", defaultValue: "Review all \(count) selected activities, including those hidden by filters", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete sharing duration or accessibility hint with a grammatical zero/one/many count.")
     }
     static func activityRowSubtitle(_ sport: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.row.subtitle", defaultValue: "\(sport) · \(date)", table: "Presentation", locale: locale, comment: "Complete activity identification subtitle/accessibility value. Sport name and activity-local formatted wall time are supplied verbatim. Active route state stays distinct from selection.")
+        LocalizedStringResource("activity.row.subtitle", defaultValue: "\(sport) · \(date)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete activity identification subtitle/accessibility value. Sport name and activity-local formatted wall time are supplied verbatim. Active route state stays distinct from selection.")
     }
     static func activityRowAccessible(_ sport: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.row.accessible", defaultValue: "\(sport), \(date).", table: "Presentation", locale: locale, comment: "Complete activity identification subtitle/accessibility value. Sport name and activity-local formatted wall time are supplied verbatim. Active route state stays distinct from selection.")
+        LocalizedStringResource("activity.row.accessible", defaultValue: "\(sport), \(date).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete activity identification subtitle/accessibility value. Sport name and activity-local formatted wall time are supplied verbatim. Active route state stays distinct from selection.")
     }
     static func activityRowActiveAccessible(_ sport: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.row.activeAccessible", defaultValue: "\(sport), \(date). Active on map.", table: "Presentation", locale: locale, comment: "Complete activity identification subtitle/accessibility value. Sport name and activity-local formatted wall time are supplied verbatim. Active route state stays distinct from selection.")
+        LocalizedStringResource("activity.row.activeAccessible", defaultValue: "\(sport), \(date). Active on map.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete activity identification subtitle/accessibility value. Sport name and activity-local formatted wall time are supplied verbatim. Active route state stays distinct from selection.")
     }
     static func errorActivityInvalidResponse(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.activity.invalidResponse", defaultValue: "Strava may have accepted this request, but the saved activity response could not be read. Refresh from Strava before saving again.", table: "Presentation", locale: locale, comment: "An uncertain mutation response must be reconciled before another write; preserve the difference between request failure and remote success with unreadable response.")
+        LocalizedStringResource("error.activity.invalidResponse", defaultValue: "Strava may have accepted this request, but the saved activity response could not be read. Refresh from Strava before saving again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "An uncertain mutation response must be reconciled before another write; preserve the difference between request failure and remote success with unreadable response.")
     }
     static func errorActivityRequestFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("error.activity.requestFailed", defaultValue: "The activity request could not be completed.", table: "Presentation", locale: locale, comment: "An uncertain mutation response must be reconciled before another write; preserve the difference between request failure and remote success with unreadable response.")
+        LocalizedStringResource("error.activity.requestFailed", defaultValue: "The activity request could not be completed.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "An uncertain mutation response must be reconciled before another write; preserve the difference between request failure and remote success with unreadable response.")
     }
     static func mutationUnconfirmedTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("mutation.unconfirmed.title", defaultValue: "Couldn’t confirm the saved activity", table: "Presentation", locale: locale, comment: "Successful HTTP response had invalid activity data. The remote write may have succeeded; refresh before resubmitting.")
+        LocalizedStringResource("mutation.unconfirmed.title", defaultValue: "Couldn’t confirm the saved activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Successful HTTP response had invalid activity data. The remote write may have succeeded; refresh before resubmitting.")
     }
     static func statusFirstSummaryLoading(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.firstSummary.loading", defaultValue: "Loading your recent activities…", table: "Presentation", locale: locale, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
+        LocalizedStringResource("status.firstSummary.loading", defaultValue: "Loading your recent activities…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
     }
     static func statusFirstSummaryFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.firstSummary.failed", defaultValue: "Could not load your recent activities", table: "Presentation", locale: locale, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
+        LocalizedStringResource("status.firstSummary.failed", defaultValue: "Could not load your recent activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
     }
     static func statusFirstSummaryEmpty(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.firstSummary.empty", defaultValue: "No activities found in Strava", table: "Presentation", locale: locale, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
+        LocalizedStringResource("status.firstSummary.empty", defaultValue: "No activities found in Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
     }
     static func statusFirstSummaryReady(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.firstSummary.ready", defaultValue: "Your recent activities are ready", table: "Presentation", locale: locale, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
+        LocalizedStringResource("status.firstSummary.ready", defaultValue: "Your recent activities are ready", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
     }
     static func statusFirstSummaryEmptyMessage(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.firstSummary.emptyMessage", defaultValue: "New activities will appear here after you record them in Strava.", table: "Presentation", locale: locale, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
+        LocalizedStringResource("status.firstSummary.emptyMessage", defaultValue: "New activities will appear here after you record them in Strava.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
     }
     static func statusActivitiesSyncing(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.activitiesSyncing", defaultValue: "Syncing activities", table: "Presentation", locale: locale, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
+        LocalizedStringResource("status.activitiesSyncing", defaultValue: "Syncing activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
     }
     static func activityGpxNoGeometry(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.gpx.noGeometry", defaultValue: "This activity has no GPS route to export.", table: "Presentation", locale: locale, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
+        LocalizedStringResource("activity.gpx.noGeometry", defaultValue: "This activity has no GPS route to export.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
     }
     static func activityGpxInvalidCoordinate(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.gpx.invalidCoordinate", defaultValue: "The saved route contains invalid coordinates. Sync the activity and try again.", table: "Presentation", locale: locale, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
+        LocalizedStringResource("activity.gpx.invalidCoordinate", defaultValue: "The saved route contains invalid coordinates. Sync the activity and try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Initial native activity import status or GPX export recovery. Preserve already committed progress; local/remote error details remain verbatim.")
     }
     static func statusFirstSummaryCount(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.firstSummary.count", defaultValue: "\(count) activities fetched. Older history, details and photos continue in the background.", table: "Presentation", locale: locale, comment: "Complete initial-summary import result. Zero has its own empty-library explanation. History, details and photos continue independently.")
+        LocalizedStringResource("status.firstSummary.count", defaultValue: "\(count) activities fetched. Older history, details and photos continue in the background.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Complete initial-summary import result. Zero has its own empty-library explanation. History, details and photos continue independently.")
     }
     static func filtersSports(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.sports", defaultValue: "Sports", table: "Presentation", locale: locale, comment: "Sport-group scope heading in the Stats sidebar.")
+        LocalizedStringResource("filters.sports", defaultValue: "Sports", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Sport-group scope heading in the Stats sidebar.")
     }
     static func filtersSportCount(_ shown: Int, _ total: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.sportCount", defaultValue: "\(shown) of \(total) sports", table: "Presentation", locale: locale, comment: "Selected sport groups in the Stats workspace.")
+        LocalizedStringResource("filters.sportCount", defaultValue: "\(shown) of \(total) sports", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Selected sport groups in the Stats workspace.")
     }
     static func filtersResetStatsScope(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.resetStatsScope", defaultValue: "Reset Stats sport scope", table: "Presentation", locale: locale, comment: "Accessible label for resetting the independent Stats sport scope.")
+        LocalizedStringResource("filters.resetStatsScope", defaultValue: "Reset Stats sport scope", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Accessible label for resetting the independent Stats sport scope.")
     }
     static func filtersGroupOptions(_ group: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.groupOptions", defaultValue: "\(group) options", table: "Presentation", locale: locale, comment: "Menu with sport-group actions such as Only this sport.")
+        LocalizedStringResource("filters.groupOptions", defaultValue: "\(group) options", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Menu with sport-group actions such as Only this sport.")
     }
     static func filtersOnlyGroup(_ group: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.onlyGroup", defaultValue: "Only \(group)", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("filters.onlyGroup", defaultValue: "Only \(group)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func filtersResultCount(_ shown: Int, _ total: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.resultCount", defaultValue: "\(shown) of \(total) activities", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("filters.resultCount", defaultValue: "\(shown) of \(total) activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func filtersActiveCount(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.activeCount", defaultValue: "\(count) active filters", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("filters.activeCount", defaultValue: "\(count) active filters", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func statusBrowsingSelectionHidden(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.selectionHidden", defaultValue: "Selection hidden", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("status.browsing.selectionHidden", defaultValue: "Selection hidden", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func statusBrowsingSelectionHiddenDetail(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("status.browsing.selectionHiddenDetail", defaultValue: "Your selected activities are hidden by filters.", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("status.browsing.selectionHiddenDetail", defaultValue: "Your selected activities are hidden by filters.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func statsHistoryLoading(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.historyLoading", defaultValue: "Loading activity history…", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("stats.historyLoading", defaultValue: "Loading activity history…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func statsHistoryIncomplete(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.historyIncomplete", defaultValue: "History is still loading. Comparisons may be incomplete.", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("stats.historyIncomplete", defaultValue: "History is still loading. Comparisons may be incomplete.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func activityRefreshHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.refresh.hint", defaultValue: "Reload activity details and photos from Strava.", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("activity.refresh.hint", defaultValue: "Reload activity details and photos from Strava.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func activityRefreshSignIn(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.refresh.signIn", defaultValue: "Sign in and connect to Strava to refresh this activity.", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("activity.refresh.signIn", defaultValue: "Sign in and connect to Strava to refresh this activity.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func activityRefreshReconnect(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.refresh.reconnect", defaultValue: "Reconnect and sync before refreshing this activity.", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("activity.refresh.reconnect", defaultValue: "Reconnect and sync before refreshing this activity.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func activityRefreshBusy(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.refresh.busy", defaultValue: "Another activity change is in progress. Please wait.", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("activity.refresh.busy", defaultValue: "Another activity change is in progress. Please wait.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func activityRefreshUnavailable(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("activity.refresh.unavailable", defaultValue: "This activity is no longer available. Sync to update your library.", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("activity.refresh.unavailable", defaultValue: "This activity is no longer available. Sync to update your library.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func actionRefreshing(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("action.refreshing", defaultValue: "Refreshing from Strava…", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("action.refreshing", defaultValue: "Refreshing from Strava…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func sharingCreatedAt(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.createdAt", defaultValue: "Created \(date)", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("sharing.createdAt", defaultValue: "Created \(date)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func sharingStatusExpiry(_ status: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.statusExpiry", defaultValue: "\(status) · expires \(date)", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("sharing.statusExpiry", defaultValue: "\(status) · expires \(date)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func sharingStatusActive(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.status.active", defaultValue: "Active", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("sharing.status.active", defaultValue: "Active", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func sharingStatusExpired(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.status.expired", defaultValue: "Expired", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("sharing.status.expired", defaultValue: "Expired", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func sharingStatusRevoked(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.status.revoked", defaultValue: "Revoked", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("sharing.status.revoked", defaultValue: "Revoked", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func sharingRevoking(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.revoking", defaultValue: "Revoking…", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("sharing.revoking", defaultValue: "Revoking…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func sharingRevoke(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.revoke", defaultValue: "Revoke", table: "Presentation", locale: locale, comment: "Shared browsing and activity command presentation.")
+        LocalizedStringResource("sharing.revoke", defaultValue: "Revoke", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Shared browsing and activity command presentation.")
     }
     static func selectionActions(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("selection.actions", defaultValue: "More selection actions", table: "Presentation", locale: locale, comment: "iOS menu of the actions for the selected group: GPX archive and merge.")
+        LocalizedStringResource("selection.actions", defaultValue: "More selection actions", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS menu of the actions for the selected group: GPX archive and merge.")
     }
     static func exportZipNativeAction(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.nativeAction", defaultValue: "Export \(count) activities as GPX (zip)", table: "Presentation", locale: locale, comment: "iOS selection action that opens the system share sheet with one archive.")
+        LocalizedStringResource("export.zip.nativeAction", defaultValue: "Export \(count) activities as GPX (zip)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS selection action that opens the system share sheet with one archive.")
     }
     static func exportZipPreparing(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.preparing", defaultValue: "Preparing GPX files…", table: "Presentation", locale: locale, comment: "iOS progress while the selected routes are written to one archive.")
+        LocalizedStringResource("export.zip.preparing", defaultValue: "Preparing GPX files…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS progress while the selected routes are written to one archive.")
     }
     static func exportZipCreatedTitle(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.createdTitle", defaultValue: "Exported \(count) GPX files", table: "Presentation", locale: locale, comment: "iOS GPX archive result, shown when routes were skipped or lack elevation. The count is the number of files written.")
+        LocalizedStringResource("export.zip.createdTitle", defaultValue: "Exported \(count) GPX files", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS GPX archive result, shown when routes were skipped or lack elevation. The count is the number of files written.")
     }
     static func exportZipNativeMissingElevation(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.nativeMissingElevation", defaultValue: "\(count) files have no elevation because it is not imported yet.", table: "Presentation", locale: locale, comment: "iOS GPX archive result. Elevation is absent when no current stream summary is stored on the device.")
+        LocalizedStringResource("export.zip.nativeMissingElevation", defaultValue: "\(count) files have no elevation because it is not imported yet.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS GPX archive result. Elevation is absent when no current stream summary is stored on the device.")
     }
     static func exportZipNativeNothingTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.nativeNothingTitle", defaultValue: "Nothing to export", table: "Presentation", locale: locale, comment: "iOS GPX archive result. Every selected activity lacked a route.")
+        LocalizedStringResource("export.zip.nativeNothingTitle", defaultValue: "Nothing to export", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS GPX archive result. Every selected activity lacked a route.")
     }
     static func exportZipNativeFailedTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("export.zip.nativeFailedTitle", defaultValue: "Export failed", table: "Presentation", locale: locale, comment: "iOS GPX archive result. The archive could not be written or shared.")
+        LocalizedStringResource("export.zip.nativeFailedTitle", defaultValue: "Export failed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS GPX archive result. The archive could not be written or shared.")
     }
     static func mergeAction(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.action", defaultValue: "Merge \(count) activities…", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.action", defaultValue: "Merge \(count) activities…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.title", defaultValue: "Merge activities", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.title", defaultValue: "Merge activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeIntro(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.intro", defaultValue: "Creates one new activity on Strava from their recordings. Its start time shifts by up to 30 seconds to reduce duplicate rejections. The originals stay until you delete them on Strava.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.intro", defaultValue: "Creates one new activity on Strava from their recordings. Its start time shifts by up to 30 seconds to reduce duplicate rejections. The originals stay until you delete them on Strava.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeRebuilt(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.rebuilt", defaultValue: "The new activity is rebuilt from the recorded data (route, altitude, heart rate, cadence, power and temperature), with one lap per original. Device extras and segment efforts are not carried over; Strava matches segments again.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.rebuilt", defaultValue: "The new activity is rebuilt from the recorded data (route, altitude, heart rate, cadence, power and temperature), with one lap per original. Device extras and segment efforts are not carried over; Strava matches segments again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeParts(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.parts", defaultValue: "Activities to merge", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.parts", defaultValue: "Activities to merge", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeResult(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.result", defaultValue: "Merged activity", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.result", defaultValue: "Merged activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeBreak(_ duration: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.break", defaultValue: "\(duration) break", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.break", defaultValue: "\(duration) break", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeBreakApart(_ duration: String, _ distance: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.breakApart", defaultValue: "\(duration) break · \(distance) apart", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.breakApart", defaultValue: "\(duration) break · \(distance) apart", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeSubmit(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.submit", defaultValue: "Merge", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.submit", defaultValue: "Merge", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeSubmitHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.submitHint", defaultValue: "Uploads the merged activity to Strava", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.submitHint", defaultValue: "Uploads the merged activity to Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeUploading(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.uploading", defaultValue: "Building and uploading the merged activity…", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.uploading", defaultValue: "Building and uploading the merged activity…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeProcessing(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.processing", defaultValue: "Strava is processing the merged activity…", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.processing", defaultValue: "Strava is processing the merged activity…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeKeepOpen(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.keepOpen", defaultValue: "Keep ActivityMap open until this finishes.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.keepOpen", defaultValue: "Keep ActivityMap open until this finishes.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeShareFile(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.shareFile", defaultValue: "Share FIT file", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.shareFile", defaultValue: "Share FIT file", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergePreparingFile(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.preparingFile", defaultValue: "Preparing FIT file…", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.preparingFile", defaultValue: "Preparing FIT file…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeShareFileHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.shareFileHint", defaultValue: "The merged recording, without uploading it to Strava.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.shareFileHint", defaultValue: "The merged recording, without uploading it to Strava.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeBlockTooFew(_ minimum: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.block.tooFew", defaultValue: "Select at least \(minimum) activities to merge.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.block.tooFew", defaultValue: "Select at least \(minimum) activities to merge.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeBlockTooMany(_ maximum: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.block.tooMany", defaultValue: "At most \(maximum) activities can be merged at once.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.block.tooMany", defaultValue: "At most \(maximum) activities can be merged at once.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeBlockIncomplete(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.block.incomplete", defaultValue: "Some selected activities are not loaded yet.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.block.incomplete", defaultValue: "Some selected activities are not loaded yet.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeBlockManual(_ name: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.block.manual", defaultValue: "“\(name)” was entered manually and has no recording to merge.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.block.manual", defaultValue: "“\(name)” was entered manually and has no recording to merge.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeBlockMissingTime(_ name: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.block.missingTime", defaultValue: "“\(name)” has no elapsed time.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.block.missingTime", defaultValue: "“\(name)” has no elapsed time.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeBlockOverlap(_ first: String, _ second: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.block.overlap", defaultValue: "“\(first)” and “\(second)” overlap in time.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.block.overlap", defaultValue: "“\(first)” and “\(second)” overlap in time.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeBlockGapTooLong(_ name: String, _ duration: String, _ maximum: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.block.gapTooLong", defaultValue: "The break after “\(name)” is \(duration), longer than \(maximum).", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.block.gapTooLong", defaultValue: "The break after “\(name)” is \(duration), longer than \(maximum).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeBlockMixedGPS(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.block.mixedGPS", defaultValue: "Activities with and without GPS cannot be merged.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.block.mixedGPS", defaultValue: "Activities with and without GPS cannot be merged.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeBlockNotConsecutive(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.block.notConsecutive", defaultValue: "\(count) other activities start between the selected ones. Select consecutive activities.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.block.notConsecutive", defaultValue: "\(count) other activities start between the selected ones. Select consecutive activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeBlockPermission(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.block.permission", defaultValue: "Strava did not grant permission to upload. Reconnect Strava in Settings.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.block.permission", defaultValue: "Strava did not grant permission to upload. Reconnect Strava in Settings.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeBlockConnection(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.block.connection", defaultValue: "Connect to Strava and sync before merging activities.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.block.connection", defaultValue: "Connect to Strava and sync before merging activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeWarnLongGap(_ duration: String, _ name: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.warn.longGap", defaultValue: "\(duration) break after “\(name)”, counted as stopped time.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.warn.longGap", defaultValue: "\(duration) break after “\(name)”, counted as stopped time.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeWarnJump(_ name: String, _ distance: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.warn.jump", defaultValue: "“\(name)” ends \(distance) from where the next part starts. The route will jump across the gap.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.warn.jump", defaultValue: "“\(name)” ends \(distance) from where the next part starts. The route will jump across the gap.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeWarnMixedSports(_ sports: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.warn.mixedSports", defaultValue: "The parts have different sports (\(sports)). Pick the sport for the merged activity.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.warn.mixedSports", defaultValue: "The parts have different sports (\(sports)). Pick the sport for the merged activity.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeWarnPrivatePart(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.warn.privatePart", defaultValue: "At least one part is private. Strava gives uploads your default privacy setting; check the merged activity’s privacy on Strava.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.warn.privatePart", defaultValue: "At least one part is private. Strava gives uploads your default privacy setting; check the merged activity’s privacy on Strava.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeWarnPhotos(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.warn.photos", defaultValue: "\(count) photos cannot be uploaded through Strava’s API. Save them and add them to the merged activity in the Strava app.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.warn.photos", defaultValue: "\(count) photos cannot be uploaded through Strava’s API. Save them and add them to the merged activity in the Strava app.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeWarnSocial(_ kudos: Int, _ comments: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.warn.social", defaultValue: "Kudos and comments stay with the originals (\(kudos) kudos, \(comments) comments) and are lost when you delete them.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.warn.social", defaultValue: "Kudos and comments stay with the originals (\(kudos) kudos, \(comments) comments) and are lost when you delete them.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeErrorUnconfirmed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.error.unconfirmed", defaultValue: "The merge could not be confirmed. Check Strava before trying again.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.error.unconfirmed", defaultValue: "The merge could not be confirmed. Check Strava before trying again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeErrorRateLimited(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.error.rateLimited", defaultValue: "Too many merges or requests in a short time. Try again later.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.error.rateLimited", defaultValue: "Too many merges or requests in a short time. Try again later.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeErrorFile(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.error.file", defaultValue: "The merged file could not be prepared. Try again.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.error.file", defaultValue: "The merged file could not be prepared. Try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeFailedTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.failed.title", defaultValue: "Strava refused the upload", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.failed.title", defaultValue: "Strava refused the upload", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeFailedMessage(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.failed.message", defaultValue: "Strava could not process the merged file.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.failed.message", defaultValue: "Strava could not process the merged file.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeFailedDuplicate(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.failed.duplicate", defaultValue: "Strava treats the merged activity as a duplicate of an original. Share or save the merged file, delete the originals on Strava, then upload the file on Strava’s upload page.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.failed.duplicate", defaultValue: "Strava treats the merged activity as a duplicate of an original. Share or save the merged file, delete the originals on Strava, then upload the file on Strava’s upload page.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeFailedUploadPage(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.failed.uploadPage", defaultValue: "Open Strava’s upload page", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.failed.uploadPage", defaultValue: "Open Strava’s upload page", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergePendingTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.pending.title", defaultValue: "Strava is still processing", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.pending.title", defaultValue: "Strava is still processing", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergePendingMessage(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.pending.message", defaultValue: "The upload was accepted but is taking longer than usual. It will appear on Strava when processing finishes.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.pending.message", defaultValue: "The upload was accepted but is taking longer than usual. It will appear on Strava when processing finishes.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeReadyTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.ready.title", defaultValue: "Merged activity created", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.ready.title", defaultValue: "Merged activity created", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeReadyMessage(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.ready.message", defaultValue: "It appears in your library once Strava reports it.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.ready.message", defaultValue: "It appears in your library once Strava reports it.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeReadyMetadataFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.ready.metadataFailed", defaultValue: "Strava created it, but the name and sport could not be set. Edit them on Strava.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.ready.metadataFailed", defaultValue: "Strava created it, but the name and sport could not be set. Edit them on Strava.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeReadyOpen(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.ready.open", defaultValue: "Check the merged activity on Strava", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.ready.open", defaultValue: "Check the merged activity on Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeCleanupTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.cleanup.title", defaultValue: "Then delete the originals", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.cleanup.title", defaultValue: "Then delete the originals", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeCleanupMessage(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.cleanup.message", defaultValue: "Strava does not let apps delete activities. Open each original and choose Delete from its menu. ActivityMap removes it here once Strava reports the deletion.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.cleanup.message", defaultValue: "Strava does not let apps delete activities. Open each original and choose Delete from its menu. ActivityMap removes it here once Strava reports the deletion.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeCleanupDeleted(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.cleanup.deleted", defaultValue: "Deleted", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.cleanup.deleted", defaultValue: "Deleted", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeCleanupDone(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.cleanup.done", defaultValue: "All originals are deleted.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.cleanup.done", defaultValue: "All originals are deleted.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeCleanupRemaining(_ remaining: Int, _ total: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.cleanup.remaining", defaultValue: "\(remaining) of \(total) originals still on Strava.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.cleanup.remaining", defaultValue: "\(remaining) of \(total) originals still on Strava.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergePhotosTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.photos.title", defaultValue: "Photos to add again", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.photos.title", defaultValue: "Photos to add again", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergePhotosMessage(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.photos.message", defaultValue: "Strava’s API cannot upload photos. Save them before deleting the originals, then add them to the merged activity in the Strava app.", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.photos.message", defaultValue: "Strava’s API cannot upload photos. Save them before deleting the originals, then add them to the merged activity in the Strava app.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeDone(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.done", defaultValue: "Done", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.done", defaultValue: "Done", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func mergeOpenFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.openFailed", defaultValue: "Couldn’t open Strava", table: "Presentation", locale: locale, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
+        LocalizedStringResource("merge.openFailed", defaultValue: "Couldn’t open Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "iOS merge of consecutive activities into one new Strava activity. The originals are never deleted by the app. Activity names are passed verbatim.")
     }
     static func statsRecapOpeningTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.opening.title", defaultValue: "Your year in activities", table: "Presentation", locale: locale, comment: "Yearly recap, opening card with the year and its routes.")
+        LocalizedStringResource("stats.recap.opening.title", defaultValue: "Your year in activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, opening card with the year and its routes.")
     }
     static func statsRecapOpeningCount(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.opening.count", defaultValue: "\(count) activities.", table: "Presentation", locale: locale, comment: "Yearly recap, opening card with the year and its routes.")
+        LocalizedStringResource("stats.recap.opening.count", defaultValue: "\(count) activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, opening card with the year and its routes.")
     }
     static func statsRecapOpeningCountSoFar(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.opening.countSoFar", defaultValue: "\(count) activities so far.", table: "Presentation", locale: locale, comment: "Yearly recap, opening card with the year and its routes.")
+        LocalizedStringResource("stats.recap.opening.countSoFar", defaultValue: "\(count) activities so far.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, opening card with the year and its routes.")
     }
     static func statsRecapOpeningRoutes(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.opening.routes", defaultValue: "This is where they took you.", table: "Presentation", locale: locale, comment: "Yearly recap, opening card with the year and its routes.")
+        LocalizedStringResource("stats.recap.opening.routes", defaultValue: "This is where they took you.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, opening card with the year and its routes.")
     }
     static func statsRecapOpeningElsewhere(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.opening.elsewhere", defaultValue: "Plus \(count) routes further afield", table: "Presentation", locale: locale, comment: "Yearly recap, opening card with the year and its routes.")
+        LocalizedStringResource("stats.recap.opening.elsewhere", defaultValue: "Plus \(count) routes further afield", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, opening card with the year and its routes.")
     }
     static func statsRecapTotalsDistance(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.totals.distance", defaultValue: "You covered", table: "Presentation", locale: locale, comment: "Yearly recap, totals card. The number and its unit follow the line.")
+        LocalizedStringResource("stats.recap.totals.distance", defaultValue: "You covered", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, totals card. The number and its unit follow the line.")
     }
     static func statsRecapTotalsElevation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.totals.elevation", defaultValue: "You climbed", table: "Presentation", locale: locale, comment: "Yearly recap, totals card. The number and its unit follow the line.")
+        LocalizedStringResource("stats.recap.totals.elevation", defaultValue: "You climbed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, totals card. The number and its unit follow the line.")
     }
     static func statsRecapTotalsTime(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.totals.time", defaultValue: "You were moving for", table: "Presentation", locale: locale, comment: "Yearly recap, totals card. The number and its unit follow the line.")
+        LocalizedStringResource("stats.recap.totals.time", defaultValue: "You were moving for", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, totals card. The number and its unit follow the line.")
     }
     static func statsRecapTotalsCount(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.totals.count", defaultValue: "You recorded", table: "Presentation", locale: locale, comment: "Yearly recap, totals card. The number and its unit follow the line.")
+        LocalizedStringResource("stats.recap.totals.count", defaultValue: "You recorded", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, totals card. The number and its unit follow the line.")
     }
     static func statsRecapChangeMore(_ percent: Int, _ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.change.more", defaultValue: "\(percent)% more than \(year)", table: "Presentation", locale: locale, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
+        LocalizedStringResource("stats.recap.change.more", defaultValue: "\(percent)% more than \(year)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
     }
     static func statsRecapChangeLess(_ percent: Int, _ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.change.less", defaultValue: "\(percent)% less than \(year)", table: "Presentation", locale: locale, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
+        LocalizedStringResource("stats.recap.change.less", defaultValue: "\(percent)% less than \(year)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
     }
     static func statsRecapChangeSame(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.change.same", defaultValue: "Same as \(year)", table: "Presentation", locale: locale, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
+        LocalizedStringResource("stats.recap.change.same", defaultValue: "Same as \(year)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
     }
     static func statsRecapChangeMoreSoFar(_ percent: Int, _ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.change.moreSoFar", defaultValue: "\(percent)% more than at this point in \(year)", table: "Presentation", locale: locale, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
+        LocalizedStringResource("stats.recap.change.moreSoFar", defaultValue: "\(percent)% more than at this point in \(year)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
     }
     static func statsRecapChangeLessSoFar(_ percent: Int, _ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.change.lessSoFar", defaultValue: "\(percent)% less than at this point in \(year)", table: "Presentation", locale: locale, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
+        LocalizedStringResource("stats.recap.change.lessSoFar", defaultValue: "\(percent)% less than at this point in \(year)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
     }
     static func statsRecapChangeSameSoFar(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.change.sameSoFar", defaultValue: "Same as at this point in \(year)", table: "Presentation", locale: locale, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
+        LocalizedStringResource("stats.recap.change.sameSoFar", defaultValue: "Same as at this point in \(year)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, one total compared with the previous year. SoFar: the year is still running and compared through the same date.")
     }
     static func statsRecapFactEverest(_ times: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.fact.everest", defaultValue: "You climbed Everest from sea level \(times) times.", table: "Presentation", locale: locale, comment: "Yearly recap, one closing comparison on the totals card.")
+        LocalizedStringResource("stats.recap.fact.everest", defaultValue: "You climbed Everest from sea level \(times) times.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, one closing comparison on the totals card.")
     }
     static func statsRecapFactEarth(_ percent: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.fact.earth", defaultValue: "That is \(percent)% of the way around the Earth.", table: "Presentation", locale: locale, comment: "Yearly recap, one closing comparison on the totals card.")
+        LocalizedStringResource("stats.recap.fact.earth", defaultValue: "That is \(percent)% of the way around the Earth.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, one closing comparison on the totals card.")
     }
     static func statsRecapRhythmDays(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.rhythm.days", defaultValue: "You were active on \(count) days.", table: "Presentation", locale: locale, comment: "Yearly recap, active days card.")
+        LocalizedStringResource("stats.recap.rhythm.days", defaultValue: "You were active on \(count) days.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, active days card.")
     }
     static func statsRecapRhythmDaysSoFar(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.rhythm.daysSoFar", defaultValue: "You were active on \(count) days so far.", table: "Presentation", locale: locale, comment: "Yearly recap, active days card.")
+        LocalizedStringResource("stats.recap.rhythm.daysSoFar", defaultValue: "You were active on \(count) days so far.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, active days card.")
     }
     static func statsRecapRhythmStreak(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.rhythm.streak", defaultValue: "\(count) days in a row", table: "Presentation", locale: locale, comment: "Yearly recap, active days card.")
+        LocalizedStringResource("stats.recap.rhythm.streak", defaultValue: "\(count) days in a row", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, active days card.")
     }
     static func statsRecapRhythmStreakDates(_ from: String, _ to: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.rhythm.streakDates", defaultValue: "Your longest streak, \(from) to \(to)", table: "Presentation", locale: locale, comment: "Yearly recap, active days card.")
+        LocalizedStringResource("stats.recap.rhythm.streakDates", defaultValue: "Your longest streak, \(from) to \(to)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, active days card.")
     }
     static func statsRecapSportsLead(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.sports.lead", defaultValue: "You spent the most time on", table: "Presentation", locale: locale, comment: "Yearly recap, sports by share of moving time.")
+        LocalizedStringResource("stats.recap.sports.lead", defaultValue: "You spent the most time on", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, sports by share of moving time.")
     }
     static func statsRecapSportsDetail(_ time: String, _ activities: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.sports.detail", defaultValue: "\(time), \(activities)", table: "Presentation", locale: locale, comment: "Yearly recap, sports by share of moving time.")
+        LocalizedStringResource("stats.recap.sports.detail", defaultValue: "\(time), \(activities)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, sports by share of moving time.")
     }
     static func statsRecapPeakLead(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.peak.lead", defaultValue: "Your biggest month was", table: "Presentation", locale: locale, comment: "Yearly recap, biggest month and best 30 days.")
+        LocalizedStringResource("stats.recap.peak.lead", defaultValue: "Your biggest month was", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, biggest month and best 30 days.")
     }
     static func statsRecapPeakDetail(_ unit: String, _ activities: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.peak.detail", defaultValue: "\(unit) moving, \(activities)", table: "Presentation", locale: locale, comment: "Yearly recap, biggest month and best 30 days.")
+        LocalizedStringResource("stats.recap.peak.detail", defaultValue: "\(unit) moving, \(activities)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, biggest month and best 30 days.")
     }
     static func statsRecapPeakChart(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.peak.chart", defaultValue: "Hours moving over the last 30 days", table: "Presentation", locale: locale, comment: "Yearly recap, biggest month and best 30 days.")
+        LocalizedStringResource("stats.recap.peak.chart", defaultValue: "Hours moving over the last 30 days", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, biggest month and best 30 days.")
     }
     static func statsRecapPeakBest(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.peak.best", defaultValue: "Best 30 days", table: "Presentation", locale: locale, comment: "Yearly recap, biggest month and best 30 days.")
+        LocalizedStringResource("stats.recap.peak.best", defaultValue: "Best 30 days", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, biggest month and best 30 days.")
     }
     static func statsRecapPeakBestDates(_ from: String, _ to: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.peak.bestDates", defaultValue: "\(from) to \(to)", table: "Presentation", locale: locale, comment: "Yearly recap, biggest month and best 30 days.")
+        LocalizedStringResource("stats.recap.peak.bestDates", defaultValue: "\(from) to \(to)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, biggest month and best 30 days.")
     }
     static func statsRecapStandoutsTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.standouts.title", defaultValue: "The ones that stood out", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+        LocalizedStringResource("stats.recap.standouts.title", defaultValue: "The ones that stood out", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
     }
     static func statsRecapStandoutsDistance(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.standouts.distance", defaultValue: "Longest distance", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+        LocalizedStringResource("stats.recap.standouts.distance", defaultValue: "Longest distance", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
     }
     static func statsRecapStandoutsElevation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.standouts.elevation", defaultValue: "Most climbing", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+        LocalizedStringResource("stats.recap.standouts.elevation", defaultValue: "Most climbing", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
     }
     static func statsRecapStandoutsTime(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.standouts.time", defaultValue: "Longest time out", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+        LocalizedStringResource("stats.recap.standouts.time", defaultValue: "Longest time out", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
     }
     static func statsRecapStandoutsKudos(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.standouts.kudos", defaultValue: "Most kudos", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+        LocalizedStringResource("stats.recap.standouts.kudos", defaultValue: "Most kudos", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
     }
     static func statsRecapStandoutsKudosValue(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.standouts.kudosValue", defaultValue: "\(count) kudos", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+        LocalizedStringResource("stats.recap.standouts.kudosValue", defaultValue: "\(count) kudos", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
     }
     static func statsRecapStandoutsDetail(_ values: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.standouts.detail", defaultValue: "\(values) on \(date)", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+        LocalizedStringResource("stats.recap.standouts.detail", defaultValue: "\(values) on \(date)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
     }
     static func statsRecapStandoutsUntitled(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.standouts.untitled", defaultValue: "Untitled activity", table: "Presentation", locale: locale, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
+        LocalizedStringResource("stats.recap.standouts.untitled", defaultValue: "Untitled activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, the activities that lead a kind. Kinds are joined with the list messages; later ones start in lower case.")
     }
     static func statsRecapPlacesLead(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.places.lead", defaultValue: "You passed", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+        LocalizedStringResource("stats.recap.places.lead", defaultValue: "You passed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, matched peaks, passes and huts.")
     }
     static func statsRecapPlacesOthers(_ places: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.places.others", defaultValue: "And \(places).", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+        LocalizedStringResource("stats.recap.places.others", defaultValue: "And \(places).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, matched peaks, passes and huts.")
     }
     static func statsRecapPlacesFirst(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.places.first", defaultValue: "\(count) places for the first time on record.", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+        LocalizedStringResource("stats.recap.places.first", defaultValue: "\(count) places for the first time on record.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, matched peaks, passes and huts.")
     }
     static func statsRecapPlacesVisits(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.places.visits", defaultValue: "\(count) visits", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+        LocalizedStringResource("stats.recap.places.visits", defaultValue: "\(count) visits", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, matched peaks, passes and huts.")
     }
     static func statsRecapPlacesPeak(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.places.peak", defaultValue: "\(count) peaks", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+        LocalizedStringResource("stats.recap.places.peak", defaultValue: "\(count) peaks", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, matched peaks, passes and huts.")
     }
     static func statsRecapPlacesHut(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.places.hut", defaultValue: "\(count) huts", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+        LocalizedStringResource("stats.recap.places.hut", defaultValue: "\(count) huts", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, matched peaks, passes and huts.")
     }
     static func statsRecapPlacesPass(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.places.pass", defaultValue: "\(count) passes", table: "Presentation", locale: locale, comment: "Yearly recap, matched peaks, passes and huts.")
+        LocalizedStringResource("stats.recap.places.pass", defaultValue: "\(count) passes", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, matched peaks, passes and huts.")
     }
     static func statsRecapNounPeak(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.noun.peak", defaultValue: "peak", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+        LocalizedStringResource("stats.recap.noun.peak", defaultValue: "peak", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, noun after a separately animated number.")
     }
     static func statsRecapNounPeakPlural(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.noun.peakPlural", defaultValue: "peaks", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+        LocalizedStringResource("stats.recap.noun.peakPlural", defaultValue: "peaks", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, noun after a separately animated number.")
     }
     static func statsRecapNounHut(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.noun.hut", defaultValue: "hut", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+        LocalizedStringResource("stats.recap.noun.hut", defaultValue: "hut", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, noun after a separately animated number.")
     }
     static func statsRecapNounHutPlural(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.noun.hutPlural", defaultValue: "huts", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+        LocalizedStringResource("stats.recap.noun.hutPlural", defaultValue: "huts", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, noun after a separately animated number.")
     }
     static func statsRecapNounActivity(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.noun.activity", defaultValue: "activity", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+        LocalizedStringResource("stats.recap.noun.activity", defaultValue: "activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, noun after a separately animated number.")
     }
     static func statsRecapNounActivityPlural(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.noun.activityPlural", defaultValue: "activities", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+        LocalizedStringResource("stats.recap.noun.activityPlural", defaultValue: "activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, noun after a separately animated number.")
     }
     static func statsRecapNounPass(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.noun.pass", defaultValue: "pass", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+        LocalizedStringResource("stats.recap.noun.pass", defaultValue: "pass", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, noun after a separately animated number.")
     }
     static func statsRecapNounPassPlural(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.noun.passPlural", defaultValue: "passes", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+        LocalizedStringResource("stats.recap.noun.passPlural", defaultValue: "passes", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, noun after a separately animated number.")
     }
     static func statsRecapNounActivities(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.noun.activities", defaultValue: "\(count) activities", table: "Presentation", locale: locale, comment: "Yearly recap, noun after a separately animated number.")
+        LocalizedStringResource("stats.recap.noun.activities", defaultValue: "\(count) activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, noun after a separately animated number.")
     }
     static func statsRecapListNext(_ first: String, _ next: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.list.next", defaultValue: "\(first), \(next)", table: "Presentation", locale: locale, comment: "Yearly recap, joins parts of a sentence.")
+        LocalizedStringResource("stats.recap.list.next", defaultValue: "\(first), \(next)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, joins parts of a sentence.")
     }
     static func statsRecapListLast(_ first: String, _ last: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.list.last", defaultValue: "\(first) and \(last)", table: "Presentation", locale: locale, comment: "Yearly recap, joins parts of a sentence.")
+        LocalizedStringResource("stats.recap.list.last", defaultValue: "\(first) and \(last)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, joins parts of a sentence.")
     }
     static func statsRecapSummaryComplete(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.summary.complete", defaultValue: "That was your", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+        LocalizedStringResource("stats.recap.summary.complete", defaultValue: "That was your", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, labels and values of the closing summary.")
     }
     static func statsRecapSummarySoFar(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.summary.soFar", defaultValue: "So far, that is your", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+        LocalizedStringResource("stats.recap.summary.soFar", defaultValue: "So far, that is your", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, labels and values of the closing summary.")
     }
     static func statsRecapSummaryDistance(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.summary.distance", defaultValue: "Distance", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+        LocalizedStringResource("stats.recap.summary.distance", defaultValue: "Distance", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, labels and values of the closing summary.")
     }
     static func statsRecapSummaryElevation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.summary.elevation", defaultValue: "Climbing", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+        LocalizedStringResource("stats.recap.summary.elevation", defaultValue: "Climbing", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, labels and values of the closing summary.")
     }
     static func statsRecapSummaryTime(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.summary.time", defaultValue: "Moving time", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+        LocalizedStringResource("stats.recap.summary.time", defaultValue: "Moving time", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, labels and values of the closing summary.")
     }
     static func statsRecapSummaryActiveDays(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.summary.activeDays", defaultValue: "Active days", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+        LocalizedStringResource("stats.recap.summary.activeDays", defaultValue: "Active days", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, labels and values of the closing summary.")
     }
     static func statsRecapSummaryLongestStreak(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.summary.longestStreak", defaultValue: "Longest streak", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+        LocalizedStringResource("stats.recap.summary.longestStreak", defaultValue: "Longest streak", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, labels and values of the closing summary.")
     }
     static func statsRecapSummaryTopSport(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.summary.topSport", defaultValue: "Top sport", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+        LocalizedStringResource("stats.recap.summary.topSport", defaultValue: "Top sport", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, labels and values of the closing summary.")
     }
     static func statsRecapSummaryBiggestMonth(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.summary.biggestMonth", defaultValue: "Biggest month", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+        LocalizedStringResource("stats.recap.summary.biggestMonth", defaultValue: "Biggest month", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, labels and values of the closing summary.")
     }
     static func statsRecapSummaryHighestPlace(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.summary.highestPlace", defaultValue: "Highest place", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+        LocalizedStringResource("stats.recap.summary.highestPlace", defaultValue: "Highest place", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, labels and values of the closing summary.")
     }
     static func statsRecapSummaryStreakValue(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.summary.streakValue", defaultValue: "\(count) days", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+        LocalizedStringResource("stats.recap.summary.streakValue", defaultValue: "\(count) days", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, labels and values of the closing summary.")
     }
     static func statsRecapSummaryPlaceValue(_ name: String, _ height: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.summary.placeValue", defaultValue: "\(name), \(height)", table: "Presentation", locale: locale, comment: "Yearly recap, labels and values of the closing summary.")
+        LocalizedStringResource("stats.recap.summary.placeValue", defaultValue: "\(name), \(height)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, labels and values of the closing summary.")
     }
     static func statsRecapCardOpening(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.card.opening", defaultValue: "Your routes", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+        LocalizedStringResource("stats.recap.card.opening", defaultValue: "Your routes", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, card name announced to assistive technology.")
     }
     static func statsRecapCardTotals(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.card.totals", defaultValue: "Totals", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+        LocalizedStringResource("stats.recap.card.totals", defaultValue: "Totals", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, card name announced to assistive technology.")
     }
     static func statsRecapCardRhythm(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.card.rhythm", defaultValue: "Active days", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+        LocalizedStringResource("stats.recap.card.rhythm", defaultValue: "Active days", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, card name announced to assistive technology.")
     }
     static func statsRecapCardSports(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.card.sports", defaultValue: "Sports", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+        LocalizedStringResource("stats.recap.card.sports", defaultValue: "Sports", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, card name announced to assistive technology.")
     }
     static func statsRecapCardPeak(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.card.peak", defaultValue: "Biggest month and best 30 days", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+        LocalizedStringResource("stats.recap.card.peak", defaultValue: "Biggest month and best 30 days", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, card name announced to assistive technology.")
     }
     static func statsRecapCardStandouts(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.card.standouts", defaultValue: "Standout activities", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+        LocalizedStringResource("stats.recap.card.standouts", defaultValue: "Standout activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, card name announced to assistive technology.")
     }
     static func statsRecapCardPlaces(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.card.places", defaultValue: "Places", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+        LocalizedStringResource("stats.recap.card.places", defaultValue: "Places", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, card name announced to assistive technology.")
     }
     static func statsRecapCardSummary(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.card.summary", defaultValue: "Summary", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+        LocalizedStringResource("stats.recap.card.summary", defaultValue: "Summary", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, card name announced to assistive technology.")
     }
     static func statsRecapCardPosition(_ title: String, _ position: Int, _ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.card.position", defaultValue: "\(title), card \(position) of \(count)", table: "Presentation", locale: locale, comment: "Yearly recap, card name announced to assistive technology.")
+        LocalizedStringResource("stats.recap.card.position", defaultValue: "\(title), card \(position) of \(count)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, card name announced to assistive technology.")
     }
     static func statsRecapControlPrevious(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.control.previous", defaultValue: "Previous card", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+        LocalizedStringResource("stats.recap.control.previous", defaultValue: "Previous card", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, control label for assistive technology.")
     }
     static func statsRecapControlNext(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.control.next", defaultValue: "Next card", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+        LocalizedStringResource("stats.recap.control.next", defaultValue: "Next card", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, control label for assistive technology.")
     }
     static func statsRecapControlPause(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.control.pause", defaultValue: "Pause recap", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+        LocalizedStringResource("stats.recap.control.pause", defaultValue: "Pause recap", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, control label for assistive technology.")
     }
     static func statsRecapControlPlay(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.control.play", defaultValue: "Play recap", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+        LocalizedStringResource("stats.recap.control.play", defaultValue: "Play recap", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, control label for assistive technology.")
     }
     static func statsRecapControlReplay(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.control.replay", defaultValue: "Replay recap", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+        LocalizedStringResource("stats.recap.control.replay", defaultValue: "Replay recap", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, control label for assistive technology.")
     }
     static func statsRecapControlClose(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.control.close", defaultValue: "Close recap", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+        LocalizedStringResource("stats.recap.control.close", defaultValue: "Close recap", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, control label for assistive technology.")
     }
     static func statsRecapControlYear(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.control.year", defaultValue: "Recap year", table: "Presentation", locale: locale, comment: "Yearly recap, control label for assistive technology.")
+        LocalizedStringResource("stats.recap.control.year", defaultValue: "Recap year", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, control label for assistive technology.")
     }
     static func statsRecapStateLoading(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.state.loading", defaultValue: "Loading your whole year…", table: "Presentation", locale: locale, comment: "Yearly recap, shown when there is no story to play.")
+        LocalizedStringResource("stats.recap.state.loading", defaultValue: "Loading your whole year…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, shown when there is no story to play.")
     }
     static func statsRecapStateFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.state.failed", defaultValue: "Could not load your activity history.", table: "Presentation", locale: locale, comment: "Yearly recap, shown when there is no story to play.")
+        LocalizedStringResource("stats.recap.state.failed", defaultValue: "Could not load your activity history.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, shown when there is no story to play.")
     }
     static func statsRecapStateEmpty(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.state.empty", defaultValue: "No activities in \(year).", table: "Presentation", locale: locale, comment: "Yearly recap, shown when there is no story to play.")
+        LocalizedStringResource("stats.recap.state.empty", defaultValue: "No activities in \(year).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, shown when there is no story to play.")
     }
     static func statsRecapStatePickYear(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.state.pickYear", defaultValue: "Pick another year above.", table: "Presentation", locale: locale, comment: "Yearly recap, shown when there is no story to play.")
+        LocalizedStringResource("stats.recap.state.pickYear", defaultValue: "Pick another year above.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, shown when there is no story to play.")
     }
     static func statsRecapEntryTitle(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.entry.title", defaultValue: "\(year) recap", table: "Presentation", locale: locale, comment: "Yearly recap, how the Stats dashboard offers it.")
+        LocalizedStringResource("stats.recap.entry.title", defaultValue: "\(year) recap", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, how the Stats dashboard offers it.")
     }
     static func statsRecapEntrySoFar(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.entry.soFar", defaultValue: "Your \(year) so far", table: "Presentation", locale: locale, comment: "Yearly recap, how the Stats dashboard offers it.")
+        LocalizedStringResource("stats.recap.entry.soFar", defaultValue: "Your \(year) so far", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, how the Stats dashboard offers it.")
     }
     static func statsRecapEntryReady(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.entry.ready", defaultValue: "Your \(year) is ready", table: "Presentation", locale: locale, comment: "Yearly recap, how the Stats dashboard offers it.")
+        LocalizedStringResource("stats.recap.entry.ready", defaultValue: "Your \(year) is ready", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, how the Stats dashboard offers it.")
     }
     static func statsRecapEntryDetail(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.entry.detail", defaultValue: "\(count) activities, one short story", table: "Presentation", locale: locale, comment: "Yearly recap, how the Stats dashboard offers it.")
+        LocalizedStringResource("stats.recap.entry.detail", defaultValue: "\(count) activities, one short story", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, how the Stats dashboard offers it.")
     }
     static func statsRecapEntryPlay(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.entry.play", defaultValue: "Play", table: "Presentation", locale: locale, comment: "Yearly recap, how the Stats dashboard offers it.")
+        LocalizedStringResource("stats.recap.entry.play", defaultValue: "Play", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, how the Stats dashboard offers it.")
     }
     static func statsRecapEntryHide(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.recap.entry.hide", defaultValue: "Hide the \(year) recap banner", table: "Presentation", locale: locale, comment: "Yearly recap, how the Stats dashboard offers it.")
+        LocalizedStringResource("stats.recap.entry.hide", defaultValue: "Hide the \(year) recap banner", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, how the Stats dashboard offers it.")
     }
     static func mergeClose(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.close", defaultValue: "Close merge", table: "Presentation", locale: locale, comment: "Web Merge dialog. Accessible name of the dialog close button.")
+        LocalizedStringResource("merge.close", defaultValue: "Close merge", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web Merge dialog. Accessible name of the dialog close button.")
     }
     static func mergeActionLabel(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.actionLabel", defaultValue: "Merge \(count) selected activities", table: "Presentation", locale: locale, comment: "Web selection bar: accessible name and tooltip of the icon-only Merge button. The native menu item is merge.action.")
+        LocalizedStringResource("merge.actionLabel", defaultValue: "Merge \(count) selected activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web selection bar: accessible name and tooltip of the icon-only Merge button. The native menu item is merge.action.")
     }
     static func mergeSubmitWeb(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.submitWeb", defaultValue: "Merge on Strava", table: "Presentation", locale: locale, comment: "Web Merge dialog. Visible submit button; native keeps the short navigation-bar label merge.submit with merge.submitHint.")
+        LocalizedStringResource("merge.submitWeb", defaultValue: "Merge on Strava", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web Merge dialog. Visible submit button; native keeps the short navigation-bar label merge.submit with merge.submitHint.")
     }
     static func mergeSubmitting(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.submitting", defaultValue: "Merging…", table: "Presentation", locale: locale, comment: "Web Merge dialog. Submit button while the upload is running.")
+        LocalizedStringResource("merge.submitting", defaultValue: "Merging…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web Merge dialog. Submit button while the upload is running.")
     }
     static func mergeDownloadFile(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.downloadFile", defaultValue: "Download FIT", table: "Presentation", locale: locale, comment: "Web Merge dialog. Downloads the merged recording without uploading it. Native shares the file instead (merge.shareFile).")
+        LocalizedStringResource("merge.downloadFile", defaultValue: "Download FIT", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web Merge dialog. Downloads the merged recording without uploading it. Native shares the file instead (merge.shareFile).")
     }
     static func mergePreparingDownload(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.preparingDownload", defaultValue: "Preparing…", table: "Presentation", locale: locale, comment: "Web Merge dialog. Download button while the merged file is being built.")
+        LocalizedStringResource("merge.preparingDownload", defaultValue: "Preparing…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web Merge dialog. Download button while the merged file is being built.")
     }
     static func mergeFailedDuplicateDownload(_ uploadPage: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.failed.duplicateDownload", defaultValue: "Strava treats the merged activity as a duplicate of an original. Download the merged file, delete the originals on Strava, then upload the file on \(uploadPage).", table: "Presentation", locale: locale, comment: "Web Merge dialog. Duplicate rejection recovery. uploadPage is merge.failed.uploadPageLink rendered as a link. Native uses merge.failed.duplicate with a separate button.")
+        LocalizedStringResource("merge.failed.duplicateDownload", defaultValue: "Strava treats the merged activity as a duplicate of an original. Download the merged file, delete the originals on Strava, then upload the file on \(uploadPage).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web Merge dialog. Duplicate rejection recovery. uploadPage is merge.failed.uploadPageLink rendered as a link. Native uses merge.failed.duplicate with a separate button.")
     }
     static func mergeFailedUploadPageLink(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.failed.uploadPageLink", defaultValue: "Strava’s upload page", table: "Presentation", locale: locale, comment: "Web Merge dialog. Link text inserted into merge.failed.duplicateDownload.")
+        LocalizedStringResource("merge.failed.uploadPageLink", defaultValue: "Strava’s upload page", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web Merge dialog. Link text inserted into merge.failed.duplicateDownload.")
     }
     static func mergePhotosOpenHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.photos.openHint", defaultValue: "Open full size to save", table: "Presentation", locale: locale, comment: "Web Merge dialog. Tooltip of a photo thumbnail that opens the full-size image.")
+        LocalizedStringResource("merge.photos.openHint", defaultValue: "Open full size to save", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web Merge dialog. Tooltip of a photo thumbnail that opens the full-size image.")
     }
     static func mergePhotosAlt(_ name: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.photos.alt", defaultValue: "Photo from \(name)", table: "Presentation", locale: locale, comment: "Web Merge dialog. Alternative text of a photo without a caption; name is the verbatim activity name.")
+        LocalizedStringResource("merge.photos.alt", defaultValue: "Photo from \(name)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web Merge dialog. Alternative text of a photo without a caption; name is the verbatim activity name.")
     }
     static func mergePhotosAltOriginal(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("merge.photos.altOriginal", defaultValue: "Photo from an original", table: "Presentation", locale: locale, comment: "Web Merge dialog. Alternative text of a photo without a caption when the activity name is unknown.")
+        LocalizedStringResource("merge.photos.altOriginal", defaultValue: "Photo from an original", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web Merge dialog. Alternative text of a photo without a caption when the activity name is unknown.")
     }
     static func sharingClose(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.close", defaultValue: "Close Share activities", table: "Presentation", locale: locale, comment: "Web share dialog. Accessible name of the dialog close button.")
+        LocalizedStringResource("sharing.close", defaultValue: "Close Share activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Accessible name of the dialog close button.")
     }
     static func sharingShareCount(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.shareCount", defaultValue: "Share \(count) activities", table: "Presentation", locale: locale, comment: "Web share dialog. Title of the configuration step.")
+        LocalizedStringResource("sharing.shareCount", defaultValue: "Share \(count) activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Title of the configuration step.")
     }
     static func sharingShareSelectedCount(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.shareSelectedCount", defaultValue: "Share \(count) selected activities", table: "Presentation", locale: locale, comment: "Web selection bar: accessible name and tooltip of the icon-only Share button.")
+        LocalizedStringResource("sharing.shareSelectedCount", defaultValue: "Share \(count) selected activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web selection bar: accessible name and tooltip of the icon-only Share button.")
     }
     static func sharingTooMany(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.tooMany", defaultValue: "A link can share up to 200 activities. Choose a smaller group.", table: "Presentation", locale: locale, comment: "Web share dialog. Blocks creating a link for more than the server limit.")
+        LocalizedStringResource("sharing.tooMany", defaultValue: "A link can share up to 200 activities. Choose a smaller group.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Blocks creating a link for more than the server limit.")
     }
     static func sharingCreateFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.createFailed", defaultValue: "Could not create share link", table: "Presentation", locale: locale, comment: "Web share dialog. Error toast title.")
+        LocalizedStringResource("sharing.createFailed", defaultValue: "Could not create share link", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Error toast title.")
     }
     static func sharingTryAgain(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.tryAgain", defaultValue: "Please try again.", table: "Presentation", locale: locale, comment: "Web share dialog. Error toast description when the server gave no reason.")
+        LocalizedStringResource("sharing.tryAgain", defaultValue: "Please try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Error toast description when the server gave no reason.")
     }
     static func sharingCopyNow(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.copyNow", defaultValue: "Copy it now. For your privacy, the full link is only shown once.", table: "Presentation", locale: locale, comment: "Web share dialog. Created-link step. Native uses sharing.shareOrCopyItNowTheFullLink for its sheet.")
+        LocalizedStringResource("sharing.copyNow", defaultValue: "Copy it now. For your privacy, the full link is only shown once.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Created-link step. Native uses sharing.shareOrCopyItNowTheFullLink for its sheet.")
     }
     static func sharingCopy(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.copy", defaultValue: "Copy", table: "Presentation", locale: locale, comment: "Web share dialog. Copies the created link.")
+        LocalizedStringResource("sharing.copy", defaultValue: "Copy", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Copies the created link.")
     }
     static func sharingCopied(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.copied", defaultValue: "Copied", table: "Presentation", locale: locale, comment: "Web share dialog. Copy button after the link was copied.")
+        LocalizedStringResource("sharing.copied", defaultValue: "Copied", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Copy button after the link was copied.")
     }
     static func sharingEmptySelection(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.emptySelection", defaultValue: "Open an activity’s details to share just that activity. To share a group from the map, turn on Combine selections and select the activities you want to include.", table: "Presentation", locale: locale, comment: "Web share dialog. Shown when the dialog opens without any activity.")
+        LocalizedStringResource("sharing.emptySelection", defaultValue: "Open an activity’s details to share just that activity. To share a group from the map, turn on Combine selections and select the activities you want to include.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Shown when the dialog opens without any activity.")
     }
     static func sharingAnyoneCanView(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.anyoneCanView", defaultValue: "Anyone with this link can view these activities on a map until it expires or you revoke it.", table: "Presentation", locale: locale, comment: "Web share dialog. Description of the configuration step.")
+        LocalizedStringResource("sharing.anyoneCanView", defaultValue: "Anyone with this link can view these activities on a map until it expires or you revoke it.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Description of the configuration step.")
     }
     static func sharingActivitiesToShare(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.activitiesToShare", defaultValue: "Activities to share", table: "Presentation", locale: locale, comment: "Web share dialog. Accessible name of the list of activities in the link.")
+        LocalizedStringResource("sharing.activitiesToShare", defaultValue: "Activities to share", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Accessible name of the list of activities in the link.")
     }
     static func sharingScopeDisclosure(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.scopeDisclosure", defaultValue: "Shares route, elevation profile, name, sport, date and time, distance, moving time, elevation gain and average speed. Heart rate, power, calories, social information, descriptions and photos are excluded. Private Strava activities are omitted from the shared map.", table: "Presentation", locale: locale, comment: "Web share dialog. Complete disclosure of shared and excluded fields.")
+        LocalizedStringResource("sharing.scopeDisclosure", defaultValue: "Shares route, elevation profile, name, sport, date and time, distance, moving time, elevation gain and average speed. Heart rate, power, calories, social information, descriptions and photos are excluded. Private Strava activities are omitted from the shared map.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Complete disclosure of shared and excluded fields.")
     }
     static func sharingEndsHidden(_ meters: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.endsHidden", defaultValue: "Otherwise the first and last \(meters) m are hidden.", table: "Presentation", locale: locale, comment: "Web share dialog. Explains the Show start and finish switch; meters is the trim distance.")
+        LocalizedStringResource("sharing.endsHidden", defaultValue: "Otherwise the first and last \(meters) m are hidden.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Explains the Show start and finish switch; meters is the trim distance.")
     }
     static func sharingRevokedTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.revokedTitle", defaultValue: "Share link revoked", table: "Presentation", locale: locale, comment: "Web share dialog. Success toast title.")
+        LocalizedStringResource("sharing.revokedTitle", defaultValue: "Share link revoked", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Success toast title.")
     }
     static func sharingRevokedDescription(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.revokedDescription", defaultValue: "The link no longer grants access.", table: "Presentation", locale: locale, comment: "Web share dialog. Success toast description.")
+        LocalizedStringResource("sharing.revokedDescription", defaultValue: "The link no longer grants access.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Success toast description.")
     }
     static func sharingRevokeFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.revokeFailed", defaultValue: "Could not revoke share link", table: "Presentation", locale: locale, comment: "Web share dialog. Error toast title.")
+        LocalizedStringResource("sharing.revokeFailed", defaultValue: "Could not revoke share link", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Error toast title.")
     }
     static func sharingRevokeImmediate(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.revokeImmediate", defaultValue: "Revoking a link takes effect immediately.", table: "Presentation", locale: locale, comment: "Web share dialog. Description of the Your links view.")
+        LocalizedStringResource("sharing.revokeImmediate", defaultValue: "Revoking a link takes effect immediately.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Description of the Your links view.")
     }
     static func sharingRevokedAt(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.revokedAt", defaultValue: "Revoked \(date)", table: "Presentation", locale: locale, comment: "Web share dialog. Link row detail; date is a formatted timestamp.")
+        LocalizedStringResource("sharing.revokedAt", defaultValue: "Revoked \(date)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Link row detail; date is a formatted timestamp.")
     }
     static func sharingExpiredAt(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.expiredAt", defaultValue: "Expired \(date)", table: "Presentation", locale: locale, comment: "Web share dialog. Link row detail; date is a formatted timestamp.")
+        LocalizedStringResource("sharing.expiredAt", defaultValue: "Expired \(date)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Link row detail; date is a formatted timestamp.")
     }
     static func sharingExpiresAt(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.expiresAt", defaultValue: "Expires \(date)", table: "Presentation", locale: locale, comment: "Web share dialog. Link row detail; date is a formatted timestamp.")
+        LocalizedStringResource("sharing.expiresAt", defaultValue: "Expires \(date)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Link row detail; date is a formatted timestamp.")
     }
     static func sharingRecapEntry(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.entry", defaultValue: "Share stats", table: "Presentation", locale: locale, comment: "Yearly stats link. Button in the open yearly recap. Shares totals only, never activities.")
+        LocalizedStringResource("sharing.recap.entry", defaultValue: "Share stats", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Button in the open yearly recap. Shares totals only, never activities.")
     }
     static func sharingRecapTitle(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.title", defaultValue: "Share your \(year) stats", table: "Presentation", locale: locale, comment: "Yearly stats link. Dialog title.")
+        LocalizedStringResource("sharing.recap.title", defaultValue: "Share your \(year) stats", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Dialog title.")
     }
     static func sharingRecapScope(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.scope", defaultValue: "Anyone with the link sees only the stats below. Your activities, routes and map are not shared.", table: "Presentation", locale: locale, comment: "Yearly stats link. Privacy statement in the dialog, above the exact stats. Must stay literally true.")
+        LocalizedStringResource("sharing.recap.scope", defaultValue: "Anyone with the link sees only the stats below. Your activities, routes and map are not shared.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Privacy statement in the dialog, above the exact stats. Must stay literally true.")
     }
     static func sharingRecapPrivateLeftOut(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.privateLeftOut", defaultValue: "Activities set to “Only You” on Strava are not counted, nor are ones whose visibility Strava has not confirmed. These totals can be lower than in your recap.", table: "Presentation", locale: locale, comment: "Yearly stats link. Explains why shared totals can differ. “Only You” is Strava’s own label.")
+        LocalizedStringResource("sharing.recap.privateLeftOut", defaultValue: "Activities set to “Only You” on Strava are not counted, nor are ones whose visibility Strava has not confirmed. These totals can be lower than in your recap.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Explains why shared totals can differ. “Only You” is Strava’s own label.")
     }
     static func sharingRecapLive(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.live", defaultValue: "The stats are added up again each time the link is opened.", table: "Presentation", locale: locale, comment: "Yearly stats link. The shared numbers follow later changes.")
+        LocalizedStringResource("sharing.recap.live", defaultValue: "The stats are added up again each time the link is opened.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. The shared numbers follow later changes.")
     }
     static func sharingRecapImporting(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.importing", defaultValue: "Your activities are still being imported. These totals will go up until that is done.", table: "Presentation", locale: locale, comment: "Yearly stats link. Shown before the first import has finished.")
+        LocalizedStringResource("sharing.recap.importing", defaultValue: "Your activities are still being imported. These totals will go up until that is done.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Shown before the first import has finished.")
     }
     static func sharingRecapAccountChanged(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.accountChanged", defaultValue: "You are now signed in with another account. These are its stats: check them before creating a link.", table: "Presentation", locale: locale, comment: "Yearly stats link. After the signed-in account changed in another tab, above the new account’s stats.")
+        LocalizedStringResource("sharing.recap.accountChanged", defaultValue: "You are now signed in with another account. These are its stats: check them before creating a link.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. After the signed-in account changed in another tab, above the new account’s stats.")
     }
     static func sharingRecapReconnect(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.reconnect", defaultValue: "ActivityMap can’t read your activities on Strava. Connect Strava again and allow access to your activities to share stats.", table: "Presentation", locale: locale, comment: "Yearly stats link. Instead of the stats when Strava access is missing.")
+        LocalizedStringResource("sharing.recap.reconnect", defaultValue: "ActivityMap can’t read your activities on Strava. Connect Strava again and allow access to your activities to share stats.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Instead of the stats when Strava access is missing.")
     }
     static func sharingRecapShowName(_ name: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.showName", defaultValue: "Show my first name (\(name))", table: "Presentation", locale: locale, comment: "Yearly stats link. Switch, off by default.")
+        LocalizedStringResource("sharing.recap.showName", defaultValue: "Show my first name (\(name))", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Switch, off by default.")
     }
     static func sharingRecapNameHidden(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.nameHidden", defaultValue: "Off: the page does not say whose stats these are.", table: "Presentation", locale: locale, comment: "Yearly stats link. Under the first-name switch.")
+        LocalizedStringResource("sharing.recap.nameHidden", defaultValue: "Off: the page does not say whose stats these are.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Under the first-name switch.")
     }
     static func sharingRecapEmpty(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.empty", defaultValue: "There is nothing to share for \(year): no activities, or only ones that shared stats leave out, such as those set to “Only You” on Strava.", table: "Presentation", locale: locale, comment: "Yearly stats link. Shown instead of the stats when all totals are zero.")
+        LocalizedStringResource("sharing.recap.empty", defaultValue: "There is nothing to share for \(year): no activities, or only ones that shared stats leave out, such as those set to “Only You” on Strava.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Shown instead of the stats when all totals are zero.")
     }
     static func sharingRecapLoading(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.loading", defaultValue: "Adding up your stats…", table: "Presentation", locale: locale, comment: "Yearly stats link. While the server calculates the preview.")
+        LocalizedStringResource("sharing.recap.loading", defaultValue: "Adding up your stats…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. While the server calculates the preview.")
     }
     static func sharingRecapLoadFailed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.loadFailed", defaultValue: "Couldn’t add up your stats. Check your connection and try again.", table: "Presentation", locale: locale, comment: "Yearly stats link. Preview failed to load.")
+        LocalizedStringResource("sharing.recap.loadFailed", defaultValue: "Couldn’t add up your stats. Check your connection and try again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Preview failed to load.")
     }
     static func sharingRecapCreated(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.created", defaultValue: "Send this link to anyone you want to see your stats. It cannot be shown again.", table: "Presentation", locale: locale, comment: "Yearly stats link. After creation; the link is shown once.")
+        LocalizedStringResource("sharing.recap.created", defaultValue: "Send this link to anyone you want to see your stats. It cannot be shown again.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. After creation; the link is shown once.")
     }
     static func sharingRecapSend(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.send", defaultValue: "Send…", table: "Presentation", locale: locale, comment: "Yearly stats link. Opens the system share sheet with the new link.")
+        LocalizedStringResource("sharing.recap.send", defaultValue: "Send…", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Opens the system share sheet with the new link.")
     }
     static func sharingRecapLinkTitle(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.linkTitle", defaultValue: "\(year) stats", table: "Presentation", locale: locale, comment: "Yearly stats link. A yearly stats link in the list of share links.")
+        LocalizedStringResource("sharing.recap.linkTitle", defaultValue: "\(year) stats", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. A yearly stats link in the list of share links.")
     }
     static func sharingRecapLinkDetail(_ detail: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.linkDetail", defaultValue: "Stats only · \(detail)", table: "Presentation", locale: locale, comment: "Yearly stats link. Under a yearly stats link; detail is its expiry or status.")
+        LocalizedStringResource("sharing.recap.linkDetail", defaultValue: "Stats only · \(detail)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Under a yearly stats link; detail is its expiry or status.")
     }
     static func sharingRecapPageNamed(_ name: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.page.named", defaultValue: "\(name)’s year in numbers", table: "Presentation", locale: locale, comment: "Yearly stats link. Heading of the shared page.")
+        LocalizedStringResource("sharing.recap.page.named", defaultValue: "\(name)’s year in numbers", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Heading of the shared page.")
     }
     static func sharingRecapPageUnnamed(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.page.unnamed", defaultValue: "A year in numbers", table: "Presentation", locale: locale, comment: "Yearly stats link. Heading of the shared page when the name is not shared.")
+        LocalizedStringResource("sharing.recap.page.unnamed", defaultValue: "A year in numbers", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Heading of the shared page when the name is not shared.")
     }
     static func sharingRecapPageSoFar(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.page.soFar", defaultValue: "so far", table: "Presentation", locale: locale, comment: "Yearly stats link. After the year while it is still running.")
+        LocalizedStringResource("sharing.recap.page.soFar", defaultValue: "so far", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. After the year while it is still running.")
     }
     static func sharingRecapPageActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.page.activities", defaultValue: "Activities", table: "Presentation", locale: locale, comment: "Yearly stats link. Label of a count.")
+        LocalizedStringResource("sharing.recap.page.activities", defaultValue: "Activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Label of a count.")
     }
     static func sharingRecapPageTime(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.page.time", defaultValue: "Moving time", table: "Presentation", locale: locale, comment: "Yearly stats link. Label of a total.")
+        LocalizedStringResource("sharing.recap.page.time", defaultValue: "Moving time", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Label of a total.")
     }
     static func sharingRecapPageStreakDays(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.page.streakDays", defaultValue: "\(count) days", table: "Presentation", locale: locale, comment: "Yearly stats link. Length of the longest streak.")
+        LocalizedStringResource("sharing.recap.page.streakDays", defaultValue: "\(count) days", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Length of the longest streak.")
     }
     static func sharingRecapPageSports(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.page.sports", defaultValue: "Sports by moving time", table: "Presentation", locale: locale, comment: "Yearly stats link. Section heading.")
+        LocalizedStringResource("sharing.recap.page.sports", defaultValue: "Sports by moving time", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Section heading.")
     }
     static func sharingRecapPageMonths(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.page.months", defaultValue: "Moving time per month", table: "Presentation", locale: locale, comment: "Yearly stats link. Section heading.")
+        LocalizedStringResource("sharing.recap.page.months", defaultValue: "Moving time per month", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Section heading.")
     }
     static func sharingRecapPageMonthValue(_ month: String, _ value: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.page.monthValue", defaultValue: "\(month): \(value)", table: "Presentation", locale: locale, comment: "Yearly stats link. One month for screen readers.")
+        LocalizedStringResource("sharing.recap.page.monthValue", defaultValue: "\(month): \(value)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. One month for screen readers.")
     }
     static func sharingRecapPageStatsOnly(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.page.statsOnly", defaultValue: "This page shares stats only. It gives no access to activities, routes or maps.", table: "Presentation", locale: locale, comment: "Yearly stats link. Footer of the shared page. Must stay literally true.")
+        LocalizedStringResource("sharing.recap.page.statsOnly", defaultValue: "This page shares stats only. It gives no access to activities, routes or maps.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Footer of the shared page. Must stay literally true.")
     }
     static func sharingRecapPageExpires(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.page.expires", defaultValue: "Link expires \(date)", table: "Presentation", locale: locale, comment: "Yearly stats link. Footer of the shared page.")
+        LocalizedStringResource("sharing.recap.page.expires", defaultValue: "Link expires \(date)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Footer of the shared page.")
     }
     static func sharingRecapCompareButton(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.compare.button", defaultValue: "Compare with mine", table: "Presentation", locale: locale, comment: "Yearly stats link. Button at the end of the shared page.")
+        LocalizedStringResource("sharing.recap.compare.button", defaultValue: "Compare with mine", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Button at the end of the shared page.")
     }
     static func sharingRecapCompareButtonHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.compare.buttonHint", defaultValue: "Sign in with Strava to see both years side by side. Only you see the comparison.", table: "Presentation", locale: locale, comment: "Yearly stats link. Under Compare with mine.")
+        LocalizedStringResource("sharing.recap.compare.buttonHint", defaultValue: "Sign in with Strava to see both years side by side. Only you see the comparison.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Under Compare with mine.")
     }
     static func sharingRecapCompareTitle(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.compare.title", defaultValue: "\(year), side by side", table: "Presentation", locale: locale, comment: "Yearly stats link. Heading of the comparison page.")
+        LocalizedStringResource("sharing.recap.compare.title", defaultValue: "\(year), side by side", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Heading of the comparison page.")
     }
     static func sharingRecapCompareYou(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.compare.you", defaultValue: "You", table: "Presentation", locale: locale, comment: "Yearly stats link. Column of the signed-in visitor.")
+        LocalizedStringResource("sharing.recap.compare.you", defaultValue: "You", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Column of the signed-in visitor.")
     }
     static func sharingRecapCompareThem(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.compare.them", defaultValue: "Them", table: "Presentation", locale: locale, comment: "Yearly stats link. Column of the person who shared, when their name is not shared.")
+        LocalizedStringResource("sharing.recap.compare.them", defaultValue: "Them", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Column of the person who shared, when their name is not shared.")
     }
     static func sharingRecapComparePrivate(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.compare.private", defaultValue: "Only you see this comparison. Your stats are not sent to the person who shared this link.", table: "Presentation", locale: locale, comment: "Yearly stats link. Privacy statement on the comparison page. Must stay literally true.")
+        LocalizedStringResource("sharing.recap.compare.private", defaultValue: "Only you see this comparison. Your stats are not sent to the person who shared this link.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Privacy statement on the comparison page. Must stay literally true.")
     }
     static func sharingRecapCompareMethod(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.compare.method", defaultValue: "Activities set to “Only You” on Strava, or whose visibility Strava has not confirmed, are left out on both sides.", table: "Presentation", locale: locale, comment: "Yearly stats link. How both sides are counted.")
+        LocalizedStringResource("sharing.recap.compare.method", defaultValue: "Activities set to “Only You” on Strava, or whose visibility Strava has not confirmed, are left out on both sides.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. How both sides are counted.")
     }
     static func sharingRecapCompareSignIn(_ year: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.compare.signIn", defaultValue: "Connect Strava to add up your own \(year).", table: "Presentation", locale: locale, comment: "Yearly stats link. Signed-out comparison page.")
+        LocalizedStringResource("sharing.recap.compare.signIn", defaultValue: "Connect Strava to add up your own \(year).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Signed-out comparison page.")
     }
     static func sharingRecapCompareReconnect(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.compare.reconnect", defaultValue: "ActivityMap can’t read your activities on Strava. Connect again and allow access to your activities to compare.", table: "Presentation", locale: locale, comment: "Yearly stats link. Comparison page when the visitor’s Strava access is missing, above the connect button.")
+        LocalizedStringResource("sharing.recap.compare.reconnect", defaultValue: "ActivityMap can’t read your activities on Strava. Connect again and allow access to your activities to compare.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Comparison page when the visitor’s Strava access is missing, above the connect button.")
     }
     static func sharingRecapCompareImporting(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.compare.importing", defaultValue: "Your activities are being imported from Strava. The comparison appears here once your list is complete.", table: "Presentation", locale: locale, comment: "Yearly stats link. New account on the comparison page; refreshes by itself.")
+        LocalizedStringResource("sharing.recap.compare.importing", defaultValue: "Your activities are being imported from Strava. The comparison appears here once your list is complete.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. New account on the comparison page; refreshes by itself.")
     }
     static func sharingRecapCompareOwn(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.compare.own", defaultValue: "This is your own link. Send it to someone so they can compare.", table: "Presentation", locale: locale, comment: "Yearly stats link. The owner opened Compare with mine on their own link.")
+        LocalizedStringResource("sharing.recap.compare.own", defaultValue: "This is your own link. Send it to someone so they can compare.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. The owner opened Compare with mine on their own link.")
     }
     static func sharingRecapCompareShareBack(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.compare.shareBack", defaultValue: "Share my stats back", table: "Presentation", locale: locale, comment: "Yearly stats link. Opens the dialog that creates the visitor’s own stats link.")
+        LocalizedStringResource("sharing.recap.compare.shareBack", defaultValue: "Share my stats back", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Opens the dialog that creates the visitor’s own stats link.")
     }
     static func sharingRecapCompareBackToStats(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.compare.backToStats", defaultValue: "Back to the shared stats", table: "Presentation", locale: locale, comment: "Yearly stats link. Link from the comparison to the shared page.")
+        LocalizedStringResource("sharing.recap.compare.backToStats", defaultValue: "Back to the shared stats", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Link from the comparison to the shared page.")
     }
     static func sharingRecapReturnSignedIn(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.return.signedIn", defaultValue: "Open the shared link again to compare your stats.", table: "Presentation", locale: locale, comment: "Yearly stats link. After sign-in when the browser no longer knows which link it came from.")
+        LocalizedStringResource("sharing.recap.return.signedIn", defaultValue: "Open the shared link again to compare your stats.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. After sign-in when the browser no longer knows which link it came from.")
     }
     static func sharingRecapReturnOpenApp(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.recap.return.openApp", defaultValue: "Open ActivityMap", table: "Presentation", locale: locale, comment: "Yearly stats link. Link to the app.")
+        LocalizedStringResource("sharing.recap.return.openApp", defaultValue: "Open ActivityMap", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly stats link. Link to the app.")
     }
     static func sharingDetailWithEnds(_ detail: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("sharing.detailWithEnds", defaultValue: "\(detail) · Start and finish shown", table: "Presentation", locale: locale, comment: "Web share dialog. Link row detail for a link that shows route ends; detail is one of the complete status messages.")
+        LocalizedStringResource("sharing.detailWithEnds", defaultValue: "\(detail) · Start and finish shown", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Web share dialog. Link row detail for a link that shows route ends; detail is one of the complete status messages.")
     }
     static func filtersSummaryActive(_ summary: String, _ count: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.summaryActive", defaultValue: "\(summary) · \(count) active", table: "Presentation", locale: locale, comment: "Native Filters panel. Navigation subtitle; summary is the complete result-count message.")
+        LocalizedStringResource("filters.summaryActive", defaultValue: "\(summary) · \(count) active", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Navigation subtitle; summary is the complete result-count message.")
     }
     static func filtersOnlySelected(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.onlySelected", defaultValue: "Only selected activities", table: "Presentation", locale: locale, comment: "Native Filters panel. Toggle that limits browsing to the selection.")
+        LocalizedStringResource("filters.onlySelected", defaultValue: "Only selected activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Toggle that limits browsing to the selection.")
     }
     static func filtersMatchingText(_ text: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.matchingText", defaultValue: "Matching “\(text)”", table: "Presentation", locale: locale, comment: "Native Filters panel. Chip for the active text filter; text is the verbatim search text.")
+        LocalizedStringResource("filters.matchingText", defaultValue: "Matching “\(text)”", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Chip for the active text filter; text is the verbatim search text.")
     }
     static func filtersRemoveText(_ text: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.removeText", defaultValue: "Remove text filter: \(text)", table: "Presentation", locale: locale, comment: "Native Filters panel. Accessible name of the chip remove button.")
+        LocalizedStringResource("filters.removeText", defaultValue: "Remove text filter: \(text)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Accessible name of the chip remove button.")
     }
     static func filtersAll(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.all", defaultValue: "All", table: "Presentation", locale: locale, comment: "Native Filters panel. Selects every sport.")
+        LocalizedStringResource("filters.all", defaultValue: "All", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Selects every sport.")
     }
     static func filtersNone(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.none", defaultValue: "None", table: "Presentation", locale: locale, comment: "Native Filters panel. Deselects every sport.")
+        LocalizedStringResource("filters.none", defaultValue: "None", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Deselects every sport.")
     }
     static func filtersSelectAllSports(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.selectAllSports", defaultValue: "Select all sports", table: "Presentation", locale: locale, comment: "Native Filters panel. Accessible name of All.")
+        LocalizedStringResource("filters.selectAllSports", defaultValue: "Select all sports", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Accessible name of All.")
     }
     static func filtersDeselectAllSports(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.deselectAllSports", defaultValue: "Deselect all sports", table: "Presentation", locale: locale, comment: "Native Filters panel. Accessible name of None.")
+        LocalizedStringResource("filters.deselectAllSports", defaultValue: "Deselect all sports", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Accessible name of None.")
     }
     static func filtersSportTypesSelected(_ selected: Int, _ total: Int, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.sportTypesSelected", defaultValue: "\(selected) of \(total) sport types selected", table: "Presentation", locale: locale, comment: "Native Filters panel. Accessible name of the selected/total sport-type ratio.")
+        LocalizedStringResource("filters.sportTypesSelected", defaultValue: "\(selected) of \(total) sport types selected", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Accessible name of the selected/total sport-type ratio.")
     }
     static func filtersSpecificSportTypes(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.specificSportTypes", defaultValue: "Specific sport types", table: "Presentation", locale: locale, comment: "Native Filters panel. Disclosure group listing individual sport types.")
+        LocalizedStringResource("filters.specificSportTypes", defaultValue: "Specific sport types", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Disclosure group listing individual sport types.")
     }
     static func filtersGroupHint(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.groupHint", defaultValue: "Toggle this group. Use Specific sport types for individual choices.", table: "Presentation", locale: locale, comment: "Native Filters panel. Accessibility hint of a sport group chip.")
+        LocalizedStringResource("filters.groupHint", defaultValue: "Toggle this group. Use Specific sport types for individual choices.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Accessibility hint of a sport group chip.")
     }
     static func filtersDatesRange(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.dates.range", defaultValue: "Range", table: "Presentation", locale: locale, comment: "Native Filters panel. Date preset picker.")
+        LocalizedStringResource("filters.dates.range", defaultValue: "Range", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Date preset picker.")
     }
     static func filtersDatesFrom(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.dates.from", defaultValue: "From", table: "Presentation", locale: locale, comment: "Native Filters panel. Custom range start day.")
+        LocalizedStringResource("filters.dates.from", defaultValue: "From", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Custom range start day.")
     }
     static func filtersDatesThrough(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.dates.through", defaultValue: "Through", table: "Presentation", locale: locale, comment: "Native Filters panel. Custom range end day (inclusive).")
+        LocalizedStringResource("filters.dates.through", defaultValue: "Through", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Custom range end day (inclusive).")
     }
     static func filtersDatesInvalid(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.dates.invalid", defaultValue: "The end day must be on or after the start day. The applied range is unchanged.", table: "Presentation", locale: locale, comment: "Native Filters panel. Custom range validation.")
+        LocalizedStringResource("filters.dates.invalid", defaultValue: "The end day must be on or after the start day. The applied range is unchanged.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Custom range validation.")
     }
     static func filtersDatesApply(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.dates.apply", defaultValue: "Apply Date Range", table: "Presentation", locale: locale, comment: "Native Filters panel. Applies the custom range.")
+        LocalizedStringResource("filters.dates.apply", defaultValue: "Apply Date Range", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Applies the custom range.")
     }
     static func filtersDatesApplied(_ start: String, _ end: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.dates.applied", defaultValue: "Applied: \(start) through \(end), inclusive", table: "Presentation", locale: locale, comment: "Native Filters panel. Shows the applied day range; start and end are ISO day keys.")
+        LocalizedStringResource("filters.dates.applied", defaultValue: "Applied: \(start) through \(end), inclusive", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Shows the applied day range; start and end are ISO day keys.")
     }
     static func filtersDatesClear(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.dates.clear", defaultValue: "Clear Date Range", table: "Presentation", locale: locale, comment: "Native Filters panel. Removes the date filter.")
+        LocalizedStringResource("filters.dates.clear", defaultValue: "Clear Date Range", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Removes the date filter.")
     }
     static func filtersDatesHeader(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.dates.header", defaultValue: "Activity-Local Dates", table: "Presentation", locale: locale, comment: "Native Filters panel. Date section header.")
+        LocalizedStringResource("filters.dates.header", defaultValue: "Activity-Local Dates", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Date section header.")
     }
     static func filtersDatesFooter(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.dates.footer", defaultValue: "Each activity uses the day where it took place. Full calendar periods include both ends.", table: "Presentation", locale: locale, comment: "Native Filters panel. Date section footer.")
+        LocalizedStringResource("filters.dates.footer", defaultValue: "Each activity uses the day where it took place. Full calendar periods include both ends.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Date section footer.")
     }
     static func filtersMeasurementsHeader(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.measurements.header", defaultValue: "Measurements", table: "Presentation", locale: locale, comment: "Native Filters panel. Header of the numeric range filters.")
+        LocalizedStringResource("filters.measurements.header", defaultValue: "Measurements", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Header of the numeric range filters.")
     }
     static func filtersMeasurementsFooter(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.measurements.footer", defaultValue: "Drag to an outer edge to leave that end unlimited. Active ranges exclude activities without a recorded measurement.", table: "Presentation", locale: locale, comment: "Native Filters panel. Footer of the numeric range filters.")
+        LocalizedStringResource("filters.measurements.footer", defaultValue: "Drag to an outer edge to leave that end unlimited. Active ranges exclude activities without a recorded measurement.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Footer of the numeric range filters.")
     }
     static func filtersDetailsFooter(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.details.footer", defaultValue: "Any includes unknown values. Yes and No match only recorded true or false values.", table: "Presentation", locale: locale, comment: "Native Filters panel. Footer of the commute/private/flagged filters.")
+        LocalizedStringResource("filters.details.footer", defaultValue: "Any includes unknown values. Yes and No match only recorded true or false values.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Footer of the commute/private/flagged filters.")
     }
     static func filtersPartText(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.part.text", defaultValue: "Text and place", table: "Presentation", locale: locale, comment: "Native Filters panel. Title of the text and place filter part on the iPad rail.")
+        LocalizedStringResource("filters.part.text", defaultValue: "Text and place", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Title of the text and place filter part on the iPad rail.")
     }
     static func filtersPartSelection(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.part.selection", defaultValue: "Selected activities", table: "Presentation", locale: locale, comment: "Native Filters panel. Title of the selection filter part on the iPad rail.")
+        LocalizedStringResource("filters.part.selection", defaultValue: "Selected activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Title of the selection filter part on the iPad rail.")
     }
     static func filtersPartDates(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.part.dates", defaultValue: "Dates", table: "Presentation", locale: locale, comment: "Native Filters panel. Title of the date filter part on the iPad rail.")
+        LocalizedStringResource("filters.part.dates", defaultValue: "Dates", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Title of the date filter part on the iPad rail.")
     }
     static func filtersPartDuration(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.part.duration", defaultValue: "Duration", table: "Presentation", locale: locale, comment: "Native Filters panel. Title of the elapsed-duration range filter.")
+        LocalizedStringResource("filters.part.duration", defaultValue: "Duration", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Title of the elapsed-duration range filter.")
     }
     static func filtersPartElevation(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.part.elevation", defaultValue: "Elevation", table: "Presentation", locale: locale, comment: "Native Filters panel. Title of the elevation-gain range filter.")
+        LocalizedStringResource("filters.part.elevation", defaultValue: "Elevation", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Title of the elevation-gain range filter.")
     }
     static func filtersReset(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.reset", defaultValue: "Reset", table: "Presentation", locale: locale, comment: "Native Filters panel. Visible reset button.")
+        LocalizedStringResource("filters.reset", defaultValue: "Reset", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Visible reset button.")
     }
     static func filtersResetAll(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("filters.resetAll", defaultValue: "Reset all filters", table: "Presentation", locale: locale, comment: "Native Filters panel. Accessible name of the browsing reset button.")
+        LocalizedStringResource("filters.resetAll", defaultValue: "Reset all filters", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Accessible name of the browsing reset button.")
     }
     static func listOptions(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.options", defaultValue: "List view options", table: "Presentation", locale: locale, comment: "Native List view options. Accessible name of the options menu.")
+        LocalizedStringResource("list.options", defaultValue: "List view options", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Accessible name of the options menu.")
     }
     static func listSelection(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.selection", defaultValue: "Selection", table: "Presentation", locale: locale, comment: "Native List view options. Menu section shown while combining selections.")
+        LocalizedStringResource("list.selection", defaultValue: "Selection", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Menu section shown while combining selections.")
     }
     static func listSelectAllFiltered(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.selectAllFiltered", defaultValue: "Select all filtered activities", table: "Presentation", locale: locale, comment: "Native List view options. Adds every filtered activity to the selection.")
+        LocalizedStringResource("list.selectAllFiltered", defaultValue: "Select all filtered activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Adds every filtered activity to the selection.")
     }
     static func listDeselectAllFiltered(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.deselectAllFiltered", defaultValue: "Deselect all filtered activities", table: "Presentation", locale: locale, comment: "Native List view options. Removes every filtered activity from the selection.")
+        LocalizedStringResource("list.deselectAllFiltered", defaultValue: "Deselect all filtered activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Removes every filtered activity from the selection.")
     }
     static func listSortTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.sort.title", defaultValue: "Sort activities", table: "Presentation", locale: locale, comment: "Native List view options. Menu item and sheet title.")
+        LocalizedStringResource("list.sort.title", defaultValue: "Sort activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Menu item and sheet title.")
     }
     static func listSortValue(_ field: String, _ direction: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.sort.value", defaultValue: "\(field), \(direction)", table: "Presentation", locale: locale, comment: "Native List view options. Accessibility value of the sort menu item.")
+        LocalizedStringResource("list.sort.value", defaultValue: "\(field), \(direction)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Accessibility value of the sort menu item.")
     }
     static func listSortSortedBy(_ field: String, _ direction: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.sort.sortedBy", defaultValue: "Sorted by \(field), \(direction)", table: "Presentation", locale: locale, comment: "Native List view options. Accessibility value of the options menu.")
+        LocalizedStringResource("list.sort.sortedBy", defaultValue: "Sorted by \(field), \(direction)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Accessibility value of the options menu.")
     }
     static func listSortDirection(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.sort.direction", defaultValue: "Direction", table: "Presentation", locale: locale, comment: "Native List view options. Sort direction picker.")
+        LocalizedStringResource("list.sort.direction", defaultValue: "Direction", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Sort direction picker.")
     }
     static func listSortSelectedFirst(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.sort.selectedFirst", defaultValue: "Selected first", table: "Presentation", locale: locale, comment: "Native List view options. Descending direction when sorting by selection.")
+        LocalizedStringResource("list.sort.selectedFirst", defaultValue: "Selected first", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Descending direction when sorting by selection.")
     }
     static func listSortUnselectedFirst(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.sort.unselectedFirst", defaultValue: "Unselected first", table: "Presentation", locale: locale, comment: "Native List view options. Ascending direction when sorting by selection.")
+        LocalizedStringResource("list.sort.unselectedFirst", defaultValue: "Unselected first", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Ascending direction when sorting by selection.")
     }
     static func listSortNone(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.sort.none", defaultValue: "No sort — use Activity ID descending", table: "Presentation", locale: locale, comment: "Native List view options. Restores the default order.")
+        LocalizedStringResource("list.sort.none", defaultValue: "No sort — use Activity ID descending", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Restores the default order.")
     }
     static func listSortFooter(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.sort.footer", defaultValue: "Unknown values appear last in both directions. Equal values use Activity ID descending.", table: "Presentation", locale: locale, comment: "Native List view options. Sort sheet footer.")
+        LocalizedStringResource("list.sort.footer", defaultValue: "Unknown values appear last in both directions. Equal values use Activity ID descending.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Sort sheet footer.")
     }
     static func listSortBy(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.sort.by", defaultValue: "Sort by", table: "Presentation", locale: locale, comment: "Native List view options. Sort field picker.")
+        LocalizedStringResource("list.sort.by", defaultValue: "Sort by", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Sort field picker.")
     }
     static func listDisplayOpen(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.display.open", defaultValue: "View and metrics", table: "Presentation", locale: locale, comment: "Native List view options. Menu item that opens the display sheet.")
+        LocalizedStringResource("list.display.open", defaultValue: "View and metrics", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Menu item that opens the display sheet.")
     }
     static func listDisplayTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.display.title", defaultValue: "List display", table: "Presentation", locale: locale, comment: "Native List view options. Display sheet title.")
+        LocalizedStringResource("list.display.title", defaultValue: "List display", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Display sheet title.")
     }
     static func listDisplayShowSummary(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.display.showSummary", defaultValue: "Show summary", table: "Presentation", locale: locale, comment: "Native List view options. Toggles the summary row.")
+        LocalizedStringResource("list.display.showSummary", defaultValue: "Show summary", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Toggles the summary row.")
     }
     static func listDisplayColumnsFooter(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.display.columnsFooter", defaultValue: "Columns aligns values under sortable headers. Details wraps labelled metrics beneath each activity.", table: "Presentation", locale: locale, comment: "Native List view options. Explains the two layouts.")
+        LocalizedStringResource("list.display.columnsFooter", defaultValue: "Columns aligns values under sortable headers. Details wraps labelled metrics beneath each activity.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Explains the two layouts.")
     }
     static func listDisplayDetailsRequired(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.display.detailsRequired", defaultValue: "These metrics need Details at this window width. Choose fewer metrics to use Columns.", table: "Presentation", locale: locale, comment: "Native List view options. Shown when Columns cannot fit the chosen metrics.")
+        LocalizedStringResource("list.display.detailsRequired", defaultValue: "These metrics need Details at this window width. Choose fewer metrics to use Columns.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Shown when Columns cannot fit the chosen metrics.")
     }
     static func listDisplayDensity(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.display.density", defaultValue: "Density", table: "Presentation", locale: locale, comment: "Native List view options. Row density section and picker.")
+        LocalizedStringResource("list.display.density", defaultValue: "Density", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Row density section and picker.")
     }
     static func listDisplayMetrics(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.display.metrics", defaultValue: "Metrics", table: "Presentation", locale: locale, comment: "Native List view options. Header of the visible-metric toggles.")
+        LocalizedStringResource("list.display.metrics", defaultValue: "Metrics", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Header of the visible-metric toggles.")
     }
     static func listDisplayMetricsFooter(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.display.metricsFooter", defaultValue: "Your selection is shared by both views. Adding more metrics than Columns can fit switches to Details. Name, sport and local date always stay visible. Larger accessibility text stacks metrics for readability.", table: "Presentation", locale: locale, comment: "Native List view options. Footer of the visible-metric toggles.")
+        LocalizedStringResource("list.display.metricsFooter", defaultValue: "Your selection is shared by both views. Adding more metrics than Columns can fit switches to Details. Name, sport and local date always stay visible. Larger accessibility text stacks metrics for readability.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Footer of the visible-metric toggles.")
     }
     static func listDisplayRestore(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("list.display.restore", defaultValue: "Restore default display", table: "Presentation", locale: locale, comment: "Native List view options. Restores default metrics, density and layout.")
+        LocalizedStringResource("list.display.restore", defaultValue: "Restore default display", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native List view options. Restores default metrics, density and layout.")
     }
     static func statsThisWeekTypicalFirstDay(_ weekday: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.thisWeek.typicalFirstDay", defaultValue: "vs a typical \(weekday)", table: "Presentation", locale: locale, comment: "Stats This week tile. Comparison context on the first day of the week; weekday is the locale’s full weekday name.")
+        LocalizedStringResource("stats.thisWeek.typicalFirstDay", defaultValue: "vs a typical \(weekday)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats This week tile. Comparison context on the first day of the week; weekday is the locale’s full weekday name.")
     }
     static func statsThisWeekTypicalRange(_ first: String, _ last: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.thisWeek.typicalRange", defaultValue: "vs typical \(first)–\(last)", table: "Presentation", locale: locale, comment: "Stats This week tile. Comparison context; first and last are the locale’s abbreviated weekday names.")
+        LocalizedStringResource("stats.thisWeek.typicalRange", defaultValue: "vs typical \(first)–\(last)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats This week tile. Comparison context; first and last are the locale’s abbreviated weekday names.")
     }
     static func statsExplorerUnitActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.unit.activities", defaultValue: "activities", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Small unit beside a headline activity count.")
+        LocalizedStringResource("stats.explorer.unit.activities", defaultValue: "activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Small unit beside a headline activity count.")
     }
     static func statsExplorerPeriodHeading(_ period: String, _ total: String, _ activities: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.periodHeading", defaultValue: "\(period) · \(total) · \(activities)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Heading of the selected period’s activities; activities is the complete selection.count message.")
+        LocalizedStringResource("stats.explorer.periodHeading", defaultValue: "\(period) · \(total) · \(activities)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Heading of the selected period’s activities; activities is the complete selection.count message.")
     }
     static func statsExplorerWeekOf(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.weekOf", defaultValue: "Week of \(date)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Names a week by its first day.")
+        LocalizedStringResource("stats.explorer.weekOf", defaultValue: "Week of \(date)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Names a week by its first day.")
     }
     static func statsExplorerSportPeriod(_ sport: String, _ period: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.sportPeriod", defaultValue: "\(sport), \(period)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Accessible name of a table cell.")
+        LocalizedStringResource("stats.explorer.sportPeriod", defaultValue: "\(sport), \(period)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Accessible name of a table cell.")
     }
     static func statsExplorerIncomplete(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.incomplete", defaultValue: "\(period) · incomplete", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table row for a period that has not finished.")
+        LocalizedStringResource("stats.explorer.incomplete", defaultValue: "\(period) · incomplete", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Table row for a period that has not finished.")
     }
     static func statsExplorerSoFar(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.soFar", defaultValue: "\(period) so far", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table row of the current month or year.")
+        LocalizedStringResource("stats.explorer.soFar", defaultValue: "\(period) so far", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Table row of the current month or year.")
     }
     static func statsExplorerComparing(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.comparing", defaultValue: "\(period) · comparing", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table row of the period currently compared.")
+        LocalizedStringResource("stats.explorer.comparing", defaultValue: "\(period) · comparing", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Table row of the period currently compared.")
     }
     static func statsExplorerPartialHistory(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.partialHistory", defaultValue: "\(period) · partial history", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table row of a year whose history starts part-way through.")
+        LocalizedStringResource("stats.explorer.partialHistory", defaultValue: "\(period) · partial history", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Table row of a year whose history starts part-way through.")
     }
     static func statsExplorerCompare(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.compare", defaultValue: "Compare \(period)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Accessible name of a table row that selects the comparison period.")
+        LocalizedStringResource("stats.explorer.compare", defaultValue: "Compare \(period)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Accessible name of a table row that selects the comparison period.")
     }
     static func statsExplorerAsOf(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.asOf", defaultValue: "As of \(date)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Chart boundary marking today.")
+        LocalizedStringResource("stats.explorer.asOf", defaultValue: "As of \(date)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Chart boundary marking today.")
     }
     static func statsExplorerTotal(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.total", defaultValue: "Total", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table column of period totals.")
+        LocalizedStringResource("stats.explorer.total", defaultValue: "Total", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Table column of period totals.")
     }
     static func statsExplorerHeaderWeek(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.header.week", defaultValue: "Week", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table column header.")
+        LocalizedStringResource("stats.explorer.header.week", defaultValue: "Week", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Table column header.")
     }
     static func statsExplorerHeaderMonth(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.header.month", defaultValue: "Month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table column header.")
+        LocalizedStringResource("stats.explorer.header.month", defaultValue: "Month", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Table column header.")
     }
     static func statsExplorerHeaderYear(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.header.year", defaultValue: "Year", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Table column header.")
+        LocalizedStringResource("stats.explorer.header.year", defaultValue: "Year", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Table column header.")
     }
     static func statsExplorerLevel(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.level", defaultValue: "Level with \(period) at this point.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Headline comparison with an earlier month or year.")
+        LocalizedStringResource("stats.explorer.level", defaultValue: "Level with \(period) at this point.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Headline comparison with an earlier month or year.")
     }
     static func statsExplorerAboutLevel(_ period: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.aboutLevel", defaultValue: "About level with \(period) at this point.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Headline comparison when the difference rounds to zero.")
+        LocalizedStringResource("stats.explorer.aboutLevel", defaultValue: "About level with \(period) at this point.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Headline comparison when the difference rounds to zero.")
     }
     static func statsExplorerAhead(_ amount: String, _ period: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.ahead", defaultValue: "\(amount) ahead of \(period) at this point.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Headline comparison; amount is a formatted measurement.")
+        LocalizedStringResource("stats.explorer.ahead", defaultValue: "\(amount) ahead of \(period) at this point.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Headline comparison; amount is a formatted measurement.")
     }
     static func statsExplorerBehind(_ amount: String, _ period: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.behind", defaultValue: "\(amount) behind \(period) at this point.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Headline comparison; amount is a formatted measurement.")
+        LocalizedStringResource("stats.explorer.behind", defaultValue: "\(amount) behind \(period) at this point.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Headline comparison; amount is a formatted measurement.")
     }
     static func statsExplorerAccumulated(_ metric: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.accumulated", defaultValue: "\(metric) accumulated", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Chart series title; metric is a stats.metric name.")
+        LocalizedStringResource("stats.explorer.accumulated", defaultValue: "\(metric) accumulated", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Chart series title; metric is a stats.metric name.")
     }
     static func statsExplorerDaily(_ metric: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.daily", defaultValue: "Daily \(metric)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Chart series title; metric is a lower-cased stats.metric name.")
+        LocalizedStringResource("stats.explorer.daily", defaultValue: "Daily \(metric)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Chart series title; metric is a lower-cased stats.metric name.")
     }
     static func statsExplorerMonthly(_ metric: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.monthly", defaultValue: "Monthly \(metric)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Chart series title; metric is a lower-cased stats.metric name.")
+        LocalizedStringResource("stats.explorer.monthly", defaultValue: "Monthly \(metric)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Chart series title; metric is a lower-cased stats.metric name.")
     }
     static func statsExplorerMonthlyCompared(_ metric: String, _ year: String, _ compared: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.monthlyCompared", defaultValue: "Monthly \(metric) · \(year) / \(compared)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Chart series title for paired years; metric is a lower-cased stats.metric name.")
+        LocalizedStringResource("stats.explorer.monthlyCompared", defaultValue: "Monthly \(metric) · \(year) / \(compared)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Chart series title for paired years; metric is a lower-cased stats.metric name.")
     }
     static func statsExplorerVolumeCaptionWeeks(_ from: String, _ to: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.volume.captionWeeks", defaultValue: "over 12 weeks · \(from) – \(to)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Headline caption.")
+        LocalizedStringResource("stats.explorer.volume.captionWeeks", defaultValue: "over 12 weeks · \(from) – \(to)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Training volume. Headline caption.")
     }
     static func statsExplorerVolumeCaptionMonths(_ from: String, _ to: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.volume.captionMonths", defaultValue: "over 12 months · \(from) – \(to)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Headline caption.")
+        LocalizedStringResource("stats.explorer.volume.captionMonths", defaultValue: "over 12 months · \(from) – \(to)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Training volume. Headline caption.")
     }
     static func statsExplorerVolumeCaptionYears(_ from: String, _ to: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.volume.captionYears", defaultValue: "over your recorded years · \(from) – \(to)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Headline caption.")
+        LocalizedStringResource("stats.explorer.volume.captionYears", defaultValue: "over your recorded years · \(from) – \(to)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Training volume. Headline caption.")
     }
     static func statsExplorerVolumeGrouping(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.volume.grouping", defaultValue: "Volume grouping", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Accessible name of the week/month/year picker.")
+        LocalizedStringResource("stats.explorer.volume.grouping", defaultValue: "Volume grouping", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Training volume. Accessible name of the week/month/year picker.")
     }
     static func statsExplorerVolumeByWeek(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.volume.byWeek", defaultValue: "Volume by week", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Chart heading.")
+        LocalizedStringResource("stats.explorer.volume.byWeek", defaultValue: "Volume by week", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Training volume. Chart heading.")
     }
     static func statsExplorerVolumeByMonth(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.volume.byMonth", defaultValue: "Volume by month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Chart heading.")
+        LocalizedStringResource("stats.explorer.volume.byMonth", defaultValue: "Volume by month", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Training volume. Chart heading.")
     }
     static func statsExplorerVolumeByYear(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.volume.byYear", defaultValue: "Volume by year", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Chart heading.")
+        LocalizedStringResource("stats.explorer.volume.byYear", defaultValue: "Volume by year", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Training volume. Chart heading.")
     }
     static func statsExplorerVolumeDashedWeeks(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.volume.dashedWeeks", defaultValue: "Dashed: 4-week average", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Legend of the trend line.")
+        LocalizedStringResource("stats.explorer.volume.dashedWeeks", defaultValue: "Dashed: 4-week average", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Training volume. Legend of the trend line.")
     }
     static func statsExplorerVolumeDashedMonths(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.volume.dashedMonths", defaultValue: "Dashed: 4-month average", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Legend of the trend line.")
+        LocalizedStringResource("stats.explorer.volume.dashedMonths", defaultValue: "Dashed: 4-month average", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Training volume. Legend of the trend line.")
     }
     static func statsExplorerVolumeDashedYears(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.volume.dashedYears", defaultValue: "Dashed: 4-year average", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Legend of the trend line.")
+        LocalizedStringResource("stats.explorer.volume.dashedYears", defaultValue: "Dashed: 4-year average", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Training volume. Legend of the trend line.")
     }
     static func statsExplorerVolumeFadedNote(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.volume.fadedNote", defaultValue: "Faded bars show incomplete periods. The average uses completed periods.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Chart note.")
+        LocalizedStringResource("stats.explorer.volume.fadedNote", defaultValue: "Faded bars show incomplete periods. The average uses completed periods.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Training volume. Chart note.")
     }
     static func statsExplorerVolumeTableTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.volume.tableTitle", defaultValue: "Period totals", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Data table title.")
+        LocalizedStringResource("stats.explorer.volume.tableTitle", defaultValue: "Period totals", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Training volume. Data table title.")
     }
     static func statsExplorerVolumeTableNote(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.volume.tableNote", defaultValue: "Select a period to see its activities.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Training volume. Data table note.")
+        LocalizedStringResource("stats.explorer.volume.tableNote", defaultValue: "Select a period to see its activities.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Training volume. Data table note.")
     }
     static func statsExplorerMonthRangeUnavailable(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.month.rangeUnavailable", defaultValue: "Historical range needs at least two completed months of activity history.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Explains a missing historical band.")
+        LocalizedStringResource("stats.explorer.month.rangeUnavailable", defaultValue: "Historical range needs at least two completed months of activity history.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. This month. Explains a missing historical band.")
     }
     static func statsExplorerMonthRangeExplanation(_ count: Int, _ from: String, _ to: String, _ today: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.month.rangeExplanation", defaultValue: "The 5th–95th percentile of cumulative totals at each day of the month, based on \(count) completed months from \(from) to \(to). The band shows those past months through the end of the month, including days beyond \(today); it is historical context, not a forecast. The current month and partial opening month are excluded. Uses your activity filters.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Explains the historical band; count is at least two.")
+        LocalizedStringResource("stats.explorer.month.rangeExplanation", defaultValue: "The 5th–95th percentile of cumulative totals at each day of the month, based on \(count) completed months from \(from) to \(to). The band shows those past months through the end of the month, including days beyond \(today); it is historical context, not a forecast. The current month and partial opening month are excluded. Uses your activity filters.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. This month. Explains the historical band; count is at least two.")
     }
     static func statsExplorerMonthCaption(_ month: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.month.caption", defaultValue: "\(month) · through \(date)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Headline caption.")
+        LocalizedStringResource("stats.explorer.month.caption", defaultValue: "\(month) · through \(date)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. This month. Headline caption.")
     }
     static func statsExplorerMonthEmptyDay(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.month.emptyDay", defaultValue: "No matching activities on this day.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Empty selected day.")
+        LocalizedStringResource("stats.explorer.month.emptyDay", defaultValue: "No matching activities on this day.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. This month. Empty selected day.")
     }
     static func statsExplorerMonthComparison(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.month.comparison", defaultValue: "Comparison month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Accessible name of the comparison picker.")
+        LocalizedStringResource("stats.explorer.month.comparison", defaultValue: "Comparison month", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. This month. Accessible name of the comparison picker.")
     }
     static func statsExplorerMonthTableTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.month.tableTitle", defaultValue: "Recent months", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Data table title.")
+        LocalizedStringResource("stats.explorer.month.tableTitle", defaultValue: "Recent months", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. This month. Data table title.")
     }
     static func statsExplorerMonthThroughDay(_ day: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.month.throughDay", defaultValue: "Through day \(day)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Table column header; day is the day of the month.")
+        LocalizedStringResource("stats.explorer.month.throughDay", defaultValue: "Through day \(day)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. This month. Table column header; day is the day of the month.")
     }
     static func statsExplorerMonthFull(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.month.full", defaultValue: "Full month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Table column header.")
+        LocalizedStringResource("stats.explorer.month.full", defaultValue: "Full month", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. This month. Table column header.")
     }
     static func statsExplorerMonthTableNote(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.month.tableNote", defaultValue: "Comparisons use the same day of each month. Shorter months use their last day.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. This month. Data table note.")
+        LocalizedStringResource("stats.explorer.month.tableNote", defaultValue: "Comparisons use the same day of each month. Shorter months use their last day.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. This month. Data table note.")
     }
     static func statsExplorerYearNoActivities(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.year.noActivities", defaultValue: "No activities recorded yet.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Headline note without any history.")
+        LocalizedStringResource("stats.explorer.year.noActivities", defaultValue: "No activities recorded yet.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Year to date. Headline note without any history.")
     }
     static func statsExplorerYearFirst(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.year.first", defaultValue: "Your first recorded year.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Headline note without an earlier year.")
+        LocalizedStringResource("stats.explorer.year.first", defaultValue: "Your first recorded year.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Year to date. Headline note without an earlier year.")
     }
     static func statsExplorerYearRangeUnavailable(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.year.rangeUnavailable", defaultValue: "Historical range needs at least two completed years of activity history.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Explains a missing historical band.")
+        LocalizedStringResource("stats.explorer.year.rangeUnavailable", defaultValue: "Historical range needs at least two completed years of activity history.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Year to date. Explains a missing historical band.")
     }
     static func statsExplorerYearRangeExplanation(_ count: Int, _ first: String, _ last: String, _ today: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.year.rangeExplanation", defaultValue: "The minimum–maximum cumulative totals at each calendar date, based on \(count) completed years (\(first)–\(last)). These are the 0th–100th percentiles. The current year and partial opening year are excluded. The band continues beyond \(today) through the end of past years; it is historical context, not a forecast. February 29 uses February 28 in non-leap years. Uses your activity filters.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Explains the historical band; count is at least two, first and last are years.")
+        LocalizedStringResource("stats.explorer.year.rangeExplanation", defaultValue: "The minimum–maximum cumulative totals at each calendar date, based on \(count) completed years (\(first)–\(last)). These are the 0th–100th percentiles. The current year and partial opening year are excluded. The band continues beyond \(today) through the end of past years; it is historical context, not a forecast. February 29 uses February 28 in non-leap years. Uses your activity filters.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Year to date. Explains the historical band; count is at least two, first and last are years.")
     }
     static func statsExplorerYearCaption(_ year: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.year.caption", defaultValue: "\(year) so far · through \(date)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Headline caption.")
+        LocalizedStringResource("stats.explorer.year.caption", defaultValue: "\(year) so far · through \(date)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Year to date. Headline caption.")
     }
     static func statsExplorerYearPairedBars(_ year: String, _ compared: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.year.pairedBars", defaultValue: "Paired bars: \(year) / \(compared) (faded)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Chart legend.")
+        LocalizedStringResource("stats.explorer.year.pairedBars", defaultValue: "Paired bars: \(year) / \(compared) (faded)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Year to date. Chart legend.")
     }
     static func statsExplorerYearCompletedNote(_ month: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.year.completedNote", defaultValue: "Completed months compare in full; \(month) compares through \(date) in both years.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Chart note.")
+        LocalizedStringResource("stats.explorer.year.completedNote", defaultValue: "Completed months compare in full; \(month) compares through \(date) in both years.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Year to date. Chart note.")
     }
     static func statsExplorerYearEmptyMonth(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.year.emptyMonth", defaultValue: "No matching activities in this month.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Empty selected month.")
+        LocalizedStringResource("stats.explorer.year.emptyMonth", defaultValue: "No matching activities in this month.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Year to date. Empty selected month.")
     }
     static func statsExplorerYearComparison(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.year.comparison", defaultValue: "Comparison year", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Accessible name of the comparison picker.")
+        LocalizedStringResource("stats.explorer.year.comparison", defaultValue: "Comparison year", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Year to date. Accessible name of the comparison picker.")
     }
     static func statsExplorerYearTableTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.year.tableTitle", defaultValue: "Recorded years", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Data table title.")
+        LocalizedStringResource("stats.explorer.year.tableTitle", defaultValue: "Recorded years", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Year to date. Data table title.")
     }
     static func statsExplorerYearThrough(_ date: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.year.through", defaultValue: "Through \(date)", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Table column header.")
+        LocalizedStringResource("stats.explorer.year.through", defaultValue: "Through \(date)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Year to date. Table column header.")
     }
     static func statsExplorerYearFull(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.year.full", defaultValue: "Full year", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Table column header.")
+        LocalizedStringResource("stats.explorer.year.full", defaultValue: "Full year", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Year to date. Table column header.")
     }
     static func statsExplorerYearTableNote(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.year.tableNote", defaultValue: "Comparisons use the same calendar date in each year.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Year to date. Data table note.")
+        LocalizedStringResource("stats.explorer.year.tableNote", defaultValue: "Comparisons use the same calendar date in each year.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Year to date. Data table note.")
     }
     static func statsExplorerHillinessEmpty(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.empty", defaultValue: "No activities with recorded distance and ascent in the last 12 months.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Empty state.")
+        LocalizedStringResource("stats.explorer.hilliness.empty", defaultValue: "No activities with recorded distance and ascent in the last 12 months.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Empty state.")
     }
     static func statsExplorerHillinessCaption(_ sport: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.caption", defaultValue: "\(sport) · last 12 months", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Headline caption.")
+        LocalizedStringResource("stats.explorer.hilliness.caption", defaultValue: "\(sport) · last 12 months", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Headline caption.")
     }
     static func statsExplorerHillinessPrevious(_ value: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.previous", defaultValue: "Previous 12 months: \(value).", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Headline note; value is a formatted rate or stats.explorer.hilliness.noAscent.")
+        LocalizedStringResource("stats.explorer.hilliness.previous", defaultValue: "Previous 12 months: \(value).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Headline note; value is a formatted rate or stats.explorer.hilliness.noAscent.")
     }
     static func statsExplorerHillinessNoAscent(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.noAscent", defaultValue: "no recorded ascent", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Inserted into stats.explorer.hilliness.previous when the earlier year has no ascent.")
+        LocalizedStringResource("stats.explorer.hilliness.noAscent", defaultValue: "no recorded ascent", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Inserted into stats.explorer.hilliness.previous when the earlier year has no ascent.")
     }
     static func statsExplorerHillinessSport(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.sport", defaultValue: "Hilliness sport", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Accessible name of the sport picker.")
+        LocalizedStringResource("stats.explorer.hilliness.sport", defaultValue: "Hilliness sport", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Accessible name of the sport picker.")
     }
     static func statsExplorerHillinessChartTitle(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.chartTitle", defaultValue: "Monthly climbing per distance", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Chart heading.")
+        LocalizedStringResource("stats.explorer.hilliness.chartTitle", defaultValue: "Monthly climbing per distance", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Chart heading.")
     }
     static func statsExplorerHillinessDashedNote(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.dashedNote", defaultValue: "Dashed: your distance-weighted average over the last 12 months. Faded bars: incomplete months.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Chart legend.")
+        LocalizedStringResource("stats.explorer.hilliness.dashedNote", defaultValue: "Dashed: your distance-weighted average over the last 12 months. Faded bars: incomplete months.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Chart legend.")
     }
     static func statsExplorerHillinessRatioNote(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.ratioNote", defaultValue: "Ascent divided by distance, using activities with both values recorded. Months without recorded distance have no bar.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Chart note.")
+        LocalizedStringResource("stats.explorer.hilliness.ratioNote", defaultValue: "Ascent divided by distance, using activities with both values recorded. Months without recorded distance have no bar.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Chart note.")
     }
     static func statsExplorerHillinessPreviousMonth(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.previousMonth", defaultValue: "Previous month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Accessible name of the step-back button.")
+        LocalizedStringResource("stats.explorer.hilliness.previousMonth", defaultValue: "Previous month", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Accessible name of the step-back button.")
     }
     static func statsExplorerHillinessNextMonth(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.nextMonth", defaultValue: "Next month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Accessible name of the step-forward button.")
+        LocalizedStringResource("stats.explorer.hilliness.nextMonth", defaultValue: "Next month", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Accessible name of the step-forward button.")
     }
     static func statsExplorerHillinessAscent(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.ascent", defaultValue: "Ascent", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Summary value label.")
+        LocalizedStringResource("stats.explorer.hilliness.ascent", defaultValue: "Ascent", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Summary value label.")
     }
     static func statsExplorerHillinessMeasured(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.measured", defaultValue: "Measured activities", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Summary value label: activities with distance and ascent.")
+        LocalizedStringResource("stats.explorer.hilliness.measured", defaultValue: "Measured activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Summary value label: activities with distance and ascent.")
     }
     static func statsExplorerHillinessHilliest(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.hilliest", defaultValue: "Hilliest activities", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Ranking heading.")
+        LocalizedStringResource("stats.explorer.hilliness.hilliest", defaultValue: "Hilliest activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Ranking heading.")
     }
     static func statsExplorerHillinessThreshold(_ distance: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.threshold", defaultValue: "\(distance) or more · ranked within this month", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Ranking qualification; distance is a formatted measurement.")
+        LocalizedStringResource("stats.explorer.hilliness.threshold", defaultValue: "\(distance) or more · ranked within this month", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Ranking qualification; distance is a formatted measurement.")
     }
     static func statsExplorerHillinessNoQualifying(locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.noQualifying", defaultValue: "No qualifying activities in this month.", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Empty ranking.")
+        LocalizedStringResource("stats.explorer.hilliness.noQualifying", defaultValue: "No qualifying activities in this month.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Empty ranking.")
     }
     static func statsExplorerHillinessRowSummary(_ date: String, _ distance: String, _ elevation: String, locale: Locale = .current) -> LocalizedStringResource {
-        LocalizedStringResource("stats.explorer.hilliness.rowSummary", defaultValue: "\(date) · \(distance) · \(elevation) climbed", table: "Presentation", locale: locale, comment: "Native expanded Stats page. Hilliness. Ranked activity summary; values are formatted.")
+        LocalizedStringResource("stats.explorer.hilliness.rowSummary", defaultValue: "\(date) · \(distance) · \(elevation) climbed", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Hilliness. Ranked activity summary; values are formatted.")
     }
 }
 

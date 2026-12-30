@@ -42,6 +42,7 @@
     "preview:seed": "node scripts/seed-preview-convex.mjs",
     "test:browser:install": "playwright-core install chromium",
     "test:browser": "node scripts/quality/browser-harness.mjs",
+    "test:ios:fast": "scripts/quality/ios-fast.sh",
     "test:ios": "node scripts/quality/native-harness.mjs",
     "ci:local": "node scripts/quality/local-mac-ci.mjs",
     "format:check": "node scripts/quality/format-check.mjs",

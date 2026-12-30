@@ -100,3 +100,14 @@ struct MapResultsDrag: Equatable {
         MapResultsSnap.height(start: start, translation: translation, compact: compact, expanded: expanded)
     }
 }
+
+enum NativeMapResultsSizing {
+    static func compactHeight(largeText: Bool) -> CGFloat { largeText ? 140 : 64 }
+
+    static func openingHeight(height: CGFloat, largeText: Bool, topInset: CGFloat = 0) -> CGFloat {
+        // One middle stop for results and detail. Short phones retain enough
+        // map for route framing; content scrolls and Large is always available.
+        let maximum = max(160, height - topInset - 64 - 24 - 96)
+        return min(maximum, height * (largeText ? 0.55 : 0.5))
+    }
+}

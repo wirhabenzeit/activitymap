@@ -403,7 +403,7 @@ xcodebuild test -project ios/ActivityMap/ActivityMap.xcodeproj \
   -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
 ```
 
-Required iOS CI builds the app and runs the selected unit/app-hosted suites on an owned simulator when native-related files change. The UI journeys run weekly and on request through the full workflow; see the bounded runtime commands below for exact profile boundaries. Broader rendered checks remain separate. Tests use isolated memory stores and a temporary disk store, and the host's `--unit-testing` argument prevents sign-in restoration and automatic Mapbox initialization. The rendered map tests use a local style and synthetic geometry. SwiftUI hosts inject that style through `mapStyleOverride` before creating the map, so subsequent view updates cannot replace it with a remote basemap. No credentials, cached basemap or local server are required.
+Required iOS CI runs the unit suites natively on macOS and compiles the whole app when native-related files change (`pnpm test:ios:fast`). The UI journeys run weekly and on request through the full workflow; see the bounded runtime commands below for exact profile boundaries. Broader rendered checks remain separate. Tests use isolated memory stores and a temporary disk store, and the host's `--unit-testing` argument prevents sign-in restoration and automatic Mapbox initialization. The rendered map tests use a local style and synthetic geometry. SwiftUI hosts inject that style through `mapStyleOverride` before creating the map, so subsequent view updates cannot replace it with a remote basemap. No credentials, cached basemap or local server are required.
 
 To exercise real local API pages through the Swift engine into a temporary disk store, start the normal local server, sign in once to get a bearer session for a connected account, and run the opt-in test with that session and the account's activity and photo counts:
 
@@ -579,7 +579,7 @@ IOS_TEST_PROFILE=full pnpm test:ios
 ```
 
 The local default is `full`. `pr` builds the real app and runs the selected
-unit/app-hosted suites; pull-request CI uses it when native files change. `full`
+unit/app-hosted suites; the local Mac fallback uses it. `full`
 adds every selected UI suite. [Quality checks](../../docs/quality-checks.md#native-runtime)
 lists the suites, time limits and the local Mac fallback.
 

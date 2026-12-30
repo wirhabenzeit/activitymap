@@ -140,7 +140,7 @@ export function generatedFiles(catalog, existingCatalog) {
       );
       const value = message.source.replace(/\{(\w+)\}/g, '\\($1)');
       // Literal keys and interpolation retain extractable native localization metadata.
-      const line = `LocalizedStringResource(${quote(id)}, defaultValue: ${quote(value).replaceAll('\\\\(', '\\(')}, table: "Presentation", locale: locale, comment: ${quote(message.context)})`;
+      const line = `LocalizedStringResource(${quote(id)}, defaultValue: ${quote(value).replaceAll('\\\\(', '\\(')}, table: "Presentation", locale: locale, bundle: AppResources.strings, comment: ${quote(message.context)})`;
       return `    static func ${symbol(id)}(${[...params, 'locale: Locale = .current'].join(', ')}) -> LocalizedStringResource {\n        ${line}\n    }`;
     })
     .join('\n');

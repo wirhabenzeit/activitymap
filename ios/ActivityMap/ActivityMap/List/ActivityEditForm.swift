@@ -235,13 +235,3 @@ struct ActivityEditSportPicker: View {
         .tint(AppTheme.accent)
     }
 }
-
-extension SportType {
-    var editingTitle: String {
-        switch self {
-        case .eBikeRide: "E-bike ride"
-        case .eMountainBikeRide: "E-mountain bike ride"
-        default: rawValue.replacingOccurrences(of: "([a-z])([A-Z])", with: "$1 $2", options: .regularExpression)
-        }
-    }
-}

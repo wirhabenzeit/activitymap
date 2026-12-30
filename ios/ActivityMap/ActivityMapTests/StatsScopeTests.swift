@@ -37,7 +37,11 @@ actor GatedStatsBuild {
             .changes("polled", .success(SyncFixtures.changes(next: "polled"))),
             .changes("polled", .success(SyncFixtures.changes(next: "polled"))),
         ])
-        let store = ActivityStore(), sync = SyncController(activities: store, source: { _ in source }, invalidate: { _ in })
+        // Its own directory: tests running beside this one reset the default.
+        let photoRoot = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: photoRoot) }
+        let store = ActivityStore(photoImages: PhotoImageCache(bytes: PhotoByteCache(root: photoRoot)))
+        let sync = SyncController(activities: store, source: { _ in source }, invalidate: { _ in })
         sync.setSession(SyncFixtures.session(verified: false), storage: storage); await sync.refresh()
         store.replaceSelection(with: [Int(dto.id)!]); store.inspect(Int(dto.id)!)
         _ = await store.stats.result(.totals, for: store)

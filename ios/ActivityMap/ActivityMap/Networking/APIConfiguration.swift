@@ -227,10 +227,12 @@ nonisolated enum APIConfiguration {
     }
 
     private static func requiredValue(for key: String) throws -> String {
-        guard
-            let value = Bundle.main.object(forInfoDictionaryKey: key) as? String,
-            !value.isEmpty
-        else {
+        #if canImport(UIKit)
+        let configured = Bundle.main.object(forInfoDictionaryKey: key) as? String
+        #else
+        let configured = MacTestConfiguration.values[key]
+        #endif
+        guard let value = configured, !value.isEmpty else {
             throw ConfigurationError.missing(key: key)
         }
         return value
