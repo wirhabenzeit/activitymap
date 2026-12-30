@@ -2730,9 +2730,11 @@ void test('no more history is asked for while the last of it waits for the budge
   const end = startedAt + 10 * 60_000 + 4 * 3600_000;
   assert(due.every((at) => at >= end && at <= end + BACKFILL_SPREAD_MS));
 
-  // The wait and the spread, then an hour until the walk asks for the rest.
-  for (let hour = 0; hour < 7; hour++)
-    await advance(convex, CONFIRM_INTERVAL_MS);
+  // One due time after another: convex-test cannot store files from several
+  // actions at once.
+  for (const at of [...due].sort((a, b) => a - b))
+    await advance(convex, Math.max(0, at - Date.now()));
+  await advance(convex, CONFIRM_INTERVAL_MS);
   const after = await state(convex);
   assert.equal(after.sweep!.phase, 'idle');
   assert(

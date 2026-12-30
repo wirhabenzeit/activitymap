@@ -773,6 +773,47 @@ void test('rate limit windows count exactly and the provider budget holds reques
   assert.deepEqual(await rows(), before);
 });
 
+void test('the budget follows the count of the provider, also downwards', async (t) => {
+  const { convex, call } = setup(t);
+  const budget = convexStravaRequestBudget(undefined, call);
+  const day = () =>
+    convex.run(async (ctx) => {
+      const row = await ctx.db
+        .query('providerBudget')
+        .withIndex('by_key', (q) => q.eq('key', 'read:day'))
+        .unique();
+      return [row!.used, row!.inFlight];
+    });
+  const usage = (count: number) => {
+    const window = {
+      limit15Minutes: 300,
+      limitDaily: 3000,
+      usage15Minutes: count,
+      usageDaily: count,
+    };
+    return { overall: window, read: window };
+  };
+  const tickets = [];
+  for (let i = 0; i < 6; i++) tickets.push(await budget.reserve(true));
+  assert.deepEqual(await day(), [6, 6]);
+  // Without a report a request stays counted.
+  await budget.observe(tickets[0]!, null, 200);
+  assert.deepEqual(await day(), [6, 5]);
+  // The provider counted 1; what it has not answered yet is added.
+  await budget.observe(tickets[1]!, usage(1), 200);
+  assert.deepEqual(await day(), [5, 4]);
+  await budget.observe(tickets[2]!, usage(3), 200);
+  assert.deepEqual(await day(), [6, 3]);
+  // An older answer that arrives late does not lower the count.
+  await budget.observe(tickets[3]!, usage(2), 200);
+  assert.deepEqual(await day(), [5, 2]);
+  await budget.observe(tickets[4]!, usage(3), 200);
+  await budget.observe(tickets[5]!, usage(3), 200);
+  assert.deepEqual(await day(), [3, 0]);
+  await budget.reserve(true);
+  assert.deepEqual(await day(), [4, 1]);
+});
+
 void test('reading histories stops early enough to leave budget for everything else', async (t) => {
   const { convex, call } = setup(t);
   const backfill = convexStravaRequestBudget(STRAVA_BACKFILL_RESERVES, call);

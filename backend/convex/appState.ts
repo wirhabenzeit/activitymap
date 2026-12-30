@@ -175,6 +175,8 @@ export const reserve = internalMutation({
           used: used + 1,
           inFlight: inFlight + 1,
           ceiling,
+          ...(sameWindow &&
+            previous.reported !== undefined && { reported: previous.reported }),
         },
       });
     }
@@ -195,7 +197,9 @@ const usage = v.optional(
 );
 
 /** Report a finished request: what the provider says has been used, and
- * whether it refused. */
+ * whether it refused. The provider's count replaces ours, also when it is
+ * lower: it does not count every request. Answers can arrive out of order,
+ * so the highest count of the window stands. */
 export const observe = internalMutation({
   args: {
     startedAt: v.number(),
@@ -222,12 +226,17 @@ export const observe = internalMutation({
         ceiling !== undefined &&
         observed >= ceiling - reserveOf(window.duration);
       const block = exhausted || (args.status === 429 && short);
+      const inFlight = Math.max(0, row.inFlight - 1);
+      const reported =
+        observed === undefined
+          ? undefined
+          : Math.max(row.reported ?? 0, observed);
       await ctx.db.patch('providerBudget', row._id, {
-        used: Math.max(
-          row.used,
-          (observed ?? 0) + Math.max(0, row.inFlight - 1),
-        ),
-        inFlight: Math.max(0, row.inFlight - 1),
+        ...(reported !== undefined && {
+          reported,
+          used: reported + inFlight,
+        }),
+        inFlight,
         ceiling: ceiling ?? row.ceiling,
         ...(block && { blockedUntil: row.windowStart + window.duration }),
       });

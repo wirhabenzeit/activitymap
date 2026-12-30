@@ -212,7 +212,10 @@ export default defineSchema({
   providerBudget: defineTable({
     key: v.string(),
     windowStart: v.number(),
+    /** What the provider last reported, plus what it has not reported on. */
     used: v.number(),
+    /** The most the provider reported for this window. */
+    reported: v.optional(v.number()),
     inFlight: v.number(),
     ceiling: v.number(),
     blockedUntil: v.optional(v.number()),
