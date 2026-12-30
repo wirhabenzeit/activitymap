@@ -1,5 +1,6 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
 import { redact, redactHeaders, redactString } from './redact.ts';
 
 void test('redacts session and token values by key name', () => {
@@ -91,16 +92,15 @@ void test('handles a self-referential array without throwing', () => {
 });
 
 void test('redacts credential-shaped key=value pairs embedded in strings', () => {
-  assert.equal(
-    redactString('Bearer super-secret-token'),
-    'Bearer [redacted]',
-  );
+  assert.equal(redactString('Bearer super-secret-token'), 'Bearer [redacted]');
   assert.equal(
     redactString('Authorization: Bearer super-secret-token'),
     'Authorization: [redacted]',
   );
   assert.equal(
-    redactString('Cookie: better-auth.session_token=super-secret-cookie; Path=/'),
+    redactString(
+      'Cookie: better-auth.session_token=super-secret-cookie; Path=/',
+    ),
     'Cookie: [redacted]; Path=/',
   );
   assert.equal(
@@ -126,13 +126,17 @@ void test('redacts quoted JSON keys, non-Bearer auth schemes, and connection-str
     redactString('Authorization: Basic basic-secret'),
     'Authorization: [redacted]',
   );
-  assert.ok(!redactString('Authorization: Basic basic-secret').includes('basic-secret'));
+  assert.ok(
+    !redactString('Authorization: Basic basic-secret').includes('basic-secret'),
+  );
   assert.equal(
     redactString('database_url=postgres://user:db-secret@host/db'),
     'database_url=postgres://[redacted]@host/db',
   );
   assert.ok(
-    !redactString('database_url=postgres://user:db-secret@host/db').includes('db-secret'),
+    !redactString('database_url=postgres://user:db-secret@host/db').includes(
+      'db-secret',
+    ),
   );
 });
 
@@ -173,6 +177,14 @@ void test('redacts share link tokens by key name and embedded in URLs (issue #13
   assert.ok(!redactedUrl.includes('QWxhZGRpbjpvcGVuU2VzYW1l-_012345'));
   assert.ok(redactedUrl.includes('/share/[redacted]'));
 
+  const token = 'QWxhZGRpbjpvcGVuU2VzYW1l-_0123456789abcdefg';
+  assert.equal(
+    redactString(
+      `GET /share/recap/${token} from https://app.example/share/recap/${token}/compare?error=x`,
+    ),
+    'GET /share/recap/[redacted] from https://app.example/share/recap/[redacted]/compare?error=x',
+  );
+
   const bareMessage = 'GET /share/QWxhZGRpbjpvcGVuU2VzYW1l-_012345 200';
   const redactedBare = redactString(bareMessage);
   assert.ok(!redactedBare.includes('QWxhZGRpbjpvcGVuU2VzYW1l-_012345'));
@@ -180,14 +192,13 @@ void test('redacts share link tokens by key name and embedded in URLs (issue #13
 });
 
 void test('redacts secrets embedded in Error message and stack', () => {
-  const error = new Error('request failed with Authorization: Bearer super-secret-token');
+  const error = new Error(
+    'request failed with Authorization: Bearer super-secret-token',
+  );
   error.stack = `Error: request failed\n    at fetch (session_token=leaked-secret-value)`;
 
   const result = redact(error) as { message: string; stack: string };
 
-  assert.equal(
-    result.message,
-    'request failed with Authorization: [redacted]',
-  );
+  assert.equal(result.message, 'request failed with Authorization: [redacted]');
   assert.ok(!result.stack.includes('leaked-secret-value'));
 });

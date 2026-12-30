@@ -32,6 +32,7 @@ import {
 } from '../convex/ingestionSweep';
 import { isMatched } from '../convex/placeCounts';
 import schema from '../convex/schema';
+import { activitySource } from '../ingestion/provider';
 import { stravaDetail as detail, stravaPhoto as photo } from './fixtures';
 
 /**
@@ -1611,6 +1612,195 @@ void test('an activity that is requested while its match runs drops the earlier 
   assert.deepEqual(await outcomes(convex), [
     ['idle', 'source', undefined, undefined],
   ]);
+});
+
+/** How many of the owner's activities a yearly stats link would count. */
+const counted = async (convex: Convex) => {
+  const { owner: id } = await convex.query(internal.shares.recapOwner, {
+    scope,
+  });
+  const { rows } = await convex.query(internal.shares.recapRows, {
+    owner: id,
+    year: new Date(detail(7, '').start_date).getUTCFullYear(),
+    cursor: null,
+  });
+  return rows.length;
+};
+const publicRide = (name = 'Morning ride') => ({
+  ...detail(7, name),
+  private: false,
+});
+
+void test('yearly stats leave out an activity whose latest visibility Strava did not confirm', async () => {
+  const provider = fakeProvider();
+  for (const refusal of [
+    { kind: 'forbidden' },
+    { kind: 'credentials_rejected' },
+    // What Strava answers for a private activity without activity:read_all.
+    { kind: 'upstream_error', status: 404, retryable: false },
+    { kind: 'upstream_error', status: 503, retryable: true },
+  ] satisfies GatewayFailure[]) {
+    const convex = await owner();
+    provider.set(publicRide());
+    await ingest(convex, '7');
+    assert.equal(await counted(convex), 1);
+
+    // Made private: the stored copy still says public.
+    provider.fail(refusal);
+    await event(convex, '7', 'update');
+    assert.equal(await counted(convex), 0, 'while the read is owed');
+    await settle(convex);
+    const [activity] = (await state(convex)).activities;
+    assert.equal(activity!.dto?.private, false);
+    assert.equal(await counted(convex), 0, refusal.kind);
+
+    if (refusal.kind === 'upstream_error' && refusal.retryable) continue;
+    // A match that runs afterwards says nothing about visibility.
+    await convex.run((ctx) =>
+      requestMatch(ctx, activity!.owner, activity!.key),
+    );
+    assert.equal((await state(convex)).jobs[0]!.phase, 'match');
+    assert.equal(await counted(convex), 0, 'behind a match');
+    await settle(convex);
+    assert.equal(await counted(convex), 0, 'after the match');
+
+    // Strava answers again.
+    await ingest(convex, '7');
+    assert.equal(await counted(convex), 1);
+  }
+});
+
+void test('a recording that fails leaves the confirmed activity in yearly stats', async () => {
+  const provider = fakeProvider();
+  const convex = await owner();
+  provider.set(publicRide());
+  provider.fail(unavailable, 'streams');
+  await event(convex, '7');
+  await settle(convex);
+  assert.deepEqual(await outcomes(convex), [
+    ['failed', 'recording', 'upstream_error 400', undefined],
+  ]);
+  assert.equal(await counted(convex), 1);
+});
+
+void test('a change reported while the recording is read is not lost when that read fails', async () => {
+  const provider = fakeProvider();
+  for (const failure of [
+    unavailable,
+    { kind: 'upstream_error', status: 503, retryable: true },
+    { kind: 'rate_limited', retryAfterSeconds: 60 },
+  ] satisfies GatewayFailure[]) {
+    // The new owner's first list read must not bring it in already.
+    provider.remove('7');
+    const convex = await owner();
+    provider.set(publicRide());
+    await event(convex, '7');
+    const { jobs } = await state(convex);
+    const step = await convex.mutation(internal.ingestion.claim, {
+      job: jobs[0]!._id,
+    });
+    provider.fail(failure, 'streams');
+    assert.equal(step?.phase, 'source');
+    const claim = step!.claim;
+    const next = await convex.mutation(internal.ingestion.publishSource, {
+      job: jobs[0]!._id,
+      claim,
+      dto: activitySource(
+        publicRide(),
+        { id: '7', athleteId: '42' },
+        { photosCurrent: true, observedAt: new Date() },
+      ),
+      photos: [],
+    });
+    assert.equal(next?.phase, 'recording');
+    assert.equal(await counted(convex), 1);
+    await event(convex, '7', 'update');
+    assert.equal(await counted(convex), 0);
+    await convex.mutation(internal.ingestion.fail, {
+      job: jobs[0]!._id,
+      claim,
+      failure:
+        failure.kind === 'rate_limited'
+          ? failure
+          : {
+              kind: failure === unavailable ? 'permanent' : 'retry',
+              reason: 'streams',
+            },
+    });
+    const [job] = (await state(convex)).jobs;
+    assert.deepEqual([job!.status, job!.phase], ['queued', 'source']);
+    assert.equal(await counted(convex), 0);
+  }
+});
+
+void test('yearly stats leave out an activity that Strava no longer lists', async () => {
+  const provider = fakeProvider();
+  const convex = await owner();
+  provider.set(publicRide());
+  await ingest(convex, '7');
+  const patchSweep = (fields: object) =>
+    convex.run(async (ctx) => {
+      const sweep = (await ctx.db.query('ingestionSweeps').first())!;
+      await ctx.db.patch('ingestionSweeps', sweep._id, fields);
+    });
+  const { sweep } = await state(convex);
+  const scan = {
+    number: sweep!.number + 1,
+    scanBefore: Math.floor(Date.now() / 1000),
+  };
+  await patchSweep({ ...scan, phase: 'scanning' });
+  assert.equal(await counted(convex), 1);
+  await patchSweep({ phase: 'confirming' });
+  assert.equal(await counted(convex), 0);
+  // It began after the list was read, which therefore could not hold it.
+  await patchSweep({ scanBefore: 0 });
+  assert.equal(await counted(convex), 1);
+});
+
+void test('stats links close while Strava refuses the list, and connecting again resumes it', async () => {
+  const provider = fakeProvider();
+  const convex = await owner();
+  provider.set(publicRide());
+  await ingest(convex, '7');
+  const tokenHash = 'A'.repeat(43);
+  await convex.mutation(internal.shares.createRecap, {
+    scope,
+    tokenHash,
+    expiresAt: Date.now() + 365 * 24 * 60 * 60_000,
+    year: 2026,
+    showName: false,
+  });
+  const link = () => convex.query(internal.shares.recapLink, { tokenHash });
+  const denied = async () =>
+    (await convex.query(internal.shares.recapOwner, { scope })).denied;
+  const reconnect = () =>
+    convex.mutation(internal.ingestionSweep.requestNow, {
+      scope,
+      reconnected: true,
+    });
+  assert.ok(await link());
+  assert.equal(await reconnect(), false, 'nothing was refused');
+
+  for (const kind of ['forbidden', 'credentials_rejected'] as const) {
+    provider.fail({ kind }, 'activities');
+    await convex.run(async (ctx) => {
+      const sweep = (await ctx.db.query('ingestionSweeps').first())!;
+      await ctx.db.patch('ingestionSweeps', sweep._id, { dueAt: Date.now() });
+      await ctx.scheduler.runAfter(0, internal.ingestionWorker.sweep, {
+        owner: sweep.owner,
+      });
+    });
+    await settle(convex);
+    assert.equal((await state(convex)).sweep?.error, kind);
+    assert.equal(await denied(), true);
+    assert.equal(await link(), null);
+
+    assert.equal(await reconnect(), true);
+    await settle(convex);
+    assert.equal(await denied(), false);
+    assert.ok(await link());
+    assert.equal(await counted(convex), 1);
+  }
 });
 
 void test('an operator can request one known activity again', async () => {

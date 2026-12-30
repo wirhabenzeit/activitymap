@@ -1,6 +1,7 @@
 import { recapYearSchema } from '~/contracts/share/recap';
 import { makeEnvelope } from '~/contracts/v1/envelope';
 import {
+  ACCOUNT_CHANGED,
   createRecapLinkRequestSchema,
   createdShareLinkDTOSchema,
   recapLinkPreviewDTOSchema,
@@ -10,9 +11,10 @@ import {
   apiFailure,
   mutationOriginAllowed,
 } from '~/server/api/transport';
-import type {
-  createRecapLinkForActor,
-  ownRecapForActor,
+import {
+  RecapAccountChangedError,
+  type createRecapLinkForActor,
+  type ownRecapForActor,
 } from '~/server/application/share-recaps';
 import type { Actor } from '~/server/auth/actor';
 import { requestIdFor } from '~/server/http/request-id';
@@ -76,6 +78,12 @@ export function createRecapLinksHandler(
         { status: 201, headers },
       );
     } catch (error) {
+      if (error instanceof RecapAccountChangedError)
+        return failure(
+          409,
+          ACCOUNT_CHANGED,
+          'The signed-in account changed. Check the stats again.',
+        );
       // Never log input, capability tokens, or errors that may contain them.
       deps.onError?.(errorDiagnostic(error), requestId);
       return failure(

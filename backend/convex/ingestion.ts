@@ -208,6 +208,31 @@ export async function requestMatch(
   await queueMatch(ctx, job);
 }
 
+/**
+ * Whether what is stored is what the provider last said about an activity.
+ * It is not while a read of the source is owed or under way, nor after one
+ * that failed or was refused: the activity may have been made private since.
+ * A failure of the recording or the match comes after a source that was read.
+ */
+export function sourceConfirmed(job: Doc<'ingestionJobs'> | null) {
+  return (
+    !job ||
+    ((job.phase !== 'source' || job.status === 'idle') &&
+      !job.failure &&
+      !sourceOwed(job))
+  );
+}
+
+/** The activity was asked for again after the current run read its source. */
+const sourceOwed = (job: Doc<'ingestionJobs'>) =>
+  !!job.lease &&
+  job.lease.requested !== job.requested &&
+  job.phase !== 'source';
+
+/** A run that ends early must not lose a request that came in meanwhile. */
+const phaseAfter = (job: Doc<'ingestionJobs'>) =>
+  sourceOwed(job) ? ('source' as const) : job.phase;
+
 type SourceFailure = NonNullable<Doc<'ingestionJobs'>['failure']>;
 
 /** Queue a job for the match alone. The job returns afterwards to the
@@ -432,6 +457,7 @@ async function retry(
 ) {
   const attempt = job.attempt + 1;
   if (attempt >= MAX_ATTEMPTS) {
+    if (sourceOwed(job)) return finish(ctx, job);
     // The owed match needs no provider and is not given up with the rest.
     if (job.rematch && job.phase !== 'match')
       return queueMatch(ctx, job, { status: 'failed', attempt, error: reason });
@@ -447,6 +473,7 @@ async function retry(
   const dueAt = Date.now() + retryDelayMs(attempt);
   await ctx.db.patch('ingestionJobs', job._id, {
     status: 'queued',
+    phase: phaseAfter(job),
     attempt,
     dueAt,
     lease: undefined,
@@ -739,6 +766,7 @@ export const fail = internalMutation({
       // gone) while the run was under way. `resume` schedules it again.
       await ctx.db.patch('ingestionJobs', job._id, {
         status: 'queued',
+        phase: phaseAfter(job),
         dueAt: now,
         lease: undefined,
         error: 'fenced',
@@ -751,6 +779,7 @@ export const fail = internalMutation({
           now + Math.max(1, Math.ceil(failure.retryAfterSeconds)) * 1000;
         await ctx.db.patch('ingestionJobs', job._id, {
           status: 'queued',
+          phase: phaseAfter(job),
           dueAt,
           lease: undefined,
           error: 'rate_limited',
@@ -760,6 +789,7 @@ export const fail = internalMutation({
       }
       case 'blocked':
       case 'permanent': {
+        if (sourceOwed(job)) return finish(ctx, job);
         const status = failure.kind === 'blocked' ? 'blocked' : 'failed';
         const error = failure.reason.slice(0, 200);
         // The owed match needs no provider: it runs all the same.
@@ -792,6 +822,7 @@ export const recover = internalMutation({
     if (!ingests(holder.owner)) {
       await ctx.db.patch('ingestionJobs', holder.job._id, {
         status: 'queued',
+        phase: phaseAfter(holder.job),
         dueAt: Date.now(),
         lease: undefined,
         error: 'fenced',

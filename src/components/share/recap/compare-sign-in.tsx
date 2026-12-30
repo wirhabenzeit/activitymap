@@ -11,22 +11,27 @@ import {
   COMPARE_RETURN_PATH,
   rememberCompare,
 } from '~/lib/sharing/compare-return';
+import { STRAVA_FORCE_CONSENT } from '~/lib/strava-permissions';
 
 import { RecapPage } from './parts';
 import { BackToStats } from './recap-comparison';
 
-/** The signed-out comparison: connect Strava and come straight back. */
+/** A comparison that needs Strava first: connect, or connect again to grant
+ * access to the activities, and come straight back. */
 export function CompareSignIn({
   year,
   sharedHref,
   previewSignIn,
   returnedFailure,
+  reconnect = false,
 }: {
   year: number;
   sharedHref: string;
   /** A Preview deployment, which signs into seeded data without Strava. */
   previewSignIn: boolean;
   returnedFailure: ConnectFailure | null;
+  /** Signed in, but Strava does not let ActivityMap read the activities. */
+  reconnect?: boolean;
 }) {
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState(returnedFailure);
@@ -62,6 +67,8 @@ export function CompareSignIn({
         provider: 'strava',
         callbackURL: COMPARE_RETURN_PATH,
         errorCallbackURL: COMPARE_RETURN_PATH,
+        // Strava would otherwise skip the screen that grants access.
+        ...(reconnect ? { additionalParams: STRAVA_FORCE_CONSENT } : {}),
       });
       // Success navigates away to Strava; only a failure returns here.
       if (result.error) throw new Error('Sign-in failed');
@@ -78,7 +85,9 @@ export function CompareSignIn({
       </h1>
       <div className="space-y-5">
         <p className="text-lg">
-          {message('sharing.recap.compare.signIn', { year: String(year) })}
+          {reconnect
+            ? message('sharing.recap.compare.reconnect')
+            : message('sharing.recap.compare.signIn', { year: String(year) })}
         </p>
         <p className="text-white/80">
           {message('sharing.recap.compare.private')}

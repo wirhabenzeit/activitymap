@@ -46,6 +46,11 @@
             "minimum": 1970,
             "maximum": 2100
           },
+          "accountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
           "showName": {
             "type": "boolean"
           },
@@ -55,7 +60,7 @@
             "maximum": 2592000000
           }
         },
-        "required": ["year", "showName", "expiresInMs"],
+        "required": ["year", "accountId", "showName", "expiresInMs"],
         "additionalProperties": false
       },
       "RecapLinkPreviewResponse": {
@@ -90,12 +95,14 @@
                     "maximum": 9007199254740991
                   },
                   "distance": {
-                    "type": "number",
-                    "minimum": 0
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   },
                   "elevation": {
-                    "type": "number",
-                    "minimum": 0
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   },
                   "time": {
                     "type": "number",
@@ -166,9 +173,16 @@
               },
               "imported": {
                 "type": "boolean"
+              },
+              "reconnect": {
+                "type": "boolean"
+              },
+              "accountId": {
+                "type": "string",
+                "minLength": 1
               }
             },
-            "required": ["stats", "name", "imported"],
+            "required": ["stats", "name", "imported", "reconnect", "accountId"],
             "additionalProperties": false
           }
         },
@@ -4917,6 +4931,16 @@
           },
           "403": {
             "description": "Origin denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The signed-in account is not the one whose totals were previewed",
             "content": {
               "application/json": {
                 "schema": {

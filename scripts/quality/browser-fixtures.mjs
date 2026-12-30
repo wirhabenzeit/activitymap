@@ -144,8 +144,8 @@ export default function Review() {
   recap: {
     route: 'stats-recap-test',
     // With ?library, the real Stats screen over a seeded library. With
-    // ?user, the preview is signed in and can share. ?shared, ?compare and
-    // ?signin are what the pages behind a yearly stats link render.
+    // ?user, the preview is signed in and can share. ?shared, ?compare,
+    // ?signin and ?reconnect are what the pages behind a yearly stats link render.
     source: `
 'use client';
 import { useEffect, useState } from 'react';
@@ -158,11 +158,12 @@ import { CompareSignIn } from '~/components/share/recap/compare-sign-in';
 import { RecapComparison } from '~/components/share/recap/recap-comparison';
 import { SharedRecap } from '~/components/share/recap/shared-recap';
 import Preview from '../stats-recap-preview/preview';
-const theirs = { year: 2026, complete: false, count: 212, distance: 3120.4, elevation: 68240, time: 318.5, active_days: 171, longest_streak: 12, sports: [{ sport: 'ride', percent: 46 }, { sport: 'run', percent: 31 }, { sport: 'trailHike', percent: 14 }, { sport: 'misc', percent: 9 }], months: [14, 18.5, 22, 26, 31, 38, 42, 40, 29, 24, 18, 16] } as const;
-const mine = { ...theirs, count: 98, distance: 5210, elevation: 21030, time: 201.2, active_days: 90, longest_streak: 1, sports: [{ sport: 'ride', percent: 88 }, { sport: 'bcXcSki', percent: 12 }], months: [4, 8, 12, 20, 30, 34, 36, 30, 15, 8, 3, 1.2] } as const;
+const theirs = { year: 2026, complete: false, count: 212, distance: 3120, elevation: 68240, time: 319, active_days: 171, longest_streak: 12, sports: [{ sport: 'ride', percent: 46 }, { sport: 'run', percent: 31 }, { sport: 'trailHike', percent: 14 }, { sport: 'misc', percent: 9 }], months: [14, 19, 22, 26, 31, 38, 42, 40, 29, 24, 18, 16] } as const;
+const mine = { ...theirs, count: 98, distance: 5210, elevation: 21030, time: 201, active_days: 90, longest_streak: 1, sports: [{ sport: 'ride', percent: 88 }, { sport: 'bcXcSki', percent: 12 }], months: [4, 8, 12, 20, 30, 34, 36, 30, 15, 8, 3, 1.2] } as const;
 function StatsLink({ page }: { page: string }) {
   const stats = theirs as never;
   if (page === 'signin') return <CompareSignIn year={2026} sharedHref="?shared" previewSignIn={false} returnedFailure="cancelled" />;
+  if (page === 'reconnect') return <CompareSignIn reconnect year={2026} sharedHref="?shared" previewSignIn={false} returnedFailure={null} />;
   if (page === 'compare') return <RecapComparison theirs={stats} mine={mine as never} name="Sample" sharedHref="?shared" />;
   return <SharedRecap stats={stats} name="Sample" expiresAt="2027-01-29T12:00:00.000Z" compareHref="?compare" />;
 }
@@ -188,7 +189,7 @@ export default function Review() {
   const [mode, setMode] = useState<string | null>(null);
   useEffect(() => {
     const search = new URLSearchParams(location.search);
-    setMode(['library', 'user', 'shared', 'compare', 'signin'].find((name) => search.has(name)) ?? '');
+    setMode(['library', 'user', 'shared', 'compare', 'signin', 'reconnect'].find((name) => search.has(name)) ?? '');
   }, []);
   if (mode === null) return null;
   if (mode === 'library') return <Library />;

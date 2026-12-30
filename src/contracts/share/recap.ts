@@ -13,6 +13,17 @@ export const recapYearSchema = z
   .max(MAX_RECAP_YEAR);
 
 /**
+ * Totals leave the server no more precise than they are shown, so what the
+ * athlete reviews is all that a recipient can read from the page's data.
+ */
+const shownHours = (value: number) =>
+  value < 10 ? Math.round(value * 10) / 10 : Math.round(value);
+const hoursSchema = z
+  .number()
+  .nonnegative()
+  .refine((value) => value === shownHours(value), 'More precise than shown');
+
+/**
  * Everything a yearly stats link discloses: totals over one calendar year.
  * This is an explicit allow-list of aggregates. It never holds an activity,
  * a name, a date within the year, a place or a route, so a recipient cannot
@@ -24,12 +35,12 @@ export const sharedRecapStatsSchema = z
     /** False while the year is still running. */
     complete: z.boolean(),
     count: z.number().int().nonnegative(),
-    /** Kilometres. */
-    distance: z.number().nonnegative(),
-    /** Metres. */
-    elevation: z.number().nonnegative(),
-    /** Moving hours. */
-    time: z.number().nonnegative(),
+    /** Whole kilometres. */
+    distance: z.number().int().nonnegative(),
+    /** Whole metres. */
+    elevation: z.number().int().nonnegative(),
+    /** Moving hours: whole from 10, with one decimal below. */
+    time: hoursSchema,
     active_days: z.number().int().min(0).max(366),
     /** Days in a row; when the streak was is not disclosed. */
     longest_streak: z.number().int().min(0).max(366),
@@ -44,8 +55,8 @@ export const sharedRecapStatsSchema = z
           .strict(),
       )
       .max(sportCategoryIDs.length),
-    /** Moving hours per month, January first. */
-    months: z.array(z.number().nonnegative()).length(12),
+    /** Moving hours per month like `time`, January first. */
+    months: z.array(hoursSchema).length(12),
   })
   .strict();
 export type SharedRecapStats = z.infer<typeof sharedRecapStatsSchema>;
@@ -59,11 +70,10 @@ export type RecapStatsRow = {
   total_elevation_gain: number | null;
 };
 
-const tenth = (value: number) => Math.round(value * 10) / 10;
-
 /**
  * Totals of one year by the recap's own rules (shared/stats-rules.md). Rows
- * of other years are ignored. The caller leaves out private activities.
+ * of other years are ignored. The caller leaves out activities
+ * that are private or not confirmed as visible to others.
  */
 export function sharedRecapStats(
   rows: readonly RecapStatsRow[],
@@ -86,15 +96,15 @@ export function sharedRecapStats(
   const recap = yearRecap(activities, year, dayOf(new Date(nextYear)));
   const sports = recapSports(activities, recap);
   const months = Array.from({ length: 12 }, (_, month) =>
-    tenth(sports.reduce((sum, sport) => sum + sport.months[month]!, 0)),
+    shownHours(sports.reduce((sum, sport) => sum + sport.months[month]!, 0)),
   );
   return sharedRecapStatsSchema.parse({
     year,
     complete: now >= nextYear,
     count: recap.totals.count,
-    distance: tenth(recap.totals.distance),
+    distance: Math.round(recap.totals.distance),
     elevation: Math.round(recap.totals.elevation),
-    time: tenth(recap.totals.time),
+    time: shownHours(recap.totals.time),
     active_days: recap.days.size,
     longest_streak: recap.longestStreak?.days ?? 0,
     sports: sports.map(({ sport, share }) => ({

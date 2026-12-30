@@ -360,6 +360,7 @@ router.route({
           result = await ctx.runMutation(internal.ingestionSweep.requestNow, {
             scope,
             ...(args.explicit === true ? { explicit: true } : {}),
+            ...(args.reconnected === true ? { reconnected: true } : {}),
           });
           break;
         case 'sweepStatus':
@@ -403,12 +404,12 @@ router.route({
           break;
         // The athlete's own totals, as a yearly stats link would show them.
         case 'recapStats': {
-          const { owner, imported } = await ctx.runQuery(
+          const { owner, ...state } = await ctx.runQuery(
             internal.shares.recapOwner,
             { scope },
           );
           result = {
-            imported,
+            ...state,
             stats: await recapStatsOf(ctx, owner, args.year),
           };
           break;

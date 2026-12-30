@@ -74,7 +74,7 @@ const summaryFields = {
   total_photo_count: v.union(v.number(), v.null()),
 };
 
-function sweepFor(ctx: QueryCtx, owner: Id<'owners'>) {
+export function sweepFor(ctx: QueryCtx, owner: Id<'owners'>) {
   return ctx.db
     .query('ingestionSweeps')
     .withIndex('by_owner', (q) => q.eq('owner', owner))
@@ -85,7 +85,7 @@ function schedule(ctx: MutationCtx, owner: Id<'owners'>, at: number) {
   return ctx.scheduler.runAt(at, internal.ingestionWorker.sweep, { owner });
 }
 
-function jobFor(ctx: QueryCtx, owner: Id<'owners'>, activity: string) {
+export function jobFor(ctx: QueryCtx, owner: Id<'owners'>, activity: string) {
   return ctx.db
     .query('ingestionJobs')
     .withIndex('by_owner_activity', (q) =>
@@ -93,6 +93,23 @@ function jobFor(ctx: QueryCtx, owner: Id<'owners'>, activity: string) {
     )
     .unique();
 }
+
+/** Strava refuses to list the owner's activities: access was withdrawn, or
+ * the owner did not grant it. Nothing stored can be confirmed meanwhile. */
+export const accessDenied = (sweep: Doc<'ingestionSweeps'> | null) =>
+  sweep?.error === 'credentials_rejected' || sweep?.error === 'forbidden';
+
+/** Whether the owner's list, read to its end, did not hold an activity and
+ * it was not asked for yet (`confirm` does so at a bounded rate). It may
+ * have been deleted or made private. */
+export const missingFromList = (
+  sweep: Doc<'ingestionSweeps'> | null,
+  job: Doc<'ingestionJobs'> | null,
+  startDate: string,
+) =>
+  sweep?.phase === 'confirming' &&
+  job?.seen !== sweep.number &&
+  new Date(startDate).getTime() < sweep.scanBefore * 1000;
 
 /** The sweep and its owner if `claim` still holds the lease. */
 async function held(ctx: QueryCtx, owner: Id<'owners'>, claim: number) {
@@ -506,11 +523,16 @@ export const EXPLICIT_REQUEST_COOLDOWN_MS = 60 * 60_000;
 /** Start a sweep now instead of at its due time (the first fetch after
  * sign-up, or `explicit`ly from Settings). Active sweeps and recently
  * completed scans are left alone. A scan blocked
- * on missing gateway configuration can resume its existing page on retry.
+ * on missing gateway configuration can resume its existing page on retry, and
+ * one that Strava refused does so once the owner has `reconnected`.
  * Returns whether work was scheduled. */
 export const requestNow = internalMutation({
-  args: { scope: v.object(scopeFields), explicit: v.optional(v.boolean()) },
-  handler: async (ctx, { scope, explicit }): Promise<boolean> => {
+  args: {
+    scope: v.object(scopeFields),
+    explicit: v.optional(v.boolean()),
+    reconnected: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { scope, explicit, reconnected }): Promise<boolean> => {
     const owner = await ownerFor(ctx, scope.userId);
     if (
       !ingests(owner) ||
@@ -520,6 +542,26 @@ export const requestNow = internalMutation({
       throw new Error('Activity owner unavailable');
     const sweep = await sweepFor(ctx, owner._id);
     const now = Date.now();
+    if (reconnected) {
+      // Every sign-in asks; only one that restores access needs a scan.
+      const refused =
+        accessDenied(sweep) ||
+        (await ctx.db
+          .query('ingestionJobs')
+          .withIndex('by_owner_status', (q) =>
+            q.eq('owner', owner._id).eq('status', 'blocked'),
+          )
+          .first()) !== null;
+      if (!sweep || !refused || (sweep.lease?.expiresAt ?? 0) > now)
+        return false;
+      await ctx.db.patch('ingestionSweeps', sweep._id, {
+        dueAt: now,
+        error: undefined,
+        attempt: 0,
+      });
+      await schedule(ctx, owner._id, now);
+      return true;
+    }
     // Once an operator restores the gateway, a user's explicit retry can
     // resume the failed page without waiting for the old configuration backoff.
     // Active leases and provider-imposed waits keep their ordinary guards.

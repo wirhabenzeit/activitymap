@@ -9428,7 +9428,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activities set to “Only You” on Strava are not counted, so these totals can be lower than in your recap."
+            "value": "Activities set to “Only You” on Strava are not counted, nor are ones whose visibility Strava has not confirmed. These totals can be lower than in your recap."
           }
         }
       }
@@ -9453,6 +9453,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your activities are still being imported. These totals will go up until that is done."
+          }
+        }
+      }
+    },
+    "sharing.recap.accountChanged": {
+      "comment": "Yearly stats link. After the signed-in account changed in another tab, above the new account’s stats.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are now signed in with another account. These are its stats: check them before creating a link."
+          }
+        }
+      }
+    },
+    "sharing.recap.reconnect": {
+      "comment": "Yearly stats link. Instead of the stats when Strava access is missing.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ActivityMap can’t read your activities on Strava. Connect Strava again and allow access to your activities to share stats."
           }
         }
       }
@@ -9488,7 +9512,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There is nothing to share for %@: no activities, or only ones set to “Only You” on Strava."
+            "value": "There is nothing to share for %@: no activities, or only ones that shared stats leave out, such as those set to “Only You” on Strava."
           }
         }
       }
@@ -9788,7 +9812,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activities set to “Only You” on Strava are left out on both sides."
+            "value": "Activities set to “Only You” on Strava, or whose visibility Strava has not confirmed, are left out on both sides."
           }
         }
       }
@@ -9801,6 +9825,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connect Strava to add up your own %@."
+          }
+        }
+      }
+    },
+    "sharing.recap.compare.reconnect": {
+      "comment": "Yearly stats link. Comparison page when the visitor’s Strava access is missing, above the connect button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ActivityMap can’t read your activities on Strava. Connect again and allow access to your activities to compare."
           }
         }
       }

@@ -69,6 +69,8 @@ export const revokeShareLinkResultSchema = z.object({
   status: z.literal('revoked'),
 });
 
+/** Error code when the preview was another account's. */
+export const ACCOUNT_CHANGED = 'account_changed';
 export const createRecapLinkRequestSchema = createRecapLinkInputSchema;
 /** What a link would show now, for the athlete to check before creating it. */
 export const recapLinkPreviewDTOSchema = z.object({
@@ -77,6 +79,12 @@ export const recapLinkPreviewDTOSchema = z.object({
   name: z.string().nullable(),
   /** False until all activities were imported once: totals are still short. */
   imported: z.boolean(),
+  /** ActivityMap cannot read the activities on Strava: nothing can be shared
+   * or compared before the athlete connects again. */
+  reconnect: z.boolean(),
+  /** The account these totals belong to. Creation names it, so a preview
+   * never confirms another account's stats. */
+  accountId: z.string().min(1),
 });
 
 export type CreateRecapLinkRequest = z.input<

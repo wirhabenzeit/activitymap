@@ -18,6 +18,13 @@ import {
   internalQuery,
 } from './_generated/server';
 import { activityFor } from './activityWrites';
+import { sourceConfirmed } from './ingestion';
+import {
+  accessDenied,
+  jobFor,
+  missingFromList,
+  sweepFor,
+} from './ingestionSweep';
 import { boundary } from './library';
 import { currentRecording, project } from './liveProjection';
 import { actorFields, scopeFields } from './ownerScope';
@@ -35,7 +42,9 @@ import { idKey, ownerFor, requireWritableOwner } from './owners';
  *
  * A link with `recap` shares a year's totals only (`src/contracts/share/recap.ts`).
  * They are added up when the link is opened, so nothing derived is stored
- * and deleted activities drop out by themselves.
+ * and deleted activities drop out by themselves. So does every activity that
+ * Strava did not confirm as visible to others: totals never fall back on what
+ * was true before a read that failed or is still owed.
  */
 
 const MAX_ACTIVITIES = 200;
@@ -257,13 +266,15 @@ export const view = internalQuery({
 });
 
 /** What a yearly stats token opens, without the totals, or null for every
- * way it can fail. An activity link is not one. */
+ * way it can fail. An activity link is not one. While Strava refuses access
+ * no activity's visibility can be confirmed, so the link shows nothing. */
 export const recapLink = internalQuery({
   args: { tokenHash: hash },
   handler: async (ctx, { tokenHash }) => {
     const open = await openLink(ctx, tokenHash);
     if (!open?.link.recap) return null;
     const { link, owner } = open;
+    if (accessDenied(await sweepFor(ctx, owner._id))) return null;
     return {
       owner: owner._id,
       athleteId: owner.athleteId,
@@ -274,24 +285,23 @@ export const recapLink = internalQuery({
 });
 
 /** The signed-in athlete's own library, and whether the provider's activity
- * list has been read to its end at least once. Totals before then are short. */
+ * list has been read to its end at least once. Totals before then are short.
+ * With `denied` it is not being read: the athlete must reconnect. */
 export const recapOwner = internalQuery({
   args: { scope: v.object(scopeFields) },
   handler: async (ctx, { scope }) => {
     const owner = await requireWritableOwner(ctx, scope, 'convex');
-    const sweep = await ctx.db
-      .query('ingestionSweeps')
-      .withIndex('by_owner', (q) => q.eq('owner', owner._id))
-      .unique();
+    const sweep = await sweepFor(ctx, owner._id);
     const imported = sweep
       ? sweep.listReadAt !== undefined || sweep.completedAt !== undefined
       : (await boundary(ctx, owner, 'desc')) !== null;
-    return { owner: owner._id, imported };
+    return { owner: owner._id, imported, denied: accessDenied(sweep) };
   },
 });
 
-/** One page of the year's activities, reduced to what totals need. Private
- * activities are left out here, for links and comparisons alike. */
+/** One page of the year's activities, reduced to what totals need. Only those
+ * that Strava confirmed as not private are in it, for links and comparisons
+ * alike: an unknown setting, or one that may have changed, counts as private. */
 export const recapRows = internalQuery({
   args: {
     owner: v.id('owners'),
@@ -313,20 +323,29 @@ export const recapRows = internalQuery({
           .lt('dto.start_date', `${year + 1}-01-02`),
       )
       .paginate({ numItems: RECAP_PAGE, cursor });
+    const sweep = await sweepFor(ctx, owner._id);
+    const rows = await Promise.all(
+      page.page.map(async ({ dto, key }): Promise<RecapStatsRow[]> => {
+        if (dto?.private !== false) return [];
+        const job = await jobFor(ctx, owner._id, key);
+        if (
+          !sourceConfirmed(job) ||
+          missingFromList(sweep, job, dto.start_date)
+        )
+          return [];
+        return [
+          {
+            sport_type: dto.sport_type,
+            start_date_local: dto.start_date_local,
+            distance: dto.distance,
+            moving_time: dto.moving_time,
+            total_elevation_gain: dto.total_elevation_gain,
+          },
+        ];
+      }),
+    );
     return {
-      rows: page.page.flatMap(({ dto }): RecapStatsRow[] =>
-        !dto || dto.private
-          ? []
-          : [
-              {
-                sport_type: dto.sport_type,
-                start_date_local: dto.start_date_local,
-                distance: dto.distance,
-                moving_time: dto.moving_time,
-                total_elevation_gain: dto.total_elevation_gain,
-              },
-            ],
-      ),
+      rows: rows.flat(),
       cursor: page.isDone ? null : page.continueCursor,
     };
   },

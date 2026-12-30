@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { type RecapStatsRow, sharedRecapStats } from './recap';
+import { statsFormat } from '~/components/stats/tiles/format';
+
+import {
+  type RecapStatsRow,
+  sharedRecapStats,
+  sharedRecapStatsSchema,
+} from './recap';
 
 const row = (
   start_date_local: string,
@@ -38,7 +44,7 @@ void test('a year is reduced to totals; other years do not count', () => {
     year: 2026,
     complete: false,
     count: 4,
-    distance: 30.1,
+    distance: 30,
     elevation: 402,
     time: 5,
     active_days: 4,
@@ -50,6 +56,36 @@ void test('a year is reduced to totals; other years do not count', () => {
     ],
     months: [2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1],
   });
+});
+
+void test('totals leave the server no more precise than they are shown', () => {
+  const stats = sharedRecapStats(
+    [
+      row('2026-01-01T08:00:00.000Z', { distance: 400, moving_time: 37_440 }),
+      row('2026-02-01T08:00:00.000Z', { distance: 0, moving_time: 1500 }),
+    ],
+    2026,
+    during,
+  );
+  assert.equal(stats.distance, 0);
+  assert.equal(stats.time, 11);
+  assert.deepEqual(stats.months.slice(0, 3), [10, 0.4, 0]);
+  const format = statsFormat();
+  assert.equal(format.formatWithUnit(stats.distance, 'distance'), '0 km');
+  assert.equal(format.formatWithUnit(stats.months[0]!, 'time'), '10 h');
+  assert.equal(format.formatWithUnit(stats.months[1]!, 'time'), '0.4 h');
+  for (const precise of [
+    { distance: 0.4 },
+    { elevation: 100.4 },
+    { time: 10.4 },
+    { time: 9.96 },
+    { months: [10.4, ...stats.months.slice(1)] },
+  ])
+    assert.equal(
+      sharedRecapStatsSchema.safeParse({ ...stats, ...precise }).success,
+      false,
+      JSON.stringify(precise),
+    );
 });
 
 void test('an empty year has zero totals, and a past year is complete', () => {

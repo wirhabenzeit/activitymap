@@ -4596,7 +4596,7 @@ export const presentation = {
       "arguments": {}
     },
     "sharing.recap.privateLeftOut": {
-      "source": "Activities set to “Only You” on Strava are not counted, so these totals can be lower than in your recap.",
+      "source": "Activities set to “Only You” on Strava are not counted, nor are ones whose visibility Strava has not confirmed. These totals can be lower than in your recap.",
       "context": "Yearly stats link. Explains why shared totals can differ. “Only You” is Strava’s own label.",
       "arguments": {}
     },
@@ -4608,6 +4608,16 @@ export const presentation = {
     "sharing.recap.importing": {
       "source": "Your activities are still being imported. These totals will go up until that is done.",
       "context": "Yearly stats link. Shown before the first import has finished.",
+      "arguments": {}
+    },
+    "sharing.recap.accountChanged": {
+      "source": "You are now signed in with another account. These are its stats: check them before creating a link.",
+      "context": "Yearly stats link. After the signed-in account changed in another tab, above the new account’s stats.",
+      "arguments": {}
+    },
+    "sharing.recap.reconnect": {
+      "source": "ActivityMap can’t read your activities on Strava. Connect Strava again and allow access to your activities to share stats.",
+      "context": "Yearly stats link. Instead of the stats when Strava access is missing.",
       "arguments": {}
     },
     "sharing.recap.showName": {
@@ -4623,7 +4633,7 @@ export const presentation = {
       "arguments": {}
     },
     "sharing.recap.empty": {
-      "source": "There is nothing to share for {year}: no activities, or only ones set to “Only You” on Strava.",
+      "source": "There is nothing to share for {year}: no activities, or only ones that shared stats leave out, such as those set to “Only You” on Strava.",
       "context": "Yearly stats link. Shown instead of the stats when all totals are zero.",
       "arguments": {
         "year": "string"
@@ -4765,7 +4775,7 @@ export const presentation = {
       "arguments": {}
     },
     "sharing.recap.compare.method": {
-      "source": "Activities set to “Only You” on Strava are left out on both sides.",
+      "source": "Activities set to “Only You” on Strava, or whose visibility Strava has not confirmed, are left out on both sides.",
       "context": "Yearly stats link. How both sides are counted.",
       "arguments": {}
     },
@@ -4775,6 +4785,11 @@ export const presentation = {
       "arguments": {
         "year": "string"
       }
+    },
+    "sharing.recap.compare.reconnect": {
+      "source": "ActivityMap can’t read your activities on Strava. Connect again and allow access to your activities to compare.",
+      "context": "Yearly stats link. Comparison page when the visitor’s Strava access is missing, above the connect button.",
+      "arguments": {}
     },
     "sharing.recap.compare.importing": {
       "source": "Your activities are being imported from Strava. The comparison appears here once your list is complete.",
@@ -6314,6 +6329,8 @@ export type MessageArguments = {
   "sharing.recap.privateLeftOut": Record<never, never>;
   "sharing.recap.live": Record<never, never>;
   "sharing.recap.importing": Record<never, never>;
+  "sharing.recap.accountChanged": Record<never, never>;
+  "sharing.recap.reconnect": Record<never, never>;
   "sharing.recap.showName": { name: string };
   "sharing.recap.nameHidden": Record<never, never>;
   "sharing.recap.empty": { year: string };
@@ -6342,6 +6359,7 @@ export type MessageArguments = {
   "sharing.recap.compare.private": Record<never, never>;
   "sharing.recap.compare.method": Record<never, never>;
   "sharing.recap.compare.signIn": { year: string };
+  "sharing.recap.compare.reconnect": Record<never, never>;
   "sharing.recap.compare.importing": Record<never, never>;
   "sharing.recap.compare.own": Record<never, never>;
   "sharing.recap.compare.shareBack": Record<never, never>;

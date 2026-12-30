@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { sharedRecapStats } from '~/contracts/share/recap';
+import { createRecapLinkForActor } from '~/server/application/share-recaps';
 import type { Actor } from '~/server/auth/actor';
 
 import { createRecapLinksHandler } from './handler';
@@ -11,12 +12,19 @@ const actor: Actor = {
   athleteId: 42,
   authentication: 'cookie',
 };
-const input = { year: 2026, showName: false, expiresInMs: 3_600_000 };
+const input = {
+  year: 2026,
+  accountId: 'owner',
+  showName: false,
+  expiresInMs: 3_600_000,
+};
 const expiresAt = new Date('2026-12-31T12:00:00Z');
 const own = {
   stats: sharedRecapStats([], 2026, 0),
   name: 'Sample',
   imported: true,
+  reconnect: false,
+  accountId: 'owner',
 };
 
 function setup(
@@ -68,6 +76,7 @@ void test('creation takes a year and options, never stats or activities', async 
   for (const body of [
     null,
     { ...input, year: 0 },
+    { ...input, accountId: undefined },
     { ...input, expiresInMs: 2_592_000_001 },
     { ...input, stats: own.stats },
     { ...input, activityIds: ['1'] },
@@ -78,6 +87,31 @@ void test('creation takes a year and options, never stats or activities', async 
     403,
   );
   assert.equal(calls.length, 1);
+});
+
+void test('another account than the one previewed creates nothing', async () => {
+  let created = 0;
+  const { deps } = setup({
+    // Another tab signed in as someone else after the preview.
+    resolveActor: async () => ({ ...actor, userId: 'other', athleteId: 43 }),
+    create: (changed, request) =>
+      createRecapLinkForActor(changed, request, {
+        links: () => ({
+          createRecap: async () => {
+            created++;
+            throw new Error('not reached');
+          },
+          recapStats: async () => {
+            throw new Error('not reached');
+          },
+        }),
+      }),
+  });
+  const response = await createRecapLinksHandler(deps, 'create')(post(input));
+  assert.equal(response.status, 409);
+  const body = (await response.json()) as { error: { code: string } };
+  assert.equal(body.error.code, 'account_changed');
+  assert.equal(created, 0);
 });
 
 void test('both need a session, and failures never repeat the token', async () => {

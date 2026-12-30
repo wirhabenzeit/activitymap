@@ -26,9 +26,16 @@ import {
 } from '~/components/ui/select';
 import { Switch } from '~/components/ui/switch';
 import type { SharedRecapStats } from '~/contracts/share/recap';
-import type { RecapLinkPreviewDTO } from '~/contracts/v1/share-links';
+import {
+  ACCOUNT_CHANGED,
+  type RecapLinkPreviewDTO,
+} from '~/contracts/v1/share-links';
 import { message } from '~/lib/presentation/messages';
-import { createRecapLink, previewRecapLink } from '~/lib/sharing/client';
+import {
+  ShareRequestError,
+  createRecapLink,
+  previewRecapLink,
+} from '~/lib/sharing/client';
 import { categorySettings } from '~/settings/category';
 
 import { monthText, useRecapFacts } from './parts';
@@ -98,14 +105,30 @@ export function RecapShareDialog({
     return () => controller.abort();
   }, [year, attempt]);
 
-  async function create() {
+  async function create({ accountId }: RecapLinkPreviewDTO) {
     setCreating(true);
     setCreateError(null);
     try {
-      const { token } = await createRecapLink({ year, showName, expiresInMs });
+      const { token } = await createRecapLink({
+        year,
+        accountId,
+        showName,
+        expiresInMs,
+      });
       setUrl(new URL(`/share/recap/${token}`, window.location.origin).href);
       onCreated?.();
     } catch (error) {
+      if (
+        error instanceof ShareRequestError &&
+        error.code === ACCOUNT_CHANGED
+      ) {
+        // The stats and the name reviewed were the other account's.
+        setPreview(null);
+        setShowName(false);
+        setCreateError(message('sharing.recap.accountChanged'));
+        setAttempt((value) => value + 1);
+        return;
+      }
       setCreateError(
         error instanceof Error ? error.message : message('sharing.tryAgain'),
       );
@@ -122,6 +145,7 @@ export function RecapShareDialog({
   if (url) return <CreatedLink url={url} linksButton={linksButton} />;
 
   const empty = preview?.stats.count === 0;
+  const blocked = !preview || preview.reconnect || empty;
   return (
     <>
       <AppDialogHeader>
@@ -151,19 +175,24 @@ export function RecapShareDialog({
           </p>
         ) : (
           <>
-            {!preview.imported && (
+            {preview.reconnect && (
+              <p role="alert" className="text-sm">
+                {message('sharing.recap.reconnect')}
+              </p>
+            )}
+            {!preview.reconnect && !preview.imported && (
               <p role="status" className="text-sm font-medium">
                 {message('sharing.recap.importing')}
               </p>
             )}
-            {empty && preview.imported && (
+            {!preview.reconnect && empty && preview.imported && (
               <p className="text-sm">
                 {message('sharing.recap.empty', { year: String(year) })}
               </p>
             )}
           </>
         )}
-        {preview && !empty && (
+        {preview && !blocked && (
           <>
             <StatsPreview stats={preview.stats} />
             <p className="text-xs text-muted-foreground">
@@ -228,8 +257,8 @@ export function RecapShareDialog({
         {linksButton}
         <Button
           className="sm:ml-auto"
-          onClick={() => void create()}
-          disabled={creating || !preview || empty}
+          onClick={() => preview && void create(preview)}
+          disabled={creating || blocked}
         >
           {creating
             ? message('sharing.creating')

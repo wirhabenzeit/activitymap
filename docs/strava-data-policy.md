@@ -138,7 +138,14 @@ analytics and access, a yearly stats link must:
 
 - show the athlete the exact stats, calculated by the server, before
   **Create link**;
-- leave out private activities;
+- leave out private activities, and every activity whose visibility Strava has
+  not confirmed: the setting is unknown, or the latest read is still owed,
+  failed or was refused, or Strava's list no longer holds the activity;
+- show nothing at all while Strava refuses ActivityMap access to the
+  athlete's activities;
+- send recipients totals no more precise than the preview shows them;
+- be created only by the account whose stats were previewed: after a change of
+  account the new account's stats need their own review;
 - store no totals and name no activities: totals are added up when the link is
   opened, so deleted or newly private activities drop out; and
 - never accept totals from a client.

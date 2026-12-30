@@ -36,6 +36,8 @@ const viewSchema = z
 
 const ownRecapSchema = z.object({
   imported: z.boolean(),
+  /** Strava refuses to list the owner's activities. */
+  denied: z.boolean(),
   stats: sharedRecapStatsSchema,
 });
 const recapViewSchema = z

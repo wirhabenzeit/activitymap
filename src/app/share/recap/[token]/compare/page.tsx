@@ -34,18 +34,15 @@ export default async function CompareRecapPage({
   const sharedHref = `/share/recap/${token}`;
   const { year } = shared.stats;
 
+  const { error } = await searchParams;
+  const signIn = {
+    year,
+    sharedHref,
+    previewSignIn: previewSignInAthleteId() !== null,
+    returnedFailure: connectFailure(String(error ?? '')),
+  };
   const actor = await resolveActor(await headers());
-  if (!actor) {
-    const { error } = await searchParams;
-    return (
-      <CompareSignIn
-        year={year}
-        sharedHref={sharedHref}
-        previewSignIn={previewSignInAthleteId() !== null}
-        returnedFailure={connectFailure(String(error ?? ''))}
-      />
-    );
-  }
+  if (!actor) return <CompareSignIn key="sign-in" {...signIn} />;
   if (actor.athleteId === shared.athleteId)
     return (
       <RecapCompareNotice
@@ -55,6 +52,9 @@ export default async function CompareRecapPage({
       />
     );
   const mine = await ownRecapForActor(actor, year);
+  // Without access an import never finishes, and older stats may be wrong.
+  if (mine.reconnect)
+    return <CompareSignIn key="reconnect" reconnect {...signIn} />;
   // Half an import would make an unfair comparison.
   if (!mine.imported)
     return (

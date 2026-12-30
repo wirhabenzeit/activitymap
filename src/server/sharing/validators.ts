@@ -43,6 +43,8 @@ const expiresInMsSchema = z
 export const createRecapLinkInputSchema = z
   .object({
     year: recapYearSchema,
+    /** Whose preview was confirmed (`RecapLinkPreviewDTO.accountId`). */
+    accountId: z.string().min(1).max(128),
     showName: z.boolean(),
     expiresInMs: expiresInMsSchema,
   })

@@ -26,6 +26,7 @@ import {
   revokeShareLinkForActor,
 } from '../../src/server/application/share-links';
 import {
+  RecapAccountChangedError,
   type ShareRecapsDeps,
   createRecapLinkForActor,
   getSharedRecap,
@@ -783,6 +784,8 @@ void test('a yearly stats link shows current totals without private activities, 
   await seed(ride(1, '2025-06-01'));
   await seed(ride(2, '2025-06-02'));
   await seed(ride(3, '2025-06-03', { private: true }));
+  // Never told whether it is private.
+  await seed(ride(6, '2025-06-04', { private: undefined }));
   await seed(ride(4, '2024-06-03'));
   // New Year's Eve in UTC, but already the new year for the athlete.
   await seed(
@@ -790,19 +793,25 @@ void test('a yearly stats link shows current totals without private activities, 
   );
 
   let revokedAt: Date | null = null;
+  let granted = 'activity:read_all';
   const deps: ShareRecapsDeps = {
     links: (owner) => convexShareLinks(owner, fetcher),
     view: (tokenHash) => convexRecapView(tokenHash, fetcher),
     startLibrary: async () => undefined,
     nameOf: async () => 'Sample Athlete',
-    account: async () => ({ userId: actor.userId, revokedAt }),
+    account: async () => ({ userId: actor.userId, revokedAt, scope: granted }),
   };
   const linkDeps: ShareLinksServiceDeps = {
     isAthleteRevoked: async () => false,
     links: (owner) => convexShareLinks(owner, fetcher),
     view: (tokenHash) => convexShareView(tokenHash, fetcher),
   };
-  const input = { year: 2025, showName: false, expiresInMs: 3_600_000 };
+  const input = {
+    year: 2025,
+    accountId: actor.userId,
+    showName: false,
+    expiresInMs: 3_600_000,
+  };
   const link = await createRecapLinkForActor(actor, input, deps);
   const shared = await getSharedRecap(link.token, deps);
   assert.deepEqual(shared.stats, {
@@ -822,6 +831,12 @@ void test('a yearly stats link shows current totals without private activities, 
   const own = await ownRecapForActor(actor, 2025, deps);
   assert.deepEqual(own.stats, shared.stats);
   assert.equal(own.name, 'Sample');
+  assert.equal(own.reconnect, false);
+  assert.equal(own.accountId, actor.userId);
+  await assert.rejects(
+    createRecapLinkForActor({ ...actor, userId: 'other' }, input, deps),
+    RecapAccountChangedError,
+  );
 
   // The bridge itself answers with totals only, before any page renders.
   const raw = await convex.run(async (ctx) =>
@@ -863,6 +878,15 @@ void test('a yearly stats link shows current totals without private activities, 
     deps,
   );
   assert.equal((await getSharedRecap(named.token, deps)).name, 'Sample');
+
+  // Without permission to read activities nothing can be confirmed.
+  granted = 'read';
+  assert.equal((await ownRecapForActor(actor, 2025, deps)).reconnect, true);
+  await assert.rejects(
+    getSharedRecap(link.token, deps),
+    ShareLinkUnavailableError,
+  );
+  granted = 'activity:read_all';
 
   // Listed and revoked like any other link; withdrawn access closes all.
   const listed = await listShareLinksForActor(actor, linkDeps);

@@ -11,6 +11,16 @@ import {
   shareLinkListDTOSchema,
 } from '~/contracts/v1/share-links';
 
+/** A refusal by the server, with its stable code. */
+export class ShareRequestError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
+
 async function shareRequest<T extends z.ZodType>(
   path: string,
   schema: T,
@@ -35,11 +45,14 @@ async function shareRequest<T extends z.ZodType>(
   options.signal?.throwIfAborted();
   if (!response.ok) {
     const failure = errorEnvelopeSchema.safeParse(body);
-    throw new Error(
-      failure.success
-        ? failure.data.error.message
-        : 'The share request could not be completed. Please try again.',
-    );
+    throw failure.success
+      ? new ShareRequestError(
+          failure.data.error.message,
+          failure.data.error.code,
+        )
+      : new ShareRequestError(
+          'The share request could not be completed. Please try again.',
+        );
   }
   const envelope = responseEnvelope(z.unknown()).safeParse(body);
   const result = schema.safeParse(

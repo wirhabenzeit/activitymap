@@ -306,6 +306,9 @@ export function buildOpenApiDocument() {
             '400': errorResponse('Invalid year or expiry'),
             '401': errorResponse('Authentication required'),
             '403': errorResponse('Origin denied'),
+            '409': errorResponse(
+              'The signed-in account is not the one whose totals were previewed',
+            ),
             '429': errorResponse('Rate limited'),
             '500': errorResponse('Share request failed'),
           },

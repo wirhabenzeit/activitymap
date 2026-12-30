@@ -329,7 +329,7 @@ const sharedStats = {
   year: 2026,
   complete: false,
   count: 3,
-  distance: 30.1,
+  distance: 30,
   elevation: 402,
   time: 5,
   active_days: 3,
@@ -338,6 +338,8 @@ const sharedStats = {
   months: [2, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 };
 async function mockStatsLinks(page) {
+  // `accountId` is who is signed in; a test changes it as another tab would.
+  const session = { accountId: 'one', reconnect: false };
   const created = [];
   const envelope = (data) => ({
     schemaVersion: '1',
@@ -348,7 +350,28 @@ async function mockStatsLinks(page) {
     const request = route.request();
     if (request.method() === 'GET')
       return route.fulfill({
-        json: envelope({ stats: sharedStats, name: 'Sample', imported: true }),
+        json: envelope({
+          stats: {
+            ...sharedStats,
+            count: session.accountId === 'one' ? 3 : 8,
+          },
+          name: session.accountId === 'one' ? 'Sample' : 'Other',
+          imported: !session.reconnect,
+          reconnect: session.reconnect,
+          accountId: session.accountId,
+        }),
+      });
+    if (request.postDataJSON().accountId !== session.accountId)
+      return route.fulfill({
+        status: 409,
+        json: {
+          error: {
+            code: 'account_changed',
+            message: 'The signed-in account changed.',
+            retryable: false,
+            requestId: 'request',
+          },
+        },
       });
     created.push(request.postDataJSON());
     return route.fulfill({
@@ -360,14 +383,14 @@ async function mockStatsLinks(page) {
       }),
     });
   });
-  return created;
+  return { created, session };
 }
 const promise =
   'Anyone with the link sees only the stats below. Your activities, routes and map are not shared.';
 Object.assign(scenarios, {
   // The dialog lies over the story, which waits and keeps its own keys.
   async shareStats(page, directory) {
-    const created = await mockStatsLinks(page);
+    const { created } = await mockStatsLinks(page);
     await page.goto(new URL(`${path}?user&recap=2026`, base).href);
     await card(page, 'opening').waitFor();
     await page.getByRole('button', { name: 'Share stats' }).click();
@@ -399,11 +422,48 @@ Object.assign(scenarios, {
       `/share/recap/${'A'.repeat(43)}`,
     );
     assert.deepEqual(created, [
-      { year: 2026, showName: false, expiresInMs: 2_592_000_000 },
+      {
+        year: 2026,
+        accountId: 'one',
+        showName: false,
+        expiresInMs: 2_592_000_000,
+      },
     ]);
   },
+  // Another account's stats need a review of their own before a link exists.
+  async shareAccountChange(page, directory) {
+    const { created, session } = await mockStatsLinks(page);
+    await page.goto(new URL(`${path}?user&recap=2026`, base).href);
+    await page.getByRole('button', { name: 'Share stats' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Share your 2026 stats' });
+    await dialog.getByRole('switch', { name: /Sample/ }).click();
+    session.accountId = 'two';
+    await dialog.getByRole('button', { name: 'Create link' }).click();
+    await dialog.getByText('You are now signed in with another').waitFor();
+    const named = dialog.getByRole('switch', { name: /Other/ });
+    await named.waitFor();
+    assert.equal(await named.isChecked(), false);
+    await dialog.getByText('8', { exact: true }).waitFor();
+    assert.equal(created.length, 0);
+    await page.screenshot({ path: join(directory, 'changed.png') });
+    await dialog.getByRole('button', { name: 'Create link' }).click();
+    await page.getByLabel('Share link').waitFor();
+    assert.deepEqual(
+      created.map(({ accountId, showName }) => [accountId, showName]),
+      [['two', false]],
+    );
+
+    // Without access to activities there is nothing to confirm.
+    await page.keyboard.press('Escape');
+    session.reconnect = true;
+    await page.getByRole('button', { name: 'Share stats' }).click();
+    await dialog.getByText('can’t read your activities').waitFor();
+    assert.ok(
+      await dialog.getByRole('button', { name: 'Create link' }).isDisabled(),
+    );
+  },
   async statsLinkPages(page, directory) {
-    const created = await mockStatsLinks(page);
+    const { created } = await mockStatsLinks(page);
     for (const [name, width, height] of [
       ['phone', 360, 740],
       ['desktop', 1280, 850],
@@ -413,6 +473,7 @@ Object.assign(scenarios, {
         ['shared', 'Compare with mine'],
         ['compare', 'Share my stats back'],
         ['signin', 'Connect Strava to add up your own 2026.'],
+        ['reconnect', 'Connect again and allow access'],
       ]) {
         await page.goto(new URL(`${path}?${mode}`, base).href);
         await page.getByText(text).waitFor();
@@ -436,6 +497,29 @@ Object.assign(scenarios, {
     await page.getByRole('button', { name: 'Create link' }).click();
     await page.getByLabel('Share link').waitFor();
     assert.equal(created[0].showName, true);
+  },
+  // Strava skips its consent screen unless asked to show it again.
+  async compareReconnect(page) {
+    const requests = [];
+    await page.route('**/api/auth/sign-in/**', (route) => {
+      requests.push(route.request().postDataJSON());
+      return route.fulfill({ status: 500, json: {} });
+    });
+    for (const mode of ['reconnect', 'signin']) {
+      await page.goto(new URL(`${path}?${mode}`, base).href);
+      await page.getByRole('button', { name: 'Connect with Strava' }).click();
+      await page.getByRole('alert').first().waitFor();
+    }
+    assert.deepEqual(
+      requests.map(({ callbackURL, additionalParams }) => [
+        callbackURL,
+        additionalParams,
+      ]),
+      [
+        ['/share/return', { approval_prompt: 'force' }],
+        ['/share/return', undefined],
+      ],
+    );
   },
   // Signing in must not hand the link's token to the server, and comes back.
   async compareReturn(page) {

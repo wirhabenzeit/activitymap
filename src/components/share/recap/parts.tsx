@@ -8,8 +8,9 @@ import { statsFormat } from '~/components/stats/tiles/format';
 import type { SharedRecapStats } from '~/contracts/share/recap';
 import { useDisplayUnits } from '~/hooks/use-display-preferences';
 import { MARKETING_PATH } from '~/lib/legal';
-import { dateFormatter } from '~/lib/presentation/formatters';
+import { dateFormatter, numberFormatter } from '~/lib/presentation/formatters';
 import { message } from '~/lib/presentation/messages';
+import { METRES_PER_MILE } from '~/lib/units';
 
 /** The recap's dark stage as a page of its own, without the app around it. */
 export function RecapPage({ children }: { children: ReactNode }) {
@@ -57,12 +58,18 @@ type RecapFact = {
   format: (value: number) => string;
 };
 
+/** Miles need a decimal: whole ones would be coarser than the kilometres that
+ * the page's data holds, and the preview must not show less than it does. */
+const miles = (km: number) =>
+  `${numberFormatter('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format((km * 1000) / METRES_PER_MILE)} mi`;
+
 /** The totals as the page, its preview and the comparison all show them. */
 export function useRecapFacts(): {
   facts: RecapFact[];
   formatHours: (hours: number) => string;
 } {
-  const { formatWithUnit, formatMetric } = statsFormat(useDisplayUnits());
+  const units = useDisplayUnits();
+  const { formatWithUnit, formatMetric } = statsFormat(units);
   const formatHours = (value: number) => formatWithUnit(value, 'time');
   return {
     formatHours,
@@ -70,7 +77,10 @@ export function useRecapFacts(): {
       {
         label: message('stats.recap.summary.distance'),
         of: (stats) => stats.distance,
-        format: (value) => formatWithUnit(value, 'distance'),
+        format: (value) =>
+          units === 'imperial'
+            ? miles(value)
+            : formatWithUnit(value, 'distance'),
       },
       {
         label: message('stats.recap.summary.elevation'),

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { SharedRecapStats } from '~/contracts/share/recap';
+import { stravaPermissionsFromScope } from '~/lib/strava-permissions';
 import type { Actor } from '~/server/auth/actor';
 import {
   findStravaAccountInternal,
@@ -33,6 +34,21 @@ export function firstName(name: string | null | undefined): string | null {
   return name?.match(/\S+/)?.[0] ?? null;
 }
 
+/** The signed-in account is no longer the one whose totals were reviewed. */
+export class RecapAccountChangedError extends Error {}
+
+type RecapAccount = {
+  userId: string;
+  revokedAt: Date | null;
+  scope?: string | null;
+};
+/** Whether Strava lets ActivityMap read the account's activities, as far as
+ * the account's own record tells. An unrecorded grant is not a refusal. */
+const readable = (account: RecapAccount | null | undefined) =>
+  !!account &&
+  !account.revokedAt &&
+  stravaPermissionsFromScope(account.scope)?.activities !== 'none';
+
 export type ShareRecapsDeps = {
   now?: () => Date;
   generateToken?: () => string;
@@ -42,9 +58,7 @@ export type ShareRecapsDeps = {
   view?: typeof convexRecapView;
   startLibrary?: (actor: Actor) => Promise<unknown>;
   nameOf?: (userId: string) => Promise<string | null | undefined>;
-  account?: (
-    athleteId: string,
-  ) => Promise<{ userId: string; revokedAt: Date | null } | null | undefined>;
+  account?: (athleteId: string) => Promise<RecapAccount | null | undefined>;
 };
 
 const resolveDeps = (deps: ShareRecapsDeps) => ({
@@ -66,6 +80,10 @@ export type OwnRecap = {
   name: string | null;
   /** False until the whole activity list was imported once. */
   imported: boolean;
+  /** Strava does not let ActivityMap read the activities: `stats` cannot be
+   * relied on, and an import would never finish. */
+  reconnect: boolean;
+  accountId: string;
 };
 
 /** The actor's own totals, exactly as a link to them would show them. */
@@ -74,25 +92,35 @@ export async function ownRecapForActor(
   year: number,
   deps: ShareRecapsDeps = {},
 ): Promise<OwnRecap> {
-  const { links, startLibrary, nameOf } = resolveDeps(deps);
+  const { links, startLibrary, nameOf, account } = resolveDeps(deps);
   // Someone who just signed in to compare has not opened the app yet. This
   // also starts the import of their activities.
   if (!actor.convexEpoch) await startLibrary(actor);
-  const [own, name] = await Promise.all([
+  const [{ denied, ...own }, name, linked] = await Promise.all([
     links(actor).recapStats(year),
     nameOf(actor.userId),
+    account(String(actor.athleteId)),
   ]);
-  return { ...own, name: firstName(name) };
+  return {
+    ...own,
+    name: firstName(name),
+    reconnect: denied || !readable(linked),
+    accountId: actor.userId,
+  };
 }
 
-/** Create a link to one year's totals. The token is returned once. */
+/** Create a link to one year's totals. The token is returned once. Refused
+ * unless the actor is still the account whose preview was confirmed: another
+ * tab may have signed in as someone else since. */
 export async function createRecapLinkForActor(
   actor: Actor,
   input: CreateRecapLinkInput,
   deps: ShareRecapsDeps = {},
 ): Promise<{ id: string; token: string; expiresAt: Date }> {
   const { now, generateToken, links } = resolveDeps(deps);
-  const { expiresInMs, ...recap } = createRecapLinkInputSchema.parse(input);
+  const { expiresInMs, accountId, ...recap } =
+    createRecapLinkInputSchema.parse(input);
+  if (accountId !== actor.userId) throw new RecapAccountChangedError();
   const token = generateToken();
   const link = await links(actor).createRecap({
     ...recap,
@@ -119,7 +147,7 @@ export async function getSharedRecap(
   if (!rawToken) throw new ShareLinkUnavailableError();
   const shared = await view(hashShareToken(rawToken));
   const owner = shared && (await account(shared.athleteId));
-  if (!shared || !owner || owner.revokedAt)
+  if (!shared || !owner || !readable(owner))
     throw new ShareLinkUnavailableError();
   return {
     athleteId: Number(shared.athleteId),
