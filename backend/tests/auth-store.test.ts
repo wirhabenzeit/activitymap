@@ -830,7 +830,7 @@ void test('reading histories stops early enough to leave budget for everything e
         });
       }
     });
-  await used(2499, 0);
+  await used(1999, 0);
   await backfill.reserve(true);
   await assert.rejects(backfill.reserve(true), StravaBudgetExceededError);
   await other.reserve(true);
@@ -838,7 +838,7 @@ void test('reading histories stops early enough to leave budget for everything e
   await used(2900, 0);
   await assert.rejects(backfill.reserve(true), StravaBudgetExceededError);
   // The same within a quarter of an hour.
-  await used(0, 175);
+  await used(0, 125);
   await assert.rejects(backfill.reserve(true), StravaBudgetExceededError);
   await other.reserve(true);
 });
