@@ -12,15 +12,9 @@ export const baseMapGroups = catalog.baseMapGroups.map((group) => ({
 export const canonicalBaseMap = (id: BaseMapId): BaseMapId =>
   (catalog.baseMapAliases as Partial<Record<BaseMapId, BaseMapId>>)[id] ?? id;
 
-/** Web-native overlays (not in the shared catalogue) join a shared group here. */
-const webOverlayGroupAdditions: Partial<Record<string, string[]>> = {
-  norway: ['friflytToppturer'],
-};
-
 export const overlayGroups = catalog.overlayGroups.map((group) => ({
   ...group,
   country: 'country' in group ? group.country : undefined,
-  overlays: [...group.overlays, ...(webOverlayGroupAdditions[group.id] ?? [])],
 }));
 /** Skitourenguru stays admin-only until its publishers agree to its use. Before
  * opening it to everyone, tell users in the privacy policy that Cloudflare

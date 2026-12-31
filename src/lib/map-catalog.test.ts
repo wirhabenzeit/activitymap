@@ -71,7 +71,7 @@ void test('3D buildings follow tilt and are restored after a style replacement',
   assert(!changed.includes('roads'));
 });
 
-void test('overlay submenus are grouped by country, with Friflyt under Norway', async () => {
+void test('overlay submenus are grouped by country', async () => {
   const { overlayGroups, groupedOverlayIDs } = await import('./map-catalog');
   assert.deepEqual(
     overlayGroups.map((group) => [group.id, group.label, group.country]),
@@ -88,11 +88,8 @@ void test('overlay submenus are grouped by country, with Friflyt under Norway', 
     'veloland',
     'wanderland',
   ]);
-  assert.deepEqual(overlayGroups[2]?.overlays, [
-    'nveAvalanche',
-    'friflytToppturer',
-  ]);
-  assert(groupedOverlayIDs.has('friflytToppturer'));
+  assert.deepEqual(overlayGroups[2]?.overlays, ['nveAvalanche']);
+  assert(groupedOverlayIDs.has('nveAvalanche'));
   assert.deepEqual(
     baseMapGroups.map((group) => [group.label, group.country]),
     [
