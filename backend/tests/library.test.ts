@@ -889,9 +889,12 @@ void test('native and HTTP sync expose the stored reconciliation time, including
 void test('native cursor expiry does not slide on empty polls, renews on advancement and shares compactor policy', async () => {
   const { SYNC_RETENTION_DAYS, SYNC_RETENTION_MS } =
     await import('../../src/contracts/v1/sync-policy');
-  const original = Date.now();
+  let original = Date.now();
   try {
     const convex = await setup(1);
+    // Past the setup's transactions, so that the read starts exactly now.
+    original += 1000;
+    mock.timers.setTime(original);
     const client = convex.withIdentity(identity);
     const first = JSON.parse(
       await client.query(api.nativeSync.read, {

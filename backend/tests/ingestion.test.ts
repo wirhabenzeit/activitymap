@@ -224,10 +224,12 @@ afterEach(() => {
 
 type Convex = ReturnType<typeof convexTest<typeof schema>>;
 
-/** Run what is due now, and what that schedules for now. */
+/** Run what is due now, and what that schedules for now. As in Convex, a
+ * transaction starts later than the last one committed, so what it schedules
+ * for "now" is due a millisecond ahead of a clock that stands still. */
 async function settle(convex: Convex) {
   for (let i = 0; i < 20; i++) {
-    mock.timers.tick(0);
+    mock.timers.tick(1);
     await convex.finishInProgressScheduledFunctions();
   }
   const jobs = await convex.run((ctx) =>
@@ -239,6 +241,9 @@ async function settle(convex: Convex) {
   );
   await checkMatchCounts(convex);
 }
+
+/** A duration to the second: `settle` moves the clock by milliseconds. */
+const seconds = (ms: number) => Math.round(ms / 1000) * 1000;
 
 /** The stored match counts are what the library holds. */
 async function checkMatchCounts(convex: Convex) {
@@ -570,7 +575,7 @@ void test('a rate limit waits for the time the gateway names and counts no attem
       error: jobs[0]!.error,
       attempt: jobs[0]!.attempt,
       lease: jobs[0]!.lease,
-      wait: jobs[0]!.dueAt! - Date.now(),
+      wait: seconds(jobs[0]!.dueAt! - Date.now()),
     },
     {
       status: 'queued',
@@ -649,13 +654,13 @@ void test('a failing provider is retried with growing delays, then the job is gi
   await settle(convex);
   let { jobs } = await state(convex);
   assert.deepEqual(
-    [jobs[0]!.attempt, jobs[0]!.error, jobs[0]!.dueAt! - Date.now()],
+    [jobs[0]!.attempt, jobs[0]!.error, seconds(jobs[0]!.dueAt! - Date.now())],
     [1, 'upstream_error 503', 60_000],
   );
   await advance(convex, 60_000);
   ({ jobs } = await state(convex));
   assert.deepEqual(
-    [jobs[0]!.attempt, jobs[0]!.dueAt! - Date.now()],
+    [jobs[0]!.attempt, seconds(jobs[0]!.dueAt! - Date.now())],
     [2, 120_000],
   );
 
@@ -890,10 +895,15 @@ void test('a sweep finds an activity, a change and a deletion that no event repo
     ['1 Unchanged', '2 Missed', '3 New name', '4 deleted'],
   );
   assert.deepEqual(
-    [sweep!.phase, sweep!.number, sweep!.lease, sweep!.dueAt - Date.now()],
+    [
+      sweep!.phase,
+      sweep!.number,
+      sweep!.lease,
+      seconds(sweep!.dueAt - Date.now()),
+    ],
     ['idle', 2, undefined, SWEEP_INTERVAL_MS],
   );
-  assert.equal(sweep!.listReadAt, Date.now());
+  assert.equal(seconds(Date.now() - sweep!.listReadAt!), 0);
 
   // Nothing changed: the next sweep reads the list and nothing else.
   await advance(convex, SWEEP_INTERVAL_MS);
@@ -917,7 +927,7 @@ void test('the list counts as read when a scan reaches its end, not when one sta
   const convex = await owner();
   provider.set(manual(1, 'Ride'));
   const readAt = (await state(convex)).sweep!.listReadAt;
-  assert.equal(readAt, Date.now());
+  assert.equal(seconds(Date.now() - readAt!), 0);
 
   provider.fail({ kind: 'upstream_error', status: 503, retryable: true });
   await advance(convex, SWEEP_INTERVAL_MS);
@@ -926,7 +936,7 @@ void test('the list counts as read when a scan reaches its end, not when one sta
 
   await advance(convex, 60_000);
   ({ sweep } = await state(convex));
-  assert.equal(sweep!.listReadAt, Date.now());
+  assert.equal(seconds(Date.now() - sweep!.listReadAt!), 0);
 });
 
 void test('activities missing from the list are confirmed a bounded number at a time', async () => {
@@ -971,7 +981,12 @@ void test('a sweep waits out a rate limit and never trusts a list of another ath
   const convex = await owner();
   let { sweep } = await state(convex);
   assert.deepEqual(
-    [sweep!.phase, sweep!.error, sweep!.attempt, sweep!.dueAt - Date.now()],
+    [
+      sweep!.phase,
+      sweep!.error,
+      sweep!.attempt,
+      seconds(sweep!.dueAt - Date.now()),
+    ],
     ['scanning', 'rate_limited', 0, 300_000],
   );
   await advance(convex, 300_000);
@@ -1859,10 +1874,9 @@ void test('an operator can request one known activity again', async () => {
   await settle(convex);
   assert.equal((await state(convex)).jobs[0]!.status, 'failed');
 
-  assert.deepEqual(await request('7'), {
-    status: 'queued',
-    dueAt: Date.now(),
-  });
+  const requested = await request('7');
+  assert.equal(requested.status, 'queued');
+  assert.equal(seconds(requested.dueAt! - Date.now()), 0);
   await settle(convex);
   assert.equal((await state(convex)).jobs[0]!.status, 'idle');
   assert.equal((await state(convex)).activities.length, 1);
@@ -2717,8 +2731,7 @@ void test('a new library appears from the list at once and is completed newest f
 /** An account whose whole history is at the provider, after the first walk;
  * the budget refuses the first `refused` reads for four hours. */
 /** Let the walk that asks for missing matches finish, which pauses between
- * its steps (`catalogue.next`). Within one longer jump it would overlap with
- * reads: convex-test cannot store files from several actions at once. */
+ * its steps (`catalogue.next`). */
 async function finishWalk(convex: Convex) {
   const under = () =>
     convex.run(
@@ -2780,10 +2793,7 @@ void test('no more history is asked for while the last of it waits for the budge
   const end = startedAt + 10 * 60_000 + 4 * 3600_000;
   assert(due.every((at) => at >= end && at <= end + BACKFILL_SPREAD_MS));
 
-  // One due time after another: convex-test cannot store files from several
-  // actions at once.
-  for (const at of [...due].sort((a, b) => a - b))
-    await advance(convex, Math.max(0, at - Date.now()));
+  await advance(convex, Math.max(...due) - Date.now());
   await advance(convex, CONFIRM_INTERVAL_MS);
   const after = await state(convex);
   assert.equal(after.sweep!.phase, 'idle');
