@@ -19,13 +19,20 @@ import {
   type PlaceFilterValues,
   placeFilters,
 } from '~/lib/place-filters';
+import { placeCountries, placeRegionNames } from '~/lib/place-history';
 import type { LibraryPlace } from '~/lib/place-library';
 import { numberFormatter } from '~/lib/presentation/formatters';
 import { semanticAction, semanticMetric } from '~/lib/presentation/icons';
 import { message } from '~/lib/presentation/messages';
 import { formatMeasurement } from '~/lib/units';
 
-import { ElevationFilter, KindFilter, VisitsFilter } from './column-filters';
+import {
+  CountryFilter,
+  ElevationFilter,
+  KindFilter,
+  RegionFilter,
+  VisitsFilter,
+} from './column-filters';
 import { PlaceBadge } from './place-badge';
 
 type PlaceColumn = ColumnDef<Features, LibraryPlace>;
@@ -86,6 +93,31 @@ function metric(
     ...definition,
   };
 }
+
+/** Names, every one of them for a place on a border. */
+const names = (
+  id: 'country' | 'region',
+  title: string,
+  accessorFn: (place: LibraryPlace) => string,
+  Filter: typeof CountryFilter,
+): PlaceColumn => ({
+  id,
+  accessorFn,
+  filterFn: filterBy(id),
+  meta: { title, width: 'minmax(110px, 1.5fr)', fitMinWidth: '8em' },
+  header: ({ column, table }) => (
+    <DataTableColumnHeader
+      column={column}
+      title={title}
+      filter={<Filter column={column} table={table} />}
+    />
+  ),
+  cell: ({ getValue }) => (
+    <div className="truncate" title={getValue() as string}>
+      {getValue() as string}
+    </div>
+  ),
+});
 
 const highest = (table: PlaceTable) =>
   aggregateMetric(
@@ -206,6 +238,8 @@ export function placeColumns(
         </div>
       ),
     }),
+    names('region', 'Region', placeRegionNames, RegionFilter),
+    names('country', 'Country', placeCountries, CountryFilter),
     metric('first', 'First visit', CalendarPlus, {
       accessorFn: (place) => place.firstVisit,
       fitMinWidth: '7em',

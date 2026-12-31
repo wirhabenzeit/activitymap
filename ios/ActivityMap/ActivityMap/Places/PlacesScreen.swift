@@ -140,7 +140,7 @@ struct PlacesScreen: View {
             if inspectedPlaceID == nil { hasPushedDetail = false }
         }
         .sheet(isPresented: $showingFiltersSheet) {
-            PlaceFiltersSheet(filters: $filters)
+            PlaceFiltersSheet(filters: $filters, countries: Regions.options(store.browsingPlaceLibrary.places.map(\.regions)))
         }
     }
 
@@ -522,6 +522,7 @@ private struct PlaceDetailDestination: View {
 
 private struct PlaceFiltersSheet: View {
     @Binding var filters: PlaceListFilters
+    let countries: [Regions.Country]
     @Environment(\.dismiss) private var dismiss
     @Environment(DisplayPreferences.self) private var preferences: DisplayPreferences?
     @State private var elevationText = ""
@@ -536,6 +537,19 @@ private struct PlaceFiltersSheet: View {
                     kindRow(.peak, label: "Peaks")
                     kindRow(.pass, label: "Passes")
                     kindRow(.hut, label: "Huts")
+                }
+                if !countries.isEmpty || !filters.regions.isEmpty {
+                    Section {
+                        NavigationLink {
+                            PlaceRegionList(selection: $filters.regions, countries: countries)
+                        } label: {
+                            LabeledContent("Countries and regions") {
+                                Text(verbatim: filters.regions.isEmpty ? "All" : filters.regions.map(Regions.name).sorted().joined(separator: ", "))
+                                    .lineLimit(1)
+                            }
+                        }
+                        .accessibilityIdentifier("place-filter-regions")
+                    }
                 }
                 Section("Minimums") {
                     HStack {
@@ -629,5 +643,49 @@ private struct PlacesRootChrome: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// Every country and region with visited places. Choosing several shows places
+/// in any of them, a country all its regions.
+private struct PlaceRegionList: View {
+    @Binding var selection: Set<String>
+    let countries: [Regions.Country]
+
+    var body: some View {
+        // A chosen one stays, so that it can be cleared.
+        let listed = Set(countries.flatMap { [$0.option.code] + $0.regions.map(\.code) })
+        let gone = selection.subtracting(listed).sorted()
+        List {
+            ForEach(gone, id: \.self) { row(.init(code: $0, name: Regions.name($0), count: 0)) }
+            ForEach(countries) { country in
+                Section {
+                    row(country.option)
+                    ForEach(country.regions) { row($0).padding(.leading, 20) }
+                }
+            }
+        }
+        .navigationTitle("Countries and regions")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func row(_ option: Regions.Option) -> some View {
+        let selected = selection.contains(option.code)
+        return Button {
+            if selected { selection.remove(option.code) } else { selection.insert(option.code) }
+        } label: {
+            HStack(spacing: 10) {
+                Text(verbatim: option.name).foregroundStyle(.primary)
+                Spacer()
+                if selected {
+                    Image(systemName: "checkmark").foregroundStyle(AppTheme.accent).fontWeight(.semibold)
+                }
+                Text(option.count, format: .number).monospacedDigit().foregroundStyle(AppTheme.secondaryText)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("place-region-\(option.code)")
     }
 }

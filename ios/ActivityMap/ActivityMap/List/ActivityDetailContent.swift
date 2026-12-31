@@ -39,6 +39,7 @@ struct ActivityDetailContent<Profile: View, Photos: View>: View {
                 ActivityHeadlineStats(activity: activity)
             }
             ActivityPlacesStripView(activity: activity, placesLoader: exportStore?.activityPlaces, isOnMap: overMap)
+            ActivityRegionsLine(activity: activity)
             photos(activity)
             ForEach(ActivityMetricGroup.groups(for: activity, locale: locale, units: preferences?.units ?? .metric, dateFormat: preferences?.dateFormat ?? .system)) { group in
                 VStack(alignment: .leading, spacing: 12) {
@@ -72,6 +73,22 @@ struct ActivityDetailContent<Profile: View, Photos: View>: View {
         .padding(.horizontal, AppTheme.Spacing.large)
         .padding(.vertical, AppTheme.Spacing.small)
         .background { if !overMap { AppTheme.surface } }
+    }
+}
+
+/// The countries and regions the activity visited.
+struct ActivityRegionsLine: View {
+    let activity: Activity
+
+    var body: some View {
+        let regions = PlaceLibrary.regions(activity)
+        if !regions.isEmpty {
+            Label { Text(verbatim: Regions.describe(regions)) } icon: { Image(systemName: "globe.europe.africa") }
+                .font(.caption)
+                .foregroundStyle(AppTheme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("activity-regions")
+        }
     }
 }
 

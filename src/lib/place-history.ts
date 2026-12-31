@@ -1,6 +1,7 @@
 import type { Activity } from '~/lib/activity';
 import { placeKindLabel } from '~/lib/activity-places';
 import type { LibraryPlace } from '~/lib/place-library';
+import { countriesOf, countryName, regionName } from '~/lib/regions';
 import { type CategorySetting, aliasMap } from '~/settings/category';
 
 export type PlaceSorting = readonly { id: string; desc: boolean }[];
@@ -13,8 +14,21 @@ const sortValues: Record<string, (place: LibraryPlace) => number | null> = {
   first: (place) => Date.parse(place.firstVisit),
 };
 
-/** Sorts by one table column. Unknown elevations stay last in both directions;
- * ties go by name. */
+export const placeCountries = (place: LibraryPlace) =>
+  countriesOf(place.regions).map(countryName).join(', ');
+/** Without the countries whose regions are not told. */
+export const placeRegionNames = (place: LibraryPlace) =>
+  (place.regions ?? [])
+    .filter((code) => code.length > 2)
+    .map(regionName)
+    .join(', ');
+const sortTexts: Record<string, (place: LibraryPlace) => string> = {
+  country: placeCountries,
+  region: placeRegionNames,
+};
+
+/** Sorts by one table column. Unknown elevations, countries and regions stay
+ * last in both directions; ties go by name. */
 export function sortPlaces(
   places: readonly LibraryPlace[],
   sorting: PlaceSorting,
@@ -23,6 +37,8 @@ export function sortPlaces(
   const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
   const direction = desc ? -1 : 1;
   const value = sortValues[id];
+  const text = sortTexts[id];
+  const texts = text && new Map(places.map((place) => [place, text(place)]));
   const byText = (a: string, b: string, column: string) =>
     id === column ? collator.compare(a, b) * direction : 0;
   return [...places].sort((a, b) => {
@@ -31,6 +47,12 @@ export function sortPlaces(
     if (x === null || y === null) {
       if (x !== y) return x === null ? 1 : -1;
     } else if (x !== y) return (x - y) * direction;
+    if (texts) {
+      const [s, t] = [texts.get(a)!, texts.get(b)!];
+      if (!s !== !t) return s ? -1 : 1;
+      const order = collator.compare(s, t) * direction;
+      if (order) return order;
+    }
     return (
       byText(placeKindLabel(a), placeKindLabel(b), 'kind') ||
       byText(a.name, b.name, 'name') ||

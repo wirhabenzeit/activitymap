@@ -7,6 +7,11 @@ import {
   placeQueryWindows,
   uniqueQueryWindows,
 } from '../../src/server/places/query-windows';
+import {
+  REGION_RELEASE,
+  fetchRegionTile,
+  placeRegions,
+} from '../../src/server/places/region-tiles';
 import type { CandidatePlace } from '../../src/server/places/run-types';
 import {
   type PreparedSample,
@@ -17,7 +22,7 @@ import {
 import { prepareActivity } from '../matching/activity-match';
 import { readMatchingTiles } from '../matching/tiles';
 import { internal } from './_generated/api';
-import { action } from './_generated/server';
+import { action, internalAction } from './_generated/server';
 
 const NEARBY_RADIUS_M = 1_500;
 const SNAP_RADIUS_M = 1_000;
@@ -204,11 +209,20 @@ export const add = action({
     if (!identity) throw new ConvexError('not_authorized');
     let resolvedVisitDistanceM: number | null =
       visitDistanceM === undefined ? null : visitDistanceM;
+    const info = await ctx.runQuery(
+      internal.placeOverrides.activityActionContext,
+      { userId: identity.subject, activityId, placeId },
+    );
+    let regions: string[] | undefined;
+    if (info?.targetPlace) {
+      try {
+        [regions] = await placeRegions([info.targetPlace], fetchRegionTile);
+      } catch (error) {
+        // Not worth failing the edit; the owner's next sweep adds them.
+        console.warn('Place added without regions', error);
+      }
+    }
     if (visitDistanceM === undefined) {
-      const info = await ctx.runQuery(
-        internal.placeOverrides.activityActionContext,
-        { userId: identity.subject, activityId, placeId },
-      );
       if (info?.recording && info.targetPlace) {
         try {
           const prepared = await prepareActivity(ctx, {
@@ -237,6 +251,44 @@ export const add = action({
       activityId,
       placeId,
       visitDistanceM: resolvedVisitDistanceM,
+      ...(regions && {
+        regions,
+        boundaries: REGION_RELEASE,
+        regionsAt: {
+          longitude: info!.targetPlace!.longitude,
+          latitude: info!.targetPlace!.latitude,
+        },
+      }),
+    });
+  },
+});
+
+/** Look up the regions of the places added to an activity without a route,
+ * which has no match that would do it (`catalogue.next`). */
+export const tag = internalAction({
+  args: { owner: v.id('owners'), activity: v.string() },
+  handler: async (ctx, target): Promise<void> => {
+    const added = await ctx.runQuery(internal.placeOverrides.untagged, target);
+    if (added.length === 0) return;
+    let found: string[][];
+    try {
+      found = await placeRegions(
+        added.map(({ location }) => location),
+        fetchRegionTile,
+      );
+    } catch (error) {
+      // Still owed: the next sweep asks again.
+      console.warn('Added places left without regions', error);
+      return;
+    }
+    await ctx.runMutation(internal.placeOverrides.applyTags, {
+      ...target,
+      boundaries: REGION_RELEASE,
+      added: added.map(({ id, location: { longitude, latitude } }, index) => ({
+        id,
+        regions: found[index]!,
+        location: { longitude, latitude },
+      })),
     });
   },
 });

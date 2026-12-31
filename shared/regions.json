@@ -1,0 +1,9 @@
+{
+  "origin": "https://tiles.activitymap.cc",
+  "release": "2026-12-16-v1",
+  "source": "2026-12-16.0",
+  "layer": "regions",
+  "zoom": 10,
+  "extent": 8192,
+  "margin": 64
+}

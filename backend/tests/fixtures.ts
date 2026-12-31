@@ -1,4 +1,9 @@
+import { gunzipSync } from 'node:zlib';
+
 import type { ActivityDTO } from '~/contracts/v1/activity';
+
+import regions from '../../shared/regions.json';
+import regionTiles from '../../src/server/places/region-tiles.fixture.json';
 
 /** A generated provider fixture has only a name and recordings. */
 export function previewFixtureActivity(
@@ -136,4 +141,18 @@ export function stravaPhoto(uniqueId: string, activityId: number) {
     default_photo: false,
     location: null,
   };
+}
+
+/** The region tile service as the worker reads it: a few real tiles around
+ * Liechtenstein and Zermatt, and no region anywhere else. Null for another
+ * address. */
+export function regionTile(url: string | URL): Response | null {
+  const { origin, pathname } = new URL(url);
+  if (origin !== regions.origin) return null;
+  const tile = (regionTiles as Record<string, string>)[
+    /(\d+\/\d+)\.mvt$/.exec(pathname)![1]!
+  ];
+  return tile
+    ? new Response(new Uint8Array(gunzipSync(Buffer.from(tile, 'base64'))))
+    : new Response(null, { status: 204 });
 }

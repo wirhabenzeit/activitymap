@@ -23,6 +23,7 @@ import {
   FilterSummary,
   InequalityFilter,
   MonthPicker,
+  RegionFilter,
   ResetFilters,
   SearchFilter,
   SelectedActivitiesFilter,
@@ -116,6 +117,7 @@ export function ActivityFilterPanel() {
         <SidebarGroupContent>
           <SidebarMenu>
             <MonthPicker />
+            <RegionFilter />
           </SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>

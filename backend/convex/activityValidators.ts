@@ -41,6 +41,9 @@ export const activityProjectionValidator = v.object({
       /** True when this match only holds manual overrides before any real
        * automatic match has run for the current catalogue/recording. */
       placeholder: v.optional(v.boolean()),
+      /** The boundary release the regions were looked up in; absent when
+       * they have not been. */
+      boundaries: v.optional(v.string()),
       value: placeMatchValidator,
     }),
   ),

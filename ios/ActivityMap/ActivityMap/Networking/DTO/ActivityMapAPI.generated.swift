@@ -35,6 +35,7 @@ nonisolated extension ActivityMapAPI {
         let elevationM: Double?
         let visits: [PlaceVisit]
         let source: MatchedPlaceSource?
+        let regions: [String]?
     }
 
     struct ActivityPlaces: Codable, Hashable, Sendable {
@@ -48,6 +49,7 @@ nonisolated extension ActivityMapAPI {
         let matchingVersion: String?
         let resultRevision: String?
         let places: [MatchedPlace]
+        let regions: [String]?
 
         enum CodingKeys: String, CodingKey {
             case userID = "userId"
@@ -60,6 +62,7 @@ nonisolated extension ActivityMapAPI {
             case matchingVersion
             case resultRevision
             case places
+            case regions
         }
     }
 

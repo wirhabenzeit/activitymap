@@ -30,6 +30,23 @@ export function effectiveActivityPlaces(
   return effectiveResultPlaces(activity.placeMatches);
 }
 
+/** Every region an activity visited: those of its route, then those of its
+ * places on a border the route itself did not cross. A virtual activity
+ * visited none, whatever its track passes. */
+export function activityRegions(
+  activity: Pick<Activity, 'placeMatches' | 'sport_type'>,
+): string[] {
+  if (activity.sport_type.startsWith('Virtual')) return [];
+  return [
+    ...new Set([
+      ...(activity.placeMatches?.regions ?? []),
+      ...effectiveActivityPlaces(activity).flatMap(
+        ({ regions }) => regions ?? [],
+      ),
+    ]),
+  ];
+}
+
 /** Built once per committed library, never by fetching individual activities. */
 export function buildPlaceLibrary(
   activities: readonly Pick<
@@ -64,6 +81,7 @@ export function buildPlaceLibrary(
         existing.kinds = [
           ...new Set([...existing.kinds, ...place.kinds]),
         ].sort();
+        existing.regions ??= place.regions;
         existing.firstVisit =
           existing.firstVisit < date ? existing.firstVisit : date;
         existing.latestVisit =
@@ -75,6 +93,7 @@ export function buildPlaceLibrary(
           longitude: place.longitude,
           latitude: place.latitude,
           elevationM: place.elevationM,
+          regions: place.regions,
           kinds: [...place.kinds].sort(),
           activityIds: [activity.id],
           activityCount: 1,

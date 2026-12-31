@@ -427,6 +427,8 @@ export const publishMatchArgs = {
   catalogue: v.string(),
   /** The live catalogue revision current when the match started. */
   revision: v.optional(v.number()),
+  /** The boundary release the result's regions are from. */
+  boundaries: v.optional(v.string()),
   result: placeMatchValidator,
 };
 
@@ -461,10 +463,17 @@ export async function publishMatchRecord(
   // A catalogue that is refreshed in place is matched again under the same
   // identity: only a match that started at a newer revision replaces it.
   // A placeholder match only holds manual overrides and never blocks a real match.
+  // At the same revision, one that adds the regions the stored match lacks does.
+  const newer = revision > (prior?.revision ?? 0);
   if (
     prior?.catalogue === args.catalogue &&
     !prior.placeholder &&
-    revision <= (prior.revision ?? 0)
+    !newer &&
+    !(
+      revision === (prior.revision ?? 0) &&
+      args.boundaries !== undefined &&
+      args.boundaries !== prior.boundaries
+    )
   )
     return false;
   const head = await requireHead(ctx, owner._id);
@@ -472,7 +481,12 @@ export async function publishMatchRecord(
     ...place,
     source: 'auto' as const,
   }));
-  const { places } = await applyPlaceOverrides(ctx, owner._id, row.key, auto);
+  const { places, regionsOwed } = await applyPlaceOverrides(
+    ctx,
+    owner._id,
+    row.key,
+    auto,
+  );
   await ctx.db.patch('activities', row._id, {
     projection: boundedProjection(dto, {
       ...projection,
@@ -480,6 +494,8 @@ export async function publishMatchRecord(
         catalogue: args.catalogue,
         revision,
         auto,
+        // Not while a place added meanwhile lacks its regions.
+        ...(args.boundaries && !regionsOwed && { boundaries: args.boundaries }),
         value: {
           ...result,
           places,
@@ -498,7 +514,7 @@ export async function publishMatchRecord(
     row.key,
     replaced,
     true,
-    replaced && (prior?.revision ?? 0) >= 1 ? revision : undefined,
+    replaced && newer && (prior?.revision ?? 0) >= 1 ? revision : undefined,
   );
   return true;
 }

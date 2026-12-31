@@ -29,6 +29,7 @@ The screenshots show a synthetic sample library, not a real account.
 - Overlays: ski, hiking and cycling routes, slope shading and the NVE avalanche overlay
 - 3D view, locate me, and photos from your activities on the map with a gallery
 - Matched places (summits, passes, huts) for each route, from an OpenStreetMap catalogue
+- Countries and regions for each activity and place, from Overture Maps boundaries
 
 ### Activities (List on iOS)
 
@@ -112,6 +113,8 @@ Generated files are checked by `pnpm check:generated`: the Swift map catalogue, 
 An account's library and the app's own records (sign-in, Strava tokens, rate limits) live in the Convex backend; see [backend/README.md](backend/README.md). The app needs `ACTIVITYMAP_CONVEX_SITE` and the bridge keys described there.
 
 A place catalogue is built from OpenStreetMap extracts and published straight to the backend (`pnpm places:prepare`, `places:combine`, `places:publish`); see [Place catalogue preparation and refresh](docs/place-catalogue-refresh.md).
+
+Countries and regions come from boundary tiles of our own; see [Countries and regions](docs/activity-regions.md).
 
 ## Releasing the iOS app
 

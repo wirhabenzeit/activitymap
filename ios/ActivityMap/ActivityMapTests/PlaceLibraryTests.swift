@@ -60,6 +60,47 @@ import Testing
         #expect(store.placeLibrary.places.isEmpty && store.selectedPlace == nil)
     }
 
+    @Test func activitiesVisitTheRegionsOfTheirRouteAndPlaces() throws {
+        var (root, _) = try fixture()
+        var rows = try #require(root["activities"] as? [[String: Any]])
+        let index = try #require(rows.firstIndex { !((($0["placeMatches"] as? [String: Any])?["places"] as? [Any]) ?? []).isEmpty })
+        var matches = try #require(rows[index]["placeMatches"] as? [String: Any])
+        var places = try #require(matches["places"] as? [[String: Any]])
+        for i in places.indices { places[i]["regions"] = ["CH-VS", "IT-23"] }
+        matches["places"] = places
+        matches["regions"] = ["CH-VS"]
+        rows[index]["placeMatches"] = matches
+        root["activities"] = rows
+        var checkpoint = Fixtures.checkpoint
+        checkpoint.freshness = .init(lastSummaryReconciledAt: nil, placeMatchingVersion: root["matchingVersion"] as? String)
+        let store = ActivityStore()
+        try store.replaceSyncedActivities(StoreSnapshot(activities: rows.map(Fixtures.activity), photos: [], checkpoint: checkpoint), scope: Fixtures.scope)
+        let visited = store.activities.filter { !PlaceLibrary.regions($0).isEmpty }
+        #expect(visited.map(PlaceLibrary.regions) == [["CH-VS", "IT-23"]])
+        var virtual = try #require(visited.first)
+        for sport in [SportType.virtualRide, .virtualRun, .virtualRow] {
+            virtual.sportType = sport
+            #expect(PlaceLibrary.regions(virtual).isEmpty)
+        }
+        for region in ["CH", "CH-VS", "IT-23"] {
+            store.regionFilter = region
+            #expect(store.filteredActivities.map(\.id) == visited.map(\.id), "\(region)")
+        }
+        #expect(store.activeFilterCount == 1)
+        store.regionFilter = "CH-GR"
+        #expect(store.filteredActivities.isEmpty)
+        store.resetFilters()
+        #expect(store.regionFilter == nil && store.activeFilterCount == 0)
+    }
+
+    @Test func namesAndListsRegions() {
+        #expect(Regions.name("CH-GR") == "Graubünden" && Regions.name("LI") == "Liechtenstein" && Regions.name("CH-XX") == "CH-XX")
+        #expect(Regions.describe(["CH-VS", "IT-23", "CH-BE"]) == "Valais, Bern, Switzerland · Valle d'Aosta, Italy")
+        let options = Regions.options([["CH-VS", "IT-23"], ["CH-VS", "CH-BE"], ["LI"], []])
+        #expect(options.map(\.option.code) == ["IT", "LI", "CH"])
+        #expect(options.last?.option.count == 2 && options.last?.regions.map(\.code) == ["CH-BE", "CH-VS"])
+    }
+
     @Test func textFilterMatchesNamesAndVisitedPlacesLikeHeaderSearch() throws {
         let (root, snapshot) = try fixture()
         let store = ActivityStore()

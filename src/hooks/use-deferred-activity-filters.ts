@@ -14,6 +14,7 @@ export function useDeferredActivityFilters() {
     dateRange: state.dateRange,
     values: state.values,
     place: state.place,
+    region: state.region,
     binary: state.binary,
   }));
   const search = useShallowStore((state) => state.search);

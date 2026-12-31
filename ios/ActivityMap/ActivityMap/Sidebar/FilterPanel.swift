@@ -134,6 +134,7 @@ struct FilterPanel: View {
         case .selection: Section { selectionFilter }
         case .sports: if scope == .stats { statsSection } else { activitySection }
         case .dates: dateSection
+        case .region: regionSection
         case .distance, .duration, .elevation: metricsSection([part]).id(store.filterResetRevision)
         case .details: binarySection
         }
@@ -147,6 +148,7 @@ struct FilterPanel: View {
         }
         activitySection
         if scope != .stats { dateSection }
+        if hasRegions { regionSection }
         metricsSection([.distance, .duration, .elevation]).id(store.filterResetRevision)
         binarySection
         }
@@ -366,6 +368,30 @@ struct FilterPanel: View {
         .onChange(of: store.dateDayRange) { _, _ in loadDateDraft() }
     }
 
+    private var hasRegions: Bool { FilterPart.region.isOffered(store) }
+
+    private var regionSection: some View {
+        let countries = Regions.options(store.activities.map(PlaceLibrary.regions))
+        let listed = Set(countries.flatMap { [$0.option.code] + $0.regions.map(\.code) })
+        return Section {
+            Picker(FilterPart.region.title(locale: locale), selection: $store.regionFilter) {
+                Text(AppMessages.filtersRegionAny(locale: locale)).tag(String?.none)
+                if let region = store.regionFilter, !listed.contains(region) {
+                    Text(verbatim: Regions.name(region)).tag(Optional(region))
+                }
+                ForEach(countries) { country in
+                    Section {
+                        ForEach([country.option] + country.regions) { option in
+                            Text(verbatim: "\(option.name) (\(option.count))").tag(Optional(option.code))
+                        }
+                    }
+                }
+            }
+            .pickerStyle(.navigationLink)
+            .accessibilityIdentifier("region-filter")
+        }
+    }
+
     private func metricsSection(_ metrics: [FilterPart]) -> some View {
         Section {
             if metrics.contains(.distance) {
@@ -435,7 +461,7 @@ struct FilterPanel: View {
 
 /// The panel's independently usable parts, in panel order.
 enum FilterPart: CaseIterable, Identifiable {
-    case text, selection, sports, dates, distance, duration, elevation, details
+    case text, selection, sports, dates, region, distance, duration, elevation, details
 
     var id: Self { self }
 
@@ -446,6 +472,7 @@ enum FilterPart: CaseIterable, Identifiable {
         case .selection: AppMessages.filtersPartSelection(locale: locale)
         case .sports: AppMessages.filtersSports(locale: locale)
         case .dates: AppMessages.filtersPartDates(locale: locale)
+        case .region: AppMessages.filtersPartRegion(locale: locale)
         case .distance: AppMessages.metricDistance(locale: locale)
         case .duration: AppMessages.filtersPartDuration(locale: locale)
         case .elevation: AppMessages.filtersPartElevation(locale: locale)
@@ -460,6 +487,7 @@ enum FilterPart: CaseIterable, Identifiable {
         case .selection: "line.3.horizontal.decrease"
         case .sports: "figure.run"
         case .dates: "calendar"
+        case .region: "globe.europe.africa"
         case .distance: "ruler"
         case .duration: "stopwatch"
         case .elevation: "mountain.2"
@@ -472,6 +500,16 @@ enum FilterPart: CaseIterable, Identifiable {
         scope == .stats ? [.sports] : allCases
     }
 
+    /// Text and place filters are set from header search: shown only while on.
+    /// Regions only once activities have some.
+    @MainActor func isOffered(_ store: ActivityStore) -> Bool {
+        switch self {
+        case .text: isActive(store)
+        case .region: isActive(store) || store.activities.contains { !PlaceLibrary.regions($0).isEmpty }
+        default: true
+        }
+    }
+
     /// Matches the parts `ActivityStore.activeFilterCount` counts.
     @MainActor func isActive(_ store: ActivityStore) -> Bool {
         switch self {
@@ -479,6 +517,7 @@ enum FilterPart: CaseIterable, Identifiable {
         case .text: store.selectedPlace != nil || !store.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         case .sports: store.activeSportTypes != Set(SportType.allCases)
         case .dates: store.dateDayRange != nil
+        case .region: store.regionFilter != nil
         case .distance: store.distanceFilter != nil
         case .duration: store.durationFilter != nil
         case .elevation: store.elevationFilter != nil

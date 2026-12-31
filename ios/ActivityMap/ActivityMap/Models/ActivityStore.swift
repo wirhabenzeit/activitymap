@@ -46,6 +46,8 @@ nonisolated struct NumericFilter: Codable, Hashable, Sendable {
 struct ActivityFilterState: Codable, Equatable {
     var searchText = ""
     var place: PlaceFilter?
+    /// A country (`CH`) or region (`CH-GR`) the activity visited.
+    var region: String?
     var activeSportTypes = Set(SportType.allCases)
     var dateDayRange: ActivityDayRange?
     var distanceFilter: NumericFilter?
@@ -223,6 +225,10 @@ final class ActivityStore {
         get { filters.place }
         set { updateFilters { $0.place = newValue } }
     }
+    var regionFilter: String? {
+        get { filters.region }
+        set { updateFilters { $0.region = newValue } }
+    }
     func selectPlace(_ place: LibraryPlace) {
         guard let userID = placeUserID else { return }
         updateFilters { $0.place = PlaceFilter(id: place.id, name: place.place.name, userID: userID); $0.searchText = "" }
@@ -399,6 +405,7 @@ final class ActivityStore {
         if let selectedPlace, activity.placeMatches?.userID != selectedPlace.userID || !PlaceLibrary.effectivePlaces(activity).contains(where: { $0.id == selectedPlace.id }) { return false }
         if !query.isEmpty, !query.matches(activity) { return false }
         guard activeSportTypes.contains(activity.sportType) else { return false }
+        if let regionFilter, !Regions.contains(PlaceLibrary.regions(activity), regionFilter) { return false }
 
         if includeDate, let dateDayRange, !dateDayRange.contains(activity.localDayKey) { return false }
 
@@ -452,6 +459,7 @@ final class ActivityStore {
         count += activeSportTypes == Set(SportType.allCases) ? 0 : 1
         count += dateDayRange == nil ? 0 : 1
         count += selectedPlace == nil ? 0 : 1
+        count += regionFilter == nil ? 0 : 1
         count += distanceFilter == nil ? 0 : 1
         count += elevationFilter == nil ? 0 : 1
         count += durationFilter == nil ? 0 : 1

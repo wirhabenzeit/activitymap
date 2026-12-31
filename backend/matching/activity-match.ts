@@ -14,6 +14,12 @@ import {
   placeQueryWindows,
   uniqueQueryWindows,
 } from '../../src/server/places/query-windows';
+import {
+  REGION_RELEASE,
+  fetchRegionTile,
+  placeRegions,
+  routeRegions,
+} from '../../src/server/places/region-tiles';
 import type { CandidatePlace } from '../../src/server/places/run-types';
 import { prepareSummaryLine } from '../../src/server/places/summary-line';
 import {
@@ -189,4 +195,49 @@ export async function matchPrepared(
       ),
     });
   return results;
+}
+
+/** The result with the regions of its route and places, and those of the
+ * places its owner added (docs/activity-regions.md). */
+export async function withRegions<Id>(
+  result: ActivityPlacesResponse,
+  { track }: PreparedActivity,
+  step: {
+    virtual: boolean;
+    added: { id: Id; location: { longitude: number; latitude: number } }[];
+  },
+) {
+  const [regions, found] = await Promise.all([
+    routeRegions(
+      step.virtual || !track
+        ? []
+        : track.sections.map(({ samples }) =>
+            samples.map(({ point }) => point),
+          ),
+      fetchRegionTile,
+    ),
+    placeRegions(
+      [...result.places, ...step.added.map(({ location }) => location)],
+      fetchRegionTile,
+    ),
+  ]);
+  return {
+    boundaries: REGION_RELEASE,
+    result: {
+      ...result,
+      regions,
+      places: result.places.map((place, index) => ({
+        ...place,
+        regions: found[index]!,
+      })),
+    },
+    added: step.added.map(({ id, location }, index) => ({
+      id,
+      location: {
+        longitude: location.longitude,
+        latitude: location.latitude,
+      },
+      regions: found[result.places.length + index]!,
+    })),
+  };
 }

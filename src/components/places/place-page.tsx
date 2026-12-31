@@ -15,6 +15,7 @@ import { formatPreferredDate } from '~/lib/date-preferences';
 import { type VisitSport, placeHistory } from '~/lib/place-history';
 import type { LibraryPlace } from '~/lib/place-library';
 import { numberFormatter } from '~/lib/presentation/formatters';
+import { describeRegions } from '~/lib/regions';
 import { formatMeasurement } from '~/lib/units';
 import { cn } from '~/lib/utils';
 import { aliasMap, categorySettings } from '~/settings/category';
@@ -69,6 +70,14 @@ export function PlacePage({
             {place.elevationM !== null &&
               ` · ${formatMeasurement(place.elevationM, 'elevation', units, locale)}`}
           </p>
+          {place.regions && place.regions.length > 0 && (
+            <p
+              className="text-xs text-muted-foreground"
+              data-testid="place-regions"
+            >
+              {describeRegions(place.regions)}
+            </p>
+          )}
         </div>
         <Button
           variant="ghost"

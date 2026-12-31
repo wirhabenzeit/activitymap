@@ -65,14 +65,14 @@ struct PlacesUITestFixture: View {
                 let fence = await storage.streamFence()
                 _ = try await storage.saveStreamSummary(compact, scope: session.scope, fence: fence)
                 let hut = ActivityMapAPI.MatchedPlace(id: "hut", name: "Alpine hut", kinds: [.hut], longitude: 8.001, latitude: 47.001,
-                    elevationM: 500, visits: [.init(distanceM: 350), .init(distanceM: 850), .init(distanceM: 1105)], source: nil)
+                    elevationM: 500, visits: [.init(distanceM: 350), .init(distanceM: 850), .init(distanceM: 1105)], source: nil, regions: ["CH-GR", "CH-UR"])
                 let peak = ActivityMapAPI.MatchedPlace(id: "peak", name: "Test summit", kinds: [.peak], longitude: 8.002, latitude: 47.002,
-                    elevationM: 600, visits: [.init(distanceM: 600)], source: nil)
+                    elevationM: 600, visits: [.init(distanceM: 600)], source: nil, regions: ["CH-GR", "CH-UR"])
                 let pass = ActivityMapAPI.MatchedPlace(id: "pass", name: "Wasserscheide Rhein/Donau", kinds: [.pass], longitude: 8.0035, latitude: 47.0025,
-                    elevationM: 550, visits: [.init(distanceM: 725)], source: nil)
+                    elevationM: 550, visits: [.init(distanceM: 725)], source: nil, regions: ["CH-GR", "CH-UR"])
                 let result = ActivityMapAPI.ActivityPlaces(userID: session.scope.userID, activityID: "1", status: .complete,
                     streamGeneration: "g", streamRevision: "1", catalogueSnapshotID: "synthetic", matcherVersion: "synthetic", matchingVersion: nil, resultRevision: nil,
-                    places: [hut, peak, pass])
+                    places: [hut, peak, pass], regions: ["CH-GR"])
                 let synced = try Self.synced(dto, places: result)
                 // Places arrive only through library sync, as from backend matching.
                 try await storage.apply([.upsertActivity(synced)], scope: session.scope)

@@ -5,6 +5,7 @@ import polyline from '@mapbox/polyline';
 import { convexTest } from 'convex-test';
 
 import { createProviderGatewayHandler } from '../../src/app/api/internal/provider/v1/handler';
+import { activityRegions } from '../../src/lib/place-library';
 import {
   EMPTY_SET_DIGEST,
   LIVE_CATALOGUE,
@@ -18,12 +19,13 @@ import {
   catalogueIdentity,
   matchingVersion as versionFor,
 } from '../../src/server/places/matching-version';
+import { forgetRegionTiles } from '../../src/server/places/region-tiles';
 import type {
   GatewayFailure,
   GatewayOperation,
 } from '../../src/server/provider-gateway/contract';
 import type { RawActivityStreams } from '../../src/server/strava/streams';
-import { internal } from '../convex/_generated/api';
+import { api, internal } from '../convex/_generated/api';
 import {
   BACKFILL_SPREAD_MS,
   LEASE_MS,
@@ -41,7 +43,11 @@ import {
 import { isMatched } from '../convex/placeCounts';
 import schema from '../convex/schema';
 import { activitySource } from '../ingestion/provider';
-import { stravaDetail as detail, stravaPhoto as photo } from './fixtures';
+import {
+  stravaDetail as detail,
+  stravaPhoto as photo,
+  regionTile,
+} from './fixtures';
 
 /**
  * Convex ingestion end to end: provider events, the job model, the Node
@@ -63,6 +69,8 @@ const modules = {
   './ingestionSweep.ts': () => import('../convex/ingestionSweep'),
   './ingestionWorker.ts': () => import('../convex/ingestionWorker'),
   './livePlaces.ts': () => import('../convex/livePlaces'),
+  './placeOverrides.ts': () => import('../convex/placeOverrides'),
+  './placeOverridesActions.ts': () => import('../convex/placeOverridesActions'),
   './maintenance.ts': () => import('../convex/maintenance'),
   './owners.ts': () => import('../convex/owners'),
   './placeCounts.ts': () => import('../convex/placeCounts'),
@@ -137,6 +145,8 @@ function fakeProvider() {
     /** Runs once, while the next read is under way: after the provider has
      * decided its answer and before the worker receives it. */
     during: null as null | (() => Promise<unknown>),
+    /** The region tile service does not answer. */
+    tilesFail: false,
   };
   const handler = createProviderGatewayHandler({
     config: () => ({ keys: { k1: secret } }),
@@ -190,13 +200,18 @@ function fakeProvider() {
       return outcome.value;
     },
   });
-  mock.method(globalThis, 'fetch', (url: string | URL, init?: RequestInit) =>
-    handler(new Request(url, init)),
-  );
+  mock.method(globalThis, 'fetch', (url: string | URL, init?: RequestInit) => {
+    const tile = regionTile(url);
+    if (!tile) return handler(new Request(url, init));
+    return provider.tilesFail
+      ? Promise.reject(new Error('Tile service unavailable'))
+      : Promise.resolve(tile);
+  });
   return provider;
 }
 
 beforeEach(() => {
+  forgetRegionTiles();
   mock.timers.enable({ apis: ['setTimeout', 'Date'], now: startedAt });
   process.env.ACTIVITYMAP_APP_ORIGIN = 'https://app.test';
   process.env.ACTIVITYMAP_PROVIDER_GATEWAY_KEY_ID = 'k1';
@@ -1924,7 +1939,7 @@ let publications = 0;
  * finishes it. */
 async function beginLive(convex: Convex, places: PlaceRow[]) {
   const artifact = createSyntheticCatalogue({
-    dataAsOf: `2026-11-${String(++publications).padStart(2, '0')}T00:00:00Z`,
+    dataAsOf: new Date(Date.UTC(2026, 10, ++publications)).toISOString(),
   });
   const liveSnapshot = artifact.manifest.catalogue_snapshot_id;
   const metadata = await convex.run((ctx) =>
@@ -3065,4 +3080,252 @@ void test('an explicit import never bypasses provider rate limits or rejected cr
     );
     assert.equal((await state(convex)).sweep!.dueAt, dueAt);
   }
+});
+
+/** In Vaduz, on the way over the Rhine to Switzerland. */
+const vaduz: PlaceRow = {
+  ...peak,
+  displayName: 'Vaduz',
+  location: { longitude: 9.5215, latitude: 47.141 },
+};
+const overTheRhine = () => {
+  const { latitude, longitude } = vaduz.location;
+  const points = Array.from({ length: 61 }, (_, i) => [
+    latitude,
+    longitude - i * 0.001,
+  ]);
+  const distances = points.map((_, i) => i * 75);
+  return {
+    latlng: sampled(points),
+    time: sampled(points.map((_, i) => i * 10)),
+    distance: sampled(distances),
+    altitude: sampled(points.map(() => 100)),
+  } as RawActivityStreams;
+};
+const regionsOf = (
+  match: NonNullable<Awaited<ReturnType<typeof matches>>> extends Map<
+    number,
+    infer Match
+  >
+    ? Match
+    : never,
+) => ({
+  route: match?.value.regions,
+  places: match?.value.places.map((place) => place.regions),
+  known: match?.boundaries !== undefined,
+});
+
+void test('a match tells the regions of the route and of its places', async () => {
+  const provider = fakeProvider();
+  const convex = await liveOwner();
+  await publishLive(convex, [vaduz]);
+  provider.set(detail(1, 'Over the Rhine'));
+  provider.record('1', overTheRhine());
+  // The same track in a virtual world says nothing about where its owner was.
+  provider.set(detail(2, 'Virtual', { sport_type: 'VirtualRide' }));
+  provider.record('2', overTheRhine());
+  // Without a visited place the route still has its regions.
+  provider.set(detail(3, 'Elsewhere'));
+  provider.record('3', track(47.2, 9.45));
+  await ingest(convex, '1', '2', '3');
+  const found = await matches(convex);
+  assert.deepEqual(regionsOf(found.get(1)), {
+    route: ['LI', 'CH-SG'],
+    places: [['LI']],
+    known: true,
+  });
+  // It passes Vaduz, which lies in Liechtenstein, but its owner did not go.
+  assert.deepEqual(regionsOf(found.get(2)), {
+    route: [],
+    places: [['LI']],
+    known: true,
+  });
+  const visited = (id: number, sport_type: 'Ride' | 'VirtualRide') =>
+    activityRegions({ sport_type, placeMatches: found.get(id)!.value });
+  assert.deepEqual(visited(2, 'VirtualRide'), []);
+  assert.deepEqual(visited(1, 'Ride'), ['LI', 'CH-SG']);
+  assert.deepEqual(regionsOf(found.get(3)), {
+    route: ['CH-SG'],
+    places: [],
+    known: true,
+  });
+});
+
+void test('places do not wait for the boundaries, and get their regions later', async () => {
+  const provider = fakeProvider();
+  const convex = await liveOwner();
+  await publishLive(convex, [vaduz]);
+  provider.set(detail(1, 'Over the Rhine'));
+  provider.record('1', overTheRhine());
+  provider.tilesFail = true;
+  await ingest(convex, '1');
+  assert.deepEqual(regionsOf((await matches(convex)).get(1)), {
+    route: undefined,
+    places: [undefined],
+    known: false,
+  });
+  const before = await state(convex);
+
+  // Another failure changes nothing and tells clients nothing.
+  await convex.mutation(internal.catalogue.fillMissing, {});
+  await settle(convex);
+  assert.equal((await state(convex)).changes.length, before.changes.length);
+
+  provider.tilesFail = false;
+  const reads = provider.reads.length;
+  await convex.mutation(internal.catalogue.fillMissing, {});
+  await settle(convex);
+  assert.deepEqual(regionsOf((await matches(convex)).get(1)), {
+    route: ['LI', 'CH-SG'],
+    places: [['LI']],
+    known: true,
+  });
+  const after = await state(convex);
+  assert.equal(after.changes.length, before.changes.length + 1);
+  // Not a match of a newer catalogue, and no read of the provider.
+  assert.equal((await matchCounts(convex))!.rematched, 0);
+  assert.equal(provider.reads.length, reads);
+
+  // Nothing is left to fill in.
+  await convex.mutation(internal.catalogue.fillMissing, {});
+  await settle(convex);
+  assert.equal((await state(convex)).changes.length, after.changes.length);
+});
+
+void test('a place added before there were boundaries gets its regions with the match', async () => {
+  const provider = fakeProvider();
+  const convex = await liveOwner();
+  await publishLive(convex, [vaduz]);
+  provider.set(detail(1, 'Nearby'));
+  provider.record('1', track(47.2, 9.45));
+  provider.tilesFail = true;
+  await ingest(convex, '1');
+  await convex.run(async (ctx) => {
+    const row = (await ctx.db.query('activities').first())!;
+    await ctx.db.insert('activityPlaceOverrides', {
+      owner: row.owner,
+      activity: row.key,
+      placeId: vaduz.id,
+      action: 'add',
+      updatedAt: 1,
+    });
+  });
+  provider.tilesFail = false;
+  await convex.mutation(internal.catalogue.fillMissing, {});
+  await settle(convex);
+  assert.deepEqual(regionsOf((await matches(convex)).get(1)), {
+    route: ['CH-SG'],
+    places: [['LI']],
+    known: true,
+  });
+});
+
+const asOwner = (convex: Awaited<ReturnType<typeof liveOwner>>) =>
+  convex.withIdentity({
+    subject: scope.userId,
+    issuer: 'https://test.invalid',
+  });
+
+void test('a place added while the boundaries cannot be read gets its regions later', async () => {
+  const provider = fakeProvider();
+  const convex = await liveOwner();
+  await publishLive(convex, [vaduz]);
+  provider.set(detail(1, 'Nearby'));
+  provider.record('1', track(47.2, 9.45));
+  provider.set(detail(2, 'Not read yet'));
+  await ingest(convex, '1', '2');
+  // Without a recording and a summary line there is nothing to match.
+  await convex.run(async (ctx) => {
+    const row = (await ctx.db.query('activities').collect()).find(
+      ({ dto }) => dto?.id === '2',
+    )!;
+    await ctx.db.patch('activities', row._id, {
+      recording: undefined,
+      projection: { ...row.projection!, streams: undefined, match: undefined },
+    });
+  });
+  await convex.mutation(internal.placeCounts.rebuild, {});
+  await settle(convex);
+  assert.equal(regionsOf((await matches(convex)).get(1)).known, true);
+
+  forgetRegionTiles();
+  provider.tilesFail = true;
+  for (const activityId of ['1', '2'])
+    await asOwner(convex).action(api.placeOverridesActions.add, {
+      activityId,
+      placeId: vaduz.id,
+    });
+  const added = (
+    route: string[] | undefined,
+    regions: string[] | undefined,
+  ) => ({
+    route,
+    places: [regions],
+    known: regions !== undefined,
+  });
+  let found = await matches(convex);
+  assert.deepEqual(regionsOf(found.get(1)), added(['CH-SG'], undefined));
+  assert.deepEqual(regionsOf(found.get(2)), added(undefined, undefined));
+
+  // Still failing: still owed.
+  await convex.mutation(internal.catalogue.fillMissing, {});
+  await settle(convex);
+  assert.equal(regionsOf((await matches(convex)).get(2)).known, false);
+
+  provider.tilesFail = false;
+  await convex.mutation(internal.catalogue.fillMissing, {});
+  await settle(convex);
+  found = await matches(convex);
+  assert.deepEqual(regionsOf(found.get(1)), added(['CH-SG'], ['LI']));
+  assert.deepEqual(regionsOf(found.get(2)), added(undefined, ['LI']));
+
+  // Nothing is left to fill in.
+  const { changes } = await state(convex);
+  await convex.mutation(internal.catalogue.fillMissing, {});
+  await settle(convex);
+  assert.equal((await state(convex)).changes.length, changes.length);
+});
+
+void test('an added place that the catalogue moves gets the regions of its new location', async () => {
+  const provider = fakeProvider();
+  const convex = await liveOwner();
+  await publishLive(convex, [vaduz]);
+  provider.set(detail(1, 'Nearby'));
+  provider.record('1', track(47.2, 9.45));
+  await ingest(convex, '1');
+  await asOwner(convex).action(api.placeOverridesActions.add, {
+    activityId: '1',
+    placeId: vaduz.id,
+  });
+  assert.deepEqual(regionsOf((await matches(convex)).get(1)).places, [['LI']]);
+
+  const location = { longitude: 9.45, latitude: 47.15 };
+  await convex.run(async (ctx) => {
+    const live = (await ctx.db
+      .query('livePlaces')
+      .withIndex('by_key', (q) => q.eq('key', vaduz.id))
+      .unique())!;
+    await ctx.db.patch('livePlaces', live._id, {
+      place: { ...live.place, location },
+    });
+  });
+  // Any other edit shows the new location, and never the old regions with it.
+  await asOwner(convex).mutation(api.placeOverrides.remove, {
+    activityId: '1',
+    placeId: '99999999-9999-4999-8999-999999999999',
+  });
+  assert.deepEqual(regionsOf((await matches(convex)).get(1)), {
+    route: ['CH-SG'],
+    places: [undefined],
+    known: false,
+  });
+  await convex.mutation(internal.catalogue.fillMissing, {});
+  await settle(convex);
+  const match = (await matches(convex)).get(1)!;
+  assert.equal(match.value.places[0]!.longitude, location.longitude);
+  assert.deepEqual(regionsOf(match), {
+    route: ['CH-SG'],
+    places: [['CH-SG']],
+    known: true,
+  });
 });

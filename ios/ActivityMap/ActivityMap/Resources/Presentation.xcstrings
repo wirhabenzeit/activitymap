@@ -10237,6 +10237,30 @@
         }
       }
     },
+    "filters.part.region": {
+      "comment": "Native Filters panel. Title of the filter for the country or region an activity visited.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Country or region"
+          }
+        }
+      }
+    },
+    "filters.region.any": {
+      "comment": "Native Filters panel. Country or region filter that is off.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anywhere"
+          }
+        }
+      }
+    },
     "filters.part.duration": {
       "comment": "Native Filters panel. Title of the elapsed-duration range filter.",
       "extractionState": "manual",

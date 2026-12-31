@@ -1,13 +1,16 @@
 import { type SetStateAction } from 'react';
 import { type StateCreator } from 'zustand';
 
+import { regionCodeSchema } from '~/contracts/activity-places';
 import type { SportType } from '~/contracts/sport';
 import type { Activity } from '~/lib/activity';
 import {
   type PlaceFilter,
+  activityRegions,
   effectiveActivityPlaces,
   normalizePlaceSearch,
 } from '~/lib/place-library';
+import { inRegion } from '~/lib/regions';
 import { type CategorySetting, categorySettings } from '~/settings/category';
 import { type inequalityFilters } from '~/settings/filter';
 
@@ -45,6 +48,8 @@ export type FilterState = {
   values: Record<ValueColumn, ValueFilter | undefined>;
   search: string;
   place?: PlaceFilter;
+  /** A country (`CH`) or region (`CH-GR`) the activity visited. */
+  region?: string;
   binary: Record<BinaryColumn, BinaryFilterMode>;
 };
 
@@ -63,6 +68,7 @@ export type FilterActions = {
   ) => void;
   setSearch: (update: SetStateAction<string>) => void;
   setPlace: (place: PlaceFilter | undefined) => void;
+  setRegion: (region: string | undefined) => void;
   setBinary: (
     update: SetStateAction<Record<BinaryColumn, BinaryFilterMode>>,
   ) => void;
@@ -316,6 +322,9 @@ export const sanitizePersistedBinary = (
   return binary;
 };
 
+export const sanitizeRegionFilter = (value: unknown): string | undefined =>
+  regionCodeSchema.safeParse(value).data;
+
 const matchesBinaryFilter = (mode: BinaryFilterMode, value: boolean | null) =>
   mode === 'any' || (mode === 'yes' ? value === true : value === false);
 
@@ -350,6 +359,8 @@ export const applyFilters = (
   )
     return false;
   if (!state.sportType[activity.sport_type]) return false;
+  if (state.region && !inRegion(activityRegions(activity), state.region))
+    return false;
 
   if (state.dateRange) {
     const range = normalizeDateRange(
@@ -412,6 +423,7 @@ export const activeFilterCount = (
   if (state.search.trim()) count++;
   if (Object.values(state.sportType).some((on) => !on)) count++;
   if (state.place) count++;
+  if (state.region) count++;
   for (const filter of Object.values(state.values))
     if (filter && Number.isFinite(filter.value)) count++;
   for (const mode of Object.values(state.binary)) if (mode !== 'any') count++;
@@ -504,6 +516,12 @@ export const createFilterSlice: StateCreator<
       });
     },
 
+    setRegion: (region) => {
+      set((state) => {
+        state.region = region;
+      });
+    },
+
     setBinary: (update) => {
       set((state) => {
         state.binary =
@@ -518,6 +536,7 @@ export const createFilterSlice: StateCreator<
         state.values = initializeValues();
         state.search = '';
         state.place = undefined;
+        state.region = undefined;
         state.binary = initializeBinary();
       });
     },
@@ -531,6 +550,7 @@ export const createFilterSlice: StateCreator<
         state.values = initializeValues();
         state.search = '';
         state.place = undefined;
+        state.region = undefined;
         state.binary = initializeBinary();
       });
     },

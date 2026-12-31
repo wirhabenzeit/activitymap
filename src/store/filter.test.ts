@@ -352,6 +352,7 @@ void test('the Filters badge counts each active filter; Stats skips date and sel
     sportType,
     dateRange: { start: '2026-01-01', end: '2026-12-31' },
     place: { id: 'p', name: 'Pilátus', userId: 'alice' },
+    region: 'CH-LU',
     values: {
       ...initializeValues(),
       distance: { value: 10_000, operator: '>=' as const },
@@ -359,8 +360,8 @@ void test('the Filters badge counts each active filter; Stats skips date and sel
     binary: { ...initializeBinary(), commute: 'no' as const },
     onlySelected: true,
   };
-  assert.equal(activeFilterCount(state), 7);
-  assert.equal(activeFilterCount(state, 'stats'), 5);
+  assert.equal(activeFilterCount(state), 8);
+  assert.equal(activeFilterCount(state, 'stats'), 6);
 });
 
 void test('only one sport group stays selected when isolating', () => {

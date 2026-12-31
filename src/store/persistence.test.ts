@@ -36,6 +36,7 @@ void test('new saved state omits derived sport groups but keeps the toggles', ()
     },
     search: 'ride',
     place: undefined,
+    region: 'CH-GR',
     binary: initializeBinary(),
   } as unknown as RootState;
 
@@ -43,6 +44,7 @@ void test('new saved state omits derived sport groups but keeps the toggles', ()
 
   assert.equal(Object.hasOwn(persisted, 'sportGroup'), false);
   assert.equal(persisted.sportType.Ride, false);
+  assert.equal(persisted.region, 'CH-GR');
   assert.equal(persisted.routeDisplay, 'routes');
   assert.deepEqual(persisted.values.distance, {
     value: 1_000,

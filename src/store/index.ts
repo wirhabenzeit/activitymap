@@ -20,6 +20,7 @@ import {
   restorePersistedSportSelection,
   sanitizePersistedBinary,
   sanitizePersistedDateRange,
+  sanitizeRegionFilter,
 } from './filter';
 import { type ListSlice, createListSlice } from './list';
 import { type MapSlice, createMapSlice, isRouteDisplay } from './map';
@@ -208,6 +209,7 @@ export const store = create<RootState>()(
             // not user choices, so only the explicit Any/Yes/No modes carry
             // forward.
             binary: sanitizePersistedBinary(persisted.binary),
+            region: sanitizeRegionFilter(persisted.region),
             place:
               !currentState.isInitialized ||
               (currentState.user?.stravaConnected &&

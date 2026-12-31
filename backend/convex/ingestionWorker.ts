@@ -23,6 +23,7 @@ import {
   prepareActivity,
   prepareLine,
   readCatalogue,
+  withRegions,
 } from '../matching/activity-match';
 import { encodeWhole, validateRecording } from '../recording/codec';
 import { internal } from './_generated/api';
@@ -224,13 +225,22 @@ async function match(ctx: ActionCtx, step: IngestionStep & { phase: 'match' }) {
     },
     [prepared],
   );
+  // Places do not wait for the boundaries: without them the result goes out
+  // as it is, and the owner's next sweep asks again.
+  const tagged = await withRegions(matched!.result, prepared, step).catch(
+    (error: unknown) => {
+      console.warn('Matched without regions', error);
+      return { result: matched!.result };
+    },
+  );
   await ctx.runMutation(internal.ingestion.matched, {
     job,
     claim,
     recording: recording?.id ?? null,
     line,
+    ...tagged,
     // Published match results name the current matching version.
-    result: { ...matched!.result, matchingVersion: step.matchingVersion },
+    result: { ...tagged.result, matchingVersion: step.matchingVersion },
     revision: catalogue.revision,
     tiles: matched!.tiles,
   });

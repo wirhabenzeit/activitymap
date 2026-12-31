@@ -370,6 +370,12 @@ provider gateway and never holds a provider credential:
    replaces it. In December 2026 the lines of 1,856 recorded activities gave
    98% of the places their recordings gave, and 2% of what they gave was not
    in the recordings' matches.
+   The worker also reads the countries and regions of the route and of each
+   place from the boundary tiles, and publishes them with the match. When the
+   tiles cannot be read the match is published without them, and
+   `matchMissing` asks for it again; so are matches made with other
+   boundaries. See
+   [docs/activity-regions.md](../docs/activity-regions.md).
 5. **Complete.** If the activity was requested again while the run was
    under way, the job starts over at once.
 
@@ -472,7 +478,7 @@ full.
   costs only the list reads. An empty page ends the scan and starts a walk
   over the library (`catalogue.matchMissing`) that asks for a match of every
   activity that can have one and has none: from its recording, or from its
-  summary line until it has one. It needs no provider read, so places appear
+  summary line until it has one, or whose match lacks its regions. It needs no provider read, so places appear
   also for owners whose details are paused.
 - **Confirming.** An activity that the list did not contain is not treated
   as deleted. The sweep asks for each such activity, and the job's detail

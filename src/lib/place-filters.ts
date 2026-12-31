@@ -1,4 +1,5 @@
 import type { LibraryPlace } from '~/lib/place-library';
+import { inRegion } from '~/lib/regions';
 
 export type PlaceKind = LibraryPlace['kinds'][number];
 /** The Places table's column filters; an absent or empty one is off. */
@@ -7,6 +8,9 @@ export type PlaceFilterValues = {
   /** Metres. Unknown elevations never match. */
   elevation: number;
   visits: number;
+  /** Codes; a place on a border matches either side. */
+  country: string[];
+  region: string[];
 };
 export type PlaceFilterID = keyof PlaceFilterValues;
 
@@ -21,7 +25,13 @@ export const placeFilters: {
   elevation: (place, least) =>
     place.elevationM !== null && place.elevationM >= least,
   visits: (place, least) => place.activityCount >= least,
+  country: inAnyRegion,
+  region: inAnyRegion,
 };
+
+function inAnyRegion(place: LibraryPlace, codes: string[]) {
+  return !codes.length || codes.some((code) => inRegion(place.regions, code));
+}
 
 /** The table's own rule, for places looked up outside it. */
 export function matchesPlaceFilters(

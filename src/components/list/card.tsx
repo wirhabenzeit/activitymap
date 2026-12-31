@@ -32,9 +32,11 @@ import {
 } from '~/lib/activity-mutation-notice';
 import { formatPreferredDate } from '~/lib/date-preferences';
 import { formatLocalTime } from '~/lib/local-date-time';
+import { activityRegions } from '~/lib/place-library';
 import { semanticAction } from '~/lib/presentation/icons';
 import { message } from '~/lib/presentation/messages';
 import { sportTitle } from '~/lib/presentation/sport-title';
+import { describeRegions } from '~/lib/regions';
 import { hasStoredLibraryAccess } from '~/lib/stored-library-access';
 import { activityStreamMetadata } from '~/lib/sync/v1-mappers';
 import { cn } from '~/lib/utils';
@@ -134,6 +136,7 @@ export function ActivityCardContent({
   const photos = allPhotos.filter((p) => p.activity_id === activityId);
 
   const date = activity.start_date_local;
+  const regions = describeRegions(activityRegions(activity));
   const { canExport, download: handleDownloadGpx } =
     useActivityGPXDownload(activity);
   const handleRefresh = async () => {
@@ -214,6 +217,15 @@ export function ActivityCardContent({
                     locale,
                   )}
                 </p>
+                {regions && (
+                  <p
+                    data-testid="activity-regions"
+                    className="mt-0.5 truncate text-xs text-muted-foreground"
+                    title={regions}
+                  >
+                    {regions}
+                  </p>
+                )}
               </div>
             </div>
             <div className="ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">

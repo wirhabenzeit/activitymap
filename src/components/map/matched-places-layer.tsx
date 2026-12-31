@@ -339,7 +339,7 @@ export const MatchedPlacesLayer = memo(function MatchedPlacesLayer({
         type="geojson"
         data={data}
         // Places come from OSM; Copernicus terrain decides which are listed.
-        attribution='<a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a>, <a href="https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model" target="_blank">© DLR e.V. and Airbus, Copernicus programme</a>'
+        attribution='<a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a>, <a href="https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model" target="_blank">© DLR e.V. and Airbus, Copernicus programme</a>, <a href="https://overturemaps.org" target="_blank">Overture Maps Foundation</a>'
       >
         <Layer
           id="matched-places-points"

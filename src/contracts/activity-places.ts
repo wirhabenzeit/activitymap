@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+/** ISO 3166-2, or ISO 3166-1 where only the country is known
+ * (docs/activity-regions.md). */
+export const regionCodeSchema = z.string().regex(/^[A-Z]{2}(-[A-Z0-9]{1,3})?$/);
+
 /** Web read model. Matching evidence and raw GPS stay on the server. */
 export const matchedPlaceSchema = z.object({
   id: z.uuid(),
@@ -18,6 +22,9 @@ export const matchedPlaceSchema = z.object({
     )
     .min(1),
   source: z.enum(['auto', 'manual']).optional(),
+  /** Where the place lies: every side of a border it is on. Absent until
+   * looked up. */
+  regions: z.array(regionCodeSchema).max(16).optional(),
 });
 export type MatchedPlace = z.infer<typeof matchedPlaceSchema>;
 export const activityPlacesResponseSchema = z.object({
@@ -38,6 +45,9 @@ export const activityPlacesResponseSchema = z.object({
   matchingVersion: z.string().optional(),
   resultRevision: z.string().nullable().optional(),
   places: z.array(matchedPlaceSchema).max(250),
+  /** The regions the route visits, in the order it enters them, whatever
+   * `status` says about places. Absent until looked up. */
+  regions: z.array(regionCodeSchema).max(64).optional(),
 });
 export type ActivityPlacesResponse = z.infer<
   typeof activityPlacesResponseSchema
