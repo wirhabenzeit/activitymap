@@ -3,7 +3,7 @@ import Foundation
 /// Sort order for the Places list, mirroring `sortPlaces` in `src/lib/place-history.ts`.
 nonisolated struct PlaceSort: Equatable, Hashable, Sendable {
     enum Column: String, CaseIterable, Hashable, Sendable {
-        case latest, first, visits, elevation, name, kind
+        case latest, first, visits, elevation, name, kind, country, region
 
         var title: String {
             switch self {
@@ -13,13 +13,15 @@ nonisolated struct PlaceSort: Equatable, Hashable, Sendable {
             case .elevation: "Elevation"
             case .name: "Name"
             case .kind: "Kind"
+            case .country: "Country"
+            case .region: "Region"
             }
         }
 
         var defaultDescending: Bool {
             switch self {
             case .latest, .first, .visits, .elevation: true
-            case .name, .kind: false
+            case .name, .kind, .country, .region: false
             }
         }
     }
@@ -38,18 +40,33 @@ nonisolated struct PlaceSort: Equatable, Hashable, Sendable {
         }
     }
 
-    /// Unknown elevations stay last in both directions; ties go by name then ID.
+    /// Unknown elevations, countries and regions stay last in both directions;
+    /// ties go by name then ID.
     func sorted(_ places: [LibraryPlace]) -> [LibraryPlace] {
-        places.sorted { lhs, rhs in
-            if let ordered = comparePrimary(lhs, rhs) { return ordered }
+        // Names are looked up once per place, not per comparison.
+        let texts = column == .country || column == .region
+            ? Dictionary(places.map { ($0.id, regionText($0)) }, uniquingKeysWith: { first, _ in first }) : [:]
+        return places.sorted { lhs, rhs in
+            if let ordered = comparePrimary(lhs, rhs, texts) { return ordered }
             let nameOrder = lhs.place.name.localizedCaseInsensitiveCompare(rhs.place.name)
             if nameOrder != .orderedSame { return nameOrder == .orderedAscending }
             return lhs.id < rhs.id
         }
     }
 
-    private func comparePrimary(_ lhs: LibraryPlace, _ rhs: LibraryPlace) -> Bool? {
+    private func regionText(_ place: LibraryPlace) -> String {
+        (column == .country ? Regions.countries(of: place.regions) : place.regions.filter { !Regions.isCountry($0) })
+            .map(Regions.name).joined(separator: ", ")
+    }
+
+    private func comparePrimary(_ lhs: LibraryPlace, _ rhs: LibraryPlace, _ texts: [String: String]) -> Bool? {
         switch column {
+        case .country, .region:
+            let a = texts[lhs.id] ?? "", b = texts[rhs.id] ?? ""
+            if a.isEmpty != b.isEmpty { return b.isEmpty }
+            let order = a.localizedCaseInsensitiveCompare(b)
+            guard order != .orderedSame else { return nil }
+            return descending ? order == .orderedDescending : order == .orderedAscending
         case .elevation:
             switch (lhs.place.elevationM, rhs.place.elevationM) {
             case (nil, nil): return nil
@@ -86,15 +103,18 @@ nonisolated struct PlaceListFilters: Equatable, Hashable, Sendable {
     /// Metres. Unknown elevations never match when set.
     var minimumElevationM: Double? = nil
     var minimumVisits: Int? = nil
+    /// Countries and regions; a place on a border matches either side.
+    var regions: Set<String> = []
 
     var isActive: Bool {
-        !kinds.isEmpty || (minimumElevationM ?? 0) > 0 || (minimumVisits ?? 0) > 0
+        activeCount > 0
     }
 
     var activeCount: Int {
         (!kinds.isEmpty ? 1 : 0)
             + ((minimumElevationM ?? 0) > 0 ? 1 : 0)
             + ((minimumVisits ?? 0) > 0 ? 1 : 0)
+            + (!regions.isEmpty ? 1 : 0)
     }
 
     mutating func reset() {
@@ -110,6 +130,9 @@ nonisolated struct PlaceListFilters: Equatable, Hashable, Sendable {
         }
         if let minVisits = minimumVisits, minVisits > 0 {
             guard place.activityCount >= minVisits else { return false }
+        }
+        if !regions.isEmpty && !regions.contains(where: { Regions.contains(place.regions, $0) }) {
+            return false
         }
         return true
     }

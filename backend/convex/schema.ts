@@ -382,6 +382,10 @@ export default defineSchema({
     placeId: v.string(),
     action: v.union(v.literal('add'), v.literal('remove')),
     visitDistanceM: v.optional(v.union(v.number(), v.null())),
+    /** The regions of an added place, and the boundary release they are
+     * from (docs/activity-regions.md). */
+    regions: v.optional(v.array(v.string())),
+    boundaries: v.optional(v.string()),
     updatedAt: v.number(),
   })
     .index('by_owner_activity', ['owner', 'activity'])

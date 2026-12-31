@@ -6,6 +6,7 @@ import {
   activityPlacesResponseSchema,
 } from '../../src/contracts/activity-places';
 import { MATCHER_VERSION } from '../../src/server/places/matcher-version';
+import { REGION_RELEASE } from '../../src/server/places/region-tiles';
 import type { Doc, Id } from './_generated/dataModel';
 import {
   type MutationCtx,
@@ -32,6 +33,7 @@ function isPlaceKind(value: string): value is PlaceKind {
 export function livePlaceToMatched(
   row: Doc<'livePlaces'>,
   visitDistanceM: number | null | undefined,
+  regions?: string[],
 ): MatchedPlace {
   const kinds = row.place.kinds.filter(isPlaceKind);
   return {
@@ -43,6 +45,7 @@ export function livePlaceToMatched(
     elevationM: row.place.elevationM ?? null,
     visits: [{ distanceM: visitDistanceM ?? null }],
     source: 'manual',
+    ...(regions && { regions }),
   };
 }
 
@@ -115,9 +118,41 @@ export async function applyPlaceOverrides(
     const live = liveRows[index];
     if (!live || seen.has(live.key)) continue;
     seen.add(live.key);
-    places.push(livePlaceToMatched(live, override.visitDistanceM));
+    places.push(
+      livePlaceToMatched(live, override.visitDistanceM, override.regions),
+    );
   }
   return { places, removedIds, overrides };
+}
+
+/** Added places of one activity whose regions are not from the deployed
+ * boundaries, with where they lie. */
+export async function addedPlacesWithoutRegions(
+  ctx: QueryCtx,
+  ownerId: Id<'owners'>,
+  activityKey: string,
+) {
+  const overrides = await ctx.db
+    .query('activityPlaceOverrides')
+    .withIndex('by_owner_activity', (q) =>
+      q.eq('owner', ownerId).eq('activity', activityKey),
+    )
+    .collect();
+  const places = await Promise.all(
+    overrides
+      .filter(
+        ({ action, boundaries }) =>
+          action === 'add' && boundaries !== REGION_RELEASE,
+      )
+      .map(async ({ _id, placeId }) => {
+        const live = await ctx.db
+          .query('livePlaces')
+          .withIndex('by_key', (q) => q.eq('key', placeId))
+          .unique();
+        return live ? [{ id: _id, location: live.place.location }] : [];
+      }),
+  );
+  return places.flat();
 }
 
 /** Delete every place override for one activity (e.g. on activity deletion). */
@@ -239,6 +274,8 @@ export async function materializeActivityPlaces(
         revision: isPlaceholder ? 0 : (currentMatch.revision ?? 0),
         auto,
         ...(isPlaceholder && { placeholder: true }),
+        ...(!isPlaceholder &&
+          currentMatch.boundaries && { boundaries: currentMatch.boundaries }),
         value: nextValue,
       },
     }),
@@ -568,8 +605,14 @@ export const applyAdd = internalMutation({
     activityId: v.string(),
     placeId: v.string(),
     visitDistanceM: v.union(v.number(), v.null()),
+    /** The place's regions and their boundary release, when known. */
+    regions: v.optional(v.array(v.string())),
+    boundaries: v.optional(v.string()),
   },
-  handler: async (ctx, { userId, activityId, placeId, visitDistanceM }) => {
+  handler: async (
+    ctx,
+    { userId, activityId, placeId, visitDistanceM, regions, boundaries },
+  ) => {
     const owner = await ownerFor(ctx, userId);
     if (!owner || owner.revoked || owner.backend !== 'convex') {
       throw new ConvexError('not_authorized');
@@ -601,12 +644,16 @@ export const applyAdd = internalMutation({
         await ctx.db.patch('activityPlaceOverrides', existing._id, {
           action: 'add',
           visitDistanceM,
+          regions,
+          boundaries,
           updatedAt: Date.now(),
         });
       }
     } else if (existing?.action === 'add') {
       await ctx.db.patch('activityPlaceOverrides', existing._id, {
         visitDistanceM,
+        regions,
+        boundaries,
         updatedAt: Date.now(),
       });
     } else if (!isAuto) {
@@ -616,6 +663,8 @@ export const applyAdd = internalMutation({
         placeId,
         action: 'add',
         visitDistanceM,
+        regions,
+        boundaries,
         updatedAt: Date.now(),
       });
     }

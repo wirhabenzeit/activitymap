@@ -16,10 +16,15 @@ import type { RawActivityStreams } from '../../src/server/strava/streams';
 import { api, internal } from '../convex/_generated/api';
 import schema from '../convex/schema';
 import { encodeWhole } from '../recording/codec';
-import { previewFixtureActivity } from './fixtures';
+import { previewFixtureActivity, regionTile } from './fixtures';
 import { seedModule, testWrites } from './seed-api';
 
 mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+mock.method(globalThis, 'fetch', async (url: string | URL) => {
+  const tile = regionTile(url);
+  if (!tile) throw new Error(`Unexpected request: ${String(url)}`);
+  return tile;
+});
 after(() => mock.timers.reset());
 
 const modules = {
@@ -88,7 +93,7 @@ const samplePlaces: PlaceRow[] = [
     displayName: 'Matterhorn',
     kinds: ['peak'],
     subtypes: ['peak'],
-    location: { longitude: 7.6586, latitude: 45.9763 },
+    location: { longitude: 7.65846, latitude: 45.97643 },
     elevationM: 4478,
   },
 ];
@@ -325,6 +330,8 @@ test('nearbyCandidates ranks unmatched places and add snaps within 1km', async (
   const byId = new Map(dto?.placeMatches?.places.map((p) => [p.id, p]));
   assert.equal(byId.size, 3);
   assert.equal(byId.get(TOMLISHORN_ID)?.source, 'manual');
+  // On the border of Valais and the Aosta Valley.
+  assert.deepEqual(byId.get(DISTANT_PEAK_ID)?.regions, ['CH-VS', 'IT-23']);
   assert.ok(
     Math.abs((byId.get(TOMLISHORN_ID)?.visits[0]?.distanceM ?? -1) - 500) < 25,
   );

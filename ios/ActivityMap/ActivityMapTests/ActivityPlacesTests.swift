@@ -21,7 +21,7 @@ nonisolated private final class PlacesSaveFailure: @unchecked Sendable {
     private let id = "9007199254740993"
     private func result(status: ActivityMapAPI.ActivityPlacesStatus = .complete, places: [ActivityMapAPI.MatchedPlace] = []) -> ActivityMapAPI.ActivityPlaces {
         .init(userID: scope.userID, activityID: id, status: status, streamGeneration: "g1", streamRevision: "1",
-              catalogueSnapshotID: "snapshot", matcherVersion: "v1", matchingVersion: nil, resultRevision: nil, places: places)
+              catalogueSnapshotID: "snapshot", matcherVersion: "v1", matchingVersion: nil, resultRevision: nil, places: places, regions: nil)
     }
     private func activity(revision: String = "1") throws -> ActivityMapAPI.Activity {
         let metadata = try JSONSerialization.jsonObject(with: Data(StreamFixtures.metadataJSON(generation: "g1", revision: revision).utf8))
@@ -392,7 +392,7 @@ nonisolated private final class PlacesSaveFailure: @unchecked Sendable {
             distance: [100, 200, 300], latlng: nil, altitude: [400, 500, 400], watts: nil, heartrate: nil)
         let profile = try #require(ElevationProfile.make(summary))
         let place = ActivityMapAPI.MatchedPlace(id: "hut", name: "Alpine hut", kinds: [.hut], longitude: 8, latitude: 47,
-            elevationM: 9000, visits: [.init(distanceM: 150), .init(distanceM: 250), .init(distanceM: nil), .init(distanceM: 50)], source: nil)
+            elevationM: 9000, visits: [.init(distanceM: 150), .init(distanceM: 250), .init(distanceM: nil), .init(distanceM: 50)], source: nil, regions: nil)
         let dto = result(places: [place])
         let metadata = try #require(activity().streams)
         let projected = ProfilePlace.project(dto, onto: profile, metadata: metadata)
@@ -403,7 +403,7 @@ nonisolated private final class PlacesSaveFailure: @unchecked Sendable {
         let ambiguous = ActivityMapAPI.StreamSummary(version: 1, basis: .distance, time: nil,
             distance: [100, 200, 200, 300], latlng: nil, altitude: [400, 500, 550, 400], watts: nil, heartrate: nil)
         let exact = ActivityMapAPI.MatchedPlace(id: "p", name: "Pass", kinds: [.pass], longitude: 8, latitude: 47,
-            elevationM: nil, visits: [.init(distanceM: 200)], source: nil)
+            elevationM: nil, visits: [.init(distanceM: 200)], source: nil, regions: nil)
         #expect(ProfilePlace.project(result(places: [exact]), onto: try #require(ElevationProfile.make(ambiguous)), metadata: metadata).isEmpty)
     }
     @Test func endpointVisitsSurviveAveragedSummaryBounds() throws {
@@ -411,7 +411,7 @@ nonisolated private final class PlacesSaveFailure: @unchecked Sendable {
             distance: [10, 90], latlng: nil, altitude: [100, 200], watts: nil, heartrate: nil)
         let profile = try #require(ElevationProfile.make(summary))
         let hut = ActivityMapAPI.MatchedPlace(id: "hut", name: "Endpoint hut", kinds: [.hut], longitude: 8, latitude: 47,
-            elevationM: 9999, visits: [.init(distanceM: 0), .init(distanceM: 100)], source: nil)
+            elevationM: 9999, visits: [.init(distanceM: 0), .init(distanceM: 100)], source: nil, regions: nil)
         let projected = ProfilePlace.project(result(places: [hut]), onto: profile, metadata: try #require(activity().streams))
         #expect(projected.map(\.distance) == [0, 80])
         #expect(projected.map(\.altitude) == [100, 200])
@@ -419,11 +419,11 @@ nonisolated private final class PlacesSaveFailure: @unchecked Sendable {
     }
     @Test func sharedMapPlacesCountRoutesRatherThanVisits() {
         let place = ActivityMapAPI.MatchedPlace(id: "hut", name: "Hut", kinds: [.hut], longitude: 8, latitude: 47, elevationM: nil,
-            visits: [.init(distanceM: 10), .init(distanceM: 20)], source: nil)
+            visits: [.init(distanceM: 10), .init(distanceM: 20)], source: nil, regions: nil)
         let first = result(places: [place])
         let second = ActivityMapAPI.ActivityPlaces(userID: first.userID, activityID: "2", status: .complete,
             streamGeneration: "g", streamRevision: "1", catalogueSnapshotID: first.catalogueSnapshotID,
-            matcherVersion: first.matcherVersion, matchingVersion: nil, resultRevision: nil, places: [place])
+            matcherVersion: first.matcherVersion, matchingVersion: nil, resultRevision: nil, places: [place], regions: nil)
         let mapped = DisplayMatchedPlace.aggregate([first, first, second])
         #expect(mapped.count == 1)
         #expect(mapped.first?.activityIDs.count == 2)

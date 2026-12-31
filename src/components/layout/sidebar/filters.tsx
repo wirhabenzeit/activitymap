@@ -2,6 +2,7 @@
 
 import {
   Check,
+  Earth,
   FunnelX,
   Minus,
   MoreHorizontal,
@@ -54,13 +55,18 @@ import {
   useActiveFilterCount,
   useFilterResultCount,
 } from '~/hooks/use-active-filter-count';
-import { useHasBrowsingLibrary } from '~/hooks/use-browsing-library';
+import {
+  useHasBrowsingLibrary,
+  useOptionalBrowsingLibrary,
+} from '~/hooks/use-browsing-library';
 import {
   useDateFormat,
   useDisplayUnits,
   useFormattingLocale,
 } from '~/hooks/use-display-preferences';
+import { activityRegions } from '~/lib/place-library';
 import { message } from '~/lib/presentation/messages';
+import { regionName, regionOptions } from '~/lib/regions';
 import { measurementScale, measurementUnit } from '~/lib/units';
 import { cn } from '~/lib/utils';
 import { workspaceFor } from '~/lib/workspace';
@@ -666,6 +672,82 @@ export function BinaryFilter({ name }: { name: keyof typeof binaryFilters }) {
       >
         {binaryFilters[name].label}
       </label>
+      {control}
+    </SidebarMenuItem>
+  );
+}
+
+const ANYWHERE = 'any';
+
+/** Where activities went: a country, or one of its regions. */
+export function RegionFilter() {
+  const [region, setRegion] = useShallowStore((state) => [
+    state.region,
+    state.setRegion,
+  ]);
+  const activities = useOptionalBrowsingLibrary()?.query.data;
+  const countries = React.useMemo(
+    () => regionOptions((activities ?? []).map(activityRegions)),
+    [activities],
+  );
+  const { state } = useSidebar();
+  if (!countries.length && !region) return null;
+  const listed = countries.some(
+    ({ code, regions }) =>
+      code === region || regions.some((option) => option.code === region),
+  );
+  const control = (
+    <Select
+      value={region ?? ANYWHERE}
+      onValueChange={(value) =>
+        setRegion(value === ANYWHERE ? undefined : value)
+      }
+    >
+      <SelectTrigger
+        className="h-8 min-w-0 flex-1"
+        aria-label="Country or region filter"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent className="max-h-80">
+        <SelectItem value={ANYWHERE}>Anywhere</SelectItem>
+        {region && !listed && (
+          <SelectItem value={region}>{regionName(region)}</SelectItem>
+        )}
+        {countries.map(({ code, name, count, regions }) => (
+          <React.Fragment key={code}>
+            <SelectItem value={code}>
+              {name} ({count})
+            </SelectItem>
+            {regions.map((option) => (
+              <SelectItem
+                key={option.code}
+                value={option.code}
+                className="pl-6 text-muted-foreground"
+              >
+                {option.name} ({option.count})
+              </SelectItem>
+            ))}
+          </React.Fragment>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+  if (state === 'collapsed')
+    return (
+      <CollapsedFilter
+        label="Country or region filter"
+        icon={<Earth />}
+        active={Boolean(region)}
+      >
+        {control}
+      </CollapsedFilter>
+    );
+  return (
+    <SidebarMenuItem className="flex h-8 w-full items-center text-sm">
+      <span className="flex size-8 shrink-0 items-center justify-center">
+        <Earth className="size-4" aria-hidden />
+      </span>
       {control}
     </SidebarMenuItem>
   );

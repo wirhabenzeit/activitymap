@@ -81,6 +81,7 @@ struct PlacePageView: View {
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(AppTheme.secondaryText)
+                regions
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             showButtons
@@ -91,11 +92,24 @@ struct PlacePageView: View {
     private var quickActionsBar: some View {
         HStack(spacing: 12) {
             PlaceGlyphBadge(kind: place.place.kind, size: 32)
-            Text(subtitle)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.secondaryText)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.secondaryText)
+                regions
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             showButtons
+        }
+    }
+
+    @ViewBuilder private var regions: some View {
+        if !place.regions.isEmpty {
+            Text(verbatim: Regions.describe(place.regions))
+                .font(.caption)
+                .foregroundStyle(AppTheme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("place-regions")
         }
     }
 

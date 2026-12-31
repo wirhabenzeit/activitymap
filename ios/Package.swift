@@ -64,6 +64,7 @@ let package = Package(
                 "Places/PlaceHistory.swift",
                 "Places/PlaceLibrary.swift",
                 "Places/PlaceOverridesService.swift",
+                "Places/Regions.swift",
                 "Sharing/ActivitySharing.swift",
                 "Stats/Recap/RecapRoutes.swift",
                 "Stats/Recap/RecapStory.swift",
@@ -98,7 +99,7 @@ let package = Package(
                 "Sync/SyncController.swift",
                 "Sync/SyncEngine.swift",
             ],
-            resources: [.process("Resources/Presentation.xcstrings")],
+            resources: [.process("Resources/Presentation.xcstrings"), .process("Resources/RegionNames.json")],
             swiftSettings: appSettings),
         .testTarget(
             name: "ActivityMapTests",

@@ -36,6 +36,7 @@ export type ActivityProjection = {
     revision?: number;
     auto?: MatchedPlace[];
     placeholder?: boolean;
+    boundaries?: string;
     value: ActivityPlacesResponse;
   };
 };

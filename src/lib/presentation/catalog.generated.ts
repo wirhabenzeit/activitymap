@@ -4971,6 +4971,16 @@ export const presentation = {
       "context": "Native Filters panel. Title of the date filter part on the iPad rail.",
       "arguments": {}
     },
+    "filters.part.region": {
+      "source": "Country or region",
+      "context": "Native Filters panel. Title of the filter for the country or region an activity visited.",
+      "arguments": {}
+    },
+    "filters.region.any": {
+      "source": "Anywhere",
+      "context": "Native Filters panel. Country or region filter that is off.",
+      "arguments": {}
+    },
     "filters.part.duration": {
       "source": "Duration",
       "context": "Native Filters panel. Title of the elapsed-duration range filter.",
@@ -6393,6 +6403,8 @@ export type MessageArguments = {
   "filters.part.text": Record<never, never>;
   "filters.part.selection": Record<never, never>;
   "filters.part.dates": Record<never, never>;
+  "filters.part.region": Record<never, never>;
+  "filters.region.any": Record<never, never>;
   "filters.part.duration": Record<never, never>;
   "filters.part.elevation": Record<never, never>;
   "filters.reset": Record<never, never>;

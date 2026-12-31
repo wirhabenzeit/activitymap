@@ -88,8 +88,8 @@ import LibraryList from '~/components/list/library-list';import PlacesView from 
 import {BrowsingProvider} from '~/hooks/use-browsing-library';import {activityDTOSchema} from '~/contracts/v1/activity';import {store} from '~/store';
 import base from './shared/sync-integrity-fixtures.v1.json';import library from './shared/place-library-fixtures.v1.json';
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
-const place=(n,name,kinds,elevationM)=>({id:id(n),name,kinds,latitude:47.2,longitude:9.3,elevationM,visits:[{distanceM:100},{distanceM:200}]});
-const P={saentis:place(1,'Säntis',['peak'],2502),tierwis:place(2,'Berghaus Tierwis',['hut'],null),toedi:place(3,'Tödi',['peak'],3613),klausen:place(4,'Klausenpass',['pass'],1948),pragel:place(5,'Pragelpass',['pass'],1548),uetli:place(6,'Uetliberg',['peak'],870)};
+const place=(n,name,kinds,elevationM,regions)=>({id:id(n),name,kinds,latitude:47.2,longitude:9.3,elevationM,regions,visits:[{distanceM:100},{distanceM:200}]});
+const P={saentis:place(1,'Säntis',['peak'],2502,['CH-AI','CH-AR','CH-SG']),tierwis:place(2,'Berghaus Tierwis',['hut'],null),toedi:place(3,'Tödi',['peak'],3613,['CH-GL','CH-GR']),klausen:place(4,'Klausenpass',['pass'],1948,['CH-UR']),pragel:place(5,'Pragelpass',['pass'],1548,['CH-GL','CH-SZ']),uetli:place(6,'Uetliberg',['peak'],870,['CH-ZH'])};
 const rows=[
 ['Säntis from Schwägalp','Hike','2026-08-22',['saentis','tierwis']],['Säntis ski tour','BackcountrySki','2026-03-14',['saentis']],['Säntis from Schwägalp','Hike','2024-07-13',['saentis','tierwis']],
 ['Säntis ski tour','BackcountrySki','2023-02-25',['saentis']],['Säntis from Schwägalp','Hike','2021-09-04',['saentis','tierwis']],['Säntis ski tour','BackcountrySki','2021-03-06',['saentis']],
@@ -217,7 +217,16 @@ try {
   );
   assert.deepEqual(
     await row('Säntis').locator('td').allTextContents(),
-    ['Säntis', '', '2502 m', '6', '22/08/2026', '06/03/2021'],
+    [
+      'Säntis',
+      '',
+      '2502 m',
+      '6',
+      '22/08/2026',
+      'Appenzell Innerrhoden, Appenzell Ausserrhoden, St. Gallen',
+      'Switzerland',
+      '06/03/2021',
+    ],
     'one visit per activity, however often the route passed',
   );
 
@@ -246,6 +255,18 @@ try {
     'Pragelpass',
     'Tödi',
   ]);
+  await sortBy('Region');
+  await expectNames(
+    [
+      'Säntis',
+      'Tödi',
+      'Pragelpass',
+      'Klausenpass',
+      'Uetliberg',
+      'Berghaus Tierwis',
+    ],
+    'an unknown region stays last',
+  );
   await sortBy('Last visit');
 
   // Column filters, beside each header, restrict only this list.
@@ -282,6 +303,20 @@ try {
   await page.getByLabel('Visits at least').fill('2');
   await expectNames(['Säntis', 'Klausenpass'], 'filters combine');
   await page.keyboard.press('Escape');
+  await button('Clear table filters').first().click();
+  await button('Filter by region').click();
+  await page.getByRole('checkbox', { name: /^Glarus/ }).click();
+  await expectNames(['Pragelpass', 'Tödi'], 'a border place is on both sides');
+  await shot('filter-region');
+  await page.getByRole('checkbox', { name: /^Glarus/ }).click();
+  await page.keyboard.press('Escape');
+  await button('Filter by elevation').click();
+  await page.getByLabel('Elevation at least').fill('1948');
+  await page.keyboard.press('Escape');
+  await button('Filter by visits').click();
+  await page.getByLabel('Visits at least').fill('2');
+  await page.keyboard.press('Escape');
+  await expectNames(['Säntis', 'Klausenpass']);
   assert.equal(await badge.count(), 0, 'the badge counts activity filters');
   assert.match(
     await page.locator('[data-filter-summary]').textContent(),
@@ -305,10 +340,14 @@ try {
     'Elevation',
     'Visits',
     'Last visit',
+    'Region',
+    'Country',
     'First visit',
   ]);
   await view('Metrics', 'menuitemcheckbox', 'Kind');
   await view('Metrics', 'menuitemcheckbox', 'First visit');
+  await view('Metrics', 'menuitemcheckbox', 'Region');
+  await view('Metrics', 'menuitemcheckbox', 'Country');
   assert.deepEqual(await headers(), [
     'Name',
     'Elevation',
@@ -329,6 +368,8 @@ try {
   await view('Summary row', 'menuitemradio', 'Off');
   await view('Metrics', 'menuitemcheckbox', 'Kind');
   await view('Metrics', 'menuitemcheckbox', 'First visit');
+  await view('Metrics', 'menuitemcheckbox', 'Region');
+  await view('Metrics', 'menuitemcheckbox', 'Country');
   await shot('list-desktop');
 
   // A place: keyboard and mouse, stepping, focus and history.
@@ -415,6 +456,21 @@ try {
     .locator('[data-filter-summary]')
     .getByRole('button', { name: 'Clear filters' })
     .click();
+  await expectNames(all);
+
+  // The shared country or region filter keeps the activities that went there.
+  const regionFilter = page.getByLabel('Country or region filter');
+  await regionFilter.click();
+  await shot('region-options');
+  await page.getByRole('option', { name: 'Glarus (2)' }).click();
+  await expectNames(['Klausenpass', 'Pragelpass', 'Tödi']);
+  assert.match(
+    await page.locator('[data-filter-summary]').textContent(),
+    /2 of 13 activities/,
+  );
+  await shot('region-filtered');
+  await regionFilter.click();
+  await page.getByRole('option', { name: 'Anywhere' }).click();
   await expectNames(all);
 
   // Show activities filters every view to the place, and Places to its routes.

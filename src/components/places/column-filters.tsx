@@ -17,6 +17,7 @@ import {
 import { useDisplayUnits } from '~/hooks/use-display-preferences';
 import type { PlaceKind } from '~/lib/place-filters';
 import type { LibraryPlace } from '~/lib/place-library';
+import { regionName, regionOptions } from '~/lib/regions';
 import { measurementScale, measurementUnit } from '~/lib/units';
 import { cn } from '~/lib/utils';
 
@@ -55,6 +56,64 @@ function KindField({ column }: { column: PlaceColumn }) {
           {label}
         </label>
       ))}
+    </fieldset>
+  );
+}
+
+/** The countries, or regions, of all listed places. Regions follow a country
+ * filter. Ticking some shows only those, a border place under either side. */
+function RegionField({
+  column,
+  table,
+}: {
+  column: PlaceColumn;
+  table: PlaceTable;
+}) {
+  const chosen = (column.getFilterValue() as string[] | undefined) ?? [];
+  const countries = regionOptions(
+    table.getCoreRowModel().rows.map((row) => row.original.regions),
+  );
+  const within = table.getColumn('country')?.getFilterValue() as
+    string[] | undefined;
+  const options =
+    column.id === 'country'
+      ? countries
+      : countries
+          .filter(({ code }) => !within?.length || within.includes(code))
+          .flatMap(({ regions }) => regions);
+  // A ticked one stays, so that it can be unticked.
+  const gone = chosen
+    .filter((code) => options.every((option) => option.code !== code))
+    .map((code) => ({ code, name: regionName(code), count: 0 }));
+  if (!options.length && !gone.length) return null;
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-1 text-xs text-muted-foreground">
+        {column.id === 'country' ? 'Countries' : 'Regions'}
+      </legend>
+      <div className="max-h-56 overflow-y-auto">
+        {[...options, ...gone].map(({ code, name, count }) => (
+          <label
+            key={code}
+            className="flex min-h-9 cursor-pointer items-center gap-2 text-sm"
+          >
+            <Checkbox
+              checked={chosen.includes(code)}
+              onCheckedChange={(checked) => {
+                const next = chosen.filter((other) => other !== code);
+                if (checked === true) next.push(code);
+                column.setFilterValue(next.length ? next : undefined);
+              }}
+            />
+            <span className="min-w-0 flex-1 truncate" title={name}>
+              {name}
+            </span>
+            <span className="pr-1 text-xs text-muted-foreground tabular-nums">
+              {count}
+            </span>
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }
@@ -162,6 +221,8 @@ export function KindFilter({
 }) {
   const elevation = table.getColumn('elevation');
   const visits = table.getColumn('visits');
+  const country = table.getColumn('country');
+  const region = table.getColumn('region');
   const sort = (
     <Button
       type="button"
@@ -192,6 +253,8 @@ export function KindFilter({
         <KindField column={column} />
         {elevation && <ElevationField column={elevation} />}
         {visits && <VisitsField column={visits} />}
+        {country && <RegionField column={country} table={table} />}
+        {region && <RegionField column={region} table={table} />}
         {sort}
       </FilterPopover>
     </>
@@ -207,6 +270,29 @@ export function ElevationFilter({ column }: { column: PlaceColumn }) {
       className={headerFilter}
     >
       <ElevationField column={column} />
+    </FilterPopover>
+  );
+}
+type RegionFilterProps = { column: PlaceColumn; table: PlaceTable };
+export function CountryFilter({ column, table }: RegionFilterProps) {
+  return (
+    <FilterPopover
+      label="Filter by country"
+      active={column.getIsFiltered()}
+      className={headerFilter}
+    >
+      <RegionField column={column} table={table} />
+    </FilterPopover>
+  );
+}
+export function RegionFilter({ column, table }: RegionFilterProps) {
+  return (
+    <FilterPopover
+      label="Filter by region"
+      active={column.getIsFiltered()}
+      className={headerFilter}
+    >
+      <RegionField column={column} table={table} />
     </FilterPopover>
   );
 }

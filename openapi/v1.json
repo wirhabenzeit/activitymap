@@ -647,6 +647,14 @@
                         "source": {
                           "type": "string",
                           "enum": ["auto", "manual"]
+                        },
+                        "regions": {
+                          "maxItems": 16,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"
+                          }
                         }
                       },
                       "required": [
@@ -659,6 +667,14 @@
                         "visits"
                       ],
                       "additionalProperties": false
+                    }
+                  },
+                  "regions": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"
                     }
                   }
                 },

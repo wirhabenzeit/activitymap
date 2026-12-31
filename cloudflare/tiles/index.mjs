@@ -1,13 +1,22 @@
 import { PMTiles, ResolvedValueCache } from 'pmtiles';
 
+import regions from '../../shared/regions.json' with { type: 'json' };
 import config from '../../shared/ski-routes.json' with { type: 'json' };
 
 // R2 I/O is scoped to the current request. Share only resolved directory
 // entries between requests, never in-flight promises or individual tile data.
 const directories = new ResolvedValueCache();
-const archives = new Set(
-  config.regions.map((region) => `ski-${region}-${config.release}`),
+const archives = new Map(
+  config.regions.map((region) => [
+    `ski-${region}-${config.release}`,
+    { min: config.minZoom, max: config.maxZoom },
+  ]),
 );
+// Country and region boundaries, read by the ingestion worker.
+archives.set(`regions-${regions.release}`, {
+  min: regions.zoom,
+  max: regions.zoom,
+});
 const cors = { 'Access-Control-Allow-Origin': '*' };
 
 function parse(path) {
@@ -15,14 +24,14 @@ function parse(path) {
     /^\/([a-z0-9-]+)(?:\.json|\/(\d{1,2})\/(\d{1,5})\/(\d{1,5})\.mvt)$/.exec(
       path,
     );
-  if (!match || !archives.has(match[1])) return null;
+  const zooms = match && archives.get(match[1]);
+  if (!zooms) return null;
   const [, name, zoom, column, row] = match;
   if (!zoom) return { name };
   const z = Number(zoom),
     x = Number(column),
     y = Number(row);
-  if (z < config.minZoom || z > config.maxZoom || x >= 2 ** z || y >= 2 ** z)
-    return null;
+  if (z < zooms.min || z > zooms.max || x >= 2 ** z || y >= 2 ** z) return null;
   return { name, tile: [z, x, y] };
 }
 

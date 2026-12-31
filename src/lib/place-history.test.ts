@@ -44,6 +44,30 @@ void test('places sort both ways with unknown elevations last and ties by name',
   assert.deepEqual(order('name', true), ['Zug', 'Berg', 'Älpli', 'Alp']);
 });
 
+void test('places sort by country and region with unknown ones last', () => {
+  const places = [
+    place('Unknown', 1),
+    { ...place('Matterhorn', 1), regions: ['CH-VS', 'IT-23'] },
+    { ...place('Säntis', 1), regions: ['CH-AI'] },
+    { ...place('Vaduz', 1), regions: ['LI'] },
+  ];
+  const order = (id: string, desc: boolean) =>
+    sortPlaces(places, [{ id, desc }]).map(({ name }) => name);
+  assert.deepEqual(order('country', false), [
+    'Vaduz',
+    'Säntis',
+    'Matterhorn',
+    'Unknown',
+  ]);
+  assert.deepEqual(order('country', true), [
+    'Matterhorn',
+    'Säntis',
+    'Vaduz',
+    'Unknown',
+  ]);
+  assert.deepEqual(order('region', true).slice(0, 2), ['Matterhorn', 'Säntis']);
+});
+
 const activity = (
   id: number,
   date: string,

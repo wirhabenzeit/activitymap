@@ -26,3 +26,16 @@ void test('place filters combine, include their minimum and drop unknown elevati
   assert.ok(!matchesPlaceFilters(place({ activityCount: 1 }), filters));
   assert.ok(matchesPlaceFilters(place({ elevationM: null }), []));
 });
+
+void test('a border place matches either side, and a country all its regions', () => {
+  const border = place({ regions: ['CH-VS', 'IT-23'] });
+  const matches = (candidate: LibraryPlace, id: string, value: string[]) =>
+    matchesPlaceFilters(candidate, [{ id, value }]);
+  assert.ok(matches(border, 'region', ['CH-VS']));
+  assert.ok(matches(border, 'region', ['CH-GR', 'IT-23']));
+  assert.ok(!matches(border, 'region', ['CH-GR']));
+  assert.ok(matches(border, 'country', ['IT']));
+  assert.ok(!matches(border, 'country', ['FR']));
+  assert.ok(!matches(place({}), 'country', ['CH']), 'unknown never matches');
+  assert.ok(matches(place({}), 'country', []));
+});

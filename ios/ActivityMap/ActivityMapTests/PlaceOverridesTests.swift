@@ -46,7 +46,7 @@ private final class MockPlaceOverridesSource: PlaceOverridesSource {
             latitude: 46.97,
             elevationM: 2128,
             visits: [.init(distanceM: 5000)],
-            source: .auto
+            source: .auto, regions: nil
         )
         mock.state = PlaceOverrideEditorState(
             visited: [samplePlace],

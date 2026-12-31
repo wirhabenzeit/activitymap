@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
 
+import { REGION_RELEASE } from '../../src/server/places/region-tiles';
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import {
@@ -29,6 +30,7 @@ import {
   writerOf,
 } from './owners';
 import { applyPhotoSet, photosOfActivities } from './photos';
+import { addedPlacesWithoutRegions } from './placeOverrides';
 
 /**
  * Convex ingestion for an owner Convex writes for
@@ -395,6 +397,13 @@ function staleMatch(
   return revision >= 1 && revision < (live?.revision ?? 0);
 }
 
+/** Whether a match's regions are missing, because the boundaries could not be
+ * read or it is from before there were any, or are from other boundaries than
+ * the deployed ones. The owner's next sweep asks for them
+ * (catalogue.matchMissing). */
+export const regionsOwed = (match: { boundaries?: string }) =>
+  match.boundaries !== REGION_RELEASE;
+
 /** What a matching run needs, or null when the activity has nothing to
  * match (`matchable`) or already has a current match for the owner's catalogue: one
  * for that catalogue at its completed revision. The worker matches against
@@ -411,7 +420,8 @@ async function matchTarget(
   if (
     match?.catalogue === owner.catalogue &&
     !match.placeholder &&
-    !staleMatch(match, live)
+    !staleMatch(match, live) &&
+    !regionsOwed(match)
   )
     return null;
   const recording =
@@ -431,6 +441,10 @@ async function matchTarget(
         }
       : null,
     line: lineOf(row),
+    /** A virtual activity's track is not where its owner was. */
+    virtual: row.dto!.sport_type.startsWith('Virtual'),
+    /** Added places whose regions are not known yet. */
+    added: await addedPlacesWithoutRegions(ctx, owner._id, activity),
     matchingVersion: owner.matchingVersion,
     live,
   };
@@ -738,6 +752,17 @@ export const matched = internalMutation({
     /** The live catalogue revision current when the match started. */
     revision: v.number(),
     tiles: v.array(v.string()),
+    /** The boundary release the regions are from; absent without them. */
+    boundaries: v.optional(v.string()),
+    /** The regions of the step's `added` places. */
+    added: v.optional(
+      v.array(
+        v.object({
+          id: v.id('activityPlaceOverrides'),
+          regions: v.array(v.string()),
+        }),
+      ),
+    ),
   },
   handler: async (ctx, args) => {
     if (
@@ -755,6 +780,14 @@ export const matched = internalMutation({
       return;
     }
     const row = await activityFor(ctx, owner._id, job.activity);
+    for (const { id, regions } of args.added ?? []) {
+      const override = await ctx.db.get('activityPlaceOverrides', id);
+      if (override?.owner === owner._id && override.action === 'add')
+        await ctx.db.patch('activityPlaceOverrides', id, {
+          regions,
+          boundaries: args.boundaries,
+        });
+    }
     // Refuses an owner Convex does not write for, which fails the run.
     const published = await publishMatchRecord(ctx, {
       scope: {
@@ -770,6 +803,7 @@ export const matched = internalMutation({
       line: args.line,
       catalogue: owner.catalogue,
       revision: args.revision,
+      boundaries: args.boundaries,
       result: args.result,
     });
     if (published)

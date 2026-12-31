@@ -60,7 +60,7 @@ enum MapLayerSync {
         syncHeatmap(style: style, template: heatmap, coversLabels: !overlayLayerIDs.isEmpty)
         if !places.isEmpty, style.source(withIdentifier: "matched-places-attribution") == nil {
             style.addSource(MLNVectorTileSource(identifier: "matched-places-attribution", tileURLTemplates: [], options: [
-                .attributionHTMLString: "<a href=\"https://www.openstreetmap.org/copyright\">© OpenStreetMap contributors</a>, <a href=\"https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model\">© DLR e.V. and Airbus, Copernicus programme</a>"
+                .attributionHTMLString: "<a href=\"https://www.openstreetmap.org/copyright\">© OpenStreetMap contributors</a>, <a href=\"https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model\">© DLR e.V. and Airbus, Copernicus programme</a>, <a href=\"https://overturemaps.org\">Overture Maps Foundation</a>"
             ]))
         } else if places.isEmpty, let source = style.source(withIdentifier: "matched-places-attribution") {
             style.removeSource(source)

@@ -18,7 +18,9 @@ import type { ActivityMapCommand } from '~/hooks/use-show-on-map';
 import type { Activity } from '~/lib/activity';
 import { aggregateMetric } from '~/lib/activity-presentation';
 import { isMissing } from '~/lib/activity-presentation';
+import { activityRegions } from '~/lib/place-library';
 import { message } from '~/lib/presentation/messages';
+import { describeRegions } from '~/lib/regions';
 import { hiddenSelectionCount } from '~/lib/selection-counts';
 import {
   formatPaceSeconds,
@@ -324,6 +326,19 @@ export const columns: ColumnDef<Features, Activity>[] = [
         <PhotoLightbox photos={photos ?? []} title={row.getValue('name')} />
       );
     },
+  },
+  {
+    id: 'regions',
+    accessorFn: (activity) => describeRegions(activityRegions(activity)),
+    meta: { title: 'Regions', width: 'minmax(160px, 2fr)' },
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Regions" />
+    ),
+    cell: ({ getValue }) => (
+      <div className="truncate" title={getValue() as string}>
+        {getValue() as string}
+      </div>
+    ),
   },
   {
     id: 'geometry_state',

@@ -13,7 +13,7 @@ import {
   publishChange,
   replacePlaceTiles,
 } from './activityWrites';
-import { ingests, matchable, requestMatch } from './ingestion';
+import { ingests, matchable, regionsOwed, requestMatch } from './ingestion';
 import { publicationFor } from './livePlaces';
 import { writerValidator } from './ownerScope';
 import {
@@ -87,7 +87,8 @@ async function startWalk(
   });
 }
 
-/** Ask for a match of every activity that can have one and has none, with
+/** Ask for a match of every activity that can have one and has none, or whose
+ * match lacks its regions (docs/activity-regions.md), with
  * the walk below: the activities a sweep added from the provider's list, and
  * matches that failed. A walk already under way is left to finish; what it
  * has passed waits for the next sweep. */
@@ -95,6 +96,25 @@ export async function matchMissing(ctx: MutationCtx, owner: Doc<'owners'>) {
   const head = await requireHead(ctx, owner._id);
   if (head.catalogueAfter === undefined) await startWalk(ctx, owner, head);
 }
+
+/** Ask for what `matchMissing` does in every library now, not with its next
+ * sweep (`convex run catalogue:fillMissing`): after the first boundaries, or
+ * new ones, are in use. Returns how many libraries the first page holds. */
+export const fillMissing = internalMutation({
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, { cursor }): Promise<number> => {
+    const page = await ctx.db
+      .query('owners')
+      .paginate({ numItems: OWNER_PAGE, cursor: cursor ?? null });
+    const libraries = page.page.filter(ingests);
+    for (const owner of libraries) await matchMissing(ctx, owner);
+    if (!page.isDone)
+      await ctx.scheduler.runAfter(0, internal.catalogue.fillMissing, {
+        cursor: page.continueCursor,
+      });
+    return libraries.length;
+  },
+});
 
 /**
  * Move every library Convex writes to the live catalogue under the deployed
@@ -209,7 +229,8 @@ export const next = internalMutation({
       if (
         !row.dto ||
         (row.projection?.match?.catalogue === catalogue &&
-          !row.projection.match.placeholder)
+          !row.projection.match.placeholder &&
+          !regionsOwed(row.projection.match))
       )
         continue;
       if (

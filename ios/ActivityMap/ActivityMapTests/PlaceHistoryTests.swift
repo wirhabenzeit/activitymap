@@ -17,7 +17,8 @@ import Testing
         elevationM: Double? = nil,
         activityIDs: Set<Int> = [1],
         firstVisit: String = "2024-06-01",
-        latestVisit: String = "2025-06-01"
+        latestVisit: String = "2025-06-01",
+        regions: [String]? = nil
     ) -> LibraryPlace {
         LibraryPlace(
             place: ActivityMapAPI.MatchedPlace(
@@ -28,7 +29,8 @@ import Testing
                 latitude: 46.9,
                 elevationM: elevationM,
                 visits: [],
-                source: .auto
+                source: .auto,
+                regions: regions
             ),
             activityIDs: activityIDs,
             firstVisit: day(firstVisit),
@@ -47,6 +49,34 @@ import Testing
         sort.select(.elevation)
         #expect(!sort.descending)
         #expect(sort.sorted([unknown, high, low]).map(\.id) == ["low", "high", "unknown"])
+    }
+
+    @Test func sortPlacesByRegionKeepsUnknownOnesLast() {
+        let places = [
+            Self.place(id: "unknown", name: "0 Unknown"),
+            Self.place(id: "matterhorn", name: "Matterhorn", regions: ["CH-VS", "IT-23"]),
+            Self.place(id: "saentis", name: "Säntis", regions: ["CH-AI"]),
+            Self.place(id: "vaduz", name: "Vaduz", regions: ["LI"]),
+        ]
+        var sort = PlaceSort(column: .country, descending: false)
+        #expect(sort.sorted(places).map(\.id) == ["vaduz", "saentis", "matterhorn", "unknown"])
+        sort.select(.country)
+        #expect(sort.sorted(places).map(\.id) == ["matterhorn", "saentis", "vaduz", "unknown"])
+        sort.select(.region)
+        #expect(sort.sorted(places).map(\.id).prefix(2) == ["saentis", "matterhorn"])
+    }
+
+    @Test func placeListFiltersMatchEitherSideOfABorder() {
+        let border = Self.place(id: "matterhorn", name: "Matterhorn", regions: ["CH-VS", "IT-23"])
+        let unknown = Self.place(id: "unknown", name: "Unknown")
+        var filters = PlaceListFilters()
+        for (regions, matches) in [(["CH-VS"], true), (["CH-GR", "IT-23"], true), (["IT"], true), (["CH-GR"], false), (["FR"], false)] {
+            filters.regions = Set(regions)
+            #expect(filters.isActive && filters.activeCount == 1)
+            #expect(filters.matches(border) == matches && !filters.matches(unknown), "\(regions)")
+        }
+        filters.reset()
+        #expect(filters.matches(unknown))
     }
 
     @Test func sortPlacesBreaksTiesByNameThenID() {

@@ -22,6 +22,7 @@
     "test:stats-explorers": "node scripts/verify-stats-explorers.mjs",
     "test:list-ui": "node scripts/verify-list-inspection.mjs",
     "cron:deploy": "pnpm dlx wrangler@4 deploy --config cloudflare/cron/wrangler.jsonc",
+    "regions:verify": "tsx scripts/regions/verify.mjs",
     "openapi:generate": "tsx scripts/generate-openapi.ts",
     "openapi:verify-swift": "bash scripts/verify-swift-client.sh",
     "openapi:check-breaking": "tsx scripts/check-openapi-breaking-changes.ts",

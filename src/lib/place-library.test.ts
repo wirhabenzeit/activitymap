@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
-
 import test from 'node:test';
+
 import { immer } from 'zustand/middleware/immer';
 import { type StateCreator, createStore } from 'zustand/vanilla';
 
@@ -17,6 +17,7 @@ import { allStatsSports, filterByStatsSports } from '~/store/stats-scope';
 import fixture from '../../shared/place-library-fixtures.v1.json';
 import base from '../../shared/sync-integrity-fixtures.v1.json';
 import {
+  activityRegions,
   buildPlaceLibrary,
   sanitizePlaceFilter,
   searchLibraryPlaces,
@@ -208,4 +209,38 @@ void test('representative 10000-activity index and autocomplete stay local and b
   t.diagnostic(
     `10000 activities: build ${(built - start).toFixed(1)} ms, search ${(searched - built).toFixed(1)} ms; ${library.places.length} distinct places`,
   );
+});
+
+void test('an activity visits the regions of its route and of its places', () => {
+  const source = activities.find((row) => row.placeMatches?.places.length)!;
+  const matches = source.placeMatches!;
+  const visited = {
+    ...source,
+    placeMatches: {
+      ...matches,
+      regions: ['CH-VS'],
+      places: matches.places.map((place) => ({
+        ...place,
+        regions: ['CH-VS', 'IT-23'],
+      })),
+    },
+  };
+  assert.deepEqual(activityRegions(visited), ['CH-VS', 'IT-23']);
+  assert.deepEqual(activityRegions(source), [], 'results without regions');
+  assert.deepEqual(activityRegions({ placeMatches: null }), []);
+
+  store.getState().resetFilters();
+  const shown = (region: string) => {
+    store.getState().setRegion(region);
+    return applyFilters(store.getState(), visited);
+  };
+  assert.deepEqual(['CH', 'IT-23', 'CH-GR', 'FR'].map(shown), [
+    true,
+    true,
+    false,
+    false,
+  ]);
+  assert.equal(applyFilters(store.getState(), source), false);
+  store.getState().resetFilters();
+  assert.equal(store.getState().region, undefined);
 });

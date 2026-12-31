@@ -7,6 +7,11 @@ import {
   placeQueryWindows,
   uniqueQueryWindows,
 } from '../../src/server/places/query-windows';
+import {
+  REGION_RELEASE,
+  fetchRegionTile,
+  placeRegions,
+} from '../../src/server/places/region-tiles';
 import type { CandidatePlace } from '../../src/server/places/run-types';
 import {
   type PreparedSample,
@@ -204,11 +209,20 @@ export const add = action({
     if (!identity) throw new ConvexError('not_authorized');
     let resolvedVisitDistanceM: number | null =
       visitDistanceM === undefined ? null : visitDistanceM;
+    const info = await ctx.runQuery(
+      internal.placeOverrides.activityActionContext,
+      { userId: identity.subject, activityId, placeId },
+    );
+    let regions: string[] | undefined;
+    if (info?.targetPlace) {
+      try {
+        [regions] = await placeRegions([info.targetPlace], fetchRegionTile);
+      } catch (error) {
+        // Not worth failing the edit; the activity's next match adds them.
+        console.warn('Place added without regions', error);
+      }
+    }
     if (visitDistanceM === undefined) {
-      const info = await ctx.runQuery(
-        internal.placeOverrides.activityActionContext,
-        { userId: identity.subject, activityId, placeId },
-      );
       if (info?.recording && info.targetPlace) {
         try {
           const prepared = await prepareActivity(ctx, {
@@ -237,6 +251,7 @@ export const add = action({
       activityId,
       placeId,
       visitDistanceM: resolvedVisitDistanceM,
+      ...(regions && { regions, boundaries: REGION_RELEASE }),
     });
   },
 });

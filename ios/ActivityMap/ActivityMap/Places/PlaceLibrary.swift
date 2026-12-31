@@ -12,6 +12,8 @@ nonisolated struct LibraryPlace: Identifiable, Equatable, Sendable {
     var firstVisit: Date
     var latestVisit: Date
     var id: String { place.id }
+    /// Codes, every side for a place on a border; empty while unknown.
+    var regions: [String] { place.regions ?? [] }
     var activityCount: Int { activityIDs.count }
     var kindLabel: String {
         place.kinds.sorted { $0.rawValue < $1.rawValue }.map {
@@ -50,6 +52,14 @@ nonisolated struct PlaceLibrary: Sendable {
         effectivePlaces(activity.placeMatches)
     }
 
+    /// Every region an activity visited: those of its route, then those of its
+    /// places on a border the route itself did not cross.
+    @MainActor static func regions(_ activity: Activity) -> [String] {
+        var seen = Set<String>()
+        return ((activity.placeMatches?.regions ?? []) + effectivePlaces(activity).flatMap { $0.regions ?? [] })
+            .filter { seen.insert($0).inserted }
+    }
+
     @MainActor init(activities: [Activity], userID: String?, libraryComplete: Bool = true) {
         self.userID = userID
         var byID: [String: LibraryPlace] = [:]
@@ -63,7 +73,7 @@ nonisolated struct PlaceLibrary: Sendable {
                 if var existing = byID[place.id] {
                     existing.activityIDs.insert(activity.id)
                     let kinds = Array(Set(existing.place.kinds + place.kinds)).sorted { $0.rawValue < $1.rawValue }
-                    existing.place = ActivityMapAPI.MatchedPlace(id: existing.id, name: existing.place.name, kinds: kinds, longitude: existing.place.longitude, latitude: existing.place.latitude, elevationM: existing.place.elevationM, visits: existing.place.visits, source: existing.place.source)
+                    existing.place = ActivityMapAPI.MatchedPlace(id: existing.id, name: existing.place.name, kinds: kinds, longitude: existing.place.longitude, latitude: existing.place.latitude, elevationM: existing.place.elevationM, visits: existing.place.visits, source: existing.place.source, regions: existing.place.regions ?? place.regions)
                     existing.firstVisit = min(existing.firstVisit, activity.startDateLocal)
                     existing.latestVisit = max(existing.latestVisit, activity.startDateLocal)
                     byID[place.id] = existing

@@ -16,6 +16,7 @@ export type PersistedUiState = Pick<
   | 'values'
   | 'search'
   | 'place'
+  | 'region'
   | 'binary'
 >;
 
@@ -35,5 +36,6 @@ export const persistedUiState = (state: RootState): PersistedUiState => ({
   values: toPersistedValues(state.values),
   search: state.search,
   place: state.place,
+  region: state.region,
   binary: state.binary,
 });
