@@ -264,6 +264,16 @@
   }
 }
 
+/* Move credits and the MapTiler logo out from under the results panel. */
+.map-credits-clear .maplibregl-ctrl-bottom-left,
+.map-credits-clear .maplibregl-ctrl-bottom-right {
+  bottom: var(--map-credits-bottom, 0px);
+}
+
+.map-credits-clear .maplibregl-ctrl-bottom-right {
+  right: var(--map-credits-right, 0px);
+}
+
 /* Keep place cards in the product theme, including MapLibre's arrow. */
 .matched-place-popup .maplibregl-popup-content {
   padding: 0;

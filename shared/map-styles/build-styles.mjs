@@ -280,7 +280,7 @@ export function buildStyle(id, upstream, trailOverrides) {
       encoding: 'terrarium',
       maxzoom: 12,
       attribution:
-        '<a href="https://mapterhorn.com/attribution/">© Mapterhorn and elevation data providers</a>',
+        '<a href="https://mapterhorn.com/attribution/" target="_blank">© Mapterhorn and elevation data providers</a>',
     };
     const firstLine = style.layers.findIndex((layer) => layer.type === 'line');
     style.layers.splice(firstLine, 0, {

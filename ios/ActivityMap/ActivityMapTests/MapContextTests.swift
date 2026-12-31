@@ -15,4 +15,9 @@ import Testing
         context.routeDisplay = .routes
         #expect(MapContext(defaults: defaults).routeDisplay == .routes)
     }
+
+    @Test func onlyMapTilerMapsShowTheMapTilerLogo() {
+        let ids = SharedMapCatalog.baseMaps.map(BaseStyle.shared).filter(\.usesMapTiler).map(\.id)
+        #expect(Set(ids) == ["mapboxOutdoors", "mapboxSatellite"])
+    }
 }

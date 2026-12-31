@@ -297,7 +297,7 @@ export const MatchedPlacesLayer = memo(function MatchedPlacesLayer({
   return (
     <>
       {(query.isLoading || query.awaitingCount > 0) && (
-        <div className="absolute bottom-10 left-3 z-10 max-w-[calc(100%_-_1.5rem)]">
+        <div className="absolute bottom-[calc(var(--map-credits-bottom,0px)_+_5rem)] left-3 z-10 max-w-[calc(100%_-_1.5rem)]">
           <div
             role="status"
             className="flex items-center gap-2 rounded-full border border-border bg-popover/95 px-3 py-1.5 text-xs text-muted-foreground shadow-sm"

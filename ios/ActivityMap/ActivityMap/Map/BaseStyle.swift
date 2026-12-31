@@ -12,9 +12,7 @@ enum BaseStyle: Hashable, Identifiable {
     static let street = BaseStyle.shared(SharedMapCatalog.baseMaps.first { $0.id == "mapboxStreet" }!)
     static let all: [BaseStyle] = SharedMapCatalog.baseMapGroups.flatMap(\.maps).compactMap { id in
         SharedMapCatalog.baseMaps.first { $0.id == id }
-    }.filter { definition in
-        !["mapboxOutdoors", "mapboxSatellite"].contains(definition.id) || !mapTilerKey.isEmpty
-    }.map(BaseStyle.shared)
+    }.map(BaseStyle.shared).filter { !$0.usesMapTiler || !mapTilerKey.isEmpty }
 
     static func restored(id: String) -> BaseStyle {
         let canonical = SharedMapCatalog.baseMapAliases[id] ?? id
@@ -33,6 +31,9 @@ enum BaseStyle: Hashable, Identifiable {
             definition.id
         }
     }
+
+    /// MapTiler's free plan requires its logo on these maps.
+    var usesMapTiler: Bool { ["mapboxOutdoors", "mapboxSatellite"].contains(id) }
 
     var title: String {
         switch self {

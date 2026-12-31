@@ -165,7 +165,7 @@ enum SharedMapCatalog {
             label: "Topo",
             source: .raster(url: "https://cache.kartverket.no/v1/wmts/1.0.0/toporaster/default/webmercator/{z}/{y}/{x}.png", tileSize: 256),
             visibleByDefault: false,
-            attribution: "© Kartverket"
+            attribution: "<a href=\"https://www.kartverket.no/\" target=\"_blank\">© Kartverket</a> (<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\">CC BY 4.0</a>)"
         )
     ]
 
@@ -186,7 +186,7 @@ enum SharedMapCatalog {
             tileSize: 256,
             visibleByDefault: false,
             opacity: 0.2,
-            attribution: "© NVE"
+            attribution: "<a href=\"https://www.nve.no/\" target=\"_blank\">© NVE</a>"
         ),
         .init(
             id: "swisstopoSlope",
@@ -204,7 +204,7 @@ enum SharedMapCatalog {
             tileSize: 256,
             visibleByDefault: false,
             opacity: 0.4,
-            attribution: "© swisstopo"
+            attribution: "<a href=\"https://www.astra.admin.ch/\" target=\"_blank\">© FEDRO + cantons</a>"
         ),
         .init(
             id: "wanderland",
@@ -213,7 +213,7 @@ enum SharedMapCatalog {
             tileSize: 256,
             visibleByDefault: false,
             opacity: 0.4,
-            attribution: "© swisstopo"
+            attribution: "<a href=\"https://www.astra.admin.ch/\" target=\"_blank\">© FEDRO + cantons</a>"
         )
     ]
 

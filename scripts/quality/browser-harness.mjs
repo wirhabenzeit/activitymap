@@ -26,6 +26,7 @@ export const browserSuites = {
   list: 'verify-list-inspection.mjs',
   mapPace: 'verify-map-pace-order.mjs',
   routeFraming: 'verify-route-framing.mjs',
+  credits: 'verify-map-credits.mjs',
   sharing: 'verify-sharing-selection.mjs',
   stats: 'verify-stats-focus.mjs',
   recap: 'verify-stats-recap.mjs',
@@ -166,7 +167,7 @@ export async function runBrowserHarness({
 }) {
   assert(
     suites.length > 0 && suites.every((suite) => browserSuites[suite]),
-    'Choose accessibility, reconciliation, list, mapPace, routeFraming, sharing, stats, recap, account, presentation, and/or retiredLinks',
+    'Choose accessibility, reconciliation, list, mapPace, routeFraming, credits, sharing, stats, recap, account, presentation, and/or retiredLinks',
   );
   await mkdir(output, { recursive: true });
   // Keep the owned copy outside the checkout. Next 16's dev watcher ignores a
@@ -206,6 +207,8 @@ export async function runBrowserHarness({
     const env = {
       ...fixtureEnvironment(process.env, base),
       QUALITY_FIXTURE_OWNER: marker,
+      // Lists the MapTiler maps; scenarios never reach the provider.
+      NEXT_PUBLIC_MAPTILER_KEY: 'fixture-key',
     };
     const require = createRequire(join(root, 'package.json'));
     server = startCommand(
