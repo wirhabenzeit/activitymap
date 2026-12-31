@@ -191,38 +191,31 @@ export async function placeRegions(
   );
 }
 
-/** Points every `ROUTE_STEP_M` along the route, from its start. */
+/** The route's start, then a point after every `ROUTE_STEP_M` travelled. Gaps
+ * between sections are not travelled: the distance goes on after them. */
 function alongRoute(sections: readonly (readonly PlacePoint[])[]) {
-  const found: Located[] = [];
-  for (const points of sections) {
-    let toNext = 0;
+  const start = sections.find((points) => points.length > 0)?.[0];
+  if (!start) return [];
+  const found = [locate(start)];
+  let toNext = ROUTE_STEP_M;
+  for (const points of sections)
     for (const [index, point] of points.entries()) {
       const before = points[index - 1];
-      if (!before) {
-        found.push(locate(point));
-        toNext = ROUTE_STEP_M;
-        continue;
-      }
-      const east =
-        (((point.longitude - before.longitude + 540) % 360) - 180) *
-        Math.cos((before.latitude * Math.PI) / 180);
+      if (!before) continue;
+      const degrees = ((point.longitude - before.longitude + 540) % 360) - 180;
+      const east = degrees * Math.cos((before.latitude * Math.PI) / 180);
       const north = point.latitude - before.latitude;
       const length = (Math.hypot(east, north) * EQUATOR_M) / 360;
       let at = toNext;
       for (; at <= length; at += ROUTE_STEP_M)
         found.push(
           locate({
-            longitude:
-              before.longitude +
-              ((((point.longitude - before.longitude + 540) % 360) - 180) *
-                at) /
-                length,
+            longitude: before.longitude + (degrees * at) / length,
             latitude: before.latitude + (north * at) / length,
           }),
         );
       toNext = at - length;
     }
-  }
   return found;
 }
 
@@ -237,22 +230,21 @@ export async function routeRegions(
   const points = alongRoute(sections);
   const tiles = await readTiles(points, read);
   if (!tiles) return [];
-  const steps = new Map<string, number>();
+  const insideM = new Map<string, number>();
   let last: RegionArea | undefined;
   let lastKey = -1;
-  for (const point of points) {
+  for (const [index, point] of points.entries()) {
     // Mostly the region of the point before.
     if (point.key !== lastKey || !last || !contains(last, point)) {
       last = tiles.get(point.key)!.find((area) => contains(area, point));
       lastKey = point.key;
     }
     if (!last) continue;
-    // The first region counts from the start.
-    const least = steps.size === 0 ? ROUTE_LEAST_M / ROUTE_STEP_M : 0;
-    steps.set(last.code, (steps.get(last.code) ?? least) + 1);
+    const creditM = index === 0 ? ROUTE_LEAST_M : ROUTE_STEP_M;
+    insideM.set(last.code, (insideM.get(last.code) ?? 0) + creditM);
   }
-  return [...steps]
-    .filter(([, count]) => count * ROUTE_STEP_M >= ROUTE_LEAST_M)
+  return [...insideM]
+    .filter(([, metres]) => metres >= ROUTE_LEAST_M)
     .map(([code]) => code)
     .slice(0, MAX_REGIONS);
 }

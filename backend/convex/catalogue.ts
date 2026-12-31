@@ -233,6 +233,7 @@ export const next = internalMutation({
           !regionsOwed(row.projection.match))
       )
         continue;
+      let match = row.projection?.match;
       if (
         row.projection?.match &&
         row.projection.match.catalogue !== catalogue
@@ -247,11 +248,23 @@ export const next = internalMutation({
         await ctx.db.patch('activities', row._id, {
           projection: { ...row.projection, match: placeholder },
         });
+        match = placeholder;
         await replacePlaceTiles(ctx, owner._id, row.key, []);
         await publishChange(ctx, owner, row.dto.id, 'upsert');
       }
       if (writer === 'convex' && matchable(row)) {
         await requestMatch(ctx, owner._id, row.key);
+        requested++;
+      } else if (
+        writer === 'convex' &&
+        match?.placeholder &&
+        regionsOwed(match)
+      ) {
+        // Without a route only its added places have regions.
+        await ctx.scheduler.runAfter(0, internal.placeOverridesActions.tag, {
+          owner: owner._id,
+          activity: row.key,
+        });
         requested++;
       }
     }

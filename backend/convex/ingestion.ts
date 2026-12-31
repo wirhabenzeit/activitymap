@@ -30,7 +30,11 @@ import {
   writerOf,
 } from './owners';
 import { applyPhotoSet, photosOfActivities } from './photos';
-import { addedPlacesWithoutRegions } from './placeOverrides';
+import {
+  addedPlacesWithoutRegions,
+  tagAdditions,
+  taggedAdditions,
+} from './placeOverrides';
 
 /**
  * Convex ingestion for an owner Convex writes for
@@ -755,14 +759,7 @@ export const matched = internalMutation({
     /** The boundary release the regions are from; absent without them. */
     boundaries: v.optional(v.string()),
     /** The regions of the step's `added` places. */
-    added: v.optional(
-      v.array(
-        v.object({
-          id: v.id('activityPlaceOverrides'),
-          regions: v.array(v.string()),
-        }),
-      ),
-    ),
+    added: v.optional(taggedAdditions),
   },
   handler: async (ctx, args) => {
     if (
@@ -780,14 +777,7 @@ export const matched = internalMutation({
       return;
     }
     const row = await activityFor(ctx, owner._id, job.activity);
-    for (const { id, regions } of args.added ?? []) {
-      const override = await ctx.db.get('activityPlaceOverrides', id);
-      if (override?.owner === owner._id && override.action === 'add')
-        await ctx.db.patch('activityPlaceOverrides', id, {
-          regions,
-          boundaries: args.boundaries,
-        });
-    }
+    await tagAdditions(ctx, owner._id, args.boundaries, args.added ?? []);
     // Refuses an owner Convex does not write for, which fails the run.
     const published = await publishMatchRecord(ctx, {
       scope: {

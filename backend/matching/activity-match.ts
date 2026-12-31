@@ -231,8 +231,12 @@ export async function withRegions<Id>(
         regions: found[index]!,
       })),
     },
-    added: step.added.map(({ id }, index) => ({
+    added: step.added.map(({ id, location }, index) => ({
       id,
+      location: {
+        longitude: location.longitude,
+        latitude: location.latitude,
+      },
       regions: found[result.places.length + index]!,
     })),
   };

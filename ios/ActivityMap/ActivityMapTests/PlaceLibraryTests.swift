@@ -77,6 +77,11 @@ import Testing
         try store.replaceSyncedActivities(StoreSnapshot(activities: rows.map(Fixtures.activity), photos: [], checkpoint: checkpoint), scope: Fixtures.scope)
         let visited = store.activities.filter { !PlaceLibrary.regions($0).isEmpty }
         #expect(visited.map(PlaceLibrary.regions) == [["CH-VS", "IT-23"]])
+        var virtual = try #require(visited.first)
+        for sport in [SportType.virtualRide, .virtualRun, .virtualRow] {
+            virtual.sportType = sport
+            #expect(PlaceLibrary.regions(virtual).isEmpty)
+        }
         for region in ["CH", "CH-VS", "IT-23"] {
             store.regionFilter = region
             #expect(store.filteredActivities.map(\.id) == visited.map(\.id), "\(region)")

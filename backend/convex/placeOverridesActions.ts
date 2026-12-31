@@ -22,7 +22,7 @@ import {
 import { prepareActivity } from '../matching/activity-match';
 import { readMatchingTiles } from '../matching/tiles';
 import { internal } from './_generated/api';
-import { action } from './_generated/server';
+import { action, internalAction } from './_generated/server';
 
 const NEARBY_RADIUS_M = 1_500;
 const SNAP_RADIUS_M = 1_000;
@@ -218,7 +218,7 @@ export const add = action({
       try {
         [regions] = await placeRegions([info.targetPlace], fetchRegionTile);
       } catch (error) {
-        // Not worth failing the edit; the activity's next match adds them.
+        // Not worth failing the edit; the owner's next sweep adds them.
         console.warn('Place added without regions', error);
       }
     }
@@ -251,7 +251,44 @@ export const add = action({
       activityId,
       placeId,
       visitDistanceM: resolvedVisitDistanceM,
-      ...(regions && { regions, boundaries: REGION_RELEASE }),
+      ...(regions && {
+        regions,
+        boundaries: REGION_RELEASE,
+        regionsAt: {
+          longitude: info!.targetPlace!.longitude,
+          latitude: info!.targetPlace!.latitude,
+        },
+      }),
+    });
+  },
+});
+
+/** Look up the regions of the places added to an activity without a route,
+ * which has no match that would do it (`catalogue.next`). */
+export const tag = internalAction({
+  args: { owner: v.id('owners'), activity: v.string() },
+  handler: async (ctx, target): Promise<void> => {
+    const added = await ctx.runQuery(internal.placeOverrides.untagged, target);
+    if (added.length === 0) return;
+    let found: string[][];
+    try {
+      found = await placeRegions(
+        added.map(({ location }) => location),
+        fetchRegionTile,
+      );
+    } catch (error) {
+      // Still owed: the next sweep asks again.
+      console.warn('Added places left without regions', error);
+      return;
+    }
+    await ctx.runMutation(internal.placeOverrides.applyTags, {
+      ...target,
+      boundaries: REGION_RELEASE,
+      added: added.map(({ id, location: { longitude, latitude } }, index) => ({
+        id,
+        regions: found[index]!,
+        location: { longitude, latitude },
+      })),
     });
   },
 });

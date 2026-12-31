@@ -31,10 +31,12 @@ export function effectiveActivityPlaces(
 }
 
 /** Every region an activity visited: those of its route, then those of its
- * places on a border the route itself did not cross. */
+ * places on a border the route itself did not cross. A virtual activity
+ * visited none, whatever its track passes. */
 export function activityRegions(
-  activity: Pick<Activity, 'placeMatches'>,
+  activity: Pick<Activity, 'placeMatches' | 'sport_type'>,
 ): string[] {
+  if (activity.sport_type.startsWith('Virtual')) return [];
   return [
     ...new Set([
       ...(activity.placeMatches?.regions ?? []),

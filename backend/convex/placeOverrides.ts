@@ -1,4 +1,4 @@
-import { ConvexError, v } from 'convex/values';
+import { ConvexError, type Infer, v } from 'convex/values';
 
 import {
   type ActivityPlacesResponse,
@@ -59,8 +59,26 @@ export function rawAutoPlaces(
   return match.value.places.filter((place) => place.source !== 'manual');
 }
 
+type Addition = Doc<'activityPlaceOverrides'>;
+
+/** Whether an added place's regions were looked up where it now lies. */
+const taggedHere = (
+  { regions, regionsAt }: Addition,
+  { place: { location } }: Doc<'livePlaces'>,
+) =>
+  regions !== undefined &&
+  regionsAt?.longitude === location.longitude &&
+  regionsAt.latitude === location.latitude;
+
+/** Whether an added place still has to be looked up in the deployed
+ * boundaries. */
+const additionOwed = (addition: Addition, live: Doc<'livePlaces'>) =>
+  addition.boundaries !== REGION_RELEASE || !taggedHere(addition, live);
+
 /** Combine raw automatic places with user overrides for one activity.
- * Manual additions whose place no longer exists in `livePlaces` are dropped. */
+ * Manual additions whose place no longer exists in `livePlaces` are dropped.
+ * `regionsOwed` tells that the regions of a listed addition are not known: the
+ * match must then not name its boundaries, so that it is asked for again. */
 export async function applyPlaceOverrides(
   ctx: QueryCtx,
   ownerId: Id<'owners'>,
@@ -70,6 +88,7 @@ export async function applyPlaceOverrides(
   places: MatchedPlace[];
   removedIds: Set<string>;
   overrides: Doc<'activityPlaceOverrides'>[];
+  regionsOwed: boolean;
 }> {
   const overrides = await ctx.db
     .query('activityPlaceOverrides')
@@ -85,6 +104,7 @@ export async function applyPlaceOverrides(
       })),
       removedIds: new Set(),
       overrides,
+      regionsOwed: false,
     };
   }
   const removedIds = new Set<string>();
@@ -113,20 +133,27 @@ export async function applyPlaceOverrides(
         .unique(),
     ),
   );
+  let regionsOwed = false;
   for (const [index, override] of added.entries()) {
     if (places.length >= MAX_PLACES) break;
     const live = liveRows[index];
     if (!live || seen.has(live.key)) continue;
     seen.add(live.key);
     places.push(
-      livePlaceToMatched(live, override.visitDistanceM, override.regions),
+      livePlaceToMatched(
+        live,
+        override.visitDistanceM,
+        taggedHere(override, live) ? override.regions : undefined,
+      ),
     );
+    regionsOwed ||= additionOwed(override, live);
   }
-  return { places, removedIds, overrides };
+  return { places, removedIds, overrides, regionsOwed };
 }
 
 /** Added places of one activity whose regions are not from the deployed
- * boundaries, with where they lie. */
+ * boundaries, or from where the place was before the catalogue moved it, with
+ * where they lie. */
 export async function addedPlacesWithoutRegions(
   ctx: QueryCtx,
   ownerId: Id<'owners'>,
@@ -140,20 +167,68 @@ export async function addedPlacesWithoutRegions(
     .collect();
   const places = await Promise.all(
     overrides
-      .filter(
-        ({ action, boundaries }) =>
-          action === 'add' && boundaries !== REGION_RELEASE,
-      )
-      .map(async ({ _id, placeId }) => {
+      .filter(({ action }) => action === 'add')
+      .map(async (addition) => {
         const live = await ctx.db
           .query('livePlaces')
-          .withIndex('by_key', (q) => q.eq('key', placeId))
+          .withIndex('by_key', (q) => q.eq('key', addition.placeId))
           .unique();
-        return live ? [{ id: _id, location: live.place.location }] : [];
+        return live && additionOwed(addition, live)
+          ? [{ id: addition._id, location: live.place.location }]
+          : [];
       }),
   );
   return places.flat();
 }
+
+/** Regions found for added places, and where they were looked up. */
+export const taggedAdditions = v.array(
+  v.object({
+    id: v.id('activityPlaceOverrides'),
+    regions: v.array(v.string()),
+    location: v.object({ longitude: v.number(), latitude: v.number() }),
+  }),
+);
+
+export async function tagAdditions(
+  ctx: MutationCtx,
+  ownerId: Id<'owners'>,
+  boundaries: string | undefined,
+  added: Infer<typeof taggedAdditions>,
+) {
+  for (const { id, regions, location } of added) {
+    const override = await ctx.db.get('activityPlaceOverrides', id);
+    if (override?.owner === ownerId && override.action === 'add')
+      await ctx.db.patch('activityPlaceOverrides', id, {
+        regions,
+        boundaries,
+        regionsAt: location,
+      });
+  }
+}
+
+/** For `placeOverridesActions.tag`: what `matched` does with the additions of
+ * an activity that has a route. */
+export const untagged = internalQuery({
+  args: { owner: v.id('owners'), activity: v.string() },
+  handler: (ctx, { owner, activity }) =>
+    addedPlacesWithoutRegions(ctx, owner, activity),
+});
+export const applyTags = internalMutation({
+  args: {
+    owner: v.id('owners'),
+    activity: v.string(),
+    boundaries: v.string(),
+    added: taggedAdditions,
+  },
+  handler: async (ctx, { owner: ownerId, activity, boundaries, added }) => {
+    const owner = await ctx.db.get('owners', ownerId);
+    if (!owner || owner.revoked || owner.backend !== 'convex') return;
+    await tagAdditions(ctx, ownerId, boundaries, added);
+    const row = await activityFor(ctx, ownerId, activity);
+    if (row) await materializeActivityPlaces(ctx, owner, row);
+  },
+});
 
 /** Delete every place override for one activity (e.g. on activity deletion). */
 export async function removeActivityPlaceOverrides(
@@ -181,7 +256,12 @@ export async function manualPlaceholderMatch(
   activityId: string,
   projection: Pick<NonNullable<Doc<'activities'>['projection']>, 'streams'>,
 ) {
-  const { places } = await applyPlaceOverrides(ctx, owner._id, activityKey, []);
+  const { places, regionsOwed } = await applyPlaceOverrides(
+    ctx,
+    owner._id,
+    activityKey,
+    [],
+  );
   if (places.length === 0) return undefined;
   const head = await requireHead(ctx, owner._id);
   const value = activityPlacesResponseSchema.parse({
@@ -201,6 +281,7 @@ export async function manualPlaceholderMatch(
     revision: 0,
     auto: [] as MatchedPlace[],
     placeholder: true as const,
+    ...(!regionsOwed && { boundaries: REGION_RELEASE }),
     value,
   };
 }
@@ -228,7 +309,18 @@ export async function materializeActivityPlaces(
   if (options?.dropAutoIds && options.dropAutoIds.size > 0) {
     auto = auto.filter((place) => !options.dropAutoIds!.has(place.id));
   }
-  const { places } = await applyPlaceOverrides(ctx, owner._id, row.key, auto);
+  const { places, regionsOwed } = await applyPlaceOverrides(
+    ctx,
+    owner._id,
+    row.key,
+    auto,
+  );
+  // A placeholder holds additions only, so their regions are all it owes.
+  const boundaries = regionsOwed
+    ? undefined
+    : isPlaceholder
+      ? REGION_RELEASE
+      : currentMatch.boundaries;
   if (isPlaceholder && places.length === 0) {
     if (!currentMatch) return;
     await ctx.db.patch('activities', row._id, {
@@ -274,8 +366,7 @@ export async function materializeActivityPlaces(
         revision: isPlaceholder ? 0 : (currentMatch.revision ?? 0),
         auto,
         ...(isPlaceholder && { placeholder: true }),
-        ...(!isPlaceholder &&
-          currentMatch.boundaries && { boundaries: currentMatch.boundaries }),
+        ...(boundaries && { boundaries }),
         value: nextValue,
       },
     }),
@@ -605,13 +696,25 @@ export const applyAdd = internalMutation({
     activityId: v.string(),
     placeId: v.string(),
     visitDistanceM: v.union(v.number(), v.null()),
-    /** The place's regions and their boundary release, when known. */
+    /** The place's regions, their boundary release and where it was looked
+     * up, when known. */
     regions: v.optional(v.array(v.string())),
     boundaries: v.optional(v.string()),
+    regionsAt: v.optional(
+      v.object({ longitude: v.number(), latitude: v.number() }),
+    ),
   },
   handler: async (
     ctx,
-    { userId, activityId, placeId, visitDistanceM, regions, boundaries },
+    {
+      userId,
+      activityId,
+      placeId,
+      visitDistanceM,
+      regions,
+      boundaries,
+      regionsAt,
+    },
   ) => {
     const owner = await ownerFor(ctx, userId);
     if (!owner || owner.revoked || owner.backend !== 'convex') {
@@ -646,6 +749,7 @@ export const applyAdd = internalMutation({
           visitDistanceM,
           regions,
           boundaries,
+          regionsAt,
           updatedAt: Date.now(),
         });
       }
@@ -654,6 +758,7 @@ export const applyAdd = internalMutation({
         visitDistanceM,
         regions,
         boundaries,
+        regionsAt,
         updatedAt: Date.now(),
       });
     } else if (!isAuto) {
@@ -665,6 +770,7 @@ export const applyAdd = internalMutation({
         visitDistanceM,
         regions,
         boundaries,
+        regionsAt,
         updatedAt: Date.now(),
       });
     }

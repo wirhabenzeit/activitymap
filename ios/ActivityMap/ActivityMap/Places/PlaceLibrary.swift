@@ -53,8 +53,10 @@ nonisolated struct PlaceLibrary: Sendable {
     }
 
     /// Every region an activity visited: those of its route, then those of its
-    /// places on a border the route itself did not cross.
+    /// places on a border the route itself did not cross. A virtual activity
+    /// visited none, whatever its track passes.
     @MainActor static func regions(_ activity: Activity) -> [String] {
+        if activity.sportType.rawValue.hasPrefix("Virtual") { return [] }
         var seen = Set<String>()
         return ((activity.placeMatches?.regions ?? []) + effectivePlaces(activity).flatMap { $0.regions ?? [] })
             .filter { seen.insert($0).inserted }

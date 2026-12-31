@@ -33,8 +33,13 @@ than decided here.
 - **Place:** in the region, or within 10 m of it. Summits on a border are mapped
   a few metres off it. A summit on one side of a border belongs to that side:
   the Zugspitze's mapped point is only in Bavaria.
-- **Route:** looked up every 25 m. A region counts from 100 m inside it, and the
-  region of the start always.
+- **Route:** looked up every 25 m travelled; gaps in the recording are not. A
+  region counts from 100 m inside it, and the region of the start always.
+- **Virtual activity:** visits no region. Its places keep theirs, but clients do
+  not count them for the activity.
+- **Added place:** looked up when its owner adds it. One that could not be looked
+  up, or that the catalogue has moved since, is looked up again with the
+  activity's next match, or by itself when the activity has no route.
 
 The rules are in `src/server/places/region-tiles.ts`. After a change to them, or
 to the boundaries, raise `release` in `shared/regions.json`: each match records

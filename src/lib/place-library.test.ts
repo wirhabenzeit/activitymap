@@ -227,7 +227,9 @@ void test('an activity visits the regions of its route and of its places', () =>
   };
   assert.deepEqual(activityRegions(visited), ['CH-VS', 'IT-23']);
   assert.deepEqual(activityRegions(source), [], 'results without regions');
-  assert.deepEqual(activityRegions({ placeMatches: null }), []);
+  assert.deepEqual(activityRegions({ ...source, placeMatches: null }), []);
+  for (const sport_type of ['VirtualRide', 'VirtualRun', 'VirtualRow'] as const)
+    assert.deepEqual(activityRegions({ ...visited, sport_type }), []);
 
   store.getState().resetFilters();
   const shown = (region: string) => {

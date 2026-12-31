@@ -88,3 +88,27 @@ void test('the high seas are in no region, and a failed read is an error', async
   await assert.rejects(routeRegions([[point(-40, 40)]], read), /No fixture/);
   assert.throws(() => decodeRegionTile(Uint8Array.of(0x1a, 200)), /Truncated/);
 });
+
+void test('only travelled distance counts after the start', async () => {
+  const vaduz = point(9.5215, 47.141);
+  const start = [point(9.45, 47.15)];
+  // Samples between time gaps, without any distance recorded there.
+  assert.deepEqual(
+    await routeRegions([start, [vaduz], [vaduz], [vaduz], [vaduz]], read),
+    ['CH-SG'],
+  );
+  // Short pieces between gaps add up.
+  const piece = [vaduz, point(9.5215 + 40 / 75_700, 47.141)];
+  assert.deepEqual(await routeRegions([start, piece, piece], read), ['CH-SG']);
+  assert.deepEqual(await routeRegions([start, piece, piece, piece], read), [
+    'CH-SG',
+    'LI',
+  ]);
+  // A start at sea gives no other region the exception.
+  assert.deepEqual(
+    await routeRegions([[point(-40, 40)], [vaduz]], async (x, y) =>
+      x < 500 ? [] : read(x, y),
+    ),
+    [],
+  );
+});

@@ -481,7 +481,12 @@ export async function publishMatchRecord(
     ...place,
     source: 'auto' as const,
   }));
-  const { places } = await applyPlaceOverrides(ctx, owner._id, row.key, auto);
+  const { places, regionsOwed } = await applyPlaceOverrides(
+    ctx,
+    owner._id,
+    row.key,
+    auto,
+  );
   await ctx.db.patch('activities', row._id, {
     projection: boundedProjection(dto, {
       ...projection,
@@ -489,7 +494,8 @@ export async function publishMatchRecord(
         catalogue: args.catalogue,
         revision,
         auto,
-        ...(args.boundaries && { boundaries: args.boundaries }),
+        // Not while a place added meanwhile lacks its regions.
+        ...(args.boundaries && !regionsOwed && { boundaries: args.boundaries }),
         value: {
           ...result,
           places,
