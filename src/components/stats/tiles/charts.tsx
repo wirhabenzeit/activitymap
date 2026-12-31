@@ -11,6 +11,7 @@ import {
   lineY,
   ruleY,
   text,
+  tickY,
 } from '@tanstack/charts';
 import { Chart } from '@tanstack/charts/react';
 import { tooltip } from '@tanstack/charts/tooltip';
@@ -63,9 +64,19 @@ export type LineSeries = {
   role: 'current' | 'comparison';
 };
 
+/** The rest of this year, from today's total to the expected year end. */
+export type Projection = {
+  points: { x: number; y: number }[];
+  /** The expected total, written at the end of the line. */
+  label: string;
+  /** Explains the dotted line in the caption. */
+  note: string;
+};
+
 export function CumulativeLines({
   series,
   band,
+  projection,
   xMax,
   width,
   height,
@@ -80,6 +91,7 @@ export function CumulativeLines({
 }: {
   series: LineSeries[];
   band?: ComparisonBand;
+  projection?: Projection;
   xMax: number;
   width: number;
   height: number;
@@ -110,6 +122,20 @@ export function CumulativeLines({
   const current = rows.filter((row) => row.key === currentKey(series));
   const lastCurrent = current.at(-1);
   const keys = series.map((s) => s.key);
+  const expected = (projection?.points ?? []).map((point) => ({
+    x: toX(point.x),
+    day: point.x,
+    y: point.y,
+    key: currentKey(series)!,
+    label: `${series.find((s) => s.role === 'current')!.label} expected`,
+  }));
+  const yMax =
+    Math.max(
+      1,
+      ...rows.map((row) => row.y),
+      ...(band?.points ?? []).map((row) => row.high),
+      ...expected.map((row) => row.y),
+    ) * 1.08;
   const ends = endLabels
     ? series.flatMap((s) => {
         const last = rows.filter((row) => row.key === s.key).at(-1);
@@ -124,8 +150,11 @@ export function CumulativeLines({
     ? past.find((row) => row.day === lastCurrent.day)
     : undefined;
   const currentMidChart =
-    lastCurrent !== undefined && lastCurrent.day < xMax * 0.85;
-  const currentAbove = !reference || lastCurrent!.y >= reference.y;
+    lastCurrent !== undefined &&
+    (projection !== undefined || lastCurrent.day < xMax * 0.85);
+  // Low in the chart the label would land on the date axis.
+  const currentAbove =
+    !reference || lastCurrent!.y >= reference.y || lastCurrent!.y < yMax * 0.15;
   const labelOverlap =
     !currentMidChart &&
     ends.length === 2 &&
@@ -146,6 +175,17 @@ export function CumulativeLines({
       ? `Shaded: typical range of ${band.count} past months`
       : `Shaded: range of ${band.count} past years`
     : undefined;
+  // A narrow tile wraps the longer caption onto a second line.
+  const chartHeight = height - (projection && width < 400 ? 36 : 20);
+  // Keep the expected total clear of the past year's name beside it.
+  const expectedEnd = expected.at(-1);
+  const pastEnd = past.at(-1);
+  const endGap =
+    expectedEnd && pastEnd
+      ? ((expectedEnd.y - pastEnd.y) / yMax) * (chartHeight - 34)
+      : Infinity;
+  const expectedLabelOffset =
+    Math.abs(endGap) < 11 ? 3 + endGap + (endGap >= 0 ? -11 : 11) : 3;
   const definition = defineChart({
     marks: [
       areaY(bandRows, {
@@ -169,6 +209,26 @@ export function CumulativeLines({
         z: 'key',
         color: 'key',
         strokeWidth: detail ? 2.5 : 2,
+      }),
+      lineY(expected, {
+        x: 'x',
+        y: 'y',
+        z: 'key',
+        color: 'key',
+        strokeWidth: detail ? 2 : 1.75,
+        strokeDasharray: '2 3',
+      }),
+      dot(expected.slice(-1), { x: 'x', y: 'y', color: 'key', r: 2.5 }),
+      text(expected.slice(-1), {
+        x: 'x',
+        y: 'y',
+        text: () => projection?.label ?? '',
+        color: 'key',
+        anchor: 'start',
+        dx: 6,
+        dy: expectedLabelOffset,
+        fontSize: 10,
+        fontWeight: 500,
       }),
       dot(lastCurrent ? [lastCurrent] : [], {
         x: 'x',
@@ -237,31 +297,11 @@ export function CumulativeLines({
             : false,
       },
       y: {
-        scale: d3
-          .scaleLinear()
-          .domain([
-            0,
-            Math.max(
-              1,
-              ...rows.map((row) => row.y),
-              ...bandRows.map((row) => row.high),
-            ) * 1.08,
-          ]),
+        scale: d3.scaleLinear().domain([0, yMax]),
         axis:
           detail || compact
             ? {
-                ticks: axisTicks(
-                  d3.ticks(
-                    0,
-                    Math.max(
-                      1,
-                      ...rows.map((row) => row.y),
-                      ...bandRows.map((row) => row.high),
-                    ) * 1.08,
-                    detail ? 5 : 3,
-                  ),
-                  axisFormat,
-                ),
+                ticks: axisTicks(d3.ticks(0, yMax, detail ? 5 : 3), axisFormat),
               }
             : false,
       },
@@ -329,8 +369,8 @@ export function CumulativeLines({
       <Chart
         definition={definition}
         width={width}
-        height={height - 20}
-        ariaLabel={`Cumulative totals${bandLabel ? `; ${bandLabel}` : ''}`}
+        height={chartHeight}
+        ariaLabel={`Cumulative totals${bandLabel ? `; ${bandLabel}` : ''}${projection ? `; expected ${valueFormat(projection.points.at(-1)!.y)} by the end of the year` : ''}`}
       />
       <p
         className="mt-1 text-[10px] leading-4 text-muted-foreground"
@@ -341,6 +381,7 @@ export function CumulativeLines({
         }
       >
         {bandLabel ?? 'Historical band needs 2 completed periods'}
+        {projection && ` · ${projection.note}`}
       </p>
     </div>
   );
@@ -498,6 +539,8 @@ export function VolumeArea({
 }
 
 export type PlainBar = {
+  /** What this bar usually reaches, drawn as a marker across it. */
+  typical?: number;
   x: string;
   value: number | null;
   highlight: boolean;
@@ -545,6 +588,15 @@ export function PlainBars({
           inset: 1,
         },
       ),
+      tickY(
+        rows.filter((row) => row.typical !== undefined),
+        {
+          x: 'x',
+          y: 'typical',
+          stroke: palette.muted,
+          strokeWidth: 2,
+        },
+      ),
       ...(average !== undefined && detail
         ? [
             ruleY([average], {
@@ -574,10 +626,10 @@ export function PlainBars({
                     .filter(
                       (_, index) =>
                         index %
-                          Math.max(
-                            1,
-                            Math.ceil(rows.length / (detail ? 6 : 4)),
-                          ) ===
+                          // A week names every day.
+                          (rows.length <= 7
+                            ? 1
+                            : Math.ceil(rows.length / (detail ? 6 : 4))) ===
                         0,
                     )
                     .map((row) => row.x),
@@ -594,7 +646,13 @@ export function PlainBars({
                 .scaleLinear()
                 .domain([
                   0,
-                  Math.max(1, ...rows.map((row) => row.value ?? 0)) * 1.08,
+                  Math.max(
+                    1,
+                    ...rows.flatMap((row) => [
+                      row.value ?? 0,
+                      row.typical ?? 0,
+                    ]),
+                  ) * 1.08,
                 ])
             : d3.scaleLinear,
         nice: !yDomain && !compact,
@@ -607,7 +665,10 @@ export function PlainBars({
                       0,
                       Math.max(
                         1,
-                        ...rows.map((row) => row.value ?? 0),
+                        ...rows.flatMap((row) => [
+                          row.value ?? 0,
+                          row.typical ?? 0,
+                        ]),
                         average ?? 0,
                       ) * (compact ? 1.08 : 1),
                       compact ? 3 : 5,
@@ -641,6 +702,16 @@ export function PlainBars({
               ? 'Not yet elapsed'
               : valueFormat(point.datum.value),
         },
+        ...(rows.some((row) => row.typical !== undefined)
+          ? [
+              {
+                id: 'typical',
+                label: 'Typical',
+                text: (point: { datum: PlainBar }) =>
+                  valueFormat(point.datum.typical ?? 0),
+              },
+            ]
+          : []),
       ],
     },
   });

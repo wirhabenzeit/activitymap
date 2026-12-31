@@ -5132,6 +5132,52 @@ export const presentation = {
         "last": "string"
       }
     },
+    "stats.thisWeek.typicalMarkers": {
+      "source": "Lines: a typical day, from your last 11 full weeks",
+      "context": "Stats This week tile. Caption under the daily bars; a short line across each bar marks that weekday’s average.",
+      "arguments": {}
+    },
+    "stats.thisWeek.typicalTitle": {
+      "source": "Your typical week",
+      "context": "Expanded Stats This week. Heading of the weekly averages.",
+      "arguments": {}
+    },
+    "stats.thisWeek.typicalNote": {
+      "source": "Average of your last 11 full weeks",
+      "context": "Expanded Stats This week. Explains the weekly averages under their heading.",
+      "arguments": {}
+    },
+    "stats.thisWeek.activeDays": {
+      "source": "Active days",
+      "context": "Expanded Stats This week. Label of the average number of days with an activity per week.",
+      "arguments": {}
+    },
+    "stats.yearToDate.expectedSeasonal": {
+      "source": "Dotted: expected, from past years",
+      "context": "Stats Year to date tile. Caption; the dotted line continues this year’s total in the shape of the past years.",
+      "arguments": {}
+    },
+    "stats.yearToDate.expectedAverage": {
+      "source": "Dotted: expected at this year’s daily average",
+      "context": "Stats Year to date tile. Caption; the dotted line continues this year’s total at its daily average, without a full past year to follow.",
+      "arguments": {}
+    },
+    "stats.explorer.year.expectedSeasonal": {
+      "source": "Dotted line: about {total} by {date} if the rest of the year follows the average shape of your past full years (up to five).",
+      "context": "Expanded Stats Year to date. Explains the expected total; total includes its unit, date is the last day of the year.",
+      "arguments": {
+        "total": "string",
+        "date": "string"
+      }
+    },
+    "stats.explorer.year.expectedAverage": {
+      "source": "Dotted line: about {total} by {date} at this year’s daily average.",
+      "context": "Expanded Stats Year to date. Explains the expected total without a full past year to follow; total includes its unit, date is the last day of the year.",
+      "arguments": {
+        "total": "string",
+        "date": "string"
+      }
+    },
     "stats.explorer.unit.activities": {
       "source": "activities",
       "context": "Native expanded Stats page. Small unit beside a headline activity count.",
@@ -6433,6 +6479,14 @@ export type MessageArguments = {
   "list.display.restore": Record<never, never>;
   "stats.thisWeek.typicalFirstDay": { weekday: string };
   "stats.thisWeek.typicalRange": { first: string; last: string };
+  "stats.thisWeek.typicalMarkers": Record<never, never>;
+  "stats.thisWeek.typicalTitle": Record<never, never>;
+  "stats.thisWeek.typicalNote": Record<never, never>;
+  "stats.thisWeek.activeDays": Record<never, never>;
+  "stats.yearToDate.expectedSeasonal": Record<never, never>;
+  "stats.yearToDate.expectedAverage": Record<never, never>;
+  "stats.explorer.year.expectedSeasonal": { total: string; date: string };
+  "stats.explorer.year.expectedAverage": { total: string; date: string };
   "stats.explorer.unit.activities": Record<never, never>;
   "stats.explorer.periodHeading": { period: string; total: string; activities: string };
   "stats.explorer.weekOf": { date: string };

@@ -2528,6 +2528,30 @@ nonisolated enum AppMessages {
     static func statsThisWeekTypicalRange(_ first: String, _ last: String, locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("stats.thisWeek.typicalRange", defaultValue: "vs typical \(first)–\(last)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats This week tile. Comparison context; first and last are the locale’s abbreviated weekday names.")
     }
+    static func statsThisWeekTypicalMarkers(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.thisWeek.typicalMarkers", defaultValue: "Lines: a typical day, from your last 11 full weeks", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats This week tile. Caption under the daily bars; a short line across each bar marks that weekday’s average.")
+    }
+    static func statsThisWeekTypicalTitle(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.thisWeek.typicalTitle", defaultValue: "Your typical week", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Expanded Stats This week. Heading of the weekly averages.")
+    }
+    static func statsThisWeekTypicalNote(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.thisWeek.typicalNote", defaultValue: "Average of your last 11 full weeks", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Expanded Stats This week. Explains the weekly averages under their heading.")
+    }
+    static func statsThisWeekActiveDays(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.thisWeek.activeDays", defaultValue: "Active days", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Expanded Stats This week. Label of the average number of days with an activity per week.")
+    }
+    static func statsYearToDateExpectedSeasonal(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.yearToDate.expectedSeasonal", defaultValue: "Dotted: expected, from past years", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats Year to date tile. Caption; the dotted line continues this year’s total in the shape of the past years.")
+    }
+    static func statsYearToDateExpectedAverage(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.yearToDate.expectedAverage", defaultValue: "Dotted: expected at this year’s daily average", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats Year to date tile. Caption; the dotted line continues this year’s total at its daily average, without a full past year to follow.")
+    }
+    static func statsExplorerYearExpectedSeasonal(_ total: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.expectedSeasonal", defaultValue: "Dotted line: about \(total) by \(date) if the rest of the year follows the average shape of your past full years (up to five).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Expanded Stats Year to date. Explains the expected total; total includes its unit, date is the last day of the year.")
+    }
+    static func statsExplorerYearExpectedAverage(_ total: String, _ date: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.explorer.year.expectedAverage", defaultValue: "Dotted line: about \(total) by \(date) at this year’s daily average.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Expanded Stats Year to date. Explains the expected total without a full past year to follow; total includes its unit, date is the last day of the year.")
+    }
     static func statsExplorerUnitActivities(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("stats.explorer.unit.activities", defaultValue: "activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native expanded Stats page. Small unit beside a headline activity count.")
     }

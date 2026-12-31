@@ -61,12 +61,17 @@ import Testing
         case "monthVsLastMonth": return comparison(engine.monthComparison(today: today, metric: metric))
         case "thisWeek":
             let v = engine.thisWeek(today: today, metric: metric)
-            return ["days": v.days.map { $0.map { $0 as Any } ?? NSNull() }, "current": v.current, "typical": v.typical] as [String: Any]
+            return ["days": v.days.map { $0.map { $0 as Any } ?? NSNull() }, "current": v.current, "typical": v.typical, "typicalDays": v.typicalDays] as [String: Any]
         case "typicalWeek":
             let v = engine.typicalWeek(today: today); var result = totals(v.totals); result["activeDays"] = v.activeDays; return result
         case "yearPace":
             let v = engine.yearPace(today: today, metric: metric)
             return ["current": v.current, "perDay": v.perDay, "projected": v.projected, "lastYear": v.lastYear]
+        case "yearProjection":
+            guard let v = engine.yearProjection(today: today, metric: metric) else { return NSNull() }
+            let at = Dictionary(uniqueKeysWithValues: v.points.map { ($0.x, $0.y) }), reference = StatsDates.start(year: 2000)
+            return ["total": v.total, "seasonalYears": v.seasonalYears, "days": v.points.count, "first": v.points.first!.y, "last": v.points.last!.y,
+                    "monthStarts": (1...12).compactMap { at[StatsDates.start(year: 2000, month: $0) - reference] }] as [String: Any]
         case "sportMix": return engine.sportMix(today: today, range: range).map { ["sport": $0.sport.rawValue, "share": $0.share] as [String: Any] }
         case "consistency":
             let v = engine.consistency(today: today, weeks: args["weeks"] as? Int ?? 12)
@@ -169,7 +174,7 @@ import Testing
                 count += 1
             }
         }
-        #expect(count == 75)
+        #expect(count == 80)
     }
     @Test func originalCorpusPinsEveryCalculationIncludingHilliness() async throws {
         let fixture = try Self.json("stats-fixtures/multi-sport-year.json"), expected = fixture["expected"] as! [String: Any]

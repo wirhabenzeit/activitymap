@@ -47,6 +47,7 @@ export const statsParitySchema = z
                       'thisWeek',
                       'typicalWeek',
                       'yearPace',
+                      'yearProjection',
                       'activityCalendar',
                       'records',
                       'recordRankings',

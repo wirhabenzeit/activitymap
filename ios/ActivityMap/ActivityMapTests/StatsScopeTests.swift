@@ -227,6 +227,45 @@ actor GatedStatsBuild {
         store.statsSports = []
         #expect(StatsPresentation(store: store, sync: ready).state == .noMatches)
     }
+    @Test func aSyncKeepsTilesOnScreenAndRedrawsOnlyChangedOnes() async throws {
+        func activity(_ id: Int, _ day: String, _ sport: SportType = .ride) -> Activity {
+            var row = ActivityStoreSelectionTests.activity(id, sport: sport, route: false)
+            row.startDateLocal = StatsDates.date(StatsDates.day(day)); row.startDate = row.startDateLocal
+            row.distance = 10_000; row.movingTime = 3600; row.totalElevationGain = 100
+            return row
+        }
+        let first = activity(1, "2025-03-01"), second = activity(2, "2026-08-03")
+        let store = ActivityStore(activities: [first, second])
+        store.selectedTab = .stats
+        store.stats.refreshToday(now: StatsDates.date(StatsDates.day("2026-09-22")), timeZone: .gmt)
+        let dashboard = StatsDashboardState()
+        func load() async {
+            await dashboard.load(store: store, request: .init(source: StatsDashboardSource(store), choices: dashboard.choices, canLoad: true))
+        }
+        func versions() -> [Int?] { StatsDashboard.ids.map { dashboard.face($0, source: StatsDashboardSource(store))?.version } }
+        await load()
+        let shown = versions()
+        #expect(shown.allSatisfy { $0 != nil })
+
+        // A revision with the same activities never hides or redraws a tile.
+        store.activities = [first, second]
+        #expect(versions() == shown)
+        #expect(dashboard.result(.thisWeek, source: StatsDashboardSource(store)) == nil)
+        await load()
+        #expect(versions() == shown && dashboard.result(.thisWeek, source: StatsDashboardSource(store)) != nil)
+
+        // A new activity keeps the old values up, then redraws what it changes.
+        store.activities = [first, second, activity(3, "2026-08-04")]
+        #expect(versions() == shown)
+        await load()
+        let updated = versions(), ids = StatsDashboard.ids
+        #expect(updated[ids.firstIndex(of: .yearToDate)!] != shown[ids.firstIndex(of: .yearToDate)!])
+        #expect(updated[ids.firstIndex(of: .monthVsLastMonth)!] != shown[ids.firstIndex(of: .monthVsLastMonth)!])
+
+        // Another filter still hides values that no longer apply.
+        store.statsSports = [.run]
+        #expect(versions().allSatisfy { $0 == nil })
+    }
     @Test func anonymousRecordTiesAndHillOrderUseTheirOwnContracts() {
         let date = StatsDates.date(StatsDates.day("2026-09-30"))
         func row(_ id: Int?, name: String, sport: ActivityCategory = .ride) -> StatsActivity {

@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useBrowsingState } from '~/hooks/use-browsing-context';
 import { useHistoricalRangePreference } from '~/hooks/use-month-range-preference';
 import { formatPreferredDate } from '~/lib/date-preferences';
+import { message } from '~/lib/presentation/messages';
 import { comparisonBand } from '~/lib/stats/comparison-band';
 import { periodComparisons } from '~/lib/stats/history';
 import { yearMonthlyRhythm } from '~/lib/stats/period-rhythm';
@@ -16,6 +17,7 @@ import {
   monthStart,
   yearStart,
 } from '~/lib/stats/tile-series';
+import { yearProjection } from '~/lib/stats/year-projection';
 import { cn } from '~/lib/utils';
 import type { StatsMetric } from '~/settings/stats-tiles.generated';
 
@@ -95,6 +97,7 @@ export function YearExplorer({
       rows,
       lines,
       band: comparisonBand(context.activities, context.today, metric, 'year'),
+      projection: yearProjection(context.activities, context.today, metric),
     };
   }, [context.activities, context.today, metric]);
   const current = data.rows[0]!;
@@ -217,6 +220,7 @@ export function YearExplorer({
           titles={chartTitles[metric]}
           series={lines}
           band={showRange ? band : undefined}
+          projection={data.projection?.points}
           columns={columns}
           domain={[0, 365]}
           ticks={Array.from({ length: 12 }, (_, index) => ({
@@ -255,6 +259,24 @@ export function YearExplorer({
           Completed months compare in full; {monthName(date)} compares through{' '}
           {dateLabel} in both years.
         </p>
+        {data.projection && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            {message(
+              data.projection.seasonalYears
+                ? 'stats.explorer.year.expectedSeasonal'
+                : 'stats.explorer.year.expectedAverage',
+              {
+                total: formatWithUnit(data.projection.total, metric),
+                date: formatPreferredDate(
+                  dateOfDay(yearStart(year + 1) - 1),
+                  context.dateFormat,
+                  undefined,
+                  { month: 'short', day: 'numeric' },
+                ),
+              },
+            )}
+          </p>
+        )}
       </section>
       <ExplorerActivities
         context={context}

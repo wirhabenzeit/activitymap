@@ -26,9 +26,7 @@ import {
   thisWeek,
   typicalWeek,
   weeklyVolume,
-  yearPace,
 } from '~/lib/stats/tile-data';
-import type { StatsTileModels } from '~/lib/stats/tile-models';
 import {
   comparisonYear,
   cumulativeByDay,
@@ -38,6 +36,7 @@ import {
   sportBreakdown,
   yearStart,
 } from '~/lib/stats/tile-series';
+import { yearProjection } from '~/lib/stats/year-projection';
 import { type UnitSystem } from '~/lib/units';
 import { cn } from '~/lib/utils';
 import { categorySettings } from '~/settings/category';
@@ -70,7 +69,6 @@ import { YearExplorer } from './period-explorer';
 export type TileContext = {
   focusControls?: { back: ReactNode; metric: ReactNode };
   units?: UnitSystem;
-  models?: StatsTileModels;
   dateFormat?: DateFormat;
   activities: StatsActivity[];
   today: number;
@@ -226,24 +224,6 @@ function FillChart({
 }
 
 // A small labelled number for the stat grids on tile faces.
-// A stat label with the swatch of the chart mark it names.
-function LegendLabel({
-  swatch,
-  children,
-}: {
-  swatch: string;
-  children: ReactNode;
-}) {
-  return (
-    <span className="flex items-center gap-1">
-      <i
-        className={cn('inline-block h-2 w-2 shrink-0 rounded-[2px]', swatch)}
-      />
-      {children}
-    </span>
-  );
-}
-
 function Stat({
   label,
   value,
@@ -354,6 +334,11 @@ const yearToDateView: TileView = {
       metric,
       'year',
     );
+    const projection = yearProjection(
+      context.activities,
+      context.today,
+      metric,
+    );
     return (
       <FillChart
         expanded={expanded}
@@ -364,6 +349,21 @@ const yearToDateView: TileView = {
         {({ width, height }) => (
           <CumulativeLines
             band={band}
+            projection={
+              projection && {
+                points: projection.points,
+                label: formatShort(
+                  projection.total,
+                  metric,
+                  projection.total >= 1000 ? 100 : 1,
+                ),
+                note: message(
+                  projection.seasonalYears
+                    ? 'stats.yearToDate.expectedSeasonal'
+                    : 'stats.yearToDate.expectedAverage',
+                ),
+              }
+            }
             series={[
               yearSeries(context, year - 1, metric),
               yearSeries(context, year, metric),
@@ -927,8 +927,48 @@ const distanceVsElevationView: TileView = {
 
 // This week ------------------------------------------------------------------
 
+function TypicalWeek({ context }: { context: TileContext }) {
+  const { formatMetric, metricUnit } = statsFormat(context.units);
+  const week = typicalWeek(context.activities, context.today);
+  return (
+    <section className="mt-6 border-t pt-4">
+      <h3 className="text-base font-medium">
+        {message('stats.thisWeek.typicalTitle')}
+      </h3>
+      <p className="text-xs text-muted-foreground">
+        {message('stats.thisWeek.typicalNote')}
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-5">
+        <Stat
+          label={message('stats.metric.time')}
+          value={decimal(week.time)}
+          unit="h"
+        />
+        <Stat
+          label={message('stats.thisWeek.activeDays')}
+          value={decimal(week.activeDays)}
+        />
+        <Stat
+          label={message('stats.metric.distance')}
+          value={formatMetric(week.distance, 'distance')}
+          unit={metricUnit.distance}
+        />
+        <Stat
+          label={message('stats.metric.elevation')}
+          value={formatMetric(week.elevation, 'elevation')}
+          unit={metricUnit.elevation}
+        />
+        <Stat
+          label={message('stats.metric.count')}
+          value={decimal(week.count)}
+        />
+      </div>
+    </section>
+  );
+}
+
 const thisWeekView: TileView = {
-  expandable: false,
+  expandable: true,
   // The title already says "This week"; name its dates instead.
   period: ({ today }) =>
     `${shortDate(dateOfDay(mondayOf(today)))} – ${shortDate(dateOfDay(mondayOf(today) + 6))}`,
@@ -967,7 +1007,11 @@ const thisWeekView: TileView = {
     const { formatWithUnit, formatShort } = statsFormat(context.units);
 
     const metric = asMetric(option, 'distance');
-    const { days } = thisWeek(context.activities, context.today, metric);
+    const { days, typicalDays } = thisWeek(
+      context.activities,
+      context.today,
+      metric,
+    );
     const todayIndex = days.filter((day) => day !== null).length - 1;
     return (
       <>
@@ -977,6 +1021,7 @@ const thisWeekView: TileView = {
               rows={days.map((value, index) => ({
                 x: weekdayName(index),
                 value,
+                typical: typicalDays[index],
                 highlight: index === todayIndex,
               }))}
               width={width}
@@ -990,6 +1035,10 @@ const thisWeekView: TileView = {
             />
           )}
         </FillChart>
+        <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
+          {message('stats.thisWeek.typicalMarkers')}
+        </p>
+        {expanded && <TypicalWeek context={context} />}
       </>
     );
   },
@@ -998,122 +1047,6 @@ const thisWeekView: TileView = {
 // Typical week ---------------------------------------------------------------
 
 const decimal = (value: number) => value.toFixed(1);
-
-const typicalWeekView: TileView = {
-  expandable: false,
-  period: () => 'Per week · last 11 full weeks',
-  summary: ({ activities, today }) => {
-    const week = typicalWeek(activities, today);
-    return {
-      value: decimal(week.time),
-      unit: 'h / week',
-      sub: `${decimal(week.activeDays)} active days / week`,
-    };
-  },
-  face: ({ activities, today, units = 'metric' }) => {
-    const { formatMetric, metricUnit } = statsFormat(units);
-
-    const week = typicalWeek(activities, today);
-    return (
-      <div className="mt-3 grid grid-cols-3 gap-2 border-t pt-2">
-        <Stat
-          label="Distance"
-          value={formatMetric(week.distance, 'distance')}
-          unit={metricUnit.distance}
-        />
-        <Stat
-          label="Elevation"
-          value={formatMetric(week.elevation, 'elevation')}
-          unit={metricUnit.elevation}
-        />
-        <Stat label="Activities" value={decimal(week.count)} />
-      </div>
-    );
-  },
-};
-
-// Pace -----------------------------------------------------------------------
-
-const yearPaceView: TileView = {
-  expandable: false,
-  headlineControls: true,
-  period: ({ today }) => `${dateOfDay(today).getUTCFullYear()} projection`,
-  summary: ({ activities, today, units = 'metric', models }, option) => {
-    const { formatMetric, metricUnit } = statsFormat(units);
-
-    const metric = asMetric(option, 'distance');
-    const pace =
-      models?.yearPace(metric) ?? yearPace(activities, today, metric);
-    return {
-      value: formatMetric(pace.projected, metric),
-      unit: `${metricUnit[metric]} projected`,
-      compactUnit: metricUnit[metric],
-      sub: "At this year's daily average",
-    };
-  },
-  face: ({ activities, today, units = 'metric', models }, option) => {
-    const { formatMetric, formatWithUnit, formatDailyRate, metricUnit } =
-      statsFormat(units);
-
-    const metric = asMetric(option, 'distance');
-    const pace =
-      models?.yearPace(metric) ?? yearPace(activities, today, metric);
-    const year = dateOfDay(today).getUTCFullYear();
-    const unit = metricUnit[metric];
-    const scale = Math.max(pace.projected, pace.lastYear, 1);
-    const at = (value: number) => `${(value / scale) * 100}%`;
-    return (
-      <div className="mt-auto pt-2">
-        <div className="mb-1.5 text-[11px] text-muted-foreground">
-          <LegendLabel swatch="bg-foreground/25">Projected</LegendLabel>
-        </div>
-        <div
-          className="relative h-2.5 rounded-sm"
-          role="img"
-          aria-label={`So far ${formatWithUnit(pace.current, metric)}; projected ${formatWithUnit(pace.projected, metric)}; ${year - 1}: ${formatWithUnit(pace.lastYear, metric)}`}
-        >
-          <div
-            className="absolute inset-y-0 left-0 rounded-sm bg-foreground/25"
-            style={{ width: at(pace.projected) }}
-          />
-          <div
-            className="absolute inset-y-0 left-0 rounded-sm bg-foreground"
-            style={{ width: at(pace.current) }}
-          />
-          {pace.lastYear > 0 && (
-            <div
-              className="absolute -inset-y-1 w-0.5 bg-orange-600 dark:bg-orange-400"
-              style={{ left: at(pace.lastYear) }}
-            />
-          )}
-        </div>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          <Stat
-            label={<LegendLabel swatch="bg-foreground">So far</LegendLabel>}
-            value={formatMetric(pace.current, metric)}
-            unit={unit}
-          />
-          <Stat
-            label="Daily average"
-            value={formatDailyRate(pace.perDay, metric)}
-            unit={`${unit} / day`}
-          />
-          <Stat
-            label={
-              <LegendLabel swatch="w-0.5 bg-orange-600 dark:bg-orange-400">
-                {String(year - 1)}
-              </LegendLabel>
-            }
-            value={
-              pace.lastYear > 0 ? formatMetric(pace.lastYear, metric) : '—'
-            }
-            unit={pace.lastYear > 0 ? unit : undefined}
-          />
-        </div>
-      </div>
-    );
-  },
-};
 
 // Records --------------------------------------------------------------------
 
@@ -1487,17 +1420,17 @@ function Best30DayRecords({ context }: { context: TileContext }) {
 }
 
 // Speed trend is optional in the manifest and has no rules or fixtures yet,
-// so no platform draws it. Totals is folded into Year to date and Pace;
-// Consistency and Rest days are not displayed; Typical week retains activity frequency.
+// so no platform draws it. Totals is folded into Year to date. Consistency and
+// Rest days are not displayed; This week shows the typical active days.
 // Best 30 days is folded into Records.
 export function tileView(id: StatsTileID): TileView | null {
   switch (id) {
     case 'thisWeek':
       return thisWeekView;
+    // Shown inside This week and Year to date.
     case 'typicalWeek':
-      return typicalWeekView;
     case 'yearPace':
-      return yearPaceView;
+      return null;
     case 'records':
       return recordsView;
     case 'best30Days':

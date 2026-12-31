@@ -138,7 +138,10 @@ private struct StatsDashboardGrid: View, Equatable {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.section) {
-                    if let message = presentation.notice(locale: locale) {
+                    // Only without tiles: a line above them would push the
+                    // dashboard down and back up with every sync. The account
+                    // button shows progress, its sheet explains any problem.
+                    if !presentation.hasContent, let message = presentation.notice(locale: locale) {
                         HStack(spacing: 12) {
                             if presentation.state == .loading { ProgressView() }
                             Text(verbatim: message).font(.subheadline).foregroundStyle(.secondary)
@@ -215,6 +218,7 @@ private struct StatsDashboardGrid: View, Equatable {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { dashboard.toggleExpansion(tile.id) }
             }
         }, openActivity: { dashboard.inspect($0, among: $1) })
+        .equatable()
     }
 }
 
@@ -353,6 +357,7 @@ private struct StatsDetailContent: View {
                             StatsDashboardTile(tile: tile, store: store, dashboard: dashboard,
                                                expanded: true, detailScreen: true,
                                                toggleExpansion: {}, openActivity: { dashboard.inspect($0, among: $1) })
+                                .equatable()
                                 .environment(\.statsDetailHeightLimit,
                                              geometry.size.height < 480 && !typeSize.isAccessibilitySize
                                              ? Double(geometry.size.height) - 170 : nil)

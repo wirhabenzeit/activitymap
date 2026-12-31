@@ -10,7 +10,10 @@ struct StatsChartPoint: Identifiable {
     let seriesID: String
     let role: StatsSeriesRole
     let partial: Bool
-    init(x: Int, value: Double?, series: String, partial: Bool, role: StatsSeriesRole = .current, seriesID: String? = nil) {
+    /// What this period usually reaches, marked across its bar.
+    let typical: Double?
+    init(x: Int, value: Double?, series: String, partial: Bool, role: StatsSeriesRole = .current, seriesID: String? = nil, typical: Double? = nil) {
+        self.typical = typical
         self.x = x; self.value = value; self.series = series; self.partial = partial
         self.role = role; self.seriesID = seriesID ?? role.rawValue
     }
@@ -30,11 +33,13 @@ struct StatsSeriesChart: View {
     let style: Style
     var compact = false
     var band: StatsComparisonBand? = nil
+    /// Continues the current line, dotted, to its expected total.
+    var projection: StatsYearProjection? = nil
     @State private var selectedX: Int?
     @ScaledMetric private var height = 130.0
     @ScaledMetric(relativeTo: .caption2) private var endpointPadding = 34.0
 
-    private var maximum: Double { style == .consistency ? 7 : max(1, points.compactMap(\.value).max() ?? 1, band?.points.map(\.high).max() ?? 0) * 1.08 }
+    private var maximum: Double { style == .consistency ? 7 : max(1, points.compactMap(\.value).max() ?? 1, band?.points.map(\.high).max() ?? 0, projection?.points.map(\.y).max() ?? 0) * 1.08 }
     private var axisTicks: [Double] { StatsDisplay.axisTicks(maximum: maximum) }
     private var axisStep: Double { axisTicks.count > 1 ? metric.displayValue(axisTicks[1] - axisTicks[0], units: units) : 1 }
     private var selected: [StatsChartPoint] {
@@ -109,6 +114,7 @@ struct StatsSeriesChart: View {
                             .accessibilityHidden(true)
                     }
                 }
+                projectionMarks
                 if let point = selected.first {
                     RuleMark(x: .value("Selected period", point.x)).foregroundStyle(.secondary.opacity(0.4))
                 }
@@ -172,6 +178,10 @@ struct StatsSeriesChart: View {
                 Text(band?.label ?? "Historical band needs 2 completed periods")
                     .font(.caption2).foregroundStyle(.secondary)
                     .accessibilityLabel(bandDescription)
+                if let projection {
+                    Text(projection.seasonalYears > 0 ? AppMessages.statsYearToDateExpectedSeasonal(locale: locale) : AppMessages.statsYearToDateExpectedAverage(locale: locale))
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
             }
         }
     }
@@ -193,11 +203,42 @@ struct StatsSeriesChart: View {
             }
         }
     }
+    @ChartContentBuilder private var projectionMarks: some ChartContent {
+        if let projection, let last = projection.points.last {
+            ForEach(projection.points, id: \.x) { point in
+                LineMark(x: .value("Period", point.x), y: .value("Value", point.y), series: .value("Series", "Expected"))
+                    .foregroundStyle(Color.primary)
+                    .lineStyle(StrokeStyle(lineWidth: 1.75, lineCap: .round, dash: [0.5, 4]))
+                    .accessibilityHidden(true)
+            }
+            PointMark(x: .value("Period", last.x), y: .value("Value", last.y))
+                .symbolSize(12)
+                .foregroundStyle(Color.primary)
+                .annotation(position: .trailing, spacing: 4) {
+                    Text(StatsDisplay.compactAxis(metric.displayValue(last.y, units: units), step: metric.displayValue(last.y, units: units) >= 1000 ? 100 : 1, locale: locale))
+                        .font(.caption2).foregroundStyle(Color.primary)
+                        .offset(y: expectedLabelOffset(last.y))
+                }
+                .accessibilityLabel(projection.seasonalYears > 0 ? AppMessages.statsYearToDateExpectedSeasonal(locale: locale) : AppMessages.statsYearToDateExpectedAverage(locale: locale))
+                .accessibilityValue(StatsDisplay.measurement(last.y, metric: metric, units: units, locale: locale))
+        }
+    }
+    /// Keeps the expected total clear of the past year's name beside it.
+    private func expectedLabelOffset(_ value: Double) -> Double {
+        guard let past = endpoints.first(where: isReference)?.value else { return 0 }
+        let gap = (value - past) / maximum * (height * 110 / 130 - 18), room = endpointPadding * 12 / 34
+        guard abs(gap) < room else { return 0 }
+        return gap >= 0 ? gap - room : gap + room
+    }
     @ViewBuilder private var selectionOverlay: some View {
         if !selected.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(selected) { point in
                     Text("\(point.series) · \(label(point.x)): \(value(point))\(point.partial ? " · incomplete" : "")")
+                        .font(.caption).fixedSize(horizontal: false, vertical: true)
+                }
+                if let point = projection?.points.first(where: { $0.x == selected.first?.x }), point.x != projection?.points.first?.x {
+                    Text("Expected · \(label(point.x)): \(StatsDisplay.measurement(point.y, metric: metric, units: units, locale: locale))")
                         .font(.caption).fixedSize(horizontal: false, vertical: true)
                 }
                 if let band, let point = band.points.first(where: { $0.x == selected.first?.x }) {
@@ -222,12 +263,14 @@ struct StatsSeriesChart: View {
     /// label would run along the comparison line. Put it above or below the
     /// end point instead, on the side away from that line.
     private func labelPosition(_ point: StatsChartPoint) -> AnnotationPosition {
-        guard !isReference(point), Double(point.x) < xDomain.upperBound * 0.85 else { return .trailing }
+        guard !isReference(point), projection != nil || Double(point.x) < xDomain.upperBound * 0.85 else { return .trailing }
+        // Low in the chart the label would land on the date axis.
+        if (point.value ?? 0) < maximum * 0.15 { return .top }
         let reference = points.first { isReference($0) && $0.x == point.x }?.value
         return reference.map { (point.value ?? 0) >= $0 } ?? true ? .top : .bottom
     }
     private var currentEndsMidChart: Bool {
-        endpoints.contains { !isReference($0) && Double($0.x) < xDomain.upperBound * 0.85 }
+        projection != nil || endpoints.contains { !isReference($0) && Double($0.x) < xDomain.upperBound * 0.85 }
     }
     private var endpointLabelsOverlap: Bool {
         guard !currentEndsMidChart, endpoints.count == 2, let first = endpoints[0].value, let last = endpoints[1].value else { return false }
@@ -269,12 +312,15 @@ struct StatsPeriodBars: View {
     var partial: Color = Color.primary.opacity(0.12)
     @State private var selectedKey: String?
     @ScaledMetric private var overviewHeight = 110.0
-    private var maximum: Double { max(1, points.compactMap(\.value).max() ?? 0) * 1.08 }
+    private var maximum: Double { max(1, points.compactMap(\.value).max() ?? 0, points.compactMap(\.typical).max() ?? 0) * 1.08 }
     private var axisTicks: [Double] { StatsDisplay.axisTicks(maximum: maximum) }
     private var axisStep: Double {
         axisTicks.count > 1 ? abs(axisValue(axisTicks[1]) - axisValue(axisTicks[0])) : 1
     }
     private func key(_ index: Int) -> String { String(index) }
+    private func spokenValue(_ point: StatsChartPoint) -> String {
+        (point.value.map(valueLabel) ?? "Not yet elapsed") + (point.typical.map { " · typical \(valueLabel($0))" } ?? "")
+    }
     private var selected: StatsChartPoint? {
         selectedKey.flatMap(Int.init).flatMap { points.indices.contains($0) ? points[$0] : nil }
     }
@@ -285,7 +331,14 @@ struct StatsPeriodBars: View {
                     BarMark(x: .value("Period", key(index)), y: .value("Value", value), width: .ratio(0.68))
                         .foregroundStyle(point.partial ? partial : base)
                         .accessibilityLabel("\(detailLabel(point))\(point.partial ? ", incomplete" : "")")
-                        .accessibilityValue(valueLabel(value))
+                        .accessibilityValue(spokenValue(point))
+                }
+                if let typical = point.typical {
+                    RectangleMark(x: .value("Period", key(index)), y: .value("Typical", typical), width: .ratio(0.84), height: 2)
+                        .foregroundStyle(Color.secondary)
+                        .accessibilityHidden(point.value != nil)
+                        .accessibilityLabel(detailLabel(point))
+                        .accessibilityValue(spokenValue(point))
                 }
             }
             if let selectedKey, selected != nil {
@@ -318,7 +371,7 @@ struct StatsPeriodBars: View {
         .statsExpansionHeight(expanded: expanded, compact: overviewHeight, detail: max(240, overviewHeight), fillsFocus: true)
         .overlay(alignment: .topLeading) {
             if let point = selected {
-                Text("\(detailLabel(point)): \(point.value.map(valueLabel) ?? "Not yet elapsed")\(point.partial ? " · incomplete" : "")")
+                Text("\(detailLabel(point)): \(spokenValue(point))\(point.partial ? " · incomplete" : "")")
                     .font(.caption).padding(8).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
                     .allowsHitTesting(false)
             }

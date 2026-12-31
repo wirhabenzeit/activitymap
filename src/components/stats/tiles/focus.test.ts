@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { focusedTile, focusTiles, tileFocusURL } from './focus';
+
+import { focusTiles, focusedTile, tileFocusURL } from './focus';
 
 void test('focus URLs preserve other state and round-trip every supported tile', () => {
   for (const [slug, id] of Object.entries(focusTiles)) {
@@ -20,8 +21,8 @@ void test('focus URLs preserve other state and round-trip every supported tile',
 void test('invalid or non-expandable URLs leave the dashboard available', () => {
   for (const value of [
     '',
-    'this-week',
     'typical-week',
+    'year-end-projection',
     'toString',
     '__proto__',
     'unknown',

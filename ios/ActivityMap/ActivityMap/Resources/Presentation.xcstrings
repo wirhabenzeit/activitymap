@@ -10597,6 +10597,102 @@
         }
       }
     },
+    "stats.thisWeek.typicalMarkers": {
+      "comment": "Stats This week tile. Caption under the daily bars; a short line across each bar marks that weekday’s average.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lines: a typical day, from your last 11 full weeks"
+          }
+        }
+      }
+    },
+    "stats.thisWeek.typicalTitle": {
+      "comment": "Expanded Stats This week. Heading of the weekly averages.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your typical week"
+          }
+        }
+      }
+    },
+    "stats.thisWeek.typicalNote": {
+      "comment": "Expanded Stats This week. Explains the weekly averages under their heading.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average of your last 11 full weeks"
+          }
+        }
+      }
+    },
+    "stats.thisWeek.activeDays": {
+      "comment": "Expanded Stats This week. Label of the average number of days with an activity per week.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active days"
+          }
+        }
+      }
+    },
+    "stats.yearToDate.expectedSeasonal": {
+      "comment": "Stats Year to date tile. Caption; the dotted line continues this year’s total in the shape of the past years.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dotted: expected, from past years"
+          }
+        }
+      }
+    },
+    "stats.yearToDate.expectedAverage": {
+      "comment": "Stats Year to date tile. Caption; the dotted line continues this year’s total at its daily average, without a full past year to follow.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dotted: expected at this year’s daily average"
+          }
+        }
+      }
+    },
+    "stats.explorer.year.expectedSeasonal": {
+      "comment": "Expanded Stats Year to date. Explains the expected total; total includes its unit, date is the last day of the year.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dotted line: about %@ by %@ if the rest of the year follows the average shape of your past full years (up to five)."
+          }
+        }
+      }
+    },
+    "stats.explorer.year.expectedAverage": {
+      "comment": "Expanded Stats Year to date. Explains the expected total without a full past year to follow; total includes its unit, date is the last day of the year.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dotted line: about %@ by %@ at this year’s daily average."
+          }
+        }
+      }
+    },
     "stats.explorer.unit.activities": {
       "comment": "Native expanded Stats page. Small unit beside a headline activity count.",
       "extractionState": "manual",

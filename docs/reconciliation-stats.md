@@ -12,7 +12,6 @@ This migration gives existing analytics and presentation policies explicit owner
 | Tick precision                           | `formatShort` receives converted value and tick interval through `statsFormat`                                                                          | `StatsDisplay.compactAxis`; series charts, period bars and Training volume convert each raw value/interval once before formatting                 |
 | Day-grid focus                           | `day-grid.ts` plus `useDayGrid`; month rhythm and chronological calendar                                                                                | `StatsDayGrid` plus `statsDayKeys`; month rhythm and chronological calendar retain native focus/accessibility                                     |
 | Contextual choices                       | `StatsChoices`; compact tile metrics and standard Records periods                                                                                       | Existing `StatsRangePicker`; compact metrics and standard/contextual ranges retain the same native control policy                                 |
-| Projection derivation                    | `createStatsTileModels`, created per screen data/day lifetime; Year-end projection summary and face share a result per metric                           | Existing `StatsDashboardState` / `StatsController` query cache remains the owner                                                                  |
 | Element measurement                      | Shared `useElementSize`, with `retainSize` passed through by `Measure`; floor only at the chart boundary                                                | Existing SwiftUI geometry observation remains native                                                                                              |
 
 ## Comparison contract
@@ -35,7 +34,7 @@ Increased volume comparisons retain the accepted green emphasis and decreases re
 
 ## Validation and remaining scope
 
-`shared/stats-presentation-fixtures.v1.json` pins percent rounding/zero-baseline cases, leap/month-end bounds, axis examples, RTL/boundary keyboard movement and activation keys. TypeScript and Swift tests execute production helpers against those examples. Additional tests cover one projection derivation per summary/face, screen/data lifetime replacement, explicit empty-day selection, stable series IDs under translated labels and role order, and real browser month-grid focus/activation/RTL.
+`shared/stats-presentation-fixtures.v1.json` pins percent rounding/zero-baseline cases, leap/month-end bounds, axis examples, RTL/boundary keyboard movement and activation keys. TypeScript and Swift tests execute production helpers against those examples. Additional tests cover explicit empty-day selection, stable series IDs under translated labels and role order, and real browser month-grid focus/activation/RTL.
 
 The shared measurement hook is supplied by the parallel React reconciliation change; this branch consumes its API rather than introducing another observer implementation. Broader locale propagation, full message migration, detail metric sections and general accessibility acceptance remain with their existing owners. Chart libraries, layouts, animation, touch inspection, theme resolution and navigation remain platform-native.
 
