@@ -10,7 +10,9 @@ struct ListSelectionUITestFixture: View {
 
     init() {
         let date = Date(timeIntervalSince1970: 1_700_000_000)
-        let activities = (1...4).map { id in
+        // Enough rows to scroll, for stepping through them with a keyboard.
+        let stepping = ProcessInfo.processInfo.arguments.contains("--list-stepping-ui-testing")
+        let activities = (1...(stepping ? 24 : 4)).map { id in
             var activity = Activity(id: id, name: "Activity \(id)", sportType: .ride, startDate: date,
                      startDateLocal: date, timezone: "UTC", distance: 1000, movingTime: 600,
                      elapsedTime: 600, totalElevationGain: 10, averageSpeed: 2, commute: false,

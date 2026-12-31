@@ -10,7 +10,7 @@ struct StatsRecordsDetail: View {
     let year: Int
     let expanded: Bool
     var filtered = false
-    var openActivity: (Int) -> Void
+    var openActivity: StatsOpenActivity
     @State private var range = StatsToggleOption.currentYear
     @Environment(\.statsTileInspection) private var inspection
     private var periodSelection: Binding<StatsToggleOption> {
@@ -66,7 +66,7 @@ struct StatsRecordsDetail: View {
                         StatsExpansionReveal(expanded: expanded) {
                           if let record = records.activities[metric] {
                             if let id = record.activityID {
-                                Button { openActivity(id) } label: {
+                                Button { openActivity(id, [id]) } label: {
                                     Text(record.name.isEmpty ? record.sport.name : record.name).underline()
                                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
                                 }.buttonStyle(.plain).font(.subheadline)
@@ -129,7 +129,7 @@ struct StatsRecordsDetail: View {
                         let rank = entries.firstIndex { $0.value == record.value } ?? index
                         let name = record.name.trimmingCharacters(in: .whitespacesAndNewlines)
                         if let id = record.activityID {
-                            Button { openActivity(id) } label: {
+                            Button { openActivity(id, entries.compactMap(\.activityID)) } label: {
                                 rankedRow(rank: rank, name: name.isEmpty ? record.sport.name : name,
                                           detail: "\(record.sport.name) · \(StatsDisplay.date(record.day, locale: locale, dateFormat: preferences?.dateFormat ?? .system))",
                                           value: StatsDisplay.measurement(record.value, metric: metric, units: units, locale: locale))

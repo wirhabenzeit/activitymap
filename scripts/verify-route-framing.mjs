@@ -380,6 +380,75 @@ try {
   }
 
   {
+    // A tablet keeps most of the map beside the results, through rotation.
+    const { page, errors } = await openPage(animated);
+    try {
+      const panel = page.locator('#map-route-panel');
+      const widths = {};
+      for (const [name, width, height, share] of [
+        ['portrait', 820, 1100, 0.5],
+        ['landscape', 1180, 740, 0.46],
+      ]) {
+        const before = await camera(page);
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(
+          (limit) =>
+            document.querySelector('#map-route-panel').offsetWidth <= limit,
+          width * share,
+        );
+        await page.waitForTimeout(400);
+        const after = await camera(page);
+        assert(
+          near(before, after, 0.01),
+          `${name}: resizing moved the camera: ${JSON.stringify({ before, after })}`,
+        );
+        const box = await panel.boundingBox();
+        assert(box.width >= 380, `${name}: panel too narrow: ${box.width}`);
+        if (name === 'landscape') {
+          // The list waits, shifted aside, behind the detail opened below.
+          await panel.getByText('2 of 3').first().waitFor();
+          await page
+            .getByRole('button', { name: 'Back to selected activities' })
+            .click();
+          await page.waitForTimeout(600);
+        }
+        const cut = await panel.evaluate((element) => {
+          const outer = element.getBoundingClientRect();
+          return [...element.querySelectorAll('button, th, td')]
+            .map((cell) => [cell, cell.getBoundingClientRect()])
+            .filter(
+              ([, inner]) =>
+                inner.width > 0 &&
+                (inner.left < outer.left - 1 || inner.right > outer.right + 1),
+            )
+            .map(([cell, inner]) => ({
+              cell: cell.ariaLabel ?? cell.textContent?.slice(0, 40),
+              left: inner.left - outer.left,
+              right: inner.right - outer.right,
+            }));
+        });
+        assert.deepEqual(cut, [], `${name}: controls or metrics are cut off`);
+        if (name === 'portrait') {
+          await panel.locator('tbody tr[data-activity-id]').nth(1).click();
+          await panel.getByText('2 of 3').first().waitFor();
+        }
+        widths[name] = box.width;
+      }
+      assert.deepEqual(
+        (await snapshot(page)).selected.toSorted(),
+        selectedIDs.toSorted(),
+      );
+      assert.deepEqual(errors, []);
+      reportCase('tablet-panel', widths);
+      console.log(
+        `PASS tablet-panel: narrow panel, camera and detail survive rotation ${JSON.stringify(widths)}`,
+      );
+    } finally {
+      await page.close();
+    }
+  }
+
+  {
     const { page, errors } = await openPage(animated);
     try {
       const firstID = selectedIDs[0];

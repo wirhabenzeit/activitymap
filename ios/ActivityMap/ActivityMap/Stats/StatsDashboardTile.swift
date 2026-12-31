@@ -3,7 +3,7 @@ import SwiftUI
 extension StatsDashboardTile {
     init(tile: StatsTileDefinition, store: ActivityStore, dashboard: StatsDashboardState,
          expanded: Bool, detailScreen: Bool = false,
-         toggleExpansion: @escaping () -> Void, openActivity: @escaping (Int) -> Void) {
+         toggleExpansion: @escaping () -> Void, openActivity: @escaping StatsOpenActivity) {
         let source = StatsDashboardSource(store)
         self.init(tile: tile, option: Binding(get: { dashboard.option(tile.id) },
                   set: { if let value = $0 { dashboard.select(value, for: tile) } }),
@@ -30,13 +30,13 @@ struct StatsDashboardTile: View {
     let expanded: Bool
     let filtered: Bool
     let toggleExpansion: () -> Void
-    var openActivity: (Int) -> Void = { _ in }
+    var openActivity: StatsOpenActivity = { _, _ in }
     var detailScreen = false
     var inspection: StatsTileInspection? = nil
 
     init(tile: StatsTileDefinition, option: Binding<StatsToggleOption?>, displayed: StatsDashboardFace?,
          today: Int, expanded: Bool, filtered: Bool, toggleExpansion: @escaping () -> Void,
-         openActivity: @escaping (Int) -> Void = { _ in }, detailScreen: Bool = false,
+         openActivity: @escaping StatsOpenActivity = { _, _ in }, detailScreen: Bool = false,
          inspection: StatsTileInspection? = nil, volumeRange: StatsHistoryRange = .weeks) {
         self.tile = tile
         self.option = option.wrappedValue

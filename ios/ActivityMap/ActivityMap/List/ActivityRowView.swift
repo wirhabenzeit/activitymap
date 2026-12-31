@@ -8,6 +8,8 @@ struct ActivityRowView: View {
     let activity: Activity
     var availableWidth: CGFloat = 390
     var isInspected = false
+    /// What the row shows; compact beside an open activity.
+    var settings: ActivityListSettings
     var speedDisplay: SpeedDisplay = .speed
     /// Shared by all rows, so the List formats them once instead of per row.
     var widthReferences: [ActivityListMetric: String] = [:]
@@ -17,14 +19,16 @@ struct ActivityRowView: View {
     private var isSelected: Bool { store.selectedActivityIDs.contains(activity.id) }
     private var isActive: Bool { store.activeActivityID == activity.id }
     private var hasGeometry: Bool { store.canShowOnMap(activity.id) }
-    private var settings: ActivityListSettings { store.listPresentation.settings }
 
     private var usesTable: Bool { ActivityTableLayout.supports(settings, typeSize: typeSize, availableWidth: availableWidth) }
 
     var body: some View {
         // Formatted once per update: the visible cells and the accessibility
-        // value show the same numbers.
-        let values = settings.orderedMetrics.map { $0.value(for: activity, speedDisplay: speedDisplay, units: units, locale: locale) }
+        // value show the same numbers. Compact rows show fewer metrics, but
+        // the accessibility value keeps every chosen one.
+        let described = store.listPresentation.settings.orderedMetrics
+        let formatted = Dictionary(uniqueKeysWithValues: described.map { ($0, value($0)) })
+        let values = settings.orderedMetrics.map { formatted[$0] ?? value($0) }
         HStack(alignment: usesTable ? .center : .top, spacing: 0) {
             ActivitySelectionSymbol(store: store, activity: activity)
             Button(action: inspect) {
@@ -43,7 +47,7 @@ struct ActivityRowView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Details for \(activity.name)")
-            .accessibilityValue(accessibleDetails(values))
+            .accessibilityValue(accessibleDetails(described.map { ($0, formatted[$0] ?? Formatters.unknown) }))
             .accessibilityHint("Inspect activity without changing selection")
             .modifier(ActivityRowContextMenu(activity: activity, store: store, showsMapAction: true))
         }
@@ -57,6 +61,10 @@ struct ActivityRowView: View {
             }
         }
         .accessibilityIdentifier("activity-list-row-\(activity.id)")
+    }
+
+    private func value(_ metric: ActivityListMetric) -> String {
+        metric.value(for: activity, speedDisplay: speedDisplay, units: units, locale: locale)
     }
 
     private func tableContent(_ values: [String]) -> some View {
@@ -114,9 +122,9 @@ struct ActivityRowView: View {
         }
     }
 
-    private func accessibleDetails(_ values: [String]) -> String {
+    private func accessibleDetails(_ values: [(ActivityListMetric, String)]) -> String {
         ([activity.sportType.rawValue, Formatters.shortDateTime(activity.startDateLocal, timeZone: .gmt, locale: locale, dateFormat: preferences?.dateFormat ?? .system)]
-            + zip(settings.orderedMetrics, values).map { metric, value in
+            + values.map { metric, value in
                 return "\(metric.title(speedDisplay: speedDisplay, locale: locale)): \(value == Formatters.unknown ? "Not recorded" : value)"
             } + [isInspected ? "Inspected" : "Not inspected", isSelected ? "Selected" : "Not selected"]
             + (isActive ? [String(localized: ActiveRoutePresentation.state(true, locale: locale))] : [])).joined(separator: ". ")

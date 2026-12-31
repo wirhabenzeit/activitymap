@@ -9,7 +9,7 @@ struct StatsCalendarDetail: View {
     let today: Int
     let option: StatsToggleOption
     let expanded: Bool
-    var openActivity: (Int) -> Void
+    var openActivity: StatsOpenActivity
     var expand: () -> Void = {}
     var summaryControls: AnyView? = nil
     var background: Color = AppTheme.surface
@@ -259,7 +259,7 @@ struct StatsCalendarDetail: View {
                         if index > 0 { Divider() }
                         StatsActivityRow(sport: activity.sport, name: activity.name,
                                          summary: "\(activity.sport.name) · \(StatsDisplay.measurement(activity.value(.distance), metric: .distance, units: units, locale: locale)) · \(StatsDisplay.measurement(activity.value(.elevation), metric: .elevation, units: units, locale: locale)) · \(StatsDisplay.measurement(activity.value(.time), metric: .time, units: units, locale: locale))",
-                                         open: activity.id.map { id in { openActivity(id) } })
+                                         open: activity.id.map { id in { openActivity(id, data.activities.compactMap(\.id)) } })
                             .background(activity.id != nil && activity.id == inspectedActivityID ? Color.accentColor.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 8))
                             .accessibilityIdentifier(activity.id.map { "stats-calendar-activity-\($0)" } ?? "")
                     }

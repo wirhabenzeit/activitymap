@@ -63,7 +63,7 @@ struct StatsVolumeExplorer: View {
     let activities: [StatsActivity]
     let metric: StatsMetric
     @Binding var range: StatsHistoryRange
-    let openActivity: (Int) -> Void
+    let openActivity: StatsOpenActivity
     @State private var localPeriod: Int?
 
     private var saved: Int? {
@@ -209,7 +209,7 @@ struct StatsMonthExplorerView: View {
     let explorer: StatsMonthExplorer
     let metric: StatsMetric
     let today: Int
-    let openActivity: (Int) -> Void
+    let openActivity: StatsOpenActivity
     @State private var localDay: Int?
     @State private var localComparison: Int?
 
@@ -354,7 +354,7 @@ struct StatsYearExplorerView: View {
     let explorer: StatsYearExplorer
     let metric: StatsMetric
     let today: Int
-    let openActivity: (Int) -> Void
+    let openActivity: StatsOpenActivity
     @State private var localMonth: Int?
     @State private var localComparison: Int?
 
@@ -516,7 +516,7 @@ struct StatsHillinessExplorerView: View {
     @Environment(\.statsInspectedActivityID) private var inspectedActivityID
     let explorer: StatsHillinessExplorer
     let today: Int
-    let openActivity: (Int) -> Void
+    let openActivity: StatsOpenActivity
     @State private var localSport: ActivityCategory?
     @State private var localMonth: Int?
 
@@ -592,7 +592,7 @@ struct StatsHillinessExplorerView: View {
                     StatsActivityRow(sport: activity.sport, name: activity.name,
                                      summary: text(AppMessages.statsExplorerHillinessRowSummary(StatsDisplay.shortDate(activity.day, locale: locale), StatsDisplay.measurement(distance, metric: .distance, units: units, locale: locale), StatsDisplay.measurement(activity.elevation ?? 0, metric: .elevation, units: units, locale: locale), locale: locale)),
                                      detail: "\(number((activity.elevation ?? 0) / distance)) \(units.hillinessUnit)",
-                                     open: activity.id.map { id in { openActivity(id) } })
+                                     open: activity.id.map { id in { openActivity(id, ranked.compactMap(\.id)) } })
                         .background(activity.id != nil && activity.id == inspectedActivityID ? Color.accentColor.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 8))
                         .accessibilityIdentifier(activity.id.map { "stats-hilliness-activity-\($0)" } ?? "")
                     Divider()

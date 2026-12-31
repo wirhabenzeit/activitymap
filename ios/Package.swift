@@ -39,6 +39,7 @@ let package = Package(
                 "List/ActivityListPresentation.swift",
                 "List/ActivityRefreshModel.swift",
                 "List/ActivitySummary.swift",
+                "List/ActivityTableLayout.swift",
                 "List/ZIPArchiveWriter.swift",
                 "Map/BaseStyle.swift",
                 "Map/MapContext.swift",

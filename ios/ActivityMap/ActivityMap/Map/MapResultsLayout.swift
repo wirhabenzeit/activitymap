@@ -12,6 +12,7 @@ struct MapResultsLayout {
     let frame: CGRect
     let bottomOcclusion: CGFloat
     let trailingOcclusion: CGFloat
+    static let minimumMediumHostHeight: CGFloat = 480
 
     /// iOS 27 can keep one native sheet through narrow and wide layouts.
     /// Earlier systems retain the existing custom trailing panel fallback.
@@ -52,7 +53,13 @@ struct MapResultsLayout {
         let height: CGFloat
         switch detent {
         case .compact: height = compact
-        case .medium: height = isSidePanel ? available : min(available, max(compact + 120, size.height * 0.46))
+        case .medium:
+            if isSidePanel {
+                // Half the map keeps several results or the detail's headline
+                // numbers readable. Shorter windows have no useful middle.
+                height = available < Self.minimumMediumHostHeight ? available
+                    : min(available, max(compact + 180, size.height * (largeText ? 0.6 : 0.5)))
+            } else { height = min(available, max(compact + 120, size.height * 0.46)) }
         case .expanded: height = available
         }
         contentHeight = height
@@ -84,9 +91,63 @@ enum MapResultsSnap {
     static func height(start: CGFloat, translation: CGFloat, compact: CGFloat, expanded: CGFloat) -> CGFloat {
         min(expanded, max(compact, start - translation))
     }
-    static func target(start: CGFloat, predictedTranslation: CGFloat, compact: CGFloat, expanded: CGFloat) -> MapResultsDetent {
-        height(start: start, translation: predictedTranslation, compact: compact, expanded: expanded)
-            < (compact + expanded) / 2 ? .compact : .expanded
+}
+
+/// The resting heights of a side panel. Short windows have no medium stop, so
+/// a retained medium detent then rests at the expanded height.
+struct MapResultsStops: Equatable {
+    let compact: CGFloat
+    let medium: CGFloat
+    let expanded: CGFloat
+
+    init(compact: CGFloat, medium: CGFloat, expanded: CGFloat) {
+        self.compact = compact
+        self.medium = medium
+        self.expanded = expanded
+    }
+
+    init(size: CGSize, topInset: CGFloat, bottomInset: CGFloat, largeText: Bool) {
+        func height(_ detent: MapResultsDetent) -> CGFloat {
+            MapResultsLayout(size: size, topInset: topInset, bottomInset: bottomInset,
+                             detent: detent, largeText: largeText).contentHeight
+        }
+        self.init(compact: height(.compact), medium: height(.medium), expanded: height(.expanded))
+    }
+
+    var hasMedium: Bool { medium < expanded }
+    private var ordered: [MapResultsDetent] { hasMedium ? [.compact, .medium, .expanded] : [.compact, .expanded] }
+
+    func height(_ detent: MapResultsDetent) -> CGFloat {
+        switch detent {
+        case .compact: compact
+        case .medium: medium
+        case .expanded: expanded
+        }
+    }
+
+    /// The stop a detent rests at here.
+    func resting(_ detent: MapResultsDetent) -> MapResultsDetent {
+        detent == .medium && !hasMedium ? .expanded : detent
+    }
+
+    func target(start: CGFloat, predictedTranslation: CGFloat) -> MapResultsDetent {
+        let end = MapResultsSnap.height(start: start, translation: predictedTranslation,
+                                        compact: compact, expanded: expanded)
+        return ordered.min { abs(height($0) - end) < abs(height($1) - end) } ?? .expanded
+    }
+
+    func larger(than detent: MapResultsDetent) -> MapResultsDetent {
+        ordered.first { $0.rawValue > resting(detent).rawValue } ?? .expanded
+    }
+
+    func smaller(than detent: MapResultsDetent) -> MapResultsDetent {
+        ordered.last { $0.rawValue < resting(detent).rawValue } ?? .compact
+    }
+
+    /// Tapping the handle grows the panel one stop, then collapses it, like
+    /// the system grabber.
+    func afterTap(_ detent: MapResultsDetent) -> MapResultsDetent {
+        resting(detent) == .expanded ? .compact : larger(than: detent)
     }
 }
 
