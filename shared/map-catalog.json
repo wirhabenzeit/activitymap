@@ -93,7 +93,7 @@
       "url": "https://cache.kartverket.no/v1/wmts/1.0.0/toporaster/default/webmercator/{z}/{y}/{x}.png",
       "tileSize": 256,
       "visible": false,
-      "attribution": "\u00a9 Kartverket"
+      "attribution": "<a href=\"https://www.kartverket.no/\" target=\"_blank\">\u00a9 Kartverket</a> (<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\">CC BY 4.0</a>)"
     }
   },
   "rasterOverlays": {
@@ -111,7 +111,7 @@
       "tileSize": 256,
       "visible": false,
       "opacity": 0.2,
-      "attribution": "\u00a9 NVE"
+      "attribution": "<a href=\"https://www.nve.no/\" target=\"_blank\">\u00a9 NVE</a>"
     },
     "swisstopoSlope": {
       "label": "Slope shading",
@@ -127,7 +127,7 @@
       "tileSize": 256,
       "visible": false,
       "opacity": 0.4,
-      "attribution": "\u00a9 swisstopo"
+      "attribution": "<a href=\"https://www.astra.admin.ch/\" target=\"_blank\">\u00a9 FEDRO + cantons</a>"
     },
     "wanderland": {
       "label": "Hiking routes",
@@ -135,7 +135,7 @@
       "tileSize": 256,
       "visible": false,
       "opacity": 0.4,
-      "attribution": "\u00a9 swisstopo"
+      "attribution": "<a href=\"https://www.astra.admin.ch/\" target=\"_blank\">\u00a9 FEDRO + cantons</a>"
     }
   },
   "baseMapGroups": [

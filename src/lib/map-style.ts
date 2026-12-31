@@ -5,6 +5,7 @@ import type {
   TerrainSpecification,
 } from 'maplibre-gl';
 
+import { MAPTERHORN_CREDIT } from '~/lib/map-credits';
 import {
   type BaseMapId,
   type WebStyleTemplateId,
@@ -105,8 +106,7 @@ export const terrainSource: RasterDEMSourceSpecification = {
   // Mapterhorn covers the globe to z12 and only some regions beyond it; a
   // higher limit would leave terrain holes where tiles 404.
   maxzoom: 12,
-  attribution:
-    '<a href="https://mapterhorn.com/attribution" target="_blank">© Mapterhorn</a>',
+  attribution: MAPTERHORN_CREDIT,
 };
 
 export const TERRAIN_EXAGGERATION = 1.5;

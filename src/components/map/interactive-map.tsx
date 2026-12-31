@@ -34,6 +34,7 @@ import { usePrefetchStreamSummaries } from '~/components/list/elevation-chart';
 import { LayerSwitcher } from '~/components/map/layer-switcher';
 import { MapControlIconButton } from '~/components/map/map-control-icon-button';
 import { MapResultsTable } from '~/components/map/map-results-table';
+import { MapTilerLogo } from '~/components/map/maptiler-logo';
 import Overlay from '~/components/map/overlay';
 import { PanelColumnMenu } from '~/components/map/panel-column-menu';
 import { PanelResizeHandle } from '~/components/map/panel-resize-handle';
@@ -50,6 +51,7 @@ import { MATCHED_PLACES_HIT_LAYER } from '~/lib/activity-places';
 import { sortActivities } from '~/lib/activity-presentation';
 import { syncBuildingExtrusions } from '~/lib/map-buildings';
 import { isOverlayAvailable } from '~/lib/map-catalog';
+import { mapCreditInsets } from '~/lib/map-credits';
 import { transformMapRequest } from '~/lib/map-glyphs';
 import { observeMapResize } from '~/lib/map-resize';
 import { parseMapShareParams } from '~/lib/map-share';
@@ -80,6 +82,7 @@ import {
   type OverlaySetting,
   defaultMapPosition,
   overlayMaps,
+  usesMapTiler,
 } from '~/settings/map';
 import { store } from '~/store';
 import { useShallowStore } from '~/store';
@@ -370,6 +373,7 @@ export default function InteractiveMap({
   );
   const mapRefLoc = useRef<MapRef>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const mapAreaRef = useRef<HTMLDivElement>(null);
   const detailBackButtonRef = useRef<HTMLButtonElement>(null);
   // A new selection starts at the default size, not at the last dragged height.
   const hasSelection = selected.length > 0;
@@ -920,6 +924,27 @@ export default function InteractiveMap({
     setPickCount((count) => count + 1);
   }, []);
 
+  const panelShown = active && selected.length > 0;
+  // Keep the map credits readable next to the results panel.
+  useEffect(() => {
+    const area = mapAreaRef.current;
+    if (!area) return;
+    const update = () => {
+      const { right, bottom } = mapCreditInsets(
+        area.getBoundingClientRect(),
+        panelRef.current?.getBoundingClientRect() ?? null,
+      );
+      area.style.setProperty('--map-credits-right', `${right}px`);
+      area.style.setProperty('--map-credits-bottom', `${bottom}px`);
+    };
+    update();
+    if (!panelShown || !panelRef.current) return;
+    const observer = new ResizeObserver(update);
+    observer.observe(area);
+    observer.observe(panelRef.current);
+    return () => observer.disconnect();
+  }, [panelShown]);
+
   // What the map layers draw; frozen while another tab is on screen.
   const shownActivities = useHeldWhileHidden(activities, active);
   // Decoded once for the route lines, which also find taps, and the heatmap.
@@ -934,7 +959,8 @@ export default function InteractiveMap({
 
   return (
     <div
-      className="relative h-full w-full"
+      ref={mapAreaRef}
+      className="map-credits-clear relative h-full w-full"
       data-route-fit={routeFitRequest ? 'pending' : 'idle'}
     >
       {/* Mount once the first style is ready, so app layers never meet a
@@ -974,6 +1000,7 @@ export default function InteractiveMap({
           <NavigationControl position="top-right" />
           <GeolocateControl position="top-right" />
           <FullscreenControl position="top-right" />
+          {usesMapTiler(baseMap) && <MapTilerLogo />}
           <Selection onSelection={handleMapPick} />
           <Overlay position="top-left">
             <LayerSwitcher
@@ -1035,7 +1062,7 @@ export default function InteractiveMap({
           <PlaceFilterPin />
         </ReactMapGL>
       )}
-      {active && selected.length > 0 && (
+      {panelShown && (
         <div
           ref={panelRef}
           id="map-route-panel"

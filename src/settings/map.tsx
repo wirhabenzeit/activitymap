@@ -185,6 +185,12 @@ export const renderableBaseMap = (id: BaseMapId): BaseMapId =>
     ? canonicalBaseMap(id)
     : defaultBaseMap;
 
+/** Whether the map shown for this ID comes from MapTiler. */
+export const usesMapTiler = (id: BaseMapId): boolean => {
+  const setting = baseMaps[renderableBaseMap(id)];
+  return setting.type === 'template' && setting.requiresMapTilerKey;
+};
+
 const sharedOverlayMaps = Object.fromEntries(
   Object.entries(sharedRasterOverlayCatalog).map(([id, definition]) => [
     id,

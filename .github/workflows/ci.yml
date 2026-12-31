@@ -121,7 +121,7 @@ jobs:
       # The slow scenarios (list, stats, recap, mapPace, routeFraming) run in
       # browser-full.yml.
       - name: Run the short composed browser scenarios
-        run: pnpm test:browser accessibility reconciliation sharing account presentation retiredLinks
+        run: pnpm test:browser accessibility reconciliation credits sharing account presentation retiredLinks
       - name: Run shared REST sync integrity vectors
         run: pnpm test:sync-integrity
       - name: Verify simulated merge cleanup without live Strava writes
