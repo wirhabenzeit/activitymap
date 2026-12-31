@@ -329,13 +329,6 @@ try {
   await nestedDialog
     .getByRole('button', { name: 'Close nested popups', exact: true })
     .click();
-  await page.getByRole('button', { name: 'Open Feature', exact: true }).click();
-  const dismiss = page.getByRole('button', {
-    name: 'Close map feature details',
-  });
-  const target = await dismiss.boundingBox();
-  assert(target && target.width >= 44 && target.height >= 44);
-  await dismiss.click();
   await page.getByRole('button', { name: /View photo 1 of 1/ }).click();
   const closePhoto = page.getByRole('button', { name: 'Close photo viewer' });
   const photoTarget = await closePhoto.boundingBox();
@@ -410,7 +403,7 @@ try {
           'available-height menu',
           'map availability+dispatch',
           'replacement+resize+Activity measurement',
-          'feature/photo dismissal targets',
+          'photo dismissal target',
           'non-dismissible onboarding',
         ],
       },

@@ -207,19 +207,19 @@ Owners: #200, #213–#219, #227 and #230. Stream contracts remain in #185; this 
 
 ## Capability ownership and release evidence
 
-| Capability / preparation                                      | Implementation issues | Evidence gate                                                                      |
-| ------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------- |
-| Shared decisions, fixture corpus, matching references         | #196                  | Fixture consumers plus screenshot/device checklist below                           |
-| Web filter/state/metric/stream reconciliation                 | #197–#200             | Shared vectors and focused regression tests                                        |
-| Authenticated v1 edit/refresh                                 | #201/#202             | Owned/non-owned boundaries, truthful upstream/local outcomes, sync/lifecycle tests |
-| Native faithful models, state, camera and picking             | #203–#206             | Transition and geometry fixtures                                                   |
-| Reusable detail/results/filter/list/summary/offline UI        | #208–#213             | Composed flows and adaptive/device review                                          |
-| Native transport, summary cache, raw cache                    | #214–#216 under #185  | Disk reopen, generation/race/rebootstrap tests                                     |
-| Elevation and photo gallery/map layer                         | #217–#219             | Series/coordinate/offline and accessibility fixtures                               |
-| Native edit, refresh, GPX/Strava actions                      | #220–#222             | Real actions with progress/error; no simulated success                             |
-| Location/terrain, GPX import, image export, catalogue/Friflyt | #223–#226             | Style/feature/file fixtures and physical-device checks                             |
-| Composed regression, adaptive/accessibility, performance      | #227–#229             | Linked release evidence, not source inspection alone                               |
-| Default backfill and compact-summary investigation            | #230                  | Observed production rollout; measured format decision                              |
+| Capability / preparation                                 | Implementation issues | Evidence gate                                                                      |
+| -------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------- |
+| Shared decisions, fixture corpus, matching references    | #196                  | Fixture consumers plus screenshot/device checklist below                           |
+| Web filter/state/metric/stream reconciliation            | #197–#200             | Shared vectors and focused regression tests                                        |
+| Authenticated v1 edit/refresh                            | #201/#202             | Owned/non-owned boundaries, truthful upstream/local outcomes, sync/lifecycle tests |
+| Native faithful models, state, camera and picking        | #203–#206             | Transition and geometry fixtures                                                   |
+| Reusable detail/results/filter/list/summary/offline UI   | #208–#213             | Composed flows and adaptive/device review                                          |
+| Native transport, summary cache, raw cache               | #214–#216 under #185  | Disk reopen, generation/race/rebootstrap tests                                     |
+| Elevation and photo gallery/map layer                    | #217–#219             | Series/coordinate/offline and accessibility fixtures                               |
+| Native edit, refresh, GPX/Strava actions                 | #220–#222             | Real actions with progress/error; no simulated success                             |
+| Location/terrain, GPX import, image export, catalogue    | #223–#226             | Style/feature/file fixtures and physical-device checks                             |
+| Composed regression, adaptive/accessibility, performance | #227–#229             | Linked release evidence, not source inspection alone                               |
+| Default backfill and compact-summary investigation       | #230                  | Observed production rollout; measured format decision                              |
 
 The following evidence is still outstanding for #196 and must not be marked complete by a documentation-only PR:
 

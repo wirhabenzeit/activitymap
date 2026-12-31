@@ -18,7 +18,6 @@ import { columns } from '~/components/list/columns';
 import { EditActivity } from '~/components/list/edit';
 import { PhotoLightbox } from '~/components/list/photo';
 import { features } from '~/components/list/table-extensions';
-import { FeatureInfoCard } from '~/components/map/feature-info-card';
 import { LayerSwitcher } from '~/components/map/layer-switcher';
 import {
   PreferenceMenuCheckboxItem,
@@ -114,7 +113,6 @@ function Content() {
   const [nested, setNested] = useState(false);
   const [popupChanges, setPopupChanges] = useState(0);
   const [popupChecked, setPopupChecked] = useState(false);
-  const [feature, setFeature] = useState(false);
   const [tag, setTag] = useState<'div' | 'section'>('div');
   const [width, setWidth] = useState(240);
   const [hidden, setHidden] = useState(false);
@@ -175,7 +173,6 @@ function Content() {
         >
           Open Connect
         </button>
-        <button onClick={() => setFeature(true)}>Open Feature</button>
         <PhotoLightbox photos={[photo]} title="Fixture" />
       </div>
       <button onClick={() => setNested(true)}>Open nested popups</button>
@@ -238,22 +235,6 @@ function Content() {
         trigger={false}
       />
       {connect && <SignedOutConnectPanel />}
-      {feature && (
-        <FeatureInfoCard
-          feature={{
-            type: 'Feature',
-            geometry: {
-              type: 'LineString',
-              coordinates: [
-                [8, 46],
-                [9, 47],
-              ],
-            },
-            properties: { name: 'Fixture feature' },
-          }}
-          onClose={() => setFeature(false)}
-        />
-      )}
       <section
         aria-label="Map action variants"
         className="flex items-center gap-2"

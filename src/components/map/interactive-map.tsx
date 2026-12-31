@@ -736,25 +736,13 @@ export default function InteractiveMap({
     [chosenOverlays, user],
   );
 
-  // Collect all interactive layer IDs from active overlays
   const activeInteractiveLayerIds = useMemo(() => {
-    const ids: string[] = ['routeLayerBG', 'routeLayerBGsel']; // Default interactive layers
+    const ids: string[] = ['routeLayerBG', 'routeLayerBGsel'];
     if (summaryUserId && visibleSelected.length)
       ids.push(MATCHED_PLACES_HIT_LAYER);
 
-    overlays.forEach((mapName) => {
-      const mapSetting = getOverlayMapSetting(mapName);
-      const interactiveLayerIds = mapSetting.interactiveLayerIds;
-      if (
-        Array.isArray(interactiveLayerIds) &&
-        interactiveLayerIds.length > 0
-      ) {
-        ids.push(...interactiveLayerIds);
-      }
-    });
-
     return ids;
-  }, [overlays, summaryUserId, visibleSelected.length]);
+  }, [summaryUserId, visibleSelected.length]);
 
   const overlayMapComponents = useMemo(
     () => (

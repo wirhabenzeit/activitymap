@@ -32,7 +32,7 @@ Account and activity action menus remain ordinary action menus: their commands i
 
 ## Dismissal and activity map actions
 
-`src/components/dismiss-button.tsx` owns a 44px target, focus ring, icon-only visual treatment and required contextual accessible label. Consumers are application dialogs, map feature details, activity detail collapse, and the photo viewer. Collapse keeps its Minus icon and local behavior; close keeps X. Back remains a navigation action. The photo viewer explicitly retains its white media focus ring/background.
+`src/components/dismiss-button.tsx` owns a 44px target, focus ring, icon-only visual treatment and required contextual accessible label. Consumers are application dialogs, activity detail collapse, and the photo viewer. Collapse keeps its Minus icon and local behavior; close keeps X. Back remains a navigation action. The photo viewer explicitly retains its white media focus ring/background.
 
 `src/components/list/activity-map-action.tsx` owns labels from the existing presentation dictionary, a common 44px target, route eligibility, unavailable explanation and dispatch for full-detail and compact List cards. Compact changes visual prominence; labelled detail changes visible text. The screen still owns `useShowOnMap`, data access, filter-clearing decisions, actual navigation and failure notifications. Eligibility memoizes the linear `canFrameRoute` check by the two encoded geometry strings. It accepts point routes and uses the same coordinate-validity predicate as actual framing. Selected, highlighted and inspected state remain separate.
 

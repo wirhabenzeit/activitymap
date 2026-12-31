@@ -1,7 +1,6 @@
 import { LngLatBounds } from 'maplibre-gl';
 import type React from 'react';
 
-import GeoJSONComponentOverlay from '~/components/map/geojson-component-overlay';
 import SkitourenguruOverlay from '~/components/map/skitourenguru-overlay';
 import { type BaseMapId, canonicalBaseMap } from '~/lib/map-catalog';
 import {
@@ -53,7 +52,6 @@ type RasterOverlaySetting = {
   tileSize: number;
   opacity: number;
   attribution?: string;
-  interactiveLayerIds?: string[];
 };
 
 type ComponentOverlaySetting = {
@@ -62,7 +60,6 @@ type ComponentOverlaySetting = {
   visible: boolean;
   component: React.ComponentType<Record<string, unknown>>;
   props?: Record<string, unknown>;
-  interactiveLayerIds?: string[];
 };
 
 export type OverlaySetting = RasterOverlaySetting | ComponentOverlaySetting;
@@ -208,23 +205,8 @@ const sharedOverlayMaps = Object.fromEntries(
 };
 
 // Native layers are composed with the portable catalogue in each client.
-// Friflyt uses a web asset. Skitourenguru shares its source definitions with iOS.
+// Skitourenguru shares its source definitions with iOS.
 export const webNativeOverlayMaps = {
-  friflytToppturer: {
-    label: 'Friflyt Toppturer',
-    type: 'component',
-    visible: false,
-    component: GeoJSONComponentOverlay,
-    props: {
-      id: 'friflyt-toppturer',
-      data: '/friflyt/friflyt_enriched.geojson',
-      color: '#0f766e',
-      lineWidth: 1.6,
-      opacity: 0.85,
-      interactive: true,
-    },
-    interactiveLayerIds: ['friflyt-toppturer-line-layer'],
-  },
   skitourenguru: {
     label: skiRoutes.label,
     type: 'component',
