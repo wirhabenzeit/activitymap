@@ -46,6 +46,7 @@ export function ExplorerChart({
   reportingBoundary,
   refined = false,
   comparisonLabel = 'previous year',
+  projection,
 }: {
   label: string;
   series?: LineSeries[];
@@ -66,6 +67,8 @@ export function ExplorerChart({
   reportingBoundary?: { x: number; label: string; futureLabel?: string };
   refined?: boolean;
   comparisonLabel?: string;
+  /** Continues the current line, dotted, to its expected total. */
+  projection?: { x: number; y: number }[];
 }) {
   const [ref, size] = useElementSize<HTMLDivElement>();
   const width = Math.max(280, Math.floor(size.width) || 720);
@@ -84,6 +87,7 @@ export function ExplorerChart({
     1,
     ...series.flatMap((s) => s.points.map((p) => p.y)),
     ...(band?.points.map((p) => p.high) ?? []),
+    ...(projection?.map((p) => p.y) ?? []),
   );
   const y = d3
     .scaleLinear()
@@ -352,12 +356,28 @@ export function ExplorerChart({
                       other &&
                       Math.abs(y(other.y) - y(last.y)) < 20 &&
                       Math.abs(x(other.x) - x(last.x)) < 85;
+                    // A projection continues to the right. Put the label on
+                    // the side away from the comparison line: right below,
+                    // or left above the line that leads here.
+                    const projected = s.role === 'current' && projection;
+                    const past = other
+                      ? series
+                          .find((other) => other.key !== s.key)
+                          ?.points.find((p) => p.x >= last.x)
+                      : undefined;
+                    const below =
+                      projected &&
+                      y(last.y) < lineBottom - 40 &&
+                      ((past !== undefined && past.y > last.y) ||
+                        y(last.y) < lineTop + 30);
                     const endpointLabel =
-                      s.role === 'current'
+                      s.role === 'current' && !(projected && width < 600)
                         ? `${s.label} · ${formatValue(last.y)}`
                         : s.label;
-                    const room =
-                      width - x(last.x) > endpointLabel.length * 7 + 10;
+                    const endpointWidth = endpointLabel.length * 7 + 10;
+                    const room = projected
+                      ? below
+                      : width - x(last.x) > endpointWidth;
                     return (
                       <g>
                         {s.role === 'current' && (
@@ -372,17 +392,28 @@ export function ExplorerChart({
                           />
                         )}
                         <text
-                          x={x(last.x) + (room ? 8 : -4)}
+                          x={
+                            projected && !below
+                              ? Math.max(
+                                  x(last.x) - 4,
+                                  left + endpointWidth - 6,
+                                )
+                              : x(last.x) + (room ? 8 : -4)
+                          }
                           y={Math.max(
                             lineTop + 12,
                             y(last.y) +
-                              (s.role === 'current'
-                                ? y(last.y) < lineTop + 40
+                              (projected
+                                ? below
                                   ? 20
-                                  : -18
-                                : overlap
-                                  ? 17
-                                  : -7),
+                                  : -12
+                                : s.role === 'current'
+                                  ? y(last.y) < lineTop + 40
+                                    ? 20
+                                    : -18
+                                  : overlap
+                                    ? 17
+                                    : -7),
                           )}
                           textAnchor={room ? 'start' : 'end'}
                           className={
@@ -393,7 +424,11 @@ export function ExplorerChart({
                           fontSize={13}
                           fontWeight={s.role === 'current' ? 600 : 400}
                         >
-                          {endpointLabel}
+                          {/* Late in the year a narrow chart only has room
+                              for the expected total. */}
+                          {projected && width < 600 && right - x(last.x) < 80
+                            ? null
+                            : endpointLabel}
                         </text>
                       </g>
                     );
@@ -413,6 +448,24 @@ export function ExplorerChart({
                   })()}
               </g>
             ))}
+            {projection && projection.length > 1 && (
+              <ProjectionLine
+                d={line(projection) ?? ''}
+                x={x(projection.at(-1)!.x)}
+                y={y(projection.at(-1)!.y)}
+                label={formatValue(projection.at(-1)!.y)}
+                outside={width - right > 60}
+                points={[
+                  ...(series.find((s) => s.role === 'current')?.points ?? []),
+                  ...projection,
+                ].map((p) => ({ x: x(p.x), y: y(p.y) }))}
+                pastY={series
+                  .filter((s) => s.role !== 'current' && s.points.length > 0)
+                  .slice(0, 1)
+                  .map((s) => y(s.points.at(-1)!.y))
+                  .at(0)}
+              />
+            )}
             {titles &&
               dateTicks.map((t) => (
                 <text
@@ -660,5 +713,63 @@ export function ExplorerChart({
         </p>
       )}
     </div>
+  );
+}
+
+/** The dotted rest of the year with its expected total at the end. */
+function ProjectionLine({
+  d,
+  x,
+  y,
+  label,
+  outside,
+  points,
+  pastY,
+}: {
+  d: string;
+  x: number;
+  y: number;
+  label: string;
+  /** The margin right of the plot has room for the label. */
+  outside: boolean;
+  /** The recorded and dotted line, which a label below must clear. */
+  points: { x: number; y: number }[];
+  /** Where the comparison line ends; its name sits just above. */
+  pastY?: number;
+}) {
+  const labelLeft = x - label.length * 7.5 - 8;
+  const natural = outside
+    ? y + 4
+    : pastY !== undefined && pastY < y
+      ? Math.max(...points.filter((p) => p.x >= labelLeft).map((p) => p.y), y) +
+        18
+      : y - 9;
+  const pastLabelY = pastY === undefined ? undefined : pastY - 7;
+  const labelY =
+    pastLabelY !== undefined && Math.abs(natural - pastLabelY) < 16
+      ? pastLabelY + (natural <= pastLabelY ? -16 : 16)
+      : natural;
+  return (
+    <g data-explorer-projection className="text-foreground">
+      <path
+        d={d}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.25}
+        strokeDasharray="2 4"
+        pointerEvents="none"
+      />
+      <circle cx={x} cy={y} r={3} fill="currentColor" />
+      <text
+        x={x + (outside ? 8 : -2)}
+        y={labelY}
+        textAnchor={outside ? 'start' : 'end'}
+        fill="currentColor"
+        fontSize={13}
+        fontWeight={600}
+      >
+        {label}
+      </text>
+    </g>
   );
 }

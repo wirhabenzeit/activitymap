@@ -5,7 +5,7 @@ import Foundation
 /// Mirrors the web explorers' inputs (`period-explorer`, `month-explorer`,
 /// `hilliness-explorer`); presentation adapts to the platform.
 
-nonisolated struct StatsMonthExplorer: Sendable {
+nonisolated struct StatsMonthExplorer: Equatable, Sendable {
     /// Twelve calendar months, the current one first.
     let rows: [StatsPeriodHistoryComparison]
     /// Cumulative totals by day of the month for each row, keyed by its start.
@@ -14,7 +14,7 @@ nonisolated struct StatsMonthExplorer: Sendable {
     let band: StatsComparisonBand?
 }
 
-nonisolated struct StatsYearExplorer: Sendable {
+nonisolated struct StatsYearExplorer: Equatable, Sendable {
     /// Every recorded year, the current one first.
     let rows: [StatsPeriodHistoryComparison]
     /// Cumulative totals by day of a leap reference year, keyed by row start.
@@ -22,16 +22,17 @@ nonisolated struct StatsYearExplorer: Sendable {
     /// Monthly sport totals paired with each earlier year, keyed by that year.
     let months: [Int: [StatsYearMonthRhythm]]
     let band: StatsComparisonBand?
+    let projection: StatsYearProjection?
     let activities: [StatsActivity]
 }
 
-nonisolated enum StatsComparisonExplorer: Sendable {
+nonisolated enum StatsComparisonExplorer: Equatable, Sendable {
     case month(StatsMonthExplorer)
     case year(StatsYearExplorer)
 }
 
 /// One sport's monthly climbing. Hilliness only compares routes within a sport.
-nonisolated struct StatsHillinessSport: Sendable {
+nonisolated struct StatsHillinessSport: Equatable, Sendable {
     let sport: ActivityCategory
     let climbing: StatsClimbing
     /// The twelve calendar months by distance; `incomplete` flags the current one.
@@ -41,7 +42,7 @@ nonisolated struct StatsHillinessSport: Sendable {
     let hasPreviousYear: Bool
 }
 
-nonisolated struct StatsHillinessExplorer: Sendable {
+nonisolated struct StatsHillinessExplorer: Equatable, Sendable {
     let sports: [StatsHillinessSport]
     /// The sport with the most distance in the last twelve months.
     let dominant: ActivityCategory?
@@ -60,7 +61,7 @@ nonisolated extension StatsEngine {
         return .init(rows: rows, lines: lines, rhythm: rhythm, band: band)
     }
 
-    func yearExplorer(today: Int, metric: StatsMetric, band: StatsComparisonBand?) -> StatsYearExplorer {
+    func yearExplorer(today: Int, metric: StatsMetric, band: StatsComparisonBand?, projection: StatsYearProjection?) -> StatsYearExplorer {
         let rows = periodComparisons(today: today, metric: metric, range: .years)
         var lines: [Int: [StatsPoint]] = [:]
         var months: [Int: [StatsYearMonthRhythm]] = [:]
@@ -72,7 +73,7 @@ nonisolated extension StatsEngine {
         }
         // Without an earlier recorded year the bars still need this year's months.
         if months[year - 1] == nil { months[year - 1] = yearMonthlyRhythm(today: today, metric: metric, comparedYear: year - 1) }
-        return .init(rows: rows, lines: lines, months: months, band: band, activities: activities)
+        return .init(rows: rows, lines: lines, months: months, band: band, projection: projection, activities: activities)
     }
 
     func hillinessExplorer(today: Int) -> StatsHillinessExplorer {

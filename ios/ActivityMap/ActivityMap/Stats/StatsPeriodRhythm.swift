@@ -1,24 +1,24 @@
 import Foundation
 
-nonisolated struct StatsMonthRhythmDay: Sendable {
+nonisolated struct StatsMonthRhythmDay: Equatable, Sendable {
     let day: Int
     let activities: [StatsActivity]
     let bySport: [ActivityCategory: Double]
 }
-nonisolated struct StatsMonthRhythm: Sendable {
+nonisolated struct StatsMonthRhythm: Equatable, Sendable {
     let days: [StatsMonthRhythmDay]
     let activityCount: Int
     let activeDays: Int
     let measuredCount: Int
     let average: Double?
 }
-nonisolated struct StatsYearMonthRhythm: Sendable {
+nonisolated struct StatsYearMonthRhythm: Equatable, Sendable {
     let start: Int
     let current: [ActivityCategory: Double]
     let previous: [ActivityCategory: Double]
     let inProgress: Bool
 }
-nonisolated struct StatsPeriodHistoryComparison: Sendable {
+nonisolated struct StatsPeriodHistoryComparison: Equatable, Sendable {
     let start: Int
     let end: Int
     let total: Double

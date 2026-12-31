@@ -2,6 +2,7 @@ import { type StatsTileID } from '~/settings/stats-tiles.generated';
 
 // Public URL names stay independent of the shared calculation IDs.
 export const focusTiles = {
+  'this-week': 'thisWeek',
   'training-volume': 'weeklyVolume',
   'this-month': 'monthVsLastMonth',
   'year-to-date': 'yearToDate',

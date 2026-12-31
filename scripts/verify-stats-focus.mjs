@@ -167,6 +167,7 @@ try {
     await settle();
   };
   const tiles = [
+    ['thisWeek', 'this-week'],
     ['weeklyVolume', 'training-volume'],
     ['monthVsLastMonth', 'this-month'],
     ['yearToDate', 'year-to-date'],
@@ -582,11 +583,16 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
 
   await loaded('?tile=this-week');
-  assert.equal(
-    await focus.count(),
-    0,
-    'Non-expandable names cannot open a focus view',
-  );
+  await active('this-week');
+  await focus.getByText('Your typical week').waitFor();
+  for (const retired of ['typical-week', 'year-end-projection']) {
+    await loaded(`?tile=${retired}`);
+    assert.equal(
+      await focus.count(),
+      0,
+      `${retired} was folded into another tile`,
+    );
+  }
   await loaded();
   // Opening a compact calendar day should carry that day into focus.
   await card('activityCalendar')
@@ -920,7 +926,7 @@ try {
       .click();
     await active(null);
   }
-  console.log('All seven dark focus surfaces captured');
+  console.log('All dark focus surfaces captured');
   await page.setViewportSize({ width: 402, height: 874 });
   await loaded('?tile=training-volume');
   await focus.getByRole('button', { name: 'Elevation', exact: true }).click();

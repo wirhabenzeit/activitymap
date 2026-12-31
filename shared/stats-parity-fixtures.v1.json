@@ -63,7 +63,8 @@
           "expected": {
             "days": [0, null, null, null, null, null, null],
             "current": 0,
-            "typical": 0
+            "typical": 0,
+            "typicalDays": [0, 0, 0, 0, 0, 0, 0]
           }
         },
         {
@@ -552,7 +553,11 @@
           "expected": {
             "days": [1, 2, null, null, null, null, null],
             "current": 3,
-            "typical": 0.09090909090909091
+            "typical": 0.09090909090909091,
+            "typicalDays": [
+              0.09090909090909091, 0, 0, 0, 0.09090909090909091,
+              0.09090909090909091, 0
+            ]
           }
         },
         {
@@ -3210,6 +3215,135 @@
               "incomplete": false
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "year-projection-shape-and-fallback",
+      "description": "2023 opens partway and is left out. By 1 July 2024 had reached 100 of 400 km and 2025 100 of 200 km, a mean share of 0.375.",
+      "today": "2026-07-01",
+      "activities": [
+        {
+          "id": 1,
+          "sportType": "Ride",
+          "startDateLocal": "2023-06-01T10:00:00",
+          "distance": 10000,
+          "movingTime": 3600,
+          "elevationGain": 0
+        },
+        {
+          "id": 2,
+          "sportType": "Ride",
+          "startDateLocal": "2024-02-29T10:00:00",
+          "distance": 100000,
+          "movingTime": 3600,
+          "elevationGain": 0
+        },
+        {
+          "id": 3,
+          "sportType": "Ride",
+          "startDateLocal": "2024-09-01T10:00:00",
+          "distance": 300000,
+          "movingTime": 3600,
+          "elevationGain": 0
+        },
+        {
+          "id": 4,
+          "sportType": "Ride",
+          "startDateLocal": "2025-03-01T10:00:00",
+          "distance": 100000,
+          "movingTime": 3600,
+          "elevationGain": 0
+        },
+        {
+          "id": 5,
+          "sportType": "Ride",
+          "startDateLocal": "2025-10-01T10:00:00",
+          "distance": 100000,
+          "movingTime": 3600,
+          "elevationGain": 0
+        },
+        {
+          "id": 6,
+          "sportType": "Ride",
+          "startDateLocal": "2026-02-10T10:00:00",
+          "distance": 60000,
+          "movingTime": 3600,
+          "elevationGain": 0
+        }
+      ],
+      "cases": [
+        {
+          "id": "follows-past-years",
+          "operation": "yearProjection",
+          "args": {
+            "metric": "distance"
+          },
+          "expected": {
+            "total": 160,
+            "seasonalYears": 2,
+            "days": 184,
+            "first": 60,
+            "last": 160,
+            "monthStarts": [60, 60, 120, 160, 160, 160]
+          }
+        },
+        {
+          "id": "january-is-too-early",
+          "operation": "yearProjection",
+          "args": {
+            "today": "2026-01-31",
+            "metric": "distance"
+          },
+          "expected": null
+        },
+        {
+          "id": "daily-average-while-past-years-say-little",
+          "operation": "yearProjection",
+          "args": {
+            "today": "2026-02-28",
+            "metric": "distance"
+          },
+          "expected": {
+            "total": 371.18644067796606,
+            "seasonalYears": 0,
+            "days": 308,
+            "first": 60,
+            "last": 371.18644067796606,
+            "monthStarts": [
+              62.027273229, 93.450008281, 123.859106719, 155.281841771,
+              185.690940209, 217.113675261, 248.536410313, 278.945508751,
+              310.368243803, 340.77734224
+            ]
+          }
+        },
+        {
+          "id": "year-end-needs-no-projection",
+          "operation": "yearProjection",
+          "args": {
+            "today": "2026-12-31",
+            "metric": "distance"
+          },
+          "expected": null
+        },
+        {
+          "id": "leap-day-without-a-full-past-year",
+          "operation": "yearProjection",
+          "args": {
+            "today": "2024-02-29",
+            "metric": "distance"
+          },
+          "expected": {
+            "total": 610,
+            "seasonalYears": 0,
+            "days": 307,
+            "first": 100,
+            "last": 610,
+            "monthStarts": [
+              101.666666667, 153.333333333, 203.333333333, 255.0, 305.0,
+              356.666666667, 408.333333333, 458.333333333, 510.0, 560.0
+            ]
+          }
         }
       ]
     }

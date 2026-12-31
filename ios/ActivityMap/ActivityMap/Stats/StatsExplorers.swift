@@ -23,13 +23,7 @@ private func activityCount(_ count: Int, locale: Locale) -> String {
     text(AppMessages.selectionCount(count, locale: locale))
 }
 
-private extension StatsMetric {
-    /// The headline's number and unit, split so the unit can be set small.
-    func headline(_ value: Double, units: UnitSystem, locale: Locale) -> (value: String, unit: String) {
-        (StatsDisplay.value(value, metric: self, units: units, locale: locale),
-         self == .count ? text(AppMessages.statsExplorerUnitActivities(locale: locale)) : displayUnit(units: units))
-    }
-
+extension StatsMetric {
     func name(locale: Locale) -> String {
         let resource: LocalizedStringResource = switch self {
         case .count: AppMessages.statsMetricCount(locale: locale)
@@ -38,6 +32,14 @@ private extension StatsMetric {
         case .time: AppMessages.statsMetricTime(locale: locale)
         }
         return text(resource)
+    }
+}
+
+private extension StatsMetric {
+    /// The headline's number and unit, split so the unit can be set small.
+    func headline(_ value: Double, units: UnitSystem, locale: Locale) -> (value: String, unit: String) {
+        (StatsDisplay.value(value, metric: self, units: units, locale: locale),
+         self == .count ? text(AppMessages.statsExplorerUnitActivities(locale: locale)) : displayUnit(units: units))
     }
     /// Chart series titles place the metric name mid-phrase.
     func lowercasedName(locale: Locale) -> String { name(locale: locale).lowercased(with: locale) }
@@ -420,6 +422,12 @@ struct StatsYearExplorerView: View {
                     StatsSportLegend(categories: sports)
                     if comparison != nil { Text(AppMessages.statsExplorerYearPairedBars(String(year), String(comparedYear), locale: locale)).font(.caption).foregroundStyle(.secondary) }
                     Text(AppMessages.statsExplorerYearCompletedNote(monthName(today), StatsDisplay.shortDate(today, locale: locale), locale: locale)).font(.caption).foregroundStyle(.secondary)
+                    if let projection = explorer.projection {
+                        let total = measure(projection.total), end = StatsDisplay.shortDate(StatsDates.start(year: year + 1) - 1, locale: locale)
+                        Text(projection.seasonalYears > 0 ? AppMessages.statsExplorerYearExpectedSeasonal(total, end, locale: locale)
+                             : AppMessages.statsExplorerYearExpectedAverage(total, end, locale: locale))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 let rows = activities(in: month)
                 StatsExplorerActivities(
@@ -470,6 +478,7 @@ struct StatsYearExplorerView: View {
                            : AppMessages.statsExplorerMonthlyCompared(metric.lowercasedName(locale: locale), String(year), String(comparedYear), locale: locale)),
             lines: lines,
             band: showRange ? (explorer.band?.points.map { StatsExplorerBandPoint(x: Double($0.x), low: $0.low, high: $0.high) } ?? []) : [],
+            projection: explorer.projection?.points.map { (x: Double($0.x), y: $0.y) } ?? [],
             columns: months.enumerated().map { index, item in
                 .init(key: item.start, label: "\(StatsDisplay.month(item.start, locale: locale))", tickLabel: monthName(item.start),
                       x1: offset(index + 1), x2: offset(index + 2) - 1, values: item.current,

@@ -5,37 +5,33 @@ import Observation
 /// Compound tile queries occupy one bounded controller-cache entry per tile.
 enum StatsDashboard {
     static let ids: [StatsTileID] = [.thisWeek, .monthVsLastMonth, .weeklyVolume,
-        .yearToDate, .yearPace, .records, .activityCalendar,
-        .sportMix, .distanceVsElevation, .typicalWeek]
+        .yearToDate, .records, .activityCalendar,
+        .sportMix, .distanceVsElevation]
     static let tiles = ids.compactMap { id in SharedStatsTiles.tiles.first { $0.id == id } }
-    static func expandable(_ id: StatsTileID) -> Bool {
-        ids.contains(id) && ![.thisWeek, .yearPace, .typicalWeek].contains(id)
-    }
+    static func expandable(_ id: StatsTileID) -> Bool { ids.contains(id) }
     static func defaultOption(_ id: StatsTileID) -> StatsToggleOption? {
         tiles.first { $0.id == id }?.toggle?.options.first
     }
 }
 
-nonisolated enum StatsDashboardResult: Sendable {
-    case week(StatsThisWeek)
+nonisolated enum StatsDashboardResult: Equatable, Sendable {
+    case week(StatsThisWeek, typical: StatsTypicalWeek)
     case volume(StatsPeriodComparison, starts: [Int], values: [Double], averages: [StatsHistoryRange: [StatsPoint]], buckets: [StatsHistoryRange: [StatsHistoryBucket]], activities: [StatsActivity])
-    case comparison(StatsPeriodComparison, current: [StatsPoint], previous: [StatsPoint], band: StatsComparisonBand?, explorer: StatsComparisonExplorer)
-    case pace(StatsPace)
+    case comparison(StatsPeriodComparison, current: [StatsPoint], previous: [StatsPoint], band: StatsComparisonBand?, projection: StatsYearProjection?, explorer: StatsComparisonExplorer)
     case records(StatsRecords, allTime: StatsRecords, best30: [StatsMetric: StatsBestDays])
     case calendar(rolling: StatsCalendarSnapshot, years: [Int: StatsCalendarSnapshot])
     case mix([StatsShare], hours: Double, breakdown: [ActivityCategory: StatsTotals])
     case hilliness(StatsClimbing, activities: [StatsHillPoint], explorer: StatsHillinessExplorer)
-    case typical(StatsTypicalWeek)
     case unsupported
 }
 
-nonisolated struct StatsCalendarSnapshot: Sendable {
+nonisolated struct StatsCalendarSnapshot: Equatable, Sendable {
     let days: [Int: StatsCalendarDay]
     let months: [StatsCalendarMonth]
 }
 
-nonisolated struct StatsComparisonBand: Sendable {
-    struct Point: Identifiable, Sendable {
+nonisolated struct StatsComparisonBand: Equatable, Sendable {
+    struct Point: Identifiable, Equatable, Sendable {
         let x: Int
         let low: Double
         let high: Double
@@ -103,7 +99,7 @@ nonisolated extension StatsEngine {
         let metric = option.flatMap { StatsMetric(rawValue: $0.rawValue) } ?? .distance
         let date = StatsDates.parts(today), year = date.year!, month = date.month!
         switch tile {
-        case .thisWeek: return .week(thisWeek(today: today, metric: metric))
+        case .thisWeek: return .week(thisWeek(today: today, metric: metric), typical: typicalWeek(today: today))
         case .weeklyVolume:
             let series = weeklyVolume(today: today, metric: metric)
             let averages = Dictionary(uniqueKeysWithValues: StatsHistoryRange.allCases.map {
@@ -123,15 +119,15 @@ nonisolated extension StatsEngine {
             }
             let band = comparisonBand(today: today, metric: metric, monthly: true)
             return .comparison(monthComparison(today: today, metric: metric),
-                               current: points(first, today), previous: points(previous, first - 1), band: band,
+                               current: points(first, today), previous: points(previous, first - 1), band: band, projection: nil,
                                explorer: .month(monthExplorer(today: today, metric: metric, band: band)))
         case .yearToDate:
             let band = comparisonBand(today: today, metric: metric, monthly: false)
+            let projection = yearProjection(today: today, metric: metric)
             return .comparison(yearToDate(today: today, metric: metric),
                 current: cumulativeYearPoints(metric: metric, year: year, last: today),
-                previous: cumulativeYearPoints(metric: metric, year: year - 1, last: StatsDates.start(year: year) - 1), band: band,
-                explorer: .year(yearExplorer(today: today, metric: metric, band: band)))
-        case .yearPace: return .pace(yearPace(today: today, metric: metric))
+                previous: cumulativeYearPoints(metric: metric, year: year - 1, last: StatsDates.start(year: year) - 1), band: band, projection: projection,
+                explorer: .year(yearExplorer(today: today, metric: metric, band: band, projection: projection)))
         case .records: return .records(records(today: today), allTime: records(today: today, range: .allTime),
             best30: Dictionary(uniqueKeysWithValues: [StatsMetric.distance, .time, .elevation].map { ($0, best30Days(today: today, metric: $0)) }))
         case .activityCalendar:
@@ -146,14 +142,14 @@ nonisolated extension StatsEngine {
             let first = range == .allTime ? activities.map(\.day).min() ?? today : StatsDates.start(year: year)
             return .mix(sportMix(today: today, range: range), hours: sum(.time, first: first, last: today), breakdown: sportBreakdown(first: first, last: today))
         case .distanceVsElevation: return .hilliness(climbing(today: today), activities: hilliestActivities(today: today), explorer: hillinessExplorer(today: today))
-        case .typicalWeek: return .typical(typicalWeek(today: today))
-        case .totals, .best30Days, .restDays, .consistency, .speedTrend: return .unsupported
+        case .yearPace, .typicalWeek, .totals, .best30Days, .restDays, .consistency, .speedTrend: return .unsupported
         }
     }
 }
 
 /// Every published face is tagged with its scope and exact choice. Filtering,
 /// sign-out or a day rollover cannot briefly display the previous scope's values.
+/// A new library revision alone keeps them until their replacements are ready.
 struct StatsDashboardSource: Equatable {
     let scope: Int
     let revision: Int
@@ -162,6 +158,10 @@ struct StatsDashboardSource: Equatable {
     init(_ store: ActivityStore) {
         scope = store.mapContext.scopeRevision; revision = store.activitiesRevision
         filters = StatsFilterScope(store); today = store.stats.reportingDay
+    }
+    /// The same account, filters and day: only the library may have changed.
+    func showsSameView(as other: Self) -> Bool {
+        scope == other.scope && filters == other.filters && today == other.today
     }
 }
 struct StatsDashboardRequest: Equatable {
@@ -174,6 +174,9 @@ struct StatsDashboardRequest: Equatable {
 struct StatsDashboardFace {
     let option: StatsToggleOption?
     let result: StatsDashboardResult
+    /// Changes only with the values, so a refresh that recalculates the same
+    /// result does not redraw its tile.
+    let version: Int
 }
 
 /// Inspection choices outlive a detail destination and are shared with its source tile.
@@ -223,7 +226,9 @@ typealias StatsOpenActivity = (_ id: Int, _ among: [Int]) -> Void
         let source: StatsDashboardSource
         let option: StatsToggleOption?
         let result: StatsDashboardResult
+        let version: Int
     }
+    @ObservationIgnored private var lastVersion = 0
     private var entries: [StatsTileID: Entry] = [:]
     func option(_ id: StatsTileID) -> StatsToggleOption? { choices[id] ?? StatsDashboard.defaultOption(id) }
     func select(_ option: StatsToggleOption, for tile: StatsTileDefinition) {
@@ -239,33 +244,37 @@ typealias StatsOpenActivity = (_ id: Int, _ among: [Int]) -> Void
         return entry.result
     }
     func face(_ id: StatsTileID, source: StatsDashboardSource) -> StatsDashboardFace? {
-        // Retain only within the exact source. Filters, revisions and account
-        // changes must still hide obsolete values immediately.
-        guard let entry = entries[id], entry.source == source else { return nil }
-        return StatsDashboardFace(option: entry.option, result: entry.result)
+        // Filter, day and account changes hide obsolete values immediately. A
+        // sync keeps them on screen until the new ones replace them in place.
+        guard let entry = entries[id], entry.source.showsSameView(as: source) else { return nil }
+        return StatsDashboardFace(option: entry.option, result: entry.result, version: entry.version)
     }
+    private func nextVersion() -> Int { lastVersion += 1; return lastVersion }
     func load(store: ActivityStore, request: StatsDashboardRequest) async {
         guard request.canLoad else { return }
+        // Tiles already showing this view change together, once all are ready.
+        var refreshed: [StatsTileID: Entry] = [:]
         for id in StatsDashboard.ids {
             guard !Task.isCancelled, StatsDashboardSource(store) == request.source, choices == request.choices else { return }
             if result(id, source: request.source) != nil { continue }
             let option = option(id)
             guard case .dashboard(let result) = await store.stats.result(.dashboard(id, option), for: store),
                   !Task.isCancelled, StatsDashboardSource(store) == request.source, choices == request.choices else { return }
-            entries[id] = Entry(source: request.source, option: option, result: result)
+            let shown = entries[id].flatMap { $0.option == option && $0.source.showsSameView(as: request.source) ? $0 : nil }
+            if let shown {
+                refreshed[id] = Entry(source: request.source, option: option, result: result,
+                                      version: shown.result == result ? shown.version : nextVersion())
+            } else {
+                entries[id] = Entry(source: request.source, option: option, result: result, version: nextVersion())
+            }
             completedTiles.insert(id)
         }
+        if !refreshed.isEmpty { entries.merge(refreshed) { $1 } }
     }
 }
 
 /// Calendar coordinates are wall-clock dates; never format them in the viewer's timezone.
 enum StatsDisplay {
-    static func dailyRate(_ value: Double, locale: Locale = .current) -> String {
-        if value != 0 && abs(value) < 1 {
-            return value.formatted(.number.precision(.significantDigits(1...2)).locale(locale))
-        }
-        return number(value, decimals: 1, locale: locale)
-    }
     /// Explicit ticks let labels use the actual interval after unit conversion.
     static func axisTicks(maximum: Double, count: Int = 3) -> [Double] {
         guard maximum.isFinite, maximum > 0, count > 0 else { return [0] }

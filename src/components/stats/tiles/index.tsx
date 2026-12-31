@@ -38,7 +38,6 @@ import { openActivityInspection } from '~/lib/browsing-history';
 import { bentoRowMinimums, placeBento } from '~/lib/stats/bento';
 import { isStatsHistoryLoading } from '~/lib/stats/loading';
 import { type StatsActivity } from '~/lib/stats/tile-data';
-import { createStatsTileModels } from '~/lib/stats/tile-models';
 import { localToday } from '~/lib/stats/tile-series';
 import { cn } from '~/lib/utils';
 import {
@@ -120,11 +119,10 @@ export default function StatsTiles() {
       ) : (
         <>
           {(query.isFetching || query.hasNextPage) && (
-            <p
-              role="status"
-              className="px-4 py-2 text-xs text-muted-foreground"
-            >
-              Loading more history; comparisons may be incomplete.
+            // Spoken only: a visible line would push the dashboard down and
+            // back up with every background refresh.
+            <p role="status" className="sr-only">
+              Loading more history
             </p>
           )}
           <div className="min-h-0 flex-1">
@@ -204,10 +202,6 @@ export function StatsTileGrid({
   }, []);
   const units = useDisplayUnits();
   const dateFormat = useDateFormat();
-  const models = useMemo(
-    () => createStatsTileModels(activities, reportingDay ?? today),
-    [activities, reportingDay, today],
-  );
   const context: TileContext = useMemo(
     () => ({
       activities,
@@ -219,11 +213,9 @@ export function StatsTileGrid({
       availableWidth,
       selectedActivityId,
       palette: tilePalette(resolvedTheme === 'dark'),
-      models,
     }),
     [
       activities,
-      models,
       today,
       reportingDay,
       units,

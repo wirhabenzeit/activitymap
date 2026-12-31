@@ -36,7 +36,7 @@ nonisolated enum StatsDates {
 
 /// Only metadata crosses to aggregation work. No coordinates, stream/photo
 /// metadata, loaders, API clients or managed persistence objects are retained.
-nonisolated struct StatsActivity: Sendable {
+nonisolated struct StatsActivity: Equatable, Sendable {
     let id: Int?
     let name: String
     let sport: ActivityCategory
@@ -111,24 +111,31 @@ nonisolated struct StatsPeriodComparison: Equatable, Sendable {
     }
 }
 nonisolated struct StatsWeek: Equatable, Sendable { let start: Int; let activeDays: Int; let partial: Bool }
-nonisolated struct StatsThisWeek: Sendable { let days: [Double?]; let current: Double; let typical: Double }
+nonisolated struct StatsThisWeek: Equatable, Sendable {
+    let days: [Double?]; let current: Double; let typical: Double
+    /// Each weekday's mean over the same full weeks, Monday first.
+    let typicalDays: [Double]
+}
+/// The dotted rest of the year in Year to date. `seasonalYears` counts the
+/// past years behind its shape; 0 continues at this year's daily average.
+nonisolated struct StatsYearProjection: Equatable, Sendable { let total: Double; let seasonalYears: Int; let points: [StatsPoint] }
 nonisolated struct StatsPace: Sendable { let current: Double; let perDay: Double; let projected: Double; let lastYear: Double }
 nonisolated struct StatsConsistency: Sendable { let activeDaysPerWeek: Double; let currentStreak: Int; let solidWeeks: Int }
-nonisolated struct StatsTypicalWeek: Sendable { let totals: StatsTotals; let activeDays: Double }
-nonisolated struct StatsShare: Sendable { let sport: ActivityCategory; let share: Double }
-nonisolated struct StatsRecord: Sendable { let value: Double; let day: Int; let activityID: Int?; let name: String; let sport: ActivityCategory }
-nonisolated struct StatsWeekRecord: Sendable { let value: Double; let weekStart: Int }
-nonisolated struct StatsRecords: Sendable {
+nonisolated struct StatsTypicalWeek: Equatable, Sendable { let totals: StatsTotals; let activeDays: Double }
+nonisolated struct StatsShare: Equatable, Sendable { let sport: ActivityCategory; let share: Double }
+nonisolated struct StatsRecord: Equatable, Sendable { let value: Double; let day: Int; let activityID: Int?; let name: String; let sport: ActivityCategory }
+nonisolated struct StatsWeekRecord: Equatable, Sendable { let value: Double; let weekStart: Int }
+nonisolated struct StatsRecords: Equatable, Sendable {
     let activities: [StatsMetric: StatsRecord]
     let biggestWeek: StatsWeekRecord?
     var rankings: [StatsMetric: [StatsRecord]] = [:]
     var biggestWeeks: [StatsWeekRecord] = []
 }
-nonisolated struct StatsBestDays: Sendable { let total: Double; let start: Int; let end: Int; let current: Double; var hasCompleteWindow: Bool { end - start == 29 } }
+nonisolated struct StatsBestDays: Equatable, Sendable { let total: Double; let start: Int; let end: Int; let current: Double; var hasCompleteWindow: Bool { end - start == 29 } }
 /// `incomplete`: the current period, or the one in which the history begins partway through.
-nonisolated struct StatsHistoryBucket: Sendable { let start: Int; let end: Int; let total: Double; let bySport: [ActivityCategory: Double]; var incomplete = false }
-nonisolated struct StatsCalendarMonth: Sendable { let start: Int; let length: Int; let first: Int; let last: Int }
-nonisolated struct StatsCalendarDay: Sendable {
+nonisolated struct StatsHistoryBucket: Equatable, Sendable { let start: Int; let end: Int; let total: Double; let bySport: [ActivityCategory: Double]; var incomplete = false }
+nonisolated struct StatsCalendarMonth: Equatable, Sendable { let start: Int; let length: Int; let first: Int; let last: Int }
+nonisolated struct StatsCalendarDay: Equatable, Sendable {
     let activities: [StatsActivity]; let dominantSport: ActivityCategory; let mixed: Bool; let totals: StatsTotals
     /// The runner-up sport of a mixed day by moving time, with the dominant sport's tie-break.
     var secondSport: ActivityCategory? {
@@ -138,9 +145,14 @@ nonisolated struct StatsCalendarDay: Sendable {
         }?.key
     }
 }
-nonisolated struct StatsPoint: Sendable { let x: Int; let y: Double }
-nonisolated struct StatsHillPoint: Sendable { let activity: StatsActivity; let distance: Double; let elevation: Double; var metersPerKm: Double { elevation / distance } }
-nonisolated struct StatsClimbing: Sendable { let current: Double; let previous: Double; let months: [(monthStart: Int, rate: Double)] }
+nonisolated struct StatsPoint: Equatable, Sendable { let x: Int; let y: Double }
+nonisolated struct StatsHillPoint: Equatable, Sendable { let activity: StatsActivity; let distance: Double; let elevation: Double; var metersPerKm: Double { elevation / distance } }
+nonisolated struct StatsClimbing: Equatable, Sendable {
+    let current: Double; let previous: Double; let months: [(monthStart: Int, rate: Double)]
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.current == rhs.current && lhs.previous == rhs.previous && lhs.months.elementsEqual(rhs.months, by: ==)
+    }
+}
 nonisolated enum StatsHistoryRange: String, CaseIterable, Hashable, Sendable { case weeks, months, years }
 
 /// One immutable index per authorized metadata/filter revision. Day and sport
@@ -246,8 +258,11 @@ nonisolated struct StatsEngine: Sendable {
     func thisWeek(today: Int, metric: StatsMetric) -> StatsThisWeek {
         let monday = StatsDates.monday(today), weekday = today - monday
         let values: [Double?] = (0..<7).map { $0 <= weekday ? (days[monday + $0]?.totals[metric] ?? 0) : nil }
-        let typical = (1...11).reduce(0.0) { $0 + sum(metric, first: monday - $1 * 7, last: monday - $1 * 7 + weekday) } / 11
-        return .init(days: values, current: values.compactMap { $0 }.reduce(0, +), typical: typical)
+        let typicalDays = (0..<7).map { index in
+            (1...11).reduce(0.0) { $0 + (days[monday - $1 * 7 + index]?.totals[metric] ?? 0) } / 11
+        }
+        return .init(days: values, current: values.compactMap { $0 }.reduce(0, +),
+                     typical: typicalDays[...weekday].reduce(0, +), typicalDays: typicalDays)
     }
     func weeklyVolume(today: Int, metric: StatsMetric, weeks: Int = 12) -> (weekStarts: [Int], values: [Double]) {
         let starts = (0..<max(1, weeks)).map { StatsDates.monday(today) + ($0 - max(1, weeks) + 1) * 7 }
@@ -360,6 +375,32 @@ nonisolated struct StatsEngine: Sendable {
             let c = StatsDates.parts(first + index)
             return .init(x: StatsDates.start(year: 2000, month: c.month!, date: c.day!) - reference, y: value)
         }
+    }
+    /// Where this year is heading; shared/stats-rules.md pins the rules. The rest
+    /// of the year follows the mean shape of up to five past full years, so a
+    /// winter sport does not promise a winter's pace through the summer.
+    func yearProjection(today: Int, metric: StatsMetric) -> StatsYearProjection? {
+        let lastX = 365, year = StatsDates.parts(today).year!, first = StatsDates.start(year: year)
+        // January says too little about a year, and 31 December needs no forecast.
+        guard let now = cumulativeYearPoints(metric: metric, year: year, last: today).last,
+              now.x >= 31, now.x < lastX, now.y > 0, let firstDay = orderedDays.first else { return nil }
+        let shapes: [[Int: Double]] = (1...5).map { year - $0 }.filter { firstDay <= StatsDates.start(year: $0) }.compactMap { past in
+            let points = cumulativeYearPoints(metric: metric, year: past, last: StatsDates.start(year: past + 1) - 1)
+            guard let total = points.last?.y, total > 0 else { return nil }
+            return Dictionary(uniqueKeysWithValues: points.map { ($0.x, $0.y / total) })
+        }
+        // 29 February uses 28 February in other years.
+        func share(_ x: Int) -> Double { shapes.reduce(0) { $0 + ($1[x] ?? $1[x - 1] ?? 0) } / Double(shapes.count) }
+        // Dividing by a tiny share would blow a few early activities up into a
+        // record year; below 5% the past years do not say enough yet.
+        if !shapes.isEmpty, share(now.x) >= 0.05 {
+            let total = now.y / share(now.x)
+            return .init(total: total, seasonalYears: shapes.count, points: (now.x...lastX).map { .init(x: $0, y: total * share($0)) })
+        }
+        let total = now.y / Double(today - first + 1) * Double(StatsDates.start(year: year + 1) - first)
+        return .init(total: total, seasonalYears: 0, points: (now.x...lastX).map {
+            .init(x: $0, y: now.y + (total - now.y) * Double($0 - now.x) / Double(lastX - now.x))
+        })
     }
     func volumeHistory(today: Int, metric: StatsMetric, range: StatsHistoryRange, page: Int = 0, leadingPeriods: Int = 0) -> [StatsHistoryBucket] {
         let c = StatsDates.parts(today), firstYear = StatsDates.parts(min(orderedDays.first ?? today, today)).year!

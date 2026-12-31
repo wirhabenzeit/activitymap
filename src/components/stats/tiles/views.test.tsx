@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-
 import test from 'node:test';
+
 import { type ReactElement, createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -12,7 +12,7 @@ import { statsCapabilitiesSchema } from '../../../../scripts/lib/stats-parity-sc
 import { WeekdayRows } from './calendar';
 import { PlainBars } from './charts';
 import { focusTiles } from './focus';
-import { formatDailyRate, statsFormat, tilePalette } from './format';
+import { statsFormat, tilePalette } from './format';
 import { type TileContext, tileView } from './tiles';
 
 void test('the shared capability matrix matches actual visible and expandable web tiles', () => {
@@ -21,7 +21,7 @@ void test('the shared capability matrix matches actual visible and expandable we
   );
   assert.equal(
     contract.tiles.filter((tile) => tile.visibility === 'visible').length,
-    10,
+    8,
   );
   for (const tile of contract.tiles) {
     const view = tileView(tile.id as (typeof statsTiles)[number]['id']);
@@ -105,17 +105,31 @@ void test('all declared options have renderable summaries and periods', () => {
   }
 });
 
-void test('consistency is retired while Typical week retains activity frequency', () => {
-  assert.equal(tileView('consistency'), null);
-  assert.equal(tileView('restDays'), null);
-  const html = renderToStaticMarkup(
-    createElement(
-      'div',
-      null,
-      tileView('typicalWeek')!.summary(context, undefined)!.sub,
-    ),
-  );
-  assert.match(html, /active days/);
+void test('This week marks typical weekdays and lists the weekly averages when expanded', () => {
+  for (const id of [
+    'consistency',
+    'restDays',
+    'typicalWeek',
+    'yearPace',
+  ] as const)
+    assert.equal(tileView(id), null, id);
+  const view = tileView('thisWeek')!;
+  const render = (expanded: boolean) =>
+    renderToStaticMarkup(
+      view.face(context, 'distance', expanded) as ReactElement,
+    );
+  assert.match(render(false), /Lines: a typical day/);
+  assert.doesNotMatch(render(false), /Your typical week/);
+  const detail = render(true);
+  assert.match(detail, /Average of your last 11 full weeks/);
+  for (const label of [
+    'Moving time',
+    'Active days',
+    'Distance',
+    'Elevation',
+    'Activities',
+  ])
+    assert.match(detail, new RegExp(`>${label}<`));
 });
 
 void test('all-time sport mix uses the same range for summary, chart and table', () => {
@@ -340,17 +354,23 @@ void test('records avoid percentages when a complete window has no recorded metr
   assert.doesNotMatch(html, /NaN|Infinity|%/);
 });
 
-void test('projection headline is the year-end total rather than its daily rate', () => {
-  const summary = tileView('yearPace')!.summary(
-    {
-      ...context,
-      today: dayFromISODate('2026-01-10'),
-      activities: [make('2026-01-01', 'run')],
-    },
-    'distance',
-  )!;
-  assert.equal(summary.value, '365');
-  assert.equal(summary.unit, 'km projected');
+void test('expanded Year to date explains where its dotted line leads', () => {
+  const view = tileView('yearToDate')!;
+  const render = (activities: StatsActivity[]) =>
+    renderToStaticMarkup(
+      view.detail!({ ...context, activities }, 'count') as ReactElement,
+    );
+  // Half of 2025's activities came by 1 September, so two become four.
+  const seasonal = render([
+    make('2025-01-01', 'run'),
+    make('2025-12-01', 'run'),
+    make('2026-01-01', 'run'),
+    make('2026-02-01', 'run'),
+  ]);
+  assert.match(seasonal, /data-explorer-projection/);
+  assert.match(seasonal, /about 4 .*average shape of your past full years/);
+  assert.match(render([make('2026-01-01', 'run')]), /daily average/);
+  assert.doesNotMatch(render([]), /data-explorer-projection|Dotted line/);
 });
 
 void test('expanded training history exposes bounded presets and period totals', () => {
@@ -552,27 +572,6 @@ void test('sport mix names every represented sport and retains useful phone deta
   );
 });
 
-void test('projection keeps small daily rates and Typical week preserves its full-week context', () => {
-  assert.equal(formatDailyRate(0.9), '0.9');
-  assert.equal(formatDailyRate(0.04), '0.04');
-  assert.equal(formatDailyRate(36.34), '36.3');
-  const pace = tileView('yearPace')!;
-  const html = renderToStaticMarkup(
-    pace.face(context, 'distance', false) as ReactElement,
-  );
-  assert.match(html, /Projected/);
-  assert.match(html, /So far/);
-  assert.match(html, /Daily average/);
-  assert.equal(pace.expandable, false);
-  const typical = tileView('typicalWeek')!;
-  assert.equal(
-    typical.period(context, undefined),
-    'Per week · last 11 full weeks',
-  );
-  assert.match(typical.summary(context, undefined)!.value, /\d+\.\d$/);
-  assert.equal(typical.expandable, false);
-});
-
 void test('Records detail starts in the current year and calendar names minority sports', () => {
   const sample = {
     ...context,
@@ -607,8 +606,8 @@ void test('imperial preferences reach Stats headlines, records and calendar acce
     units: 'imperial',
     dateFormat: 'iso',
   };
-  const projection = tileView('yearPace')!.summary(sample, 'distance')!;
-  assert.equal(projection.unit, 'mi projected');
+  const week = tileView('thisWeek')!.summary(sample, 'distance')!;
+  assert.equal(week.unit, 'mi so far');
   const records = renderToStaticMarkup(
     tileView('records')!.detail!(sample, undefined) as ReactElement,
   );

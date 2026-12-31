@@ -6,15 +6,11 @@
       "id": "thisWeek",
       "group": "now",
       "visibility": "visible",
-      "expandable": false,
-      "options": [
-        "distance",
-        "time",
-        "elevation"
-      ],
+      "expandable": true,
+      "options": ["distance", "time", "elevation"],
       "defaultOption": "distance",
-      "compact": "Monday-first daily values; sum so far versus typical same weekday.",
-      "expanded": "No expansion.",
+      "compact": "Monday-first daily values with a marker for each weekday's average; sum so far versus typical same weekday.",
+      "expanded": "Larger daily bars with the same markers; averages of moving time, active days, distance, elevation and activities over eleven full weeks.",
       "nativeOwner": 263,
       "uiOwner": 265
     },
@@ -23,12 +19,7 @@
       "group": "now",
       "visibility": "visible",
       "expandable": true,
-      "options": [
-        "distance",
-        "time",
-        "elevation",
-        "count"
-      ],
+      "options": ["distance", "time", "elevation", "count"],
       "defaultOption": "distance",
       "compact": "Month-to-date comparison with prior month capped at its last day; 5th–95th percentile band across completed historical months.",
       "expanded": "Current/prior-month cumulative curves and historical percentile band; daily sport bars with selected-day activity inspection; active days, activity count and measured-activity average; recent twelve same-date and completed-month totals. No past-month selector.",
@@ -40,12 +31,7 @@
       "group": "now",
       "visibility": "visible",
       "expandable": true,
-      "options": [
-        "distance",
-        "time",
-        "elevation",
-        "count"
-      ],
+      "options": ["distance", "time", "elevation", "count"],
       "defaultOption": "distance",
       "compact": "Last-28-day headline versus prior 28 days; 12-week trend with four-full-week average.",
       "expanded": "By week (last 12 weeks), By month (last 12 months), By year (all available years); stacked area by sport, four-completed-period average including offscreen history, lighter incomplete-period shading, and period totals by sport visible without a disclosure at every width. No historical-window or chart-type picker.",
@@ -57,31 +43,22 @@
       "group": "thisYear",
       "visibility": "visible",
       "expandable": true,
-      "options": [
-        "distance",
-        "time",
-        "elevation",
-        "count"
-      ],
+      "options": ["distance", "time", "elevation", "count"],
       "defaultOption": "distance",
-      "compact": "Year-to-date headline versus same date last year; cumulative calendar-aligned curves with a min–max band across completed prior years.",
-      "expanded": "Current/prior-year calendar-aligned curves and historical min–max band; paired monthly totals by sport through the reporting month; recorded-year same-date and completed totals. Current month compares through the same date, clamping leap days.",
+      "compact": "Year-to-date headline versus same date last year; cumulative calendar-aligned curves with a min–max band across completed prior years. A dotted continuation leads to the expected year-end total.",
+      "expanded": "Current/prior-year calendar-aligned curves and historical min–max band; paired monthly totals by sport through the reporting month; recorded-year same-date and completed totals. Current month compares through the same date, clamping leap days. The dotted continuation, its expected total and what it assumes.",
       "nativeOwner": 363,
       "uiOwner": 363
     },
     {
       "id": "yearPace",
       "group": "thisYear",
-      "visibility": "visible",
+      "visibility": "notRendered",
       "expandable": false,
-      "options": [
-        "distance",
-        "time",
-        "elevation"
-      ],
+      "options": ["distance", "time", "elevation"],
       "defaultOption": "distance",
-      "compact": "Projected year-end total with a labelled current/projection/previous-year reference bar; daily rates preserve small nonzero values.",
-      "expanded": "No expansion.",
+      "compact": "Not drawn. Year to date shows the expected year-end total.",
+      "expanded": "Calculation remains fixture-backed; not an extra native display requirement.",
       "nativeOwner": 263,
       "uiOwner": 265
     },
@@ -102,12 +79,7 @@
       "group": "thisYear",
       "visibility": "notRendered",
       "expandable": false,
-      "options": [
-        "distance",
-        "time",
-        "elevation",
-        "count"
-      ],
+      "options": ["distance", "time", "elevation", "count"],
       "defaultOption": "distance",
       "compact": "Not drawn; totals are represented by other tiles.",
       "expanded": "No separate tile.",
@@ -119,12 +91,7 @@
       "group": "patterns",
       "visibility": "visible",
       "expandable": true,
-      "options": [
-        "sport",
-        "distance",
-        "time",
-        "elevation"
-      ],
+      "options": ["sport", "distance", "time", "elevation"],
       "defaultOption": "sport",
       "compact": "Inclusive rolling year with year-qualified month labels, sport or numeric colouring, complete compact legend, striped mixed-sport days and accessible day inspection.",
       "expanded": "Rolling or selected calendar year with previous/next controls, direct cell inspection with a contrasting selected-day outline and inline activities with detail links. A collapsed-cell selection expands the tile. Keyboard/VoiceOver selection remains available; no separate date picker, popup or duplicate horizontal day strip.",
@@ -136,12 +103,9 @@
       "group": "patterns",
       "visibility": "notRendered",
       "expandable": false,
-      "options": [
-        "last12Weeks",
-        "last52Weeks"
-      ],
+      "options": ["last12Weeks", "last52Weeks"],
       "defaultOption": "last12Weeks",
-      "compact": "Not drawn. Active days per week remains in Typical week; Activity calendar shows the pattern.",
+      "compact": "Not drawn. Active days per week remains in expanded This week; Activity calendar shows the pattern.",
       "expanded": "No standalone Consistency tile.",
       "nativeOwner": 263,
       "uiOwner": 265
@@ -151,10 +115,7 @@
       "group": "patterns",
       "visibility": "visible",
       "expandable": true,
-      "options": [
-        "currentYear",
-        "allTime"
-      ],
+      "options": ["currentYear", "allTime"],
       "defaultOption": "currentYear",
       "compact": "Moving-time shares in one stacked bar, complete wrapping sport legend and single-sport explanation.",
       "expanded": "Sport share, moving time, activity count, distance and climb in phone rows or a wide table.",
@@ -176,12 +137,12 @@
     {
       "id": "typicalWeek",
       "group": "patterns",
-      "visibility": "visible",
+      "visibility": "notRendered",
       "expandable": false,
       "options": [],
       "defaultOption": null,
-      "compact": "Moving hours and active days to one decimal, plus compact distance/climb/activity means over eleven full weeks.",
-      "expanded": "No expansion.",
+      "compact": "Not drawn. This week marks each typical weekday and lists the weekly averages when expanded.",
+      "expanded": "No standalone Typical week tile.",
       "nativeOwner": 263,
       "uiOwner": 265
     },
@@ -190,11 +151,7 @@
       "group": "patterns",
       "visibility": "inRecords",
       "expandable": false,
-      "options": [
-        "distance",
-        "time",
-        "elevation"
-      ],
+      "options": ["distance", "time", "elevation"],
       "defaultOption": "distance",
       "compact": "Not drawn separately; values appear in expanded Records.",
       "expanded": "Before Jan 30 explain no full window, without presenting partial comparison.",
@@ -208,7 +165,7 @@
       "expandable": false,
       "options": [],
       "defaultOption": null,
-      "compact": "Not drawn. Activity frequency remains in Typical week and Activity calendar.",
+      "compact": "Not drawn. Activity frequency remains in expanded This week and Activity calendar.",
       "expanded": "Calculation remains fixture-backed; not an extra native display requirement.",
       "nativeOwner": 263,
       "uiOwner": 265
@@ -218,10 +175,7 @@
       "group": "patterns",
       "visibility": "unspecified",
       "expandable": false,
-      "options": [
-        "last12Months",
-        "allTime"
-      ],
+      "options": ["last12Months", "allTime"],
       "defaultOption": "last12Months",
       "compact": "Unspecified optional analytics, not drawn.",
       "expanded": "Requires a separately accepted rule/fixture before implementation.",

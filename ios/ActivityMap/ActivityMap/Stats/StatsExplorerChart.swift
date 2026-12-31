@@ -52,6 +52,8 @@ struct StatsExplorerChart: View {
     var barTitle: String? = nil
     var lines: [StatsExplorerLine] = []
     var band: [StatsExplorerBandPoint] = []
+    /// Continues the current line, dotted, to its expected total.
+    var projection: [(x: Double, y: Double)] = []
     let columns: [StatsExplorerColumn]
     let domain: ClosedRange<Double>
     let ticks: [StatsExplorerTick]
@@ -76,7 +78,7 @@ struct StatsExplorerChart: View {
     /// The chart's own labels stop growing early; headings, lists and controls scale fully.
     private var scale: Double { typeSize.isAccessibilitySize ? 1.3 : 1 }
     private var lineMaximum: Double {
-        max(1, lines.flatMap { $0.points.map(\.y) }.max() ?? 0, band.map(\.high).max() ?? 0) * 1.06
+        max(1, lines.flatMap { $0.points.map(\.y) }.max() ?? 0, band.map(\.high).max() ?? 0, projection.map(\.y).max() ?? 0) * 1.06
     }
     private var barMaximum: Double {
         max(1, columns.flatMap { [$0.total, $0.previousTotal ?? 0] }.max() ?? 0, trend.map(\.y).max() ?? 0) * 1.08
@@ -177,12 +179,28 @@ struct StatsExplorerChart: View {
                         .foregroundStyle(Color.primary)
                         .annotation(position: annotationPosition(line, last: last), spacing: 3,
                                     overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                            Text(line.current ? "\(line.label) · \(formatValue(last.y))" : line.label)
+                            Text(endpointLabel(line, last: last))
                                 .font(.caption2.weight(line.current ? .semibold : .regular))
                                 .foregroundStyle(line.current ? Color.primary : Color.secondary)
                         }
                         .accessibilityHidden(true)
                 }
+            }
+            if let last = projection.last {
+                ForEach(Array(projection.enumerated()), id: \.offset) { _, point in
+                    LineMark(x: .value("Day", point.x), y: .value("Total", point.y), series: .value("Series", "Expected"))
+                        .foregroundStyle(Color.primary)
+                        .lineStyle(StrokeStyle(lineWidth: 2.25, lineCap: .round, dash: [0.5, 5]))
+                        .accessibilityHidden(true)
+                }
+                PointMark(x: .value("Day", last.x), y: .value("Total", last.y))
+                    .symbolSize(24)
+                    .foregroundStyle(Color.primary)
+                    .annotation(position: expectedPosition(last), spacing: 3,
+                                overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
+                        Text(formatValue(last.y)).font(.caption2.weight(.semibold))
+                    }
+                    .accessibilityHidden(true)
             }
             if let selectedCenter { cursor(selectedCenter) }
         }
@@ -195,12 +213,33 @@ struct StatsExplorerChart: View {
         .chartOverlay { tapLayer($0) }
     }
 
+    /// With an expected total to name as well, the current line keeps just its
+    /// year; the headline has its value. Late in the year only one label fits.
+    private func endpointLabel(_ line: StatsExplorerLine, last: (x: Double, y: Double)) -> String {
+        guard line.current else { return line.label }
+        guard !projection.isEmpty else { return "\(line.label) · \(formatValue(last.y))" }
+        return last.x > domain.lowerBound + (domain.upperBound - domain.lowerBound) * 0.8 ? "" : line.label
+    }
+
     /// The current line's label sits on the side away from the comparison line.
     private func annotationPosition(_ line: StatsExplorerLine, last: (x: Double, y: Double)) -> AnnotationPosition {
+        if line.current, !projection.isEmpty {
+            // The expected total continues to the right: sit on the side away
+            // from the comparison line, but never on the date axis.
+            let past = lines.first { !$0.current }?.points.first { $0.x >= last.x }
+            return (past.map { $0.y > last.y } ?? false) && last.y > lineMaximum * 0.15 ? .bottom : .top
+        }
         let others = lines.filter { $0.key != line.key }.compactMap(\.points.last)
         guard let other = others.first, abs(other.x - last.x) < (domain.upperBound - domain.lowerBound) * 0.25,
               abs(other.y - last.y) / lineMaximum < 0.2 else { return .top }
         return (last.y >= other.y) == line.current ? .top : .bottom
+    }
+
+    /// The comparison year's name sits above its own end; stay clear of it.
+    private func expectedPosition(_ last: (x: Double, y: Double)) -> AnnotationPosition {
+        guard let past = lines.first(where: { !$0.current })?.points.last else { return .top }
+        let gap = (past.y - last.y) / lineMaximum
+        return gap > -0.12 && gap < 0.16 ? (gap > 0 ? .bottom : .top) : .top
     }
 
     // MARK: Bars

@@ -37,13 +37,6 @@ export function formatMetric(
 export const formatHilliness = (metersPerKm: number, locale = 'en') =>
   number(locale, 1).format(metersPerKm);
 
-export const formatDailyRate = (value: number, locale = 'en') =>
-  value !== 0 && Math.abs(value) < 1
-    ? numberFormatter(locale, {
-        maximumSignificantDigits: 2,
-      }).format(value)
-    : number(locale, 1).format(value);
-
 export function formatWithUnit(
   value: number,
   metric: StatsMetric,
@@ -180,8 +173,6 @@ export function statsFormat(units: UnitSystem = 'metric', locale = 'en') {
         units === 'metric' ? 1 : METRES_PER_MILE / 1000 / METRES_PER_FOOT;
       return formatShort(value * scale, step * scale, locale);
     },
-    formatDailyRate: (value: number, metric: StatsMetric = 'count') =>
-      formatDailyRate(convert(value, metric), locale),
     formatHilliness: (value: number) =>
       formatHilliness(
         units === 'metric'

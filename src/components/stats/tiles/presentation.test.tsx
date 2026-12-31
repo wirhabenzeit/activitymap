@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
-
 import test from 'node:test';
+
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-
-import { createStatsTileModels } from '~/lib/stats/tile-models';
 
 import fixture from '../../../../shared/stats-presentation-fixtures.v1.json';
 import { StatsChoices } from './choices';
@@ -50,32 +48,4 @@ void test('compact choice faces stay separate from their larger touch targets', 
       assert.equal((html.match(/min-w-7/g) ?? []).length, 2);
     }
   }
-});
-void test('summary and face share one projection derivation without retaining another library owner', () => {
-  let calls = 0;
-  const models = createStatsTileModels([], 20000, () => {
-    calls++;
-    return { current: 1, perDay: 0.1, projected: 36.5, lastYear: 10 };
-  });
-  const context = {
-    activities: [],
-    today: 20000,
-    palette: tilePalette(false),
-    models,
-  };
-  tileView('yearPace')!.summary(context, 'distance');
-  void tileView('yearPace')!.face(context, 'distance', false);
-  assert.equal(calls, 1);
-  models.yearPace('time');
-  assert.equal(calls, 2);
-  const replacement = createStatsTileModels([], 20001, () => {
-    calls++;
-    return { current: 1, perDay: 0.1, projected: 36.5, lastYear: 10 };
-  });
-  replacement.yearPace('distance');
-  assert.equal(
-    calls,
-    3,
-    'A different screen/data/day lifetime never reuses stale analytics',
-  );
 });

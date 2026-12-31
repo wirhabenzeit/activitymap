@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-
 import test from 'node:test';
+
 import { type z } from 'zod';
 
 import { type Activity } from '~/server/records';
@@ -20,6 +20,7 @@ import { calendarDays, periodComparisons, volumeHistory } from './history';
 import { monthActivityRhythm, yearMonthlyRhythm } from './period-rhythm';
 import * as data from './tile-data';
 import * as series from './tile-series';
+import { yearProjection } from './year-projection';
 
 const corpus = statsParitySchema.parse(
   JSON.parse(readFileSync('shared/stats-parity-fixtures.v1.json', 'utf8')),
@@ -101,6 +102,23 @@ function run(
       return data.typicalWeek(activities, today);
     case 'yearPace':
       return data.yearPace(activities, today, metric);
+    case 'yearProjection': {
+      const projection = yearProjection(activities, today, metric);
+      if (!projection) return null;
+      const { points } = projection;
+      const at = new Map(points.map((point) => [point.x, point.y]));
+      return {
+        total: projection.total,
+        seasonalYears: projection.seasonalYears,
+        days: points.length,
+        first: points[0]!.y,
+        last: points.at(-1)!.y,
+        // On the leap reference year, like every year comparison.
+        monthStarts: Array.from({ length: 12 }, (_, month) =>
+          at.get(series.monthStart(2000, month) - series.yearStart(2000)),
+        ).filter((value) => value !== undefined),
+      };
+    }
     case 'sportMix':
       return data.sportMix(
         activities,

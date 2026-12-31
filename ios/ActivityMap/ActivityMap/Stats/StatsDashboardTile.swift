@@ -15,7 +15,15 @@ extension StatsDashboardTile {
     }
 }
 
-struct StatsDashboardTile: View {
+/// Equatable, so a sync that leaves a tile's values alone does not redraw its
+/// charts. The closures are left out: they only reach the shared dashboard.
+struct StatsDashboardTile: View, Equatable {
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.tile.id == rhs.tile.id && lhs.option == rhs.option && lhs.displayed?.version == rhs.displayed?.version
+            && lhs.today == rhs.today && lhs.expanded == rhs.expanded && lhs.filtered == rhs.filtered
+            && lhs.detailScreen == rhs.detailScreen && lhs.inspection === rhs.inspection
+    }
+
     @Environment(DisplayPreferences.self) private var preferences: DisplayPreferences?
     private var units: UnitSystem { preferences?.units ?? .metric }
     @Environment(\.locale) private var locale
@@ -62,12 +70,12 @@ struct StatsDashboardTile: View {
         }
         return $volumeRange
     }
-    private var pilot: Bool { [StatsTileID.thisWeek, .weeklyVolume, .monthVsLastMonth, .yearToDate, .distanceVsElevation, .sportMix, .yearPace, .typicalWeek, .records, .activityCalendar].contains(tile.id) }
+    private var pilot: Bool { [StatsTileID.thisWeek, .weeklyVolume, .monthVsLastMonth, .yearToDate, .distanceVsElevation, .sportMix, .records, .activityCalendar].contains(tile.id) }
     private var displayedOption: StatsToggleOption? { displayed?.option ?? option }
     private var metric: StatsMetric { displayedOption.flatMap { StatsMetric(rawValue: $0.rawValue) } ?? .distance }
     private var year: Int { StatsDates.parts(today).year! }
     private var headlineControls: Bool {
-        !expanded && [.weeklyVolume, .monthVsLastMonth, .yearToDate, .yearPace].contains(tile.id)
+        !expanded && [.weeklyVolume, .monthVsLastMonth, .yearToDate].contains(tile.id)
     }
     private var period: String {
         switch tile.id {
@@ -76,17 +84,15 @@ struct StatsDashboardTile: View {
         case .weeklyVolume: expanded ? "" : "Last 28 days · 12-week trend"
         case .monthVsLastMonth: expanded ? "" : "\(comparisonLabels.current) so far · vs \(comparisonLabels.previous)"
         case .yearToDate: expanded ? "" : "\(year.formatted(.number.grouping(.never).locale(locale))) so far · vs \((year - 1).formatted(.number.grouping(.never).locale(locale)))"
-        case .yearPace: "\(year.formatted(.number.grouping(.never).locale(locale))) projection"
         case .records: expanded ? "Personal bests" : "This year"
         case .activityCalendar: ""
         case .sportMix: !expanded ? "Moving time" : displayedOption == .allTime ? "All time by moving time" : "\(year.formatted(.number.grouping(.never).locale(locale))) by moving time"
-        case .typicalWeek: "Per week · last 11 full weeks"
         default: expanded ? "" : "Last 12 months"
         }
     }
 
     private var comparisonPeriods: StatsComparisonPeriods {
-        if let displayed, case .comparison(let values, _, _, _, _) = displayed.result, let periods = values.periods { return periods }
+        if let displayed, case .comparison(let values, _, _, _, _, _) = displayed.result, let periods = values.periods { return periods }
         return .make(today: today, monthly: tile.id != .yearToDate)
     }
     private var comparisonLabels: (current: String, previous: String) {
@@ -165,20 +171,23 @@ struct StatsDashboardTile: View {
 
     @ViewBuilder private func face(_ result: StatsDashboardResult) -> some View {
         switch result {
-        case .week(let week):
+        case .week(let week, let typical):
             headline(week.current, metric: metric, suffix: " so far")
             comparison(.init(current: week.current, previous: week.typical),
                        context: today == StatsDates.monday(today)
                            ? String(localized: AppMessages.statsThisWeekTypicalFirstDay(StatsDisplay.weekday(today, locale: locale, width: .wide), locale: locale))
                            : String(localized: AppMessages.statsThisWeekTypicalRange(StatsDisplay.weekday(StatsDates.monday(today), locale: locale), StatsDisplay.weekday(today, locale: locale), locale: locale)))
             StatsPeriodBars(points: week.days.enumerated().map {
-                .init(x: StatsDates.monday(today) + $0.offset, value: $0.element, series: "This week", partial: StatsDates.monday(today) + $0.offset == today)
-            }, expanded: false, label: { StatsDisplay.weekday($0.x, locale: locale) },
+                .init(x: StatsDates.monday(today) + $0.offset, value: $0.element, series: "This week", partial: StatsDates.monday(today) + $0.offset == today,
+                      typical: week.typicalDays[$0.offset])
+            }, expanded: expanded, label: { StatsDisplay.weekday($0.x, locale: locale) },
                detailLabel: { "\(StatsDisplay.weekday($0.x, locale: locale)), \(StatsDisplay.date($0.x, locale: locale, dateFormat: preferences?.dateFormat ?? .system))" },
                valueLabel: { StatsDisplay.measurement($0, metric: metric, units: units, locale: locale) },
                axisValue: { metric.displayValue($0, units: units) },
                // Today is still the emphasised bar of the week.
                base: Color.secondary.opacity(0.45), partial: .primary)
+            Text(AppMessages.statsThisWeekTypicalMarkers(locale: locale)).font(.caption2).foregroundStyle(.secondary)
+            if expanded { typicalWeek(typical) }
         case .volume(let values, _, _, let averages, let buckets, let activities):
             if expanded {
                 StatsVolumeExplorer(history: buckets, averages: averages, activities: activities, metric: metric,
@@ -191,7 +200,7 @@ struct StatsDashboardTile: View {
                     }
                 }
             }
-        case .comparison(let values, let current, let previous, let band, let explorer):
+        case .comparison(let values, let current, let previous, let band, let projection, let explorer):
             if expanded {
                 switch explorer {
                 case .month(let month): StatsMonthExplorerView(explorer: month, metric: metric, today: today, openActivity: openActivity)
@@ -200,12 +209,8 @@ struct StatsDashboardTile: View {
             } else {
                 headline(values.current, metric: metric, suffix: " so far")
                 comparison(values, context: comparisonContext)
-                comparisonChart(current: current, previous: previous, band: band)
+                comparisonChart(current: current, previous: previous, band: band, projection: projection)
             }
-        case .pace(let pace):
-            headline(pace.projected, metric: metric, suffix: " projected")
-            note("At this year's daily average")
-            StatsProjectionSummary(pace: pace, metric: metric, year: year)
         case .records(let current, let allTime, let best30):
             StatsRecordsDetail(current: current, allTime: allTime, best30: best30, year: year, expanded: expanded, filtered: filtered, openActivity: openActivity)
         case .calendar(let rolling, let years):
@@ -229,23 +234,33 @@ struct StatsDashboardTile: View {
                 comparison(.init(current: climb.current, previous: climb.previous), context: "vs the 12 months before", unitless: true)
                 hillinessChart(climb)
             }
-        case .typical(let week):
-            headline(week.totals.time, unit: "h / week", decimals: 1)
-            note("\(StatsDisplay.number(week.activeDays, decimals: 1, locale: locale)) active days / week")
-            Divider()
-            StatsSummaryValues(items: [
-                .init(label: "Distance", value: StatsDisplay.measurement(week.totals.distance, metric: .distance, units: units, locale: locale)),
-                .init(label: "Elevation", value: StatsDisplay.measurement(week.totals.elevation, metric: .elevation, units: units, locale: locale)),
-                .init(label: "Activities", value: StatsDisplay.number(week.totals.count, decimals: 1, locale: locale)),
-            ])
         case .unsupported: EmptyView()
         }
     }
 
-    private func comparisonChart(current: [StatsPoint], previous: [StatsPoint], band: StatsComparisonBand?) -> some View {
+    private func comparisonChart(current: [StatsPoint], previous: [StatsPoint], band: StatsComparisonBand?, projection: StatsYearProjection?) -> some View {
         StatsSeriesChart(points: current.map { .init(x: $0.x, value: $0.y, series: comparisonLabels.current, partial: false, role: .current) }
                 + previous.map { .init(x: $0.x, value: $0.y, series: comparisonLabels.previous, partial: false, role: .comparison) },
-                metric: metric, expanded: expanded, axis: tile.id == .yearToDate ? .year : .day, style: .lines, compact: true, band: band)
+                metric: metric, expanded: expanded, axis: tile.id == .yearToDate ? .year : .day, style: .lines, compact: true, band: band, projection: projection)
+    }
+
+    private func typicalWeek(_ week: StatsTypicalWeek) -> some View {
+        func total(_ metric: StatsMetric) -> StatsSummaryItem {
+            .init(label: metric.name(locale: locale), value: metric == .count
+                ? StatsDisplay.number(week.totals.count, decimals: 1, locale: locale)
+                : StatsDisplay.measurement(week.totals[metric], metric: metric, units: units, locale: locale))
+        }
+        return VStack(alignment: .leading, spacing: AppTheme.Spacing.medium) {
+            Divider()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(AppMessages.statsThisWeekTypicalTitle(locale: locale)).font(.headline).accessibilityAddTraits(.isHeader)
+                Text(AppMessages.statsThisWeekTypicalNote(locale: locale)).font(.caption).foregroundStyle(.secondary)
+            }
+            StatsSummaryValues(items: [total(.time), .init(label: String(localized: AppMessages.statsThisWeekActiveDays(locale: locale)),
+                                                           value: StatsDisplay.number(week.activeDays, decimals: 1, locale: locale))])
+            StatsSummaryValues(items: [total(.distance), total(.elevation), total(.count)])
+        }
+        .padding(.top, AppTheme.Spacing.small)
     }
 
     private func hillinessChart(_ climb: StatsClimbing) -> some View {

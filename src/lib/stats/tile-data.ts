@@ -373,6 +373,8 @@ export type ThisWeek = {
   // The mean total from Monday through today's weekday over the 11 full
   // weeks before this one.
   typical: number;
+  // Each weekday's mean over the same weeks, Monday first.
+  typicalDays: number[];
 };
 
 export function thisWeek(
@@ -385,22 +387,22 @@ export function thisWeek(
   const days = Array.from({ length: 7 }, (_, index) =>
     index <= weekday ? 0 : null,
   );
-  let typicalTotal = 0;
+  const typicalTotals = days.map(() => 0);
   for (const activity of activities) {
     const day = dayOf(activity.start_date_local);
     const value = metricValue(activity, metric);
     if (day >= monday && day <= today) days[day - monday]! += value;
-    else if (
-      day >= monday - 77 &&
-      day < monday &&
-      day - mondayOf(day) <= weekday
-    )
-      typicalTotal += value;
+    else if (day >= monday - 77 && day < monday)
+      typicalTotals[day - mondayOf(day)]! += value;
   }
   return {
     days,
     current: days.reduce<number>((sum, value) => sum + (value ?? 0), 0),
-    typical: typicalTotal / 11,
+    typical:
+      typicalTotals
+        .slice(0, weekday + 1)
+        .reduce((sum, value) => sum + value, 0) / 11,
+    typicalDays: typicalTotals.map((total) => total / 11),
   };
 }
 

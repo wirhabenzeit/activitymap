@@ -300,38 +300,6 @@ struct StatsSummaryValues: View {
     }
 }
 
-struct StatsProjectionSummary: View {
-    @Environment(DisplayPreferences.self) private var preferences: DisplayPreferences?
-    private var units: UnitSystem { preferences?.units ?? .metric }
-    @Environment(\.locale) private var locale
-    let pace: StatsPace
-    let metric: StatsMetric
-    let year: Int
-    private var scale: Double { max(1, pace.projected, pace.current, pace.lastYear) }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 4) {
-                RoundedRectangle(cornerRadius: 1).fill(.primary.opacity(0.25)).frame(width: 7, height: 7)
-                Text("Projected").font(.caption2).foregroundStyle(.secondary)
-            }
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(.primary.opacity(0.25)).frame(width: proxy.size.width * pace.projected / scale, height: 10)
-                    Rectangle().fill(.primary).frame(width: proxy.size.width * pace.current / scale, height: 10)
-                    if pace.lastYear > 0 {
-                        Rectangle().fill(.orange).frame(width: 2, height: 16).offset(x: min(proxy.size.width - 2, proxy.size.width * pace.lastYear / scale))
-                    }
-                }.frame(height: 16)
-            }.frame(height: 16).accessibilityHidden(true)
-            StatsSummaryValues(items: [
-                .init(label: "So far", value: StatsDisplay.measurement(pace.current, metric: metric, units: units, locale: locale), color: .primary),
-                .init(label: "Daily average", value: "\(StatsDisplay.dailyRate(metric.displayValue(pace.perDay, units: units), locale: locale)) \(metric.displayUnit(units: units)) / day"),
-                .init(label: String(year - 1), value: pace.lastYear > 0 ? StatsDisplay.measurement(pace.lastYear, metric: metric, units: units, locale: locale) : "—", color: .orange),
-            ])
-        }
-    }
-}
-
 struct StatsSportMixVisual: View {
     @Environment(DisplayPreferences.self) private var preferences: DisplayPreferences?
     private var units: UnitSystem { preferences?.units ?? .metric }
