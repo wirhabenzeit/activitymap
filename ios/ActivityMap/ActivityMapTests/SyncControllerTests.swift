@@ -357,6 +357,11 @@ struct SyncControllerTests {
         controller.setSession(SyncFixtures.session(verified: false), storage: storage)
         await controller.refresh()
         #expect(controller.status == .offline && activities.activities.count == 1)
+        // The server could not be reached, but the device is connected: a retry
+        // stays possible until the connection itself is gone.
+        #expect(controller.isBrowsingOffline && controller.canSyncNow)
+        controller.networkAvailable = false
+        #expect(controller.isBrowsingOffline && !controller.canSyncNow)
         #expect(await source.calls == 0)
         #expect(!invalidated)
     }

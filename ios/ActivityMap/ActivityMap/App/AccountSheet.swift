@@ -363,7 +363,7 @@ struct AccountSheet: View {
                     } label: {
                         Label(String(localized: AppMessages.settingsSyncNow(locale: locale)), systemImage: "arrow.clockwise")
                     }
-                        .disabled(!sync.canRefresh || auth.signingOut)
+                        .disabled(!sync.canSyncNow || auth.signingOut)
                 }
                 if let syncMessage {
                     Text(syncMessage).font(.footnote).foregroundStyle(.secondary)
@@ -378,6 +378,9 @@ struct AccountSheet: View {
 
     private var syncMessage: String? {
         if auth.signingOut { return nil }
+        if let sync, sync.session != nil, !sync.networkAvailable {
+            return String(localized: AppMessages.settingsOfflineSync(locale: locale))
+        }
         return switch sync?.status {
         case .signedOut: String(localized: AppMessages.settingsSignInToSync(locale: locale))
         case .syncing: nil

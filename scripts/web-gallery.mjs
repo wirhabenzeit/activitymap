@@ -853,6 +853,8 @@ try {
             await context.setOffline(true);
             await page.waitForFunction(() => navigator.onLine === false);
             loadedChecks.offline = true;
+            await page.getByTestId('offline-notice').waitFor();
+            loadedChecks.offlineNotice = true;
           }
           if (
             s.id === 'list-detail' ||

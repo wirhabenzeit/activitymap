@@ -1,3 +1,4 @@
+import Network
 import SwiftUI
 import UIKit
 
@@ -130,6 +131,11 @@ struct AppShell: View {
             if phase == .active { auth.applicationDidBecomeActive() }
         }
         .task(id: scenePhase) { await lifecycle.run(sceneActive: scenePhase == .active) }
+        .task {
+            for await path in NWPathMonitor() {
+                await lifecycle.networkDidChange(available: path.status != .unsatisfied)
+            }
+        }
         // The presenter belongs to the stationary shell, so Settings can
         // open from either the dashboard or a focused chart.
         .sheet(item: Binding(
@@ -280,7 +286,23 @@ struct AppShell: View {
                         .onAppear { sheets.shellSheetPresented = true }
                 }
             }
+            if sync?.isBrowsingOffline == true { offlineNotice }
         }
+    }
+
+    /// Its own row below every view, so it never covers the map or a list row.
+    private var offlineNotice: some View {
+        Label(String(localized: AppMessages.statusBrowsingOfflineBrowsingSavedActivities(locale: locale)),
+              systemImage: "wifi.slash")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity)
+            .background(Color(uiColor: .secondarySystemBackground), ignoresSafeAreaEdges: [.horizontal, .bottom])
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("offline-notice")
     }
 
     /// Stats focus animates only this column, with its header and filters

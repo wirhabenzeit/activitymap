@@ -33,5 +33,12 @@ export function clearBrowserSyncStatus(userId: string) {
     ),
   }));
 }
+/** Offline with a complete saved library to browse. Without one, the views
+ * themselves explain that nothing can be loaded. */
+export const isBrowsingOffline = (
+  online: boolean,
+  phase: BrowserSyncStatus['phase'] | undefined,
+  completeness: 'unloaded' | 'partial' | 'complete' | undefined,
+) => completeness === 'complete' && (!online || phase === 'offline');
 export const requestBrowserSync = () =>
   window.dispatchEvent(new Event('activitymap:retry-browser-sync'));

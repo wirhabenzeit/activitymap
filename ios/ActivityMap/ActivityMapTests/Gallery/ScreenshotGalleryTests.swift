@@ -334,11 +334,11 @@ enum GalleryScene: String, CaseIterable, CustomTestStringConvertible {
                 offline.removeSavedImportStatus()
                 try #require(sync.status == .offline && sync.hasCompletedCache)
                 try #require(store.activities.count == activities.count, "The saved library did not load offline")
-                // What the status model says, whether or not a view shows it.
+                try #require(sync.isBrowsingOffline && !sync.canSyncNow)
                 let presentation = BrowsingPresentation(store: store, sync: sync)
                 try #require(presentation.empty == nil, "A saved library must stay browsable offline")
                 try #require(presentation.statusTitle == String(localized: AppMessages.statusBrowsingOfflineBrowsingSavedActivities()))
-            }, journey: ["offline": true, "syncStatus": "offline", "syncNowEnabled": sync.canRefresh,
+            }, journey: ["offline": true, "syncStatus": "offline", "syncNowEnabled": sync.canSyncNow,
                          "savedActivities": store.activities.count])
         case .offlineDetail:
             let id = try #require(scenario.detailID)

@@ -31,6 +31,8 @@ final class LibraryLifecycle {
     /// Nil until the shell appears with storage, so previews stay offline.
     private(set) var sync: SyncController?
     @ObservationIgnored private var storage: LocalStore?
+    @ObservationIgnored private var networkAvailable = true
+    @ObservationIgnored private var sceneActive = false
     private let activities: ActivityStore
     private let session: any LibrarySessionProvider
     private let makeSync: SyncFactory
@@ -62,6 +64,7 @@ final class LibraryLifecycle {
         self.storage = storage
         if sync == nil {
             sync = makeSync(activities, { [session] in session.invalidateSession(token: $0) })
+            sync?.networkAvailable = networkAvailable
         }
         sync?.setSession(session.syncSession, storage: storage)
         await refresh()
@@ -72,9 +75,19 @@ final class LibraryLifecycle {
         if let storage { sync?.setSession(next, storage: storage) }
     }
 
+    /// The device lost or regained its connection. Regaining it syncs at once
+    /// instead of leaving saved data on screen until the next poll.
+    func networkDidChange(available: Bool) async {
+        guard available != networkAvailable else { return }
+        networkAvailable = available
+        sync?.networkAvailable = available
+        if available, sceneActive { await refresh() }
+    }
+
     /// Runs for as long as one scene phase lasts; the view cancels it when the
     /// phase changes. An active scene refreshes and then polls until then.
     func run(sceneActive: Bool) async {
+        self.sceneActive = sceneActive
         guard sceneActive else { await sync?.pauseAndWait(); return }
         activities.stats.refreshToday()
         // At launch `start` may not have run yet; it does its own refresh.

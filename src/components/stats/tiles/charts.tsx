@@ -22,7 +22,13 @@ import { useElementSize } from '~/hooks/use-element-size';
 import { type ComparisonBand } from '~/lib/stats/comparison-band';
 import { dateOfDay, volumeDomain } from '~/lib/stats/tile-series';
 
-import { type TilePalette, axisTicks, formatShort } from './format';
+import {
+  type TilePalette,
+  axisTicks,
+  formatShort,
+  monthName,
+  shortDate,
+} from './format';
 
 export function Measure({
   className,
@@ -225,7 +231,7 @@ export function CumulativeLines({
                             ),
                         ),
                   format: (x: number | Date) =>
-                    x instanceof Date ? d3.utcFormat('%b')(x) : String(x),
+                    x instanceof Date ? monthName(x) : String(x),
                 },
               }
             : false,
@@ -451,7 +457,7 @@ export function VolumeArea({
             ? {
                 ticks: {
                   count: 3,
-                  format: (x: Date) => d3.utcFormat('%b %-d')(x),
+                  format: (x: Date) => shortDate(x),
                 },
               }
             : false,
@@ -471,7 +477,7 @@ export function VolumeArea({
         {
           id: 'x',
           label: 'Week of',
-          text: (point) => d3.utcFormat('%b %-d')(point.datum.x),
+          text: (point) => shortDate(point.datum.x),
         },
         {
           id: 'value',

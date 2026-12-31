@@ -93,8 +93,12 @@ export function percentChange(current: number, previous: number) {
       : facts.magnitude;
 }
 
-/** Activity-local calendar coordinates stay in UTC; locale changes ordering only. */
-export function monthName(date: Date, locale = 'en') {
+/** The browser's own locale, which `formatPreferredDate` also uses, so that
+ * month and weekday names match the other dates on the page. */
+const systemLocale = new Intl.DateTimeFormat().resolvedOptions().locale;
+
+/** Activity-local calendar coordinates stay in UTC; the locale never shifts a day. */
+export function monthName(date: Date, locale = systemLocale) {
   return dateFormatter(locale, {
     month: 'short',
     timeZone: 'UTC',
@@ -103,7 +107,7 @@ export function monthName(date: Date, locale = 'en') {
 /** Monday-first weekday name from the locale's own calendar data; 0 is Monday. */
 export function weekdayName(
   index: number,
-  locale = 'en',
+  locale = systemLocale,
   width: 'short' | 'long' = 'short',
 ) {
   // 1 January 2024 was a Monday.
@@ -111,7 +115,7 @@ export function weekdayName(
     new Date(Date.UTC(2024, 0, 1 + index)),
   );
 }
-export function shortDate(date: Date, locale = 'en') {
+export function shortDate(date: Date, locale = systemLocale) {
   return dateFormatter(locale, {
     month: 'short',
     day: 'numeric',

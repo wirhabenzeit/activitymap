@@ -71,20 +71,6 @@ const config = {
       },
     ];
   },
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '*.cloudfront.net',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'image.mux.com',
-        pathname: '/**',
-      },
-    ],
-  },
 };
 
 export default config;

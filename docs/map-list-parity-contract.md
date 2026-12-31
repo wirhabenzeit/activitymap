@@ -191,6 +191,8 @@ Photo metadata is already synced. Galleries preserve activity association and di
 
 #231 resolves freshness ownership: there is no seven-day client data TTL. An unexpired scoped session may read a 30-day-old cache, including when server reconciliation metadata is missing. An old timestamp is informational; known server generation/revision/state invalidation is authoritative. True session expiry, 401, logout, account/deployment transition and observed disconnection/deauthorization still clear/fence data. Reconnect applies changes/tombstones, or one bounded `409 sync_rebootstrap_required` recovery; authoritative snapshot replacement also removes orphan photo/stream caches. Image/cache capacity eviction is a separate policy from source freshness.
 
+**Offline status ([#713](https://github.com/wirhabenzeit/activitymap/issues/713)):** While a complete saved library is browsed offline, both apps show "Offline · browsing saved activities" in a strip below every view. It appears when the device has no connection or the last sync could not reach the server. **Sync now** is disabled only while the device has no connection, so a failed request never blocks a retry. Regaining the connection syncs at once. Other sync states stay in Settings.
+
 `cachePresentationCases.expected` names observable outcomes, not literal UI strings or mutually exclusive internal states:
 
 | Fixture outcome                          | Required presentation and lifecycle behavior                                                                                                                                                                                                     |

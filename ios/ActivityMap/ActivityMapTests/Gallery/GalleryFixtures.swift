@@ -145,6 +145,7 @@ struct GalleryOffline {
         let sync = SyncController(activities: store, source: { _ in unreachable },
                                   summarySource: { _ in unreachable }, storedSummarySource: { _ in unreachable },
                                   invalidate: { _ in })
+        sync.networkAvailable = false
         sync.setSession(session, storage: storage)
         await sync.refresh()
         try #require(sync.status == .offline, "Expected the offline sync status, saw \(sync.status)")

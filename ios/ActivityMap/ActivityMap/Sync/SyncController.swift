@@ -97,6 +97,15 @@ final class SyncController: StreamSummarySessionRejectionHandling {
               session.user.authentication.sessionExpiresAt > now(), status != .syncing else { return false }
         return retryAt.map { $0 <= now() } ?? true
     }
+    /// Whether the device has a network connection. A failed request alone does
+    /// not clear it: the server may be back, and a retry must stay possible.
+    var networkAvailable = true
+    var canSyncNow: Bool { networkAvailable && canRefresh }
+    /// Offline with a completed library to browse. Without one, the views
+    /// themselves explain that nothing can be loaded.
+    var isBrowsingOffline: Bool {
+        session != nil && hasCompletedCache && (!networkAvailable || status == .offline)
+    }
     private var deferredStatus: Status {
         let date = retryAt ?? now()
         return retryIsRateLimit ? .rateLimited(date) : .retryAfter(date)
