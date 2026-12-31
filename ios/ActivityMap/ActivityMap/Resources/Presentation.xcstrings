@@ -10261,6 +10261,18 @@
         }
       }
     },
+    "filters.region.entireCountry": {
+      "comment": "Activity filter choice that includes all regions of the country shown.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entire country"
+          }
+        }
+      }
+    },
     "filters.part.duration": {
       "comment": "Native Filters panel. Title of the elapsed-duration range filter.",
       "extractionState": "manual",

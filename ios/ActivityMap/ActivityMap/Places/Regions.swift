@@ -16,6 +16,12 @@ nonisolated enum Regions {
     static func isCountry(_ code: String) -> Bool { code.count == 2 }
     static func country(of code: String) -> String { String(code.prefix(2)) }
 
+    static func flag(_ code: String) -> String {
+        let letters = country(of: code).unicodeScalars
+        guard letters.count == 2, letters.allSatisfy({ (65...90).contains($0.value) }) else { return "" }
+        return letters.compactMap { UnicodeScalar(0x1F1E6 + $0.value - 65) }.map(String.init).joined()
+    }
+
     /// The region's name, or the country's for a country code.
     static func name(_ code: String) -> String {
         isCountry(code) ? english.localizedString(forRegionCode: code) ?? code : names[code] ?? code

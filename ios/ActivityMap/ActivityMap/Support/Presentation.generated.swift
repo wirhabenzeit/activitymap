@@ -2444,6 +2444,9 @@ nonisolated enum AppMessages {
     static func filtersRegionAny(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("filters.region.any", defaultValue: "Anywhere", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Country or region filter that is off.")
     }
+    static func filtersRegionEntireCountry(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("filters.region.entireCountry", defaultValue: "Entire country", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Activity filter choice that includes all regions of the country shown.")
+    }
     static func filtersPartDuration(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("filters.part.duration", defaultValue: "Duration", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Native Filters panel. Title of the elapsed-duration range filter.")
     }

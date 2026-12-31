@@ -459,10 +459,25 @@ try {
   await expectNames(all);
 
   // The shared country or region filter keeps the activities that went there.
-  const regionFilter = page.getByLabel('Country or region filter');
-  await regionFilter.click();
+  const regionFilter = button('Country or region filter');
+  const swissRegions = page.getByRole('menuitem', { name: 'Switzerland (11)' });
+  const glarus = page.getByRole('menuitemradio', { name: 'Glarus (2)' });
+  const anywhere = page.getByRole('menuitemradio', { name: 'Anywhere' });
+  await regionFilter.press('Enter');
+  await swissRegions.waitFor();
+  assert.equal(await glarus.isVisible(), false, 'regions start hidden');
+  assert.match(await swissRegions.textContent(), /🇨🇭/);
   await shot('region-options');
-  await page.getByRole('option', { name: 'Glarus (2)' }).click();
+  await swissRegions.focus();
+  await page.keyboard.press('ArrowRight');
+  await glarus.waitFor();
+  await page.keyboard.press('ArrowLeft');
+  await glarus.waitFor({ state: 'hidden' });
+  assert.ok(
+    await swissRegions.evaluate((row) => row === document.activeElement),
+  );
+  await page.keyboard.press('ArrowRight');
+  await glarus.press('Enter');
   await expectNames(['Klausenpass', 'Pragelpass', 'Tödi']);
   assert.match(
     await page.locator('[data-filter-summary]').textContent(),
@@ -470,8 +485,58 @@ try {
   );
   await shot('region-filtered');
   await regionFilter.click();
-  await page.getByRole('option', { name: 'Anywhere' }).click();
+  await swissRegions.click();
+  await glarus.waitFor();
+  assert.equal(await glarus.getAttribute('aria-checked'), 'true');
+  await page
+    .getByRole('menuitemradio', { name: 'Entire country (11)' })
+    .click();
   await expectNames(all);
+  assert.match(
+    await page.locator('[data-filter-summary]').textContent(),
+    /11 of 13 activities/,
+  );
+  await regionFilter.click();
+  await anywhere.click();
+  await expectNames(all);
+
+  const touchContext = await browser.newContext({
+    viewport: { width: 375, height: 760 },
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  try {
+    const phone = await touchContext.newPage();
+    await phone.goto(`${origin}/places`);
+    const phoneRegion = phone.getByRole('button', {
+      name: 'Country or region filter',
+    });
+    const phoneCountry = phone.getByRole('menuitem', {
+      name: 'Switzerland (11)',
+    });
+    await phoneRegion.tap();
+    await phoneCountry.tap();
+    await phone.getByRole('menuitemradio', { name: 'Glarus (2)' }).tap();
+    await phone.waitForFunction(
+      () => window.fixtureState.getState().region === 'CH-GL',
+    );
+    await phone.locator('[data-sidebar="trigger"]').tap();
+    await phoneRegion.tap();
+    await phoneCountry.tap();
+    await phone
+      .getByRole('menuitemradio', { name: 'Entire country (11)' })
+      .tap();
+    await phone.waitForFunction(
+      () => window.fixtureState.getState().region === 'CH',
+    );
+    await phoneRegion.tap();
+    await phone.getByRole('menuitemradio', { name: 'Anywhere' }).tap();
+    await phone.waitForFunction(
+      () => window.fixtureState.getState().region === undefined,
+    );
+  } finally {
+    await touchContext.close();
+  }
 
   // Show activities filters every view to the place, and Places to its routes.
   await button('Show activities').click();

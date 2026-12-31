@@ -4981,6 +4981,11 @@ export const presentation = {
       "context": "Native Filters panel. Country or region filter that is off.",
       "arguments": {}
     },
+    "filters.region.entireCountry": {
+      "source": "Entire country",
+      "context": "Activity filter choice that includes all regions of the country shown.",
+      "arguments": {}
+    },
     "filters.part.duration": {
       "source": "Duration",
       "context": "Native Filters panel. Title of the elapsed-duration range filter.",
@@ -6451,6 +6456,7 @@ export type MessageArguments = {
   "filters.part.dates": Record<never, never>;
   "filters.part.region": Record<never, never>;
   "filters.region.any": Record<never, never>;
+  "filters.region.entireCountry": Record<never, never>;
   "filters.part.duration": Record<never, never>;
   "filters.part.elevation": Record<never, never>;
   "filters.reset": Record<never, never>;
