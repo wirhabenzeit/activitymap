@@ -58,6 +58,23 @@ final class MapController {
 final class ActivityMapLibreMapView: MLNMapView {
     var compassCenter: CGPoint? { didSet { setNeedsLayout() } }
     var cameraWhenLaidOut: (() -> Void)? { didSet { setNeedsLayout() } }
+    var showsMapTilerLogo = false {
+        didSet {
+            guard showsMapTilerLogo != oldValue else { return }
+            if showsMapTilerLogo { addSubview(mapTilerLogo) } else { mapTilerLogo.removeFromSuperview() }
+            setNeedsLayout()
+        }
+    }
+    private lazy var mapTilerLogo: UIButton = {
+        let button = UIButton(type: .custom, primaryAction: UIAction { _ in
+            UIApplication.shared.open(URL(string: "https://www.maptiler.com")!)
+        })
+        button.setImage(UIImage(named: "MapTilerLogo"), for: .normal)
+        button.accessibilityLabel = "MapTiler"
+        button.accessibilityTraits = .link
+        button.accessibilityIdentifier = "maptiler-logo"
+        return button
+    }()
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -68,6 +85,12 @@ final class ActivityMapLibreMapView: MLNMapView {
                                   y: center.y - size.height / 2 - safeAreaInsets.top)
             if compassViewPosition != .topRight { compassViewPosition = .topRight }
             if compassViewMargins != margins { compassViewMargins = margins }
+        }
+        if showsMapTilerLogo {
+            // Beside the MapLibre logo, on the same baseline.
+            let size = mapTilerLogo.intrinsicContentSize
+            mapTilerLogo.frame = CGRect(x: logoView.frame.maxX + 8, y: logoView.frame.midY - size.height / 2,
+                                        width: size.width, height: size.height)
         }
         if let callback = cameraWhenLaidOut {
             cameraWhenLaidOut = nil
@@ -82,6 +105,7 @@ struct MapLibreView: UIViewRepresentable {
     let style: MapStyle
     let bottomInset: CGFloat
     var compassCenter: CGPoint? = nil
+    var showsMapTilerLogo = false
     let sync: (MLNStyle) -> Void
     let styleLoaded: () -> Void
     let cameraMoved: (MapCamera) -> Void
@@ -128,6 +152,7 @@ struct MapLibreView: UIViewRepresentable {
         MapAttributionLayout(bottomInset: bottomInset).apply(to: view)
         view.showsCompassView = compassCenter != nil
         (view as? ActivityMapLibreMapView)?.compassCenter = compassCenter
+        (view as? ActivityMapLibreMapView)?.showsMapTilerLogo = showsMapTilerLogo
         if coordinator.loadedStyle != style {
             coordinator.loadedStyle = style
             coordinator.controller?.isStyleLoaded = false

@@ -194,6 +194,7 @@ struct MapScreen: View {
                 topInset: max(topOcclusion, geometry.safeAreaInsets.top), bottomInset: geometry.safeAreaInsets.bottom,
                 showingResults: picker.isPresented, detent: picker.detent, largeText: typeSize.isAccessibilitySize,
                 resultsFrame: resultsFrame(in: geometry)),
+            showsMapTilerLogo: context.baseStyle.usesMapTiler,
             sync: { style in
                 MapLayerSync.sync(style: style, base: context.baseStyle, overlays: overlays,
                     vectorOverlays: vectorOverlays,
