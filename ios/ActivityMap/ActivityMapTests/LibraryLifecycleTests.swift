@@ -352,6 +352,33 @@ struct LibraryLifecycleTests {
         await harness.stop()
     }
 
+    @Test func losingTheConnectionShowsOfflineAndRegainingItSyncs() async throws {
+        let harness = try Harness()
+        await harness.lifecycle.networkDidChange(available: false)
+        await harness.lifecycle.start(storage: harness.storage)
+        // Reported before the controller existed, so it must still arrive.
+        #expect(!harness.sync.networkAvailable && !harness.sync.canSyncNow)
+        await harness.lifecycle.networkDidChange(available: true)
+        #expect(harness.sync.canSyncNow && !harness.sync.isBrowsingOffline)
+        let scene = try await harness.activate()
+        let passes = await harness.source.passes
+        await harness.lifecycle.networkDidChange(available: false)
+        // The last sync succeeded, but the library can no longer be current.
+        #expect(harness.sync.status == .ready && harness.sync.isBrowsingOffline)
+        #expect(await harness.source.passes == passes)
+        await harness.lifecycle.networkDidChange(available: true)
+        #expect(harness.sync.status == .ready && !harness.sync.isBrowsingOffline)
+        #expect(await harness.source.passes == passes + 1)
+        scene.cancel()
+        await scene.value
+        // In the background, a returning connection waits for the next activation.
+        await harness.lifecycle.run(sceneActive: false)
+        await harness.lifecycle.networkDidChange(available: false)
+        await harness.lifecycle.networkDidChange(available: true)
+        #expect(await harness.source.passes == passes + 1)
+        await harness.stop()
+    }
+
     @Test func serverWaitSuspendsSessionChecksAndRequests() async throws {
         let harness = try Harness()
         await harness.lifecycle.start(storage: harness.storage)

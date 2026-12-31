@@ -8,6 +8,7 @@ import {
 import { AppHeader } from '~/components/layout/app-header';
 import { AppSidebar } from '~/components/layout/app-sidebar';
 import { AppViews } from '~/components/layout/app-views';
+import { OfflineNotice } from '~/components/layout/offline-notice';
 import { MergeActivitiesProvider } from '~/components/merge/merge-activities-dialog';
 import { AuthProvider } from '~/components/providers/auth';
 import { OfflineSyncProvider } from '~/components/providers/offline-sync';
@@ -94,6 +95,7 @@ export default async function AppShellLayout({
                         <SignedOutConnectPanel />
                         <FirstSummaryFetch />
                       </div>
+                      <OfflineNotice />
                     </main>
                   </div>
                 </SidebarProvider>
