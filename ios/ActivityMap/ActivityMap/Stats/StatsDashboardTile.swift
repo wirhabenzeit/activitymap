@@ -10,7 +10,7 @@ extension StatsDashboardTile {
                   displayed: dashboard.face(tile.id, source: source), today: source.today,
                   expanded: expanded, filtered: store.activeStatsFilterCount > 0,
                   toggleExpansion: toggleExpansion, openActivity: openActivity,
-                  detailScreen: detailScreen,
+                  showRegion: { store.show(region: $0) }, detailScreen: detailScreen,
                   inspection: dashboard.inspection(tile.id))
     }
 }
@@ -39,12 +39,14 @@ struct StatsDashboardTile: View, Equatable {
     let filtered: Bool
     let toggleExpansion: () -> Void
     var openActivity: StatsOpenActivity = { _, _ in }
+    var showRegion: (String) -> Void = { _ in }
     var detailScreen = false
     var inspection: StatsTileInspection? = nil
 
     init(tile: StatsTileDefinition, option: Binding<StatsToggleOption?>, displayed: StatsDashboardFace?,
          today: Int, expanded: Bool, filtered: Bool, toggleExpansion: @escaping () -> Void,
-         openActivity: @escaping StatsOpenActivity = { _, _ in }, detailScreen: Bool = false,
+         openActivity: @escaping StatsOpenActivity = { _, _ in },
+         showRegion: @escaping (String) -> Void = { _ in }, detailScreen: Bool = false,
          inspection: StatsTileInspection? = nil, volumeRange: StatsHistoryRange = .weeks) {
         self.tile = tile
         self.option = option.wrappedValue
@@ -55,6 +57,7 @@ struct StatsDashboardTile: View, Equatable {
         self.filtered = filtered
         self.toggleExpansion = toggleExpansion
         self.openActivity = openActivity
+        self.showRegion = showRegion
         self.detailScreen = detailScreen
         self.inspection = inspection
         _volumeRange = State(initialValue: volumeRange)
@@ -70,7 +73,7 @@ struct StatsDashboardTile: View, Equatable {
         }
         return $volumeRange
     }
-    private var pilot: Bool { [StatsTileID.thisWeek, .weeklyVolume, .monthVsLastMonth, .yearToDate, .distanceVsElevation, .sportMix, .records, .activityCalendar].contains(tile.id) }
+    private var pilot: Bool { [StatsTileID.thisWeek, .weeklyVolume, .monthVsLastMonth, .yearToDate, .distanceVsElevation, .sportMix, .countries, .records, .activityCalendar].contains(tile.id) }
     private var displayedOption: StatsToggleOption? { displayed?.option ?? option }
     private var metric: StatsMetric { displayedOption.flatMap { StatsMetric(rawValue: $0.rawValue) } ?? .distance }
     private var year: Int { StatsDates.parts(today).year! }
@@ -87,6 +90,8 @@ struct StatsDashboardTile: View, Equatable {
         case .records: expanded ? "Personal bests" : "This year"
         case .activityCalendar: ""
         case .sportMix: !expanded ? "Moving time" : displayedOption == .allTime ? "All time by moving time" : "\(year.formatted(.number.grouping(.never).locale(locale))) by moving time"
+        case .countries: !expanded ? String(localized: AppMessages.statsCountriesActivities(locale: locale))
+            : displayedOption == .currentYear ? year.formatted(.number.grouping(.never).locale(locale)) : "All time"
         default: expanded ? "" : "Last 12 months"
         }
     }
@@ -226,6 +231,8 @@ struct StatsDashboardTile: View, Equatable {
                 // of information. Compact cards keep the same summary on iPad.
                 StatsSportMixVisual(shares: shares, breakdown: breakdown, expanded: expanded)
             } else { note("No moving time yet") }
+        case .countries(let visited, let thisYear):
+            StatsCountriesVisual(visited: visited, thisYear: thisYear, year: year, expanded: expanded, show: showRegion)
         case .hilliness(let climb, _, let explorer):
             if expanded {
                 StatsHillinessExplorerView(explorer: explorer, today: today, openActivity: openActivity)

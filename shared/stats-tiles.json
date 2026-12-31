@@ -128,6 +128,15 @@
       "toggle": { "label": "Range", "options": ["currentYear", "allTime"] }
     },
     {
+      "id": "countries",
+      "minHeight": 280,
+      "title": "Countries",
+      "window": "allTime",
+      "group": "patterns",
+      "span": { "columns": 1, "rows": 1 },
+      "toggle": { "label": "Range", "options": ["allTime", "currentYear"] }
+    },
+    {
       "id": "distanceVsElevation",
       "minHeight": 280,
       "title": "Hilliness",

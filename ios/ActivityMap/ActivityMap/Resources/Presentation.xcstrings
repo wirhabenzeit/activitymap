@@ -3949,6 +3949,186 @@
         }
       }
     },
+    "stats.tile.countries": {
+      "comment": "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Countries"
+          }
+        }
+      }
+    },
+    "stats.toggle.countries": {
+      "comment": "Stats tile option group label; options are semantic IDs and preserve selected state.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Range"
+          }
+        }
+      }
+    },
+    "stats.countries.regions": {
+      "comment": "Stats tile of visited countries and regions, and the yearly recap.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld region"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld regions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.countries.new": {
+      "comment": "Stats tile of visited countries and regions, and the yearly recap.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld new in %@"
+          }
+        }
+      }
+    },
+    "stats.countries.within": {
+      "comment": "Stats tile of visited countries and regions, and the yearly recap.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %@"
+          }
+        }
+      }
+    },
+    "stats.countries.more": {
+      "comment": "Stats tile of visited countries and regions, and the yearly recap.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more"
+          }
+        }
+      }
+    },
+    "stats.countries.none": {
+      "comment": "Stats tile of visited countries and regions, and the yearly recap.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No countries on record"
+          }
+        }
+      }
+    },
+    "stats.countries.waiting": {
+      "comment": "Stats tile of visited countries and regions, and the yearly recap.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The regions of %lld activity are not known yet."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The regions of %lld activities are not known yet."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.countries.counted": {
+      "comment": "Stats tile of visited countries and regions, and the yearly recap.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An activity counts in every country and region it visits."
+          }
+        }
+      }
+    },
+    "stats.countries.activities": {
+      "comment": "Stats tile of visited countries and regions, and the yearly recap.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activities"
+          }
+        }
+      }
+    },
+    "stats.countries.first": {
+      "comment": "Stats tile of visited countries and regions, and the yearly recap.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First visit"
+          }
+        }
+      }
+    },
+    "stats.countries.show": {
+      "comment": "Stats tile of visited countries and regions. Accessible name of a country or region, which filters the activities to it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show activities in %@ on the map"
+          }
+        }
+      }
+    },
+    "stats.countries.last": {
+      "comment": "Stats tile of visited countries and regions, and the yearly recap.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last visit"
+          }
+        }
+      }
+    },
     "stats.tile.distanceVsElevation": {
       "comment": "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.",
       "extractionState": "manual",
@@ -8341,6 +8521,102 @@
         }
       }
     },
+    "stats.recap.countries.lead": {
+      "comment": "Yearly recap, countries and regions of the year.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You were active in"
+          }
+        }
+      }
+    },
+    "stats.recap.countries.regions": {
+      "comment": "Yearly recap, countries and regions of the year.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "In %lld region."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Across %lld regions."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.countries.within": {
+      "comment": "Yearly recap, countries and regions of the year.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All in %@."
+          }
+        }
+      }
+    },
+    "stats.recap.countries.first": {
+      "comment": "Yearly recap, countries and regions of the year.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld country for the first time on record."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld countries for the first time on record."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stats.recap.countries.firstRegions": {
+      "comment": "Yearly recap, countries and regions of the year.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld region for the first time on record."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld regions for the first time on record."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "stats.recap.noun.peak": {
       "comment": "Yearly recap, noun after a separately animated number.",
       "extractionState": "manual",
@@ -8385,6 +8661,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "huts"
+          }
+        }
+      }
+    },
+    "stats.recap.noun.country": {
+      "comment": "Yearly recap and Stats tile, noun after a separately shown number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "country"
+          }
+        }
+      }
+    },
+    "stats.recap.noun.countryPlural": {
+      "comment": "Yearly recap and Stats tile, noun after a separately shown number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "countries"
+          }
+        }
+      }
+    },
+    "stats.recap.noun.region": {
+      "comment": "Yearly recap and Stats tile, noun after a separately shown number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "region"
+          }
+        }
+      }
+    },
+    "stats.recap.noun.regionPlural": {
+      "comment": "Yearly recap and Stats tile, noun after a separately shown number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "regions"
           }
         }
       }
@@ -8721,6 +9045,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Places"
+          }
+        }
+      }
+    },
+    "stats.recap.card.countries": {
+      "comment": "Yearly recap, card name announced to assistive technology.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Countries and regions"
           }
         }
       }

@@ -681,6 +681,174 @@
       "expected": null
     }
   ],
+  "countries": [
+    {
+      "description": "An activity counts once in every country and region it visits. Most activities first, ties by code. A country without regions counts, later activities do not. Routes that are not looked up yet are waiting; activities without a route are not.",
+      "first": "2026-01-01",
+      "last": "2026-08-31",
+      "sources": [
+        { "date": "2025-07-01", "regions": ["CH-GR"] },
+        { "date": "2026-01-05", "regions": ["CH-GR", "CH-UR"] },
+        { "date": "2026-02-01", "regions": ["IT-25", "CH-GR", "IT-32"] },
+        { "date": "2026-02-10", "regions": ["LI"] },
+        { "date": "2026-03-01", "regions": [] },
+        { "date": "2026-03-02", "regions": null },
+        { "date": "2026-03-03" },
+        { "date": "2026-08-31", "regions": ["CH-GR"] },
+        { "date": "2026-09-01", "regions": ["AT-8"] }
+      ],
+      "expected": {
+        "countries": [
+          {
+            "code": "CH",
+            "count": 3,
+            "first": "2026-01-05",
+            "last": "2026-08-31",
+            "regions": [
+              {
+                "code": "CH-GR",
+                "count": 3,
+                "first": "2026-01-05",
+                "last": "2026-08-31"
+              },
+              {
+                "code": "CH-UR",
+                "count": 1,
+                "first": "2026-01-05",
+                "last": "2026-01-05"
+              }
+            ]
+          },
+          {
+            "code": "IT",
+            "count": 1,
+            "first": "2026-02-01",
+            "last": "2026-02-01",
+            "regions": [
+              {
+                "code": "IT-25",
+                "count": 1,
+                "first": "2026-02-01",
+                "last": "2026-02-01"
+              },
+              {
+                "code": "IT-32",
+                "count": 1,
+                "first": "2026-02-01",
+                "last": "2026-02-01"
+              }
+            ]
+          },
+          {
+            "code": "LI",
+            "count": 1,
+            "first": "2026-02-10",
+            "last": "2026-02-10",
+            "regions": []
+          }
+        ],
+        "waiting": 1,
+        "level": "country",
+        "leading": ["CH", "IT", "LI"],
+        "months": [1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+        "new": 2,
+        "detail": "Across 4 regions. 2 countries for the first time on record."
+      }
+    },
+    {
+      "description": "Within one country the regions lead.",
+      "first": "2026-01-01",
+      "last": "2026-12-31",
+      "sources": [
+        { "date": "2025-07-01", "regions": ["CH-GR"] },
+        { "date": "2026-01-05", "regions": ["CH-GR"] },
+        { "date": "2026-01-06", "regions": ["CH-UR"] },
+        { "date": "2026-01-07", "regions": ["CH-UR"] }
+      ],
+      "expected": {
+        "countries": [
+          {
+            "code": "CH",
+            "count": 3,
+            "first": "2026-01-05",
+            "last": "2026-01-07",
+            "regions": [
+              {
+                "code": "CH-UR",
+                "count": 2,
+                "first": "2026-01-06",
+                "last": "2026-01-07"
+              },
+              {
+                "code": "CH-GR",
+                "count": 1,
+                "first": "2026-01-05",
+                "last": "2026-01-05"
+              }
+            ]
+          }
+        ],
+        "waiting": 0,
+        "level": "region",
+        "leading": ["CH-UR", "CH-GR"],
+        "months": [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "new": 1,
+        "detail": "All in Switzerland. 1 region for the first time on record."
+      }
+    },
+    {
+      "description": "First visits are left out when more than 10% of the earlier routes wait for their regions.",
+      "first": "2026-01-01",
+      "last": "2026-12-31",
+      "sources": [
+        { "date": "2025-07-01", "regions": ["CH-GR"] },
+        { "date": "2025-07-02", "regions": null },
+        { "date": "2026-01-05", "regions": ["IT-32"] }
+      ],
+      "expected": {
+        "countries": [
+          {
+            "code": "IT",
+            "count": 1,
+            "first": "2026-01-05",
+            "last": "2026-01-05",
+            "regions": [
+              {
+                "code": "IT-32",
+                "count": 1,
+                "first": "2026-01-05",
+                "last": "2026-01-05"
+              }
+            ]
+          }
+        ],
+        "waiting": 0,
+        "level": "country",
+        "leading": ["IT"],
+        "months": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "new": null,
+        "detail": "In 1 region."
+      }
+    },
+    {
+      "description": "Without earlier routes nothing is called new, and without visits nothing leads.",
+      "first": "2026-01-01",
+      "last": "2026-12-31",
+      "sources": [
+        { "date": "2026-01-05", "regions": null },
+        { "date": "2025-01-05" }
+      ],
+      "expected": {
+        "countries": [],
+        "waiting": 1,
+        "level": "country",
+        "leading": [],
+        "months": null,
+        "new": null,
+        "detail": ""
+      }
+    }
+  ],
   "routes": [
     {
       "description": "Draws the busiest 60 km area in date order; routes without a usable line are not counted",

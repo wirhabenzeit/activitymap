@@ -376,6 +376,82 @@ private struct RecapRidge: View {
     }
 }
 
+struct RecapCountriesCard: View {
+    let year: Int
+    let visited: VisitedCountries
+    @Environment(\.recapTime) private var time
+    @Environment(\.recapSize) private var size
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        let short = size.isShort, areas = visited.leading, detail = RecapText.countries(visited, locale: locale)
+        let row = short ? AnyLayout(HStackLayout(alignment: .center, spacing: 36)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 28))
+        RecapCardLayout {
+            row {
+                VStack(alignment: .leading, spacing: 0) {
+                    RecapHeadline(lead: AppMessages.statsRecapCountriesLead(locale: locale), size: min(size.width * 0.15, short ? 44 : 72)) {
+                        HStack(alignment: .firstTextBaseline, spacing: 14) {
+                            RecapCountUp(value: Double(areas.count), metric: .count)
+                            Text(verbatim: RecapText.areaNoun(visited.level, areas.count, locale: locale))
+                        }
+                    }
+                    if !detail.isEmpty {
+                        Text(verbatim: detail).font(.headline.weight(.medium)).foregroundStyle(.white.opacity(0.85))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 6).recapRise(0.3)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: short ? 8 : 16) {
+                    ForEach(Array(areas.prefix(5).enumerated()), id: \.element.id) { index, area in
+                        VStack(alignment: .leading, spacing: 6) {
+                            title(area)
+                            strip(area, start: 1 + Double(index) * 0.35).frame(height: short ? 6 : 8).accessibilityHidden(true)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .recapRise(0.8 + Double(index) * 0.35)
+                    }
+                    RecapMonthLabels(year: year).accessibilityHidden(true).recapRise(0.8)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private func title(_ area: VisitedCountries.Area) -> some View {
+        // Large text needs the whole line for a name.
+        let line = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        return line {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                if visited.level == .country { Text(verbatim: Regions.flag(area.code)).accessibilityHidden(true) }
+                Text(verbatim: Regions.name(area.code)).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+            }
+            .font(.headline)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+            Text(AppMessages.statsRecapNounActivities(area.count, locale: locale))
+                .font(.subheadline).foregroundStyle(RecapStyle.secondary).monospacedDigit().layoutPriority(1)
+        }
+    }
+
+    /// The months of the year, brighter with more activities.
+    private func strip(_ area: VisitedCountries.Area, start: Double) -> some View {
+        let busiest = Double(area.months.max() ?? 1)
+        return Canvas { context, size in
+            let column = size.width / 12
+            for month in 0..<12 {
+                let cell = Path(roundedRect: CGRect(x: Double(month) * column + 2, y: 0, width: column - 4, height: size.height), cornerRadius: 3)
+                context.fill(cell, with: .color(.white.opacity(0.08)))
+                guard area.months[month] > 0 else { continue }
+                let shown = RecapCurve.linear(time, delay: start + Double(month) * 0.09, duration: 0.3)
+                let strength = 0.45 + 0.55 * (Double(area.months[month]) / busiest).squareRoot()
+                context.fill(cell, with: .color(RecapStyle.accent.opacity(strength * shown)))
+            }
+        }
+    }
+}
+
 struct RecapSummaryCard: View {
     let story: RecapStory
     @Environment(\.recapSize) private var size

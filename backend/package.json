@@ -11,7 +11,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "convex-test": "0.0.62",
+    "convex-test": "0.0.76",
     "typescript": "6.0.3"
   },
   "pnpm": {

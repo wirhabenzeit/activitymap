@@ -13,6 +13,7 @@ struct RecapCard: View {
         case .peak: if let peak = story.peak { RecapPeakCard(recap: story.recap, peak: peak) }
         case .standouts: RecapStandoutsCard(standouts: story.standouts, open: openActivity)
         case .places: if let places = story.places { RecapPlacesCard(places: places) }
+        case .countries: RecapCountriesCard(year: story.recap.year, visited: story.countries)
         case .summary: RecapSummaryCard(story: story)
         }
     }

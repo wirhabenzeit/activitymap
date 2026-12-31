@@ -6,7 +6,7 @@ import Observation
 enum StatsDashboard {
     static let ids: [StatsTileID] = [.thisWeek, .monthVsLastMonth, .weeklyVolume,
         .yearToDate, .records, .activityCalendar,
-        .sportMix, .distanceVsElevation]
+        .sportMix, .countries, .distanceVsElevation]
     static let tiles = ids.compactMap { id in SharedStatsTiles.tiles.first { $0.id == id } }
     static func expandable(_ id: StatsTileID) -> Bool { ids.contains(id) }
     static func defaultOption(_ id: StatsTileID) -> StatsToggleOption? {
@@ -21,6 +21,7 @@ nonisolated enum StatsDashboardResult: Equatable, Sendable {
     case records(StatsRecords, allTime: StatsRecords, best30: [StatsMetric: StatsBestDays])
     case calendar(rolling: StatsCalendarSnapshot, years: [Int: StatsCalendarSnapshot])
     case mix([StatsShare], hours: Double, breakdown: [ActivityCategory: StatsTotals])
+    case countries(VisitedCountries, thisYear: VisitedCountries)
     case hilliness(StatsClimbing, activities: [StatsHillPoint], explorer: StatsHillinessExplorer)
     case unsupported
 }
@@ -141,6 +142,9 @@ nonisolated extension StatsEngine {
             let range: StatsWindow = option == .allTime ? .allTime : .currentYear
             let first = range == .allTime ? activities.map(\.day).min() ?? today : StatsDates.start(year: year)
             return .mix(sportMix(today: today, range: range), hours: sum(.time, first: first, last: today), breakdown: sportBreakdown(first: first, last: today))
+        case .countries:
+            let thisYear = VisitedCountries(activities, first: StatsDates.start(year: year), last: today)
+            return .countries(option == .currentYear ? thisYear : VisitedCountries(activities, first: .min, last: today), thisYear: thisYear)
         case .distanceVsElevation: return .hilliness(climbing(today: today), activities: hilliestActivities(today: today), explorer: hillinessExplorer(today: today))
         case .yearPace, .typicalWeek, .totals, .best30Days, .restDays, .consistency, .speedTrend: return .unsupported
         }

@@ -46,6 +46,7 @@ const cardIDs = [
   'peak',
   'standouts',
   'places',
+  'countries',
   'summary',
 ];
 
@@ -147,6 +148,31 @@ const scenarios = {
     await page.reload();
     await entry.waitFor();
     assert.equal(await hide.count(), 0);
+  },
+  // The Countries tile filters to a country or region and opens the map.
+  async regionShortcut(page) {
+    // Only the way there: the map itself needs an account.
+    await page.route(
+      (url) => url.pathname === '/map',
+      (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<h1>Map</h1>' }),
+    );
+    const filter = () =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem('activitymap-ui-state')).state.region,
+      );
+    for (const [query, area, code] of [
+      ['', 'Italy', 'IT'],
+      ['?tile=countries', 'Graubünden', 'CH-GR'],
+    ]) {
+      await page.goto(new URL(path + query, base).href);
+      const name = `Show activities in ${area} on the map`;
+      await page.getByRole('button', { name }).click();
+      await page.getByRole('heading', { name: 'Map' }).waitFor();
+      assert.equal(new URL(page.url()).pathname, '/map');
+      assert.equal(await filter(), code);
+    }
   },
   async libraryUpdate(page) {
     await page.goto(new URL(`${path}?recap=2026`, base).href);
@@ -334,6 +360,7 @@ const sharedStats = {
   time: 5,
   active_days: 3,
   longest_streak: 1,
+  countries: 2,
   sports: [{ sport: 'run', percent: 100 }],
   months: [2, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 };
@@ -491,6 +518,7 @@ Object.assign(scenarios, {
     }
     // Sharing back works without the app around the page.
     await page.goto(new URL(`${path}?compare`, base).href);
+    await page.getByRole('rowheader', { name: 'Countries' }).waitFor();
     await page.getByRole('button', { name: 'Share my stats back' }).click();
     await page.getByText(promise).waitFor();
     await page.getByRole('switch', { name: /Show my first name/ }).click();

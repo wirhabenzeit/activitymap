@@ -121,7 +121,11 @@ void test('every scheduled Convex job records its success when it runs', async (
   await convex.mutation(internal.maintenance.resumeRematchWalks, {});
   const { jobs } = await figures(convex);
   assert.deepEqual(
-    jobs.map(({ job, succeededAt }) => [job, succeededAt]),
+    // Later transactions start a millisecond after the clock that stands still.
+    jobs.map(({ job, succeededAt }) => [
+      job,
+      succeededAt && Math.floor(succeededAt / 1000) * 1000,
+    ]),
     JOB_KEYS.map(([job]) => [
       job,
       job === 'erase-revoked-athletes' ? null : now,
@@ -161,7 +165,7 @@ void test('a user is counts, states and times, and nothing personal', async () =
       after: '',
       attempt: 1,
       claims: 4,
-      lease: { claim: 4, expiresAt: now + 1 },
+      lease: { claim: 4, expiresAt: now + 1000 },
       error: 'upstream_error 503',
       completedAt: now - 10,
       listReadAt: now - 20,
@@ -187,7 +191,7 @@ void test('a user is counts, states and times, and nothing personal', async () =
       {
         status: 'queued' as const,
         dueAt: now - 900,
-        lease: { claim: 1, expiresAt: now + 1, requested: 1 },
+        lease: { claim: 1, expiresAt: now + 1000, requested: 1 },
       },
       { status: 'queued' as const, dueAt: now - 500 },
       { status: 'queued' as const, dueAt: now - 600, phase: 'match' as const },

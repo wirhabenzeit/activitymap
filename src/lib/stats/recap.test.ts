@@ -8,6 +8,12 @@ import { recapURL, recapYearOf } from '~/components/stats/recap/url';
 import { type PlaceKind } from '~/lib/place-symbols';
 
 import {
+  firstVisitCount,
+  leadingAreas,
+  recapCountriesText,
+  visitedCountries,
+} from './countries';
+import {
   type RecapActivity,
   type RecapPlaceSource,
   type RecapTotals,
@@ -30,6 +36,12 @@ import {
 } from './recap-text';
 import { type Sport, dayFromISODate, isoDate } from './tile-data';
 
+type ExpectedArea = {
+  code: string;
+  count: number;
+  first: string;
+  last: string;
+};
 const corpus = JSON.parse(
   readFileSync('shared/stats-recap-fixtures.v1.json', 'utf8'),
 ) as {
@@ -81,6 +93,22 @@ const corpus = JSON.parse(
       lead: { kind: PlaceKind; count: number };
       detail: string;
     } | null;
+  }[];
+  countries: {
+    description: string;
+    first: string;
+    last: string;
+    sources: { date: string; regions?: string[] | null }[];
+    expected: {
+      countries: (ExpectedArea & { regions: ExpectedArea[] })[];
+      waiting: number;
+      level: 'country' | 'region';
+      leading: string[];
+      // Of the first leading area.
+      months: number[] | null;
+      new: number | null;
+      detail: string;
+    };
   }[];
   routes: {
     description: string;
@@ -269,6 +297,45 @@ for (const { description, year, today, sources, expected } of corpus.places)
         firstVisits: result.firstVisits,
         lead,
         detail,
+      },
+      expected,
+    );
+  });
+
+for (const { description, first, last, sources, expected } of corpus.countries)
+  void test(`countries: ${description}`, () => {
+    const visited = visitedCountries(
+      sources.map(({ date, regions }) => ({
+        start_date_local: new Date(`${date}T23:30:00Z`),
+        regions,
+      })),
+      dayFromISODate(first),
+      dayFromISODate(last),
+    );
+    const area = (item: {
+      code: string;
+      count: number;
+      first: number;
+      last: number;
+    }): ExpectedArea => ({
+      code: item.code,
+      count: item.count,
+      first: isoDate(item.first),
+      last: isoDate(item.last),
+    });
+    const { level, areas } = leadingAreas(visited);
+    assert.deepEqual(
+      {
+        countries: visited.countries.map((country) => ({
+          ...area(country),
+          regions: country.regions.map(area),
+        })),
+        waiting: visited.waiting,
+        level,
+        leading: areas.map(({ code }) => code),
+        months: areas[0]?.months ?? null,
+        new: firstVisitCount(visited, areas),
+        detail: recapCountriesText(visited),
       },
       expected,
     );

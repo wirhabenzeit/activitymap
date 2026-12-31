@@ -5,8 +5,10 @@ import {
   type RecapStatsRow,
   type SharedRecapStats,
   recapYearSchema,
+  sharedRecapCountries,
   sharedRecapStats,
 } from '../../src/contracts/share/recap';
+import { knownRegions } from '../../src/lib/place-library';
 import type { StoredStreamSummary } from '../../src/lib/streams/compact-summary';
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
@@ -325,7 +327,8 @@ export const recapRows = internalQuery({
       .paginate({ numItems: RECAP_PAGE, cursor });
     const sweep = await sweepFor(ctx, owner._id);
     const rows = await Promise.all(
-      page.page.map(async ({ dto, key }): Promise<RecapStatsRow[]> => {
+      page.page.map(async (row): Promise<RecapStatsRow[]> => {
+        const { dto, key } = row;
         if (dto?.private !== false) return [];
         const job = await jobFor(ctx, owner._id, key);
         if (
@@ -333,6 +336,8 @@ export const recapRows = internalQuery({
           missingFromList(sweep, job, dto.start_date)
         )
           return [];
+        const activity = project(row, owner);
+        const regions = activity ? knownRegions(activity) : undefined;
         return [
           {
             sport_type: dto.sport_type,
@@ -340,6 +345,11 @@ export const recapRows = internalQuery({
             distance: dto.distance,
             moving_time: dto.moving_time,
             total_elevation_gain: dto.total_elevation_gain,
+            ...(regions !== undefined && {
+              countries: regions && [
+                ...new Set(regions.map((code) => code.slice(0, 2))),
+              ],
+            }),
           },
         ];
       }),
@@ -351,12 +361,14 @@ export const recapRows = internalQuery({
   },
 });
 
-/** Add up an owner's year. Only the totals leave this function. */
+/** Add up an owner's year. Only the totals leave this function. The number of
+ * countries stands beside `stats`, whose schema in an app deployed before it
+ * refuses unknown fields. */
 export async function recapStatsOf(
   ctx: Pick<ActionCtx, 'runQuery'>,
   owner: Id<'owners'>,
   year: number,
-): Promise<SharedRecapStats> {
+): Promise<{ stats: SharedRecapStats; countries?: number }> {
   recapYearSchema.parse(year);
   const rows: RecapStatsRow[] = [];
   let cursor: string | null = null;
@@ -366,5 +378,9 @@ export async function recapStatsOf(
     rows.push(...page.rows);
     cursor = page.cursor;
   } while (cursor !== null);
-  return sharedRecapStats(rows, year, Date.now());
+  const countries = sharedRecapCountries(rows, year);
+  return {
+    stats: sharedRecapStats(rows, year, Date.now()),
+    ...(countries !== undefined && { countries }),
+  };
 }

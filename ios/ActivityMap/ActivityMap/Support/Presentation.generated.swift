@@ -974,6 +974,45 @@ nonisolated enum AppMessages {
     static func statsToggleSportMix(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("stats.toggle.sportMix", defaultValue: "Range", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
     }
+    static func statsTileCountries(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.tile.countries", defaultValue: "Countries", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
+    }
+    static func statsToggleCountries(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.toggle.countries", defaultValue: "Range", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile option group label; options are semantic IDs and preserve selected state.")
+    }
+    static func statsCountriesRegions(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.countries.regions", defaultValue: "\(count) regions", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile of visited countries and regions, and the yearly recap.")
+    }
+    static func statsCountriesNew(_ count: Int, _ year: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.countries.new", defaultValue: "\(count) new in \(year)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile of visited countries and regions, and the yearly recap.")
+    }
+    static func statsCountriesWithin(_ country: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.countries.within", defaultValue: "in \(country)", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile of visited countries and regions, and the yearly recap.")
+    }
+    static func statsCountriesMore(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.countries.more", defaultValue: "\(count) more", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile of visited countries and regions, and the yearly recap.")
+    }
+    static func statsCountriesNone(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.countries.none", defaultValue: "No countries on record", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile of visited countries and regions, and the yearly recap.")
+    }
+    static func statsCountriesWaiting(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.countries.waiting", defaultValue: "The regions of \(count) activities are not known yet.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile of visited countries and regions, and the yearly recap.")
+    }
+    static func statsCountriesCounted(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.countries.counted", defaultValue: "An activity counts in every country and region it visits.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile of visited countries and regions, and the yearly recap.")
+    }
+    static func statsCountriesActivities(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.countries.activities", defaultValue: "Activities", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile of visited countries and regions, and the yearly recap.")
+    }
+    static func statsCountriesFirst(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.countries.first", defaultValue: "First visit", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile of visited countries and regions, and the yearly recap.")
+    }
+    static func statsCountriesShow(_ area: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.countries.show", defaultValue: "Show activities in \(area) on the map", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile of visited countries and regions. Accessible name of a country or region, which filters the activities to it.")
+    }
+    static func statsCountriesLast(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.countries.last", defaultValue: "Last visit", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile of visited countries and regions, and the yearly recap.")
+    }
     static func statsTileDistanceVsElevation(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("stats.tile.distanceVsElevation", defaultValue: "Hilliness", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Stats tile title; identifies the same drilldown and accessible chart on web and iOS.")
     }
@@ -1985,6 +2024,21 @@ nonisolated enum AppMessages {
     static func statsRecapPlacesPass(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("stats.recap.places.pass", defaultValue: "\(count) passes", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, matched peaks, passes and huts.")
     }
+    static func statsRecapCountriesLead(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.countries.lead", defaultValue: "You were active in", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, countries and regions of the year.")
+    }
+    static func statsRecapCountriesRegions(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.countries.regions", defaultValue: "Across \(count) regions.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, countries and regions of the year.")
+    }
+    static func statsRecapCountriesWithin(_ country: String, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.countries.within", defaultValue: "All in \(country).", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, countries and regions of the year.")
+    }
+    static func statsRecapCountriesFirst(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.countries.first", defaultValue: "\(count) countries for the first time on record.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, countries and regions of the year.")
+    }
+    static func statsRecapCountriesFirstRegions(_ count: Int, locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.countries.firstRegions", defaultValue: "\(count) regions for the first time on record.", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, countries and regions of the year.")
+    }
     static func statsRecapNounPeak(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("stats.recap.noun.peak", defaultValue: "peak", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, noun after a separately animated number.")
     }
@@ -1996,6 +2050,18 @@ nonisolated enum AppMessages {
     }
     static func statsRecapNounHutPlural(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("stats.recap.noun.hutPlural", defaultValue: "huts", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, noun after a separately animated number.")
+    }
+    static func statsRecapNounCountry(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.noun.country", defaultValue: "country", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap and Stats tile, noun after a separately shown number.")
+    }
+    static func statsRecapNounCountryPlural(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.noun.countryPlural", defaultValue: "countries", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap and Stats tile, noun after a separately shown number.")
+    }
+    static func statsRecapNounRegion(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.noun.region", defaultValue: "region", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap and Stats tile, noun after a separately shown number.")
+    }
+    static func statsRecapNounRegionPlural(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.noun.regionPlural", defaultValue: "regions", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap and Stats tile, noun after a separately shown number.")
     }
     static func statsRecapNounActivity(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("stats.recap.noun.activity", defaultValue: "activity", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, noun after a separately animated number.")
@@ -2074,6 +2140,9 @@ nonisolated enum AppMessages {
     }
     static func statsRecapCardPlaces(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("stats.recap.card.places", defaultValue: "Places", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, card name announced to assistive technology.")
+    }
+    static func statsRecapCardCountries(locale: Locale = .current) -> LocalizedStringResource {
+        LocalizedStringResource("stats.recap.card.countries", defaultValue: "Countries and regions", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, card name announced to assistive technology.")
     }
     static func statsRecapCardSummary(locale: Locale = .current) -> LocalizedStringResource {
         LocalizedStringResource("stats.recap.card.summary", defaultValue: "Summary", table: "Presentation", locale: locale, bundle: AppResources.strings, comment: "Yearly recap, card name announced to assistive technology.")

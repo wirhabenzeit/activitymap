@@ -30,6 +30,10 @@
       "seconds": 9
     },
     {
+      "id": "countries",
+      "seconds": 9
+    },
+    {
       "id": "summary",
       "seconds": 6
     }

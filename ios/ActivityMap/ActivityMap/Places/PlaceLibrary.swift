@@ -62,6 +62,16 @@ nonisolated struct PlaceLibrary: Sendable {
             .filter { seen.insert($0).inserted }
     }
 
+    /// `regions`, told apart from a route that still waits for them and from
+    /// an activity without a route, where nothing will be looked up.
+    @MainActor static func visitedRegions(_ activity: Activity) -> VisitedRegions {
+        let regions = regions(activity)
+        if !regions.isEmpty || activity.placeMatches?.regions != nil || activity.sportType.rawValue.hasPrefix("Virtual") {
+            return .known(regions)
+        }
+        return activity.coordinates.isEmpty && !activity.hasInvalidGeometry ? .noRoute : .waiting
+    }
+
     @MainActor init(activities: [Activity], userID: String?, libraryComplete: Bool = true) {
         self.userID = userID
         var byID: [String: LibraryPlace] = [:]

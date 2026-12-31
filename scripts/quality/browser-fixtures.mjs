@@ -188,8 +188,8 @@ import { CompareSignIn } from '~/components/share/recap/compare-sign-in';
 import { RecapComparison } from '~/components/share/recap/recap-comparison';
 import { SharedRecap } from '~/components/share/recap/shared-recap';
 import Preview from '../stats-recap-preview/preview';
-const theirs = { year: 2026, complete: false, count: 212, distance: 3120, elevation: 68240, time: 319, active_days: 171, longest_streak: 12, sports: [{ sport: 'ride', percent: 46 }, { sport: 'run', percent: 31 }, { sport: 'trailHike', percent: 14 }, { sport: 'misc', percent: 9 }], months: [14, 19, 22, 26, 31, 38, 42, 40, 29, 24, 18, 16] } as const;
-const mine = { ...theirs, count: 98, distance: 5210, elevation: 21030, time: 201, active_days: 90, longest_streak: 1, sports: [{ sport: 'ride', percent: 88 }, { sport: 'bcXcSki', percent: 12 }], months: [4, 8, 12, 20, 30, 34, 36, 30, 15, 8, 3, 1.2] } as const;
+const theirs = { year: 2026, complete: false, count: 212, distance: 3120, elevation: 68240, time: 319, active_days: 171, longest_streak: 12, countries: 6, sports: [{ sport: 'ride', percent: 46 }, { sport: 'run', percent: 31 }, { sport: 'trailHike', percent: 14 }, { sport: 'misc', percent: 9 }], months: [14, 19, 22, 26, 31, 38, 42, 40, 29, 24, 18, 16] } as const;
+const mine = { ...theirs, count: 98, distance: 5210, elevation: 21030, time: 201, active_days: 90, longest_streak: 1, countries: 3, sports: [{ sport: 'ride', percent: 88 }, { sport: 'bcXcSki', percent: 12 }], months: [4, 8, 12, 20, 30, 34, 36, 30, 15, 8, 3, 1.2] } as const;
 function StatsLink({ page }: { page: string }) {
   const stats = theirs as never;
   if (page === 'signin') return <CompareSignIn year={2026} sharedHref="?shared" previewSignIn={false} returnedFailure="cancelled" />;

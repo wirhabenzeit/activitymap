@@ -47,6 +47,26 @@ export function activityRegions(
   ];
 }
 
+/** `activityRegions`, or null while a route still waits for them. Undefined
+ * without a route, where nothing will be looked up. */
+export function knownRegions(
+  activity: Pick<
+    Activity,
+    'placeMatches' | 'sport_type' | 'map_summary_polyline' | 'map_polyline'
+  >,
+): string[] | null | undefined {
+  const regions = activityRegions(activity);
+  if (
+    regions.length > 0 ||
+    activity.placeMatches?.regions ||
+    activity.sport_type.startsWith('Virtual')
+  )
+    return regions;
+  return (activity.map_summary_polyline ?? activity.map_polyline)
+    ? null
+    : undefined;
+}
+
 /** Built once per committed library, never by fetching individual activities. */
 export function buildPlaceLibrary(
   activities: readonly Pick<

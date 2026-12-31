@@ -53,6 +53,7 @@ import {
   VolumeArea,
 } from './charts';
 import { StatsChoices } from './choices';
+import { countriesView } from './countries';
 import {
   type TilePalette,
   metricLabel,
@@ -74,6 +75,8 @@ export type TileContext = {
   today: number;
   singleSport?: boolean;
   onOpenActivity?: (id: number) => void;
+  /** Filters to a country or region and shows it on the map. */
+  onShowRegion?: (code: string) => void;
   onExpand?: () => void;
   palette: TilePalette;
   focusWidth?: number;
@@ -1449,6 +1452,8 @@ export function tileView(id: StatsTileID): TileView | null {
       return monthVsLastMonthView;
     case 'sportMix':
       return sportMixView;
+    case 'countries':
+      return countriesView;
     case 'consistency':
       return null;
     case 'distanceVsElevation':

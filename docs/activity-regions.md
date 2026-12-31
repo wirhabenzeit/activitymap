@@ -14,6 +14,13 @@ The fields are optional. Absent means not determined yet; `[]` means that there
 are none (the high seas, or a virtual activity, whose route is not where the
 person was). Clients that do not know them ignore them.
 
+They are used by the Places columns and filters, the activity filters, and the
+Countries tile and recap card in Stats, whose rules are in
+[stats-rules.md](../shared/stats-rules.md#countries-and-regions). `knownRegions`
+(web) and `PlaceLibrary.visitedRegions` (iOS) tell "not determined yet" apart
+from "none" there. Shared yearly stats hold only how many countries
+there were, never which.
+
 ## Codes and names
 
 A code is ISO 3166-2 (`CH-GR`): canton, Land, _regione_, state. It is ISO 3166-1

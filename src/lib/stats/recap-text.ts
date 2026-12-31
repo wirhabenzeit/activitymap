@@ -89,7 +89,10 @@ export function recapPlacesText({ places, firstVisits }: RecapPlaces): {
 }
 
 /** A noun after a number that counts up by itself. */
-export const recapNoun = (kind: PlaceKind | 'activity', count: number) =>
+export const recapNoun = (
+  kind: PlaceKind | 'activity' | 'country' | 'region',
+  count: number,
+) =>
   count === 1
     ? message(`stats.recap.noun.${kind}`)
     : message(`stats.recap.noun.${kind}Plural`);

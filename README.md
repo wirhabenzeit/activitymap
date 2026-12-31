@@ -43,7 +43,7 @@ The screenshots show a synthetic sample library, not a real account.
 
 ### Stats
 
-- Tiles for recent volume, comparisons with your typical week and month, records, totals, sport mix, hilliness and speed trend
+- Tiles for recent volume, comparisons with your typical week and month, records, totals, sport mix, countries, hilliness and speed trend
 - Expanded training history by week, month and year, and an activity calendar with individual days
 
 ### Filter and search

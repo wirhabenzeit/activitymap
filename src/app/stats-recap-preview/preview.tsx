@@ -11,6 +11,7 @@ import { StatsRecap } from '~/components/stats/recap/host';
 import { StatsTileGrid } from '~/components/stats/tiles';
 import { StatsActivityInspector } from '~/components/stats/tiles/activity-inspector';
 import { activityDTOSchema } from '~/contracts/v1/activity';
+import { useShowRegion } from '~/hooks/use-show-place';
 import { type Activity } from '~/lib/activity';
 import { openActivityInspection } from '~/lib/browsing-history';
 import { dayFromISODate } from '~/lib/stats/tile-data';
@@ -38,6 +39,21 @@ const samplePlaces = [
   ['Draft Hut', 'hut', 1795],
   ['Stub Lodge', 'hut', 1420],
 ] as const;
+
+/** Regions by sport and season, whatever the sample's route says. */
+function sampleRegions(
+  type: string,
+  trip: boolean,
+  month: number,
+  day: number,
+) {
+  if (trip) return ['ES-IB'];
+  if (type === 'BackcountrySki')
+    return day % 3 ? ['CH-GR'] : ['CH-VS', 'IT-23'];
+  if (type === 'Hike')
+    return [['CH-UR'], ['CH-GR', 'AT-8'], ['CH-SZ', 'CH-GL']][day % 3]!;
+  return month === 5 && day % 4 === 0 ? ['FR-ARA'] : ['CH-ZH'];
+}
 
 function syntheticYears(): Activity[] {
   // A small fixed-seed generator, so every reload shows the same years.
@@ -136,6 +152,9 @@ function syntheticYears(): Activity[] {
         streamRevision: '1',
         catalogueSnapshotId: null,
         matcherVersion: 'sample',
+        regions: points.length
+          ? sampleRegions(sport.type, trip, month, day)
+          : [],
         places: visited.map(([name, kind, elevationM]) => ({
           id: name,
           name,
@@ -164,6 +183,7 @@ export default function StatsRecapPreview() {
     window.addEventListener('recap-preview:double', update);
     return () => window.removeEventListener('recap-preview:double', update);
   }, []);
+  const showRegion = useShowRegion(activities);
   const recap = useRecapEntry(activities, today);
   return (
     <QueryClientProvider client={client}>
@@ -179,6 +199,7 @@ export default function StatsRecapPreview() {
                 reportingDay={today}
                 recap={recap}
                 onOpenActivity={open}
+                onShowRegion={showRegion}
                 detailsOpen={detailsOpen}
                 {...inspection}
               />

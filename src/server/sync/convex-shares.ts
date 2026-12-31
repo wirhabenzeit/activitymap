@@ -3,7 +3,10 @@ import 'server-only';
 import { z } from 'zod';
 
 import { sharedActivityDTOSchema } from '~/contracts/share/activity';
-import { sharedRecapStatsSchema } from '~/contracts/share/recap';
+import {
+  type SharedRecapStats,
+  sharedRecapStatsSchema,
+} from '~/contracts/share/recap';
 import type { Actor } from '~/server/auth/actor';
 
 import { convexWriteBridge } from './convex-writer';
@@ -34,19 +37,35 @@ const viewSchema = z
   })
   .nullable();
 
-const ownRecapSchema = z.object({
-  imported: z.boolean(),
-  /** Strava refuses to list the owner's activities. */
-  denied: z.boolean(),
+/** The backend sends the number of countries beside the totals, and one
+ * deployed before it does not send it. */
+const recapTotals = {
   stats: sharedRecapStatsSchema,
-});
+  countries: sharedRecapStatsSchema.shape.countries,
+};
+function withCountries<
+  T extends { stats: SharedRecapStats; countries?: number },
+>({ countries, ...recap }: T) {
+  return countries === undefined
+    ? recap
+    : { ...recap, stats: { ...recap.stats, countries } };
+}
+const ownRecapSchema = z
+  .object({
+    imported: z.boolean(),
+    /** Strava refuses to list the owner's activities. */
+    denied: z.boolean(),
+    ...recapTotals,
+  })
+  .transform(withCountries);
 const recapViewSchema = z
   .object({
     athleteId: z.string(),
     expiresAt: z.number(),
     showName: z.boolean(),
-    stats: sharedRecapStatsSchema,
+    ...recapTotals,
   })
+  .transform(withCountries)
   .nullable();
 
 /**

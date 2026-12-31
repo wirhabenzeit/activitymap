@@ -44,6 +44,7 @@ import { type Activity } from '~/lib/activity';
 import { closeRecap, openRecap } from '~/lib/browsing-history';
 import { effectiveActivityPlaces } from '~/lib/place-library';
 import { message } from '~/lib/presentation/messages';
+import { leadingAreas, visitedCountries } from '~/lib/stats/countries';
 import {
   recapPeak,
   recapPlaceSource,
@@ -62,6 +63,7 @@ import { useShallowStore } from '~/store';
 
 import { OpeningCard, RhythmCard, TotalsCard } from './cards';
 import {
+  CountriesCard,
   PeakCard,
   PlacesCard,
   SportsCard,
@@ -89,6 +91,11 @@ const cardViews: Record<RecapCardID, RecapCard> = {
     when: ({ standouts }) => standouts.length > 0,
   },
   places: { Card: PlacesCard, when: ({ places }) => places !== null },
+  // One country without a second region is no story.
+  countries: {
+    Card: CountriesCard,
+    when: ({ countries }) => leadingAreas(countries).areas.length > 1,
+  },
   summary: { Card: SummaryCard },
 };
 const allCards = statsRecap.cards.map((card) => ({
@@ -162,6 +169,7 @@ export default function RecapOverlay({
         }),
         recap,
       ),
+      countries: visitedCountries(stats, recap.first, recap.last),
     }),
     [activities, stats, recap],
   );

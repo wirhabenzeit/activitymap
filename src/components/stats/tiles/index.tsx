@@ -33,6 +33,7 @@ import {
   useDateFormat,
   useDisplayUnits,
 } from '~/hooks/use-display-preferences';
+import { useShowRegion } from '~/hooks/use-show-place';
 import { useStatsFocus } from '~/hooks/use-stats-focus';
 import { openActivityInspection } from '~/lib/browsing-history';
 import { bentoRowMinimums, placeBento } from '~/lib/stats/bento';
@@ -93,6 +94,7 @@ const openStatsActivity = (id: number) => openActivityInspection('stats', id);
 export default function StatsTiles() {
   const { query, activities, singleSport } = useStatsActivities();
   const recap = useRecapEntry(query.data);
+  const showRegion = useShowRegion(query.data);
   const empty = activities.length === 0;
   const libraryCount = query.data?.length ?? 0;
   const loading = isStatsHistoryLoading(query, empty);
@@ -143,6 +145,7 @@ export default function StatsTiles() {
                     activities={activities}
                     singleSport={singleSport}
                     onOpenActivity={open}
+                    onShowRegion={showRegion}
                     detailsOpen={detailsOpen}
                     recap={recap}
                     {...inspection}
@@ -173,6 +176,7 @@ export function StatsTileGrid({
   activities,
   singleSport = false,
   onOpenActivity,
+  onShowRegion,
   detailsOpen = false,
   availableWidth,
   selectedActivityId,
@@ -182,6 +186,7 @@ export function StatsTileGrid({
   activities: StatsActivity[];
   singleSport?: boolean;
   onOpenActivity?: (id: number) => void;
+  onShowRegion?: (code: string) => void;
   detailsOpen?: boolean;
   availableWidth?: number;
   selectedActivityId?: number | null;
@@ -210,6 +215,7 @@ export function StatsTileGrid({
       today: reportingDay ?? today,
       singleSport,
       onOpenActivity,
+      onShowRegion,
       availableWidth,
       selectedActivityId,
       palette: tilePalette(resolvedTheme === 'dark'),
@@ -223,6 +229,7 @@ export function StatsTileGrid({
       resolvedTheme,
       singleSport,
       onOpenActivity,
+      onShowRegion,
       availableWidth,
       selectedActivityId,
     ],
@@ -699,7 +706,7 @@ export function TileFocusView({
         <div
           className={cn(
             'mx-auto w-full',
-            tile.id === 'sportMix'
+            tile.id === 'sportMix' || tile.id === 'countries'
               ? 'max-w-3xl'
               : tile.id === 'distanceVsElevation'
                 ? 'max-w-6xl'

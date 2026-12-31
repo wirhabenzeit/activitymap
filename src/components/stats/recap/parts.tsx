@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react';
 
 import { statsFormat } from '~/components/stats/tiles/format';
 import { dateFormatter } from '~/lib/presentation/formatters';
+import { type VisitedCountries } from '~/lib/stats/countries';
 import {
   type RecapActivity,
   type RecapPeak,
@@ -28,6 +29,7 @@ export type RecapStory = {
   peak: RecapPeak | null;
   standouts: RecapStandout<StoryActivity>[];
   places: RecapPlaces | null;
+  countries: VisitedCountries;
 };
 export type StoryActivity = RecapActivity & { polyline: string | null };
 

@@ -21,7 +21,7 @@ void test('the shared capability matrix matches actual visible and expandable we
   );
   assert.equal(
     contract.tiles.filter((tile) => tile.visibility === 'visible').length,
-    8,
+    9,
   );
   for (const tile of contract.tiles) {
     const view = tileView(tile.id as (typeof statsTiles)[number]['id']);
@@ -130,6 +130,70 @@ void test('This week marks typical weekdays and lists the weekly averages when e
     'Activities',
   ])
     assert.match(detail, new RegExp(`>${label}<`));
+});
+
+void test('Countries counts, ranks and lists what the activities visited', () => {
+  const visit = (date: string, regions: StatsActivity['regions']) => ({
+    ...make(date, 'run'),
+    regions,
+  });
+  const view = tileView('countries')!;
+  const located: TileContext = {
+    ...context,
+    activities: [
+      visit('2025-09-15', ['CH-GR']),
+      visit('2026-02-01', ['CH-VS', 'IT-23']),
+      visit('2026-02-02', null),
+    ],
+  };
+  const text = (option: string) => {
+    const summary = view.summary(located, option)!;
+    return [summary.value, summary.unit, summary.sub];
+  };
+  assert.deepEqual(text('allTime'), [
+    '2',
+    'countries',
+    '1 new in 2026 · 3 regions',
+  ]);
+  const render = (expanded: boolean, option = 'allTime') =>
+    renderToStaticMarkup(view.face(located, option, expanded) as ReactElement);
+  assert.match(render(false), /Switzerland.*>2<.*Italy.*>1</);
+  assert.match(render(true), /Switzerland.*Graubünden.*Valais.*Italy/);
+  assert.match(render(true), /The regions of 1 activity are not known yet/);
+  assert.doesNotMatch(render(true, 'currentYear'), /Graubünden/);
+
+  // Only a dashboard that can filter offers it.
+  assert.doesNotMatch(render(true), /<button/);
+  for (const expanded of [false, true])
+    assert.match(
+      renderToStaticMarkup(
+        view.face(
+          { ...located, onShowRegion: () => undefined },
+          'allTime',
+          expanded,
+        ) as ReactElement,
+      ),
+      /<button[^>]*aria-label="Show activities in Switzerland on the map"/,
+    );
+
+  const home: TileContext = {
+    ...context,
+    activities: [
+      visit('2025-09-15', ['CH-GR']),
+      visit('2026-02-01', ['CH-VS']),
+    ],
+  };
+  const summary = view.summary(home, 'allTime')!;
+  assert.equal(`${summary.value} ${summary.unit}`, '2 regions');
+  assert.equal(summary.sub, 'in Switzerland · 1 new in 2026');
+  // Without any region yet the tile says why it is empty.
+  assert.match(
+    view.summary(
+      { ...context, activities: [visit('2026-02-02', null)] },
+      'allTime',
+    )!.sub as string,
+    /not known yet/,
+  );
 });
 
 void test('all-time sport mix uses the same range for summary, chart and table', () => {

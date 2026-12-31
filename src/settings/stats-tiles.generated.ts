@@ -149,6 +149,18 @@ export const statsTiles = [
     },
   },
   {
+    id: 'countries',
+    title: message('stats.tile.countries'),
+    window: 'allTime',
+    group: 'patterns',
+    span: { columns: 1, rows: 1 },
+    minHeight: 280,
+    toggle: {
+      label: message('stats.toggle.countries'),
+      options: ['allTime', 'currentYear'],
+    },
+  },
+  {
     id: 'distanceVsElevation',
     title: message('stats.tile.distanceVsElevation'),
     window: 'last12Months',

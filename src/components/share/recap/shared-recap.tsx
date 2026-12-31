@@ -45,14 +45,19 @@ export function SharedRecap({
         )}
       </h1>
       <dl className="grid grid-cols-2 gap-x-5 gap-y-6">
-        {facts.map(({ label, of, format }) => (
-          <div key={label} className="min-w-0">
-            <dt className="text-sm text-white/65">{label}</dt>
-            <dd className="text-3xl leading-tight font-semibold tracking-tight wrap-break-word">
-              {format(of(stats))}
-            </dd>
-          </div>
-        ))}
+        {facts.map(({ label, of, format }) => {
+          const value = of(stats);
+          return (
+            value !== undefined && (
+              <div key={label} className="min-w-0">
+                <dt className="text-sm text-white/65">{label}</dt>
+                <dd className="text-3xl leading-tight font-semibold tracking-tight wrap-break-word">
+                  {format(value)}
+                </dd>
+              </div>
+            )
+          );
+        })}
       </dl>
       {stats.sports.length > 0 && (
         <RecapSection title={message('sharing.recap.page.sports')}>

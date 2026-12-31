@@ -24,6 +24,9 @@ export type StatsActivity = {
   distance: number | null;
   moving_time: number | null;
   total_elevation_gain: number | null;
+  // Countries and regions visited; null while they are not known yet, absent
+  // without a route to look up.
+  regions?: readonly string[] | null;
 };
 
 // Equal wall-clock starts still need a stable cross-client identity order.

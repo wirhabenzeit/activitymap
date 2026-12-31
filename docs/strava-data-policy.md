@@ -130,8 +130,8 @@ or any single activity's name, date, route, place or photo.
 
 It discloses a fixed allow-list, enforced in `src/contracts/share/recap.ts`:
 the year, number of activities, distance, elevation gain, moving time, active
-days, length of the longest streak, sport split in percent, and moving time
-per month. The athlete's first name is a separate, explicit opt-in.
+days, length of the longest streak, number of visited countries, sport split in
+percent, and moving time per month. Which countries is never shared. The athlete's first name is a separate, explicit opt-in.
 
 In addition to the rules above for tokens, expiry, revocation, indexing,
 analytics and access, a yearly stats link must:

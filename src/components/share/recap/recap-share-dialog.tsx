@@ -44,7 +44,10 @@ import { monthText, useRecapFacts } from './parts';
 function StatsPreview({ stats }: { stats: SharedRecapStats }) {
   const { facts, formatHours } = useRecapFacts();
   const rows = [
-    ...facts.map(({ label, of, format }) => [label, format(of(stats))]),
+    ...facts.map(({ label, of, format }) => {
+      const value = of(stats);
+      return [label, value === undefined ? '' : format(value)];
+    }),
     [
       message('sharing.recap.page.sports'),
       stats.sports
