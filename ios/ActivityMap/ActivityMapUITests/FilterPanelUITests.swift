@@ -2,6 +2,45 @@ import XCTest
 
 @MainActor
 final class FilterPanelUITests: XCTestCase {
+    func testPhoneFilterSheetResizesAndDrillsIntoRegions() {
+        let app = launchSheet(orientation: .portrait)
+        defer { app.terminate() }
+        let grabber = app.buttons["Sheet Grabber"]
+        XCTAssertTrue(grabber.waitForExistence(timeout: 10), app.debugDescription)
+        let compactY = grabber.frame.midY
+        XCTAssertGreaterThan(compactY, app.frame.midY)
+        let handle = grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        handle.press(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: -app.frame.height * 0.45)))
+        let expandedY = grabber.frame.midY
+        XCTAssertLessThan(expandedY, app.frame.height * 0.25)
+
+        let picker = app.buttons["region-filter"]
+        for _ in 0..<3 where !picker.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(picker.isHittable, app.debugDescription)
+        picker.tap()
+        let switzerland = app.buttons["region-country-CH"]
+        XCTAssertTrue(switzerland.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["region-option-LI"].exists)
+        let obwalden = app.buttons["region-option-CH-OW"]
+        XCTAssertFalse(obwalden.exists, "Regions are hidden until a country is opened")
+        switzerland.tap()
+        XCTAssertTrue(obwalden.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(grabber.frame.midY, expandedY, accuracy: 5)
+        obwalden.tap()
+        XCTAssertTrue(obwalden.isSelected)
+        let entireCountry = app.buttons["region-option-CH"]
+        entireCountry.tap()
+        XCTAssertTrue(entireCountry.isSelected)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["region-option-any"].tap()
+        XCTAssertTrue(app.buttons["region-option-any"].isSelected)
+
+        handle.press(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: compactY - expandedY)))
+        XCTAssertEqual(grabber.frame.midY, compactY, accuracy: 5)
+    }
+
     func testListSearchNarrowsRowsAndBecomesAFilterChip() {
         let app = launchSheet(orientation: .portrait)
         defer { app.terminate() }

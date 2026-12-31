@@ -1,26 +1,22 @@
 import SwiftUI
 
-/// The phone filter sheet: one short height that leaves the map, list or Stats
-/// visible and usable while searching. A keyboard lifts a sheet to its largest
-/// detent, so a second height would jump in as the keyboard comes; with one,
-/// the keyboard raises the whole sheet in the system's own animation.
-/// Landscape and accessibility sizes use the full-height sheet.
+/// The phone filter sheet opens over the browsing view at its short stop.
+/// The grabber can expand it without changing how the form scrolls.
 struct FilterSheet: View {
     @Bindable var store: ActivityStore
     var scope: FilterScope
     let onDismiss: () -> Void
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
-    static let restingFraction: CGFloat = 0.4
+    private static let restingDetent: PresentationDetent = .fraction(0.4)
     private var fullHeight: Bool { verticalSizeClass == .compact || typeSize.isAccessibilitySize }
 
     var body: some View {
         NavigationStack {
             FilterPanel(store: store, scope: scope, inNavigationStack: true, onDismiss: onDismiss)
         }
-        .presentationDetents(fullHeight ? [.large] : [.fraction(Self.restingFraction)])
-        // The list or map behind the sheet stays usable.
-        .presentationBackgroundInteraction(.enabled)
+        .presentationDetents(fullHeight ? [.large] : [Self.restingDetent, .large])
+        .presentationBackgroundInteraction(.enabled(upThrough: fullHeight ? .large : Self.restingDetent))
         .background(SheetWithoutPressStretch())
         .presentationDragIndicator(.visible)
         .presentationContentInteraction(.scrolls)
@@ -76,6 +72,7 @@ struct FilterPanel: View {
     var inNavigationStack = false
     var onDismiss: (() -> Void)? = nil
     @State private var editingCustomDates = false
+    @State private var showsRegionPicker = false
     @State private var contentScrolled = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.locale) private var locale
@@ -372,23 +369,35 @@ struct FilterPanel: View {
 
     private var regionSection: some View {
         let countries = Regions.options(store.activities.map(PlaceLibrary.regions))
-        let listed = Set(countries.flatMap { [$0.option.code] + $0.regions.map(\.code) })
+        let title = FilterPart.region.title(locale: locale)
+        let picker = ActivityRegionPicker(countries: countries, selection: $store.regionFilter)
         return Section {
-            Picker(FilterPart.region.title(locale: locale), selection: $store.regionFilter) {
-                Text(AppMessages.filtersRegionAny(locale: locale)).tag(String?.none)
-                if let region = store.regionFilter, !listed.contains(region) {
-                    Text(verbatim: Regions.name(region)).tag(Optional(region))
-                }
-                ForEach(countries) { country in
-                    Section {
-                        ForEach([country.option] + country.regions) { option in
-                            Text(verbatim: "\(option.name) (\(option.count))").tag(Optional(option.code))
-                        }
+            if inNavigationStack || part == .region {
+                NavigationLink { picker } label: { regionLabel(title) }
+                    .accessibilityIdentifier("region-filter")
+            } else {
+                Button { showsRegionPicker = true } label: { regionLabel(title) }
+                    .foregroundStyle(.primary)
+                    .accessibilityIdentifier("region-filter")
+                    .popover(isPresented: $showsRegionPicker, arrowEdge: .leading) {
+                        NavigationStack { picker }
+                            .frame(width: 320, height: 420)
+                            .presentationCompactAdaptation(.popover)
                     }
-                }
             }
-            .pickerStyle(.navigationLink)
-            .accessibilityIdentifier("region-filter")
+        }
+    }
+
+    private func regionLabel(_ title: String) -> some View {
+        LabeledContent(title) {
+            if let region = store.regionFilter {
+                HStack(spacing: 6) {
+                    Text(verbatim: Regions.flag(region)).accessibilityHidden(true)
+                    Text(verbatim: Regions.name(region)).lineLimit(1)
+                }
+            } else {
+                Text(AppMessages.filtersRegionAny(locale: locale))
+            }
         }
     }
 

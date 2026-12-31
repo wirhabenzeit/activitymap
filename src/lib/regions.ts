@@ -11,6 +11,14 @@ let countryNames: Intl.DisplayNames | undefined;
 /** The country of a code: itself, or the part before the region. */
 export const countryOf = (code: string) => code.slice(0, 2);
 
+export function countryFlag(code: string) {
+  const country = countryOf(code);
+  if (!/^[A-Z]{2}$/.test(country)) return '';
+  return String.fromCodePoint(
+    ...Array.from(country, (letter) => 0x1f1e6 + letter.charCodeAt(0) - 65),
+  );
+}
+
 export function countryName(code: string) {
   // The interface is in English, whatever the formatting locale is.
   countryNames ??= new Intl.DisplayNames('en', { type: 'region' });

@@ -2,6 +2,7 @@
 
 import {
   Check,
+  ChevronsUpDown,
   Earth,
   FunnelX,
   Minus,
@@ -23,8 +24,15 @@ import { TextPlaceFilterChips } from '~/components/text-place-filter-chips';
 import { Button } from '~/components/ui/button';
 import {
   DropdownMenu,
+  DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
 import { Input } from '~/components/ui/input';
@@ -66,7 +74,12 @@ import {
 } from '~/hooks/use-display-preferences';
 import { activityRegions } from '~/lib/place-library';
 import { message } from '~/lib/presentation/messages';
-import { regionName, regionOptions } from '~/lib/regions';
+import {
+  countryFlag,
+  countryOf,
+  regionName,
+  regionOptions,
+} from '~/lib/regions';
 import { measurementScale, measurementUnit } from '~/lib/units';
 import { cn } from '~/lib/utils';
 import { workspaceFor } from '~/lib/workspace';
@@ -678,6 +691,13 @@ export function BinaryFilter({ name }: { name: keyof typeof binaryFilters }) {
 }
 
 const ANYWHERE = 'any';
+const regionFilterLabel = 'Country or region filter';
+const regionMenuClass =
+  'max-h-[min(20rem,var(--radix-dropdown-menu-content-available-height))] max-w-[var(--radix-dropdown-menu-content-available-width)] overflow-y-auto';
+
+function CountryFlag({ code }: { code: string }) {
+  return <span aria-hidden="true">{countryFlag(code)}</span>;
+}
 
 /** Where activities went: a country, or one of its regions. */
 export function RegionFilter() {
@@ -691,58 +711,118 @@ export function RegionFilter() {
     [activities],
   );
   const { state } = useSidebar();
+  const currentLabelId = React.useId();
   if (!countries.length && !region) return null;
-  const listed = countries.some(
-    ({ code, regions }) =>
-      code === region || regions.some((option) => option.code === region),
-  );
+  const selectedCountry = region && countryOf(region);
+  const anywhere = message('filters.region.any');
+  const currentLabel = region ? regionName(region) : anywhere;
+  const changeRegion = (value: string) =>
+    setRegion(value === ANYWHERE ? undefined : value);
+  const collapsed = state === 'collapsed';
   const control = (
-    <Select
-      value={region ?? ANYWHERE}
-      onValueChange={(value) =>
-        setRegion(value === ANYWHERE ? undefined : value)
-      }
-    >
-      <SelectTrigger
-        className="h-8 min-w-0 flex-1"
-        aria-label="Country or region filter"
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent className="max-h-80">
-        <SelectItem value={ANYWHERE}>Anywhere</SelectItem>
-        {region && !listed && (
-          <SelectItem value={region}>{regionName(region)}</SelectItem>
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        {collapsed ? (
+          <SidebarMenuButton
+            aria-label={regionFilterLabel}
+            aria-describedby={currentLabelId}
+            tooltip={regionFilterLabel}
+            isActive={Boolean(region)}
+          >
+            <Earth />
+            <span id={currentLabelId} hidden>
+              {currentLabel}
+            </span>
+          </SidebarMenuButton>
+        ) : (
+          <button
+            type="button"
+            aria-label={regionFilterLabel}
+            aria-describedby={currentLabelId}
+            className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs focus:ring-1 focus:ring-ring focus:outline-hidden"
+          >
+            {region && <CountryFlag code={region} />}
+            <span
+              id={currentLabelId}
+              className="min-w-0 flex-1 truncate text-left"
+            >
+              {currentLabel}
+            </span>
+            <ChevronsUpDown
+              className="size-4 shrink-0 opacity-50"
+              aria-hidden
+            />
+          </button>
         )}
-        {countries.map(({ code, name, count, regions }) => (
-          <React.Fragment key={code}>
-            <SelectItem value={code}>
-              {name} ({count})
-            </SelectItem>
-            {regions.map((option) => (
-              <SelectItem
-                key={option.code}
-                value={option.code}
-                className="pl-6 text-muted-foreground"
-              >
-                {option.name} ({option.count})
-              </SelectItem>
-            ))}
-          </React.Fragment>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-  if (state === 'collapsed')
-    return (
-      <CollapsedFilter
-        label="Country or region filter"
-        icon={<Earth />}
-        active={Boolean(region)}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        aria-label={regionFilterLabel}
+        align="start"
+        side={collapsed ? 'right' : 'bottom'}
+        className={cn(
+          'min-w-(--radix-dropdown-menu-trigger-width)',
+          regionMenuClass,
+        )}
       >
-        {control}
-      </CollapsedFilter>
-    );
+        <DropdownMenuRadioGroup
+          value={region ?? ANYWHERE}
+          onValueChange={changeRegion}
+        >
+          <DropdownMenuRadioItem value={ANYWHERE}>
+            {anywhere}
+          </DropdownMenuRadioItem>
+          {countries.map(({ code, name, count, regions }) =>
+            regions.length ? (
+              <DropdownMenuSub key={code}>
+                <DropdownMenuSubTrigger
+                  className="gap-2 pl-8"
+                  aria-current={selectedCountry === code || undefined}
+                >
+                  <CountryFlag code={code} />
+                  <span>
+                    {name} ({count})
+                  </span>
+                  {selectedCountry === code && (
+                    <Check className="ml-auto size-4 shrink-0" aria-hidden />
+                  )}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuPortal>
+                  <DropdownMenuSubContent
+                    aria-label={name}
+                    className={regionMenuClass}
+                  >
+                    <DropdownMenuRadioGroup
+                      value={region}
+                      onValueChange={changeRegion}
+                    >
+                      <DropdownMenuRadioItem value={code}>
+                        {message('filters.region.entireCountry')} ({count})
+                      </DropdownMenuRadioItem>
+                      <DropdownMenuSeparator />
+                      {regions.map((option) => (
+                        <DropdownMenuRadioItem
+                          key={option.code}
+                          value={option.code}
+                        >
+                          {option.name} ({option.count})
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuSubContent>
+                </DropdownMenuPortal>
+              </DropdownMenuSub>
+            ) : (
+              <DropdownMenuRadioItem key={code} value={code} className="gap-2">
+                <CountryFlag code={code} />
+                {name} ({count})
+              </DropdownMenuRadioItem>
+            ),
+          )}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  if (collapsed) return <SidebarMenuItem>{control}</SidebarMenuItem>;
   return (
     <SidebarMenuItem className="flex h-8 w-full items-center text-sm">
       <span className="flex size-8 shrink-0 items-center justify-center">
