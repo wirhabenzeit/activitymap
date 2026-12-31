@@ -35,13 +35,23 @@ struct ListScreen: View {
             waitsForWidth: filtersCollapseForDetail,
             widthOverride: paneWidth, dividerIgnoresBottom: true, rootToolbar: shellToolbar, rootHeader: shellHeader,
             closeIdentifier: "list-activity-close", panelIdentifier: "list-activity-panel") { layout in
-            activityList(width: layout.contentWidth, inspectedID: layout.showsPanel ? store.inspectedActivityID : nil)
+            ScrollViewReader { scroll in
+                activityList(width: layout.contentWidth, inspectedID: layout.showsPanel ? store.inspectedActivityID : nil)
+                    // Opening or closing also changes the row heights, which
+                    // moves the row being read. Without an anchor, a row that
+                    // is already visible stays in place.
+                    .onChange(of: store.inspectedActivityID) { old, new in
+                        guard let id = new ?? old else { return }
+                        // Let the new row heights settle first.
+                        Task { @MainActor in scroll.scrollTo(id) }
+                    }
+            }
         } panel: { id in
             ActivityDetailPanel(store: store, activityID: id, headerTrailingInset: AppTheme.minimumTarget)
-                .modifier(ListActivityContinuation(store: store, activityID: id))
+                .modifier(continuation(id))
         } destination: { id in
             ActivityDetailView(store: store, activityID: id)
-                .modifier(ListActivityContinuation(store: store, activityID: id))
+                .modifier(continuation(id))
         }
         // The footer belongs to the root page, so native push/pop and
         // interactive Back carry it with the list rather than hiding it later.
@@ -53,10 +63,19 @@ struct ListScreen: View {
         .modifier(ActivityRowEditorPresenter(store: store))
     }
 
+    /// Continue within the current sorted/filtered List, independently of map selection.
+    private func continuation(_ id: Int) -> ActivitySequenceContinuation {
+        ActivitySequenceContinuation(store: store, activityID: id, isActive: store.selectedTab == .list,
+                                     isCurrent: { store.inspectedActivityID == id },
+                                     ids: { store.listedActivities.map(\.id) }, inspect: { store.inspect($0) })
+    }
+
     private func activityList(width: CGFloat, inspectedID: Int?) -> some View {
         let activities = ActivityTextSearch.activities(in: store.listedActivities, query: trimmedQuery)
         let speedDisplay = SpeedDisplay.forActivities(activities)
         let widthReferences = metricWidthReferences(speedDisplay)
+        let saved = store.listPresentation.settings
+        let settings = inspectedID == nil ? saved : saved.besideInspector(availableWidth: width)
         return List {
             if !trimmedQuery.isEmpty {
                 HStack {
@@ -89,7 +108,7 @@ struct ListScreen: View {
                 Section {
                     ForEach(chunk.activities) { activity in
                         ActivityRowView(store: store, activity: activity, availableWidth: width,
-                                        isInspected: activity.id == inspectedID, speedDisplay: speedDisplay,
+                                        isInspected: activity.id == inspectedID, settings: settings, speedDisplay: speedDisplay,
                                         widthReferences: widthReferences)
                             .listRowInsets(EdgeInsets(top: verticalSizeClass == .compact ? 2 : 4, leading: 8,
                                                       bottom: verticalSizeClass == .compact ? 2 : 4, trailing: 8))
@@ -115,10 +134,10 @@ struct ListScreen: View {
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            if ActivityTableLayout.supports(store.listPresentation.settings, typeSize: typeSize, availableWidth: width) {
-                ActivityTableHeader(store: store, availableWidth: width,
+            if ActivityTableLayout.supports(settings, typeSize: typeSize, availableWidth: width) {
+                ActivityTableHeader(store: store, settings: settings, availableWidth: width,
                                     rowHeight: verticalSizeClass == .compact ? 32 : 44, speedDisplay: speedDisplay)
-            } else if store.listPresentation.settings.width == .columns && !typeSize.isAccessibilitySize {
+            } else if settings.width == .columns && !typeSize.isAccessibilitySize {
                 // A resized window or older saved preferences can exceed the
                 // column budget. Keep every metric visible and explain the fallback.
                 HStack {
@@ -261,51 +280,5 @@ struct ActivitySelectionSymbol: View {
                 .frame(width: 44, height: 44)
                 .accessibilityHidden(false).accessibilityLabel(activity.sportType.rawValue)
         }
-    }
-}
-
-/// Continue within the current sorted/filtered List, independently of map selection.
-private struct ListActivityContinuation: ViewModifier {
-    let store: ActivityStore
-    let activityID: Int
-    @State private var transitionTarget: (id: Int, direction: ActivityContinuationDirection)?
-    private var sequence: ActivityDetailSequence {
-        ActivityDetailSequence(ids: store.listedActivities.map(\.id), currentID: activityID)
-    }
-
-    func body(content: Content) -> some View {
-        content
-            .environment(\.activityDetailPaging, ActivityDetailPaging(position: { id in
-                ActivityDetailSequence(ids: store.listedActivities.map(\.id), currentID: id).position
-            }, previous: { if let id = sequence.previousID { inspect(id, direction: .previous) } },
-               next: { if let id = sequence.nextID { inspect(id, direction: .next) } },
-               canGoPrevious: { id in ActivityDetailSequence(ids: store.listedActivities.map(\.id), currentID: id).previousID != nil },
-               canGoNext: { id in ActivityDetailSequence(ids: store.listedActivities.map(\.id), currentID: id).nextID != nil }))
-            .environment(\.activityDetailContinuation, continuation)
-            .environment(\.activityDetailTransitionDirection,
-                         transitionTarget?.id == activityID ? transitionTarget?.direction : nil)
-    }
-
-    private var continuation: ActivityDetailContinuation? {
-        let previous = sequence.previousID.flatMap { store.activity(id: $0) }
-            .map { ActivityDetailContinuation.Destination(id: $0.id, name: $0.name) }
-        let next = sequence.nextID.flatMap { store.activity(id: $0) }
-            .map { ActivityDetailContinuation.Destination(id: $0.id, name: $0.name) }
-        guard previous != nil || next != nil else { return nil }
-        return ActivityDetailContinuation(currentID: activityID, previous: previous, next: next,
-            isEnabled: store.selectedTab == .list) { direction in
-                // Resolve again on release: a filter or sort change must never
-                // continue to an activity from a stale sequence.
-                let target = direction == .previous ? previous : next
-                let liveID = direction == .previous ? sequence.previousID : sequence.nextID
-                guard let target, liveID == target.id else { return }
-                inspect(target.id, direction: direction)
-            }
-    }
-
-    private func inspect(_ id: Int, direction: ActivityContinuationDirection) {
-        guard store.selectedTab == .list, store.inspectedActivityID == activityID else { return }
-        transitionTarget = (id, direction)
-        store.inspect(id)
     }
 }

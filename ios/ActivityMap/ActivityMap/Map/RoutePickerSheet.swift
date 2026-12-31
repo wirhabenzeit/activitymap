@@ -9,7 +9,7 @@ struct RoutePickerSheet: View {
     @Bindable var store: ActivityStore
     let isSidePanel: Bool
     var bottomInset: CGFloat = 0
-    var panelExpandedHeight: CGFloat? = nil
+    var panelViewportHeight: CGFloat? = nil
     var collapsedOverride: Bool? = nil
     var panelHandle: AnyView? = nil
     private var expansion: CGFloat { collapsed ? 0 : 1 }
@@ -42,9 +42,9 @@ struct RoutePickerSheet: View {
                 MapResultsNavigation(store: store, picker: picker, detailID: detail?.id,
                     results: AnyView(results), expansion: expansion, compactProfile: !isSidePanel,
                     bottomContentInset: bottomInset)
-                    // The iOS 26 custom panel still reveals a stable viewport.
+                    // The iOS 26 custom panel collapses over a stable viewport.
                     .frame(width: viewport.size.width,
-                           height: panelExpandedHeight.map { max(0, $0 + bottomInset - panelHeaderHeight) } ?? viewport.size.height,
+                           height: panelViewportHeight.map { max(0, $0 + bottomInset - panelHeaderHeight) } ?? viewport.size.height,
                            alignment: .top)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -32,7 +32,7 @@ struct StatsExplorerActivities: View {
     let activities: [StatsActivity]
     let metric: StatsMetric
     let identifierPrefix: String
-    let openActivity: (Int) -> Void
+    let openActivity: StatsOpenActivity
     var emptyText = "No matching activities in this period."
     var step: ((Int) -> Void)? = nil
     var canStep: (back: Bool, forward: Bool) = (true, true)
@@ -67,7 +67,7 @@ struct StatsExplorerActivities: View {
             ForEach(Array(sorted.enumerated()), id: \.offset) { _, activity in
                 StatsActivityRow(sport: activity.sport, name: activity.name,
                                  summary: "\(StatsDisplay.shortDate(activity.day, locale: locale)) · \(StatsDisplay.measurement(activity.value(metric), metric: metric, units: units, locale: locale))",
-                                 open: activity.id.map { id in { openActivity(id) } })
+                                 open: activity.id.map { id in { openActivity(id, sorted.compactMap(\.id)) } })
                     .background(activity.id != nil && activity.id == inspectedActivityID ? Color.accentColor.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 8))
                     .accessibilityIdentifier(activity.id.map { "\(identifierPrefix)\($0)" } ?? "")
                 Divider()

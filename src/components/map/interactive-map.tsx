@@ -1074,8 +1074,9 @@ export default function InteractiveMap({
           }
           className={cn(
             'absolute right-2 bottom-2 z-10 flex max-h-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-lg bg-background shadow-lg lg:right-5 lg:bottom-5 lg:max-h-[calc(100%-2.5rem)]',
+            // Sized from the map, not the window, so docked filters count too.
             selected.length > 0 &&
-              'left-2 lg:left-auto lg:w-[min(70vw,48rem)] [@media(min-width:650px)_and_(max-height:500px)]:left-auto [@media(min-width:650px)_and_(max-height:500px)]:w-[min(42vw,24rem)]',
+              'left-2 min-[650px]:left-auto min-[650px]:w-[clamp(24rem,45%,48rem)] min-[650px]:max-w-[calc(100%-1rem)] [@media(min-width:650px)_and_(max-height:500px)]:left-auto [@media(min-width:650px)_and_(max-height:500px)]:w-[min(42vw,24rem)]',
           )}
         >
           <PanelResizeHandle

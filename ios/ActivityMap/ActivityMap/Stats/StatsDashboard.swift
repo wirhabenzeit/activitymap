@@ -193,10 +193,19 @@ struct StatsDashboardFace {
     var recordsRange = StatsToggleOption.currentYear
 }
 
+/// Opens an activity, with the ids of the list it stands in.
+typealias StatsOpenActivity = (_ id: Int, _ among: [Int]) -> Void
+
 @MainActor @Observable final class StatsDashboardState {
     private var inspections = Dictionary(uniqueKeysWithValues: StatsDashboard.ids.map { ($0, StatsTileInspection()) })
     func inspection(_ id: StatsTileID) -> StatsTileInspection? { inspections[id] }
     var inspectedActivityID: Int?
+    /// The rows of the list the activity was opened from, in their order.
+    private(set) var inspectionSequence: [Int] = []
+    func inspect(_ id: Int, among ids: [Int]) {
+        inspectionSequence = ids
+        inspectedActivityID = id
+    }
     func resetInspection() {
         inspectedActivityID = nil
         expandedTile = nil

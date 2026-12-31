@@ -214,7 +214,7 @@ private struct StatsDashboardGrid: View, Equatable {
             else {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { dashboard.toggleExpansion(tile.id) }
             }
-        }, openActivity: { dashboard.inspectedActivityID = $0 })
+        }, openActivity: { dashboard.inspect($0, among: $1) })
     }
 }
 
@@ -352,7 +352,7 @@ private struct StatsDetailContent: View {
                         } else {
                             StatsDashboardTile(tile: tile, store: store, dashboard: dashboard,
                                                expanded: true, detailScreen: true,
-                                               toggleExpansion: {}, openActivity: { dashboard.inspectedActivityID = $0 })
+                                               toggleExpansion: {}, openActivity: { dashboard.inspect($0, among: $1) })
                                 .environment(\.statsDetailHeightLimit,
                                              geometry.size.height < 480 && !typeSize.isAccessibilitySize
                                              ? Double(geometry.size.height) - 170 : nil)

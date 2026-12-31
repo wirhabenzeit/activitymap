@@ -17,22 +17,21 @@ struct MapResultsContainer: View {
     var body: some View {
         let layout = MapResultsLayout(size: size, topInset: topInset, bottomInset: bottomInset,
                                       detent: picker.detent, largeText: largeText)
-        let compact = MapResultsLayout(size: size, topInset: topInset, bottomInset: bottomInset,
-            detent: .compact, largeText: largeText).contentHeight
-        let expanded = MapResultsLayout(size: size, topInset: topInset, bottomInset: bottomInset,
-            detent: .expanded, largeText: largeText).contentHeight
+        let stops = MapResultsStops(size: size, topInset: topInset, bottomInset: bottomInset, largeText: largeText)
         if layout.usesNativePresentation {
-            let openingHeight = NativeMapResultsSizing.openingHeight(
+            let openingHeight = layout.isSidePanel ? stops.medium : NativeMapResultsSizing.openingHeight(
                 height: size.height, largeText: largeText, topInset: topInset)
             NativeMapResultsSheet(picker: picker, store: store, layout: layout,
-                compactHeight: layout.isSidePanel ? compact : NativeMapResultsSizing.compactHeight(largeText: largeText),
-                openingHeight: openingHeight, expandedHeight: expanded, geometryChanged: geometryChanged)
+                compactHeight: layout.isSidePanel ? stops.compact : NativeMapResultsSizing.compactHeight(largeText: largeText),
+                openingHeight: openingHeight, expandedHeight: stops.expanded, geometryChanged: geometryChanged)
         } else if picker.isPresented {
-            let height = drag?.height(compact: compact, expanded: expanded) ?? layout.contentHeight
+            let height = drag?.height(compact: stops.compact, expanded: stops.expanded) ?? layout.contentHeight
             RoutePickerSheet(picker: picker, store: store, isSidePanel: true, bottomInset: bottomInset,
-                panelExpandedHeight: expanded,
-                collapsedOverride: height <= compact + 1,
-                panelHandle: AnyView(handle(start: layout.contentHeight, compact: compact, expanded: expanded)))
+                // The content fits what is visible, so its end stays reachable
+                // at the medium stop; it holds that height while collapsing.
+                panelViewportHeight: max(stops.medium, height),
+                collapsedOverride: height <= stops.compact + 1,
+                panelHandle: AnyView(handle(start: layout.contentHeight, stops: stops)))
                 .frame(width: layout.frame.width, height: height + bottomInset)
                 .position(x: layout.frame.midX, y: size.height - height / 2 + bottomInset / 2)
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: picker.detent)
@@ -41,7 +40,7 @@ struct MapResultsContainer: View {
         }
     }
 
-    private func handle(start: CGFloat, compact: CGFloat, expanded: CGFloat) -> some View {
+    private func handle(start: CGFloat, stops: MapResultsStops) -> some View {
         Capsule().fill(.secondary).frame(width: 36, height: 5)
             .frame(width: 60, height: 44)
             .contentShape(Rectangle())
@@ -54,20 +53,19 @@ struct MapResultsContainer: View {
                     state?.translation = value.translation.height
                 }
                 .onEnded { value in
-                    picker.detent = MapResultsSnap.target(start: drag?.start ?? start,
-                        predictedTranslation: value.predictedEndTranslation.height,
-                        compact: compact, expanded: expanded)
+                    picker.detent = stops.target(start: drag?.start ?? start,
+                        predictedTranslation: value.predictedEndTranslation.height)
                 })
-            .onTapGesture { picker.detent = picker.detent == .compact ? .expanded : .compact }
+            .onTapGesture { picker.detent = stops.afterTap(picker.detent) }
             .accessibilityElement()
             .accessibilityLabel("Results panel")
-            .accessibilityValue(picker.detent == .compact ? "Collapsed" : "Expanded")
+            .accessibilityValue(value(stops.resting(picker.detent)))
             .accessibilityHint("Drag up to expand or down to collapse")
             .accessibilityIdentifier("map-results-handle")
             .accessibilityAdjustableAction { direction in
                 switch direction {
-                case .increment: picker.detent = .expanded
-                case .decrement: picker.detent = .compact
+                case .increment: picker.detent = stops.larger(than: picker.detent)
+                case .decrement: picker.detent = stops.smaller(than: picker.detent)
                 @unknown default: break
                 }
             }
@@ -75,6 +73,13 @@ struct MapResultsContainer: View {
             .accessibilityAction(named: "Collapse results") { picker.detent = .compact }
     }
 
+    private func value(_ detent: MapResultsDetent) -> Text {
+        switch detent {
+        case .compact: Text("Collapsed")
+        case .medium: Text("Medium")
+        case .expanded: Text("Expanded")
+        }
+    }
 }
 
 private struct MapResultsPresentationChangedKey: EnvironmentKey {
@@ -307,11 +312,17 @@ private struct NativeMapResultsPresenter<Content: View>: UIViewControllerReprese
                     min(sizing.compactHeight, $0.maximumDetentValue)
                 }
                 if let height = sizing.wideExpandedHeight {
-                    // Wide medium/expanded share one stop. Keep the logical
-                    // picker detent so returning to portrait restores its size.
-                    sheet.detents = [compact, .custom(identifier: expandedID) {
+                    let expanded = UISheetPresentationController.Detent.custom(identifier: expandedID) {
                         min(height, $0.maximumDetentValue)
-                    }]
+                    }
+                    // In a short window medium and expanded share one stop.
+                    // Keep the logical picker detent so a taller window
+                    // restores its size.
+                    sheet.detents = sizing.openingHeight < height
+                        ? [compact, .custom(identifier: openingID) {
+                            min(sizing.openingHeight, $0.maximumDetentValue)
+                        }, expanded]
+                        : [compact, expanded]
                     sheet.largestUndimmedDetentIdentifier = expandedID
                 } else {
                     sheet.detents = [compact, .custom(identifier: openingID) {
@@ -327,10 +338,15 @@ private struct NativeMapResultsPresenter<Content: View>: UIViewControllerReprese
             }
         }
 
+        private var hasOpeningDetent: Bool {
+            guard let configuration, let expanded = configuration.wideExpandedHeight else { return true }
+            return configuration.openingHeight < expanded
+        }
+
         private func identifier(_ detent: MapResultsDetent) -> UISheetPresentationController.Detent.Identifier {
             switch detent {
             case .compact: compactID
-            case .medium: configuration?.wideExpandedHeight == nil ? openingID : expandedID
+            case .medium: hasOpeningDetent ? openingID : expandedID
             case .expanded: configuration?.wideExpandedHeight == nil ? .large : expandedID
             }
         }
