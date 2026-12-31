@@ -54,7 +54,8 @@ export function RecapSection({
 
 type RecapFact = {
   label: string;
-  of: (stats: SharedRecapStats) => number;
+  /** Undefined when there is nothing to show or compare. */
+  of: (stats: SharedRecapStats) => number | undefined;
   format: (value: number) => string;
 };
 
@@ -106,6 +107,11 @@ export function useRecapFacts(): {
         label: message('stats.recap.summary.longestStreak'),
         of: (stats) => stats.longest_streak,
         format: (count) => message('sharing.recap.page.streakDays', { count }),
+      },
+      {
+        label: message('stats.tile.countries'),
+        of: ({ countries }) => (countries === 0 ? undefined : countries),
+        format: String,
       },
     ],
   };

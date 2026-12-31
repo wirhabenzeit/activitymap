@@ -139,6 +139,40 @@ import Testing
         }
     }
 
+    @Test func countriesMatchTheSharedCases() throws {
+        let cases = try Self.rows("countries")
+        #expect(!cases.isEmpty)
+        func expectArea(_ area: VisitedCountries.Area, _ row: Row, _ name: Comment) {
+            #expect(area.code == row["code"] as? String, name)
+            #expect(area.count == row["count"] as? Int, name)
+            #expect(StatsDates.key(area.first) == row["first"] as? String, name)
+            #expect(StatsDates.key(area.last) == row["last"] as? String, name)
+        }
+        for row in cases {
+            let name = Comment(rawValue: row["description"] as? String ?? "")
+            let sources = try #require(row["sources"] as? [Row]).map { source in
+                let regions: VisitedRegions = source["regions"] == nil ? .noRoute
+                    : (source["regions"] as? [String]).map(VisitedRegions.known) ?? .waiting
+                return VisitedCountries.Source(day: try Self.day(source, "date"), regions: regions)
+            }
+            let visited = VisitedCountries(sources, first: try Self.day(row, "first"), last: try Self.day(row, "last"))
+            let expected = try #require(row["expected"] as? Row), countries = try #require(expected["countries"] as? [Row])
+            try #require(visited.countries.count == countries.count, name)
+            for (country, row) in zip(visited.countries, countries) {
+                expectArea(country.area, row, name)
+                let regions = try #require(row["regions"] as? [Row])
+                try #require(country.regions.count == regions.count, name)
+                for (region, row) in zip(country.regions, regions) { expectArea(region, row, name) }
+            }
+            #expect(visited.waiting == expected["waiting"] as? Int, name)
+            #expect(visited.level.rawValue == expected["level"] as? String, name)
+            #expect(visited.leading.map(\.code) == expected["leading"] as? [String], name)
+            #expect(visited.leading.first?.months == expected["months"] as? [Int], name)
+            #expect(visited.firstVisitCount(visited.leading) == expected["new"] as? Int, name)
+            #expect(RecapText.countries(visited, locale: Self.english) == expected["detail"] as? String, name)
+        }
+    }
+
     @Test func openingMapDrawsTheSharedArea() throws {
         for row in try Self.rows("routes") {
             let name = Comment(rawValue: row["description"] as? String ?? "")

@@ -44,6 +44,7 @@ nonisolated struct StatsActivity: Equatable, Sendable {
     let distance: Double?
     let movingTime: Double?
     let elevation: Double?
+    var regions = VisitedRegions.noRoute
     var day: Int { StatsDates.day(start) }
     func value(_ metric: StatsMetric) -> Double {
         switch metric {

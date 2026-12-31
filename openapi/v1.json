@@ -118,6 +118,11 @@
                     "minimum": 0,
                     "maximum": 366
                   },
+                  "countries": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 300
+                  },
                   "sports": {
                     "maxItems": 5,
                     "type": "array",

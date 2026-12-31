@@ -19,6 +19,7 @@ import base from '../../shared/sync-integrity-fixtures.v1.json';
 import {
   activityRegions,
   buildPlaceLibrary,
+  knownRegions,
   sanitizePlaceFilter,
   searchLibraryPlaces,
 } from './place-library';
@@ -245,4 +246,26 @@ void test('an activity visits the regions of its route and of its places', () =>
   assert.equal(applyFilters(store.getState(), source), false);
   store.getState().resetFilters();
   assert.equal(store.getState().region, undefined);
+});
+
+void test('unknown regions are told apart from none', () => {
+  const activity = {
+    sport_type: 'Run' as const,
+    map_summary_polyline: null,
+    map_polyline: null,
+    placeMatches: undefined,
+  };
+  const matched = (regions?: string[]) => ({
+    ...activity,
+    map_summary_polyline: '_p~iF~ps|U_ulLnnqC',
+    placeMatches: { ...activities[0]!.placeMatches!, places: [], regions },
+  });
+  assert.equal(knownRegions(activity), undefined, 'no route');
+  assert.equal(knownRegions(matched()), null, 'waiting');
+  assert.deepEqual(knownRegions(matched([])), []);
+  assert.deepEqual(knownRegions(matched(['CH-GR'])), ['CH-GR']);
+  assert.deepEqual(
+    knownRegions({ ...matched(), sport_type: 'VirtualRide' }),
+    [],
+  );
 });

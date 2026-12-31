@@ -3,6 +3,7 @@
 // helpers only shape the same activities into points to draw, following the
 // date rules in shared/stats-rules.md.
 import type { Activity } from '~/lib/activity';
+import { knownRegions } from '~/lib/place-library';
 import { aliasMap } from '~/settings/category';
 import { type StatsMetric } from '~/settings/stats-tiles.generated';
 
@@ -52,6 +53,7 @@ export function toStatsActivity(activity: Activity): StatsActivity {
     distance: activity.distance,
     moving_time: activity.moving_time,
     total_elevation_gain: activity.total_elevation_gain,
+    regions: knownRegions(activity),
   };
 }
 

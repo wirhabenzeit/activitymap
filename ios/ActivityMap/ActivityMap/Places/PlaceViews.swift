@@ -98,4 +98,13 @@ extension ActivityStore {
             mapContext.request(.fitFiltered)
         }
     }
+
+    /// Filters to a country or region, keeping the other filters, and opens
+    /// the map with every matching route in view.
+    func show(region code: String) {
+        regionFilter = code
+        setOnlySelected(false)
+        selectedTab = .map
+        mapContext.request(.fitFiltered)
+    }
 }

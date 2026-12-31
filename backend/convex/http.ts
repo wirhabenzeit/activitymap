@@ -410,7 +410,7 @@ router.route({
           );
           result = {
             ...state,
-            stats: await recapStatsOf(ctx, owner, args.year),
+            ...(await recapStatsOf(ctx, owner, args.year)),
           };
           break;
         }
@@ -421,7 +421,7 @@ router.route({
           });
           if (link) {
             const { owner, year, ...shown } = link;
-            result = { ...shown, stats: await recapStatsOf(ctx, owner, year) };
+            result = { ...shown, ...(await recapStatsOf(ctx, owner, year)) };
           }
           break;
         }

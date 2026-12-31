@@ -95,6 +95,32 @@ nonisolated enum RecapText {
         return String(localized: resource)
     }
 
+    /// The line under the number of countries or regions.
+    static func countries(_ visited: VisitedCountries, locale: Locale = .current) -> String {
+        let areas = visited.leading, regions = visited.regionCount
+        var detail: [LocalizedStringResource] = []
+        if visited.level == .region {
+            detail.append(AppMessages.statsRecapCountriesWithin(Regions.name(Regions.country(of: areas[0].code)), locale: locale))
+        } else if regions > 0 {
+            detail.append(AppMessages.statsRecapCountriesRegions(regions, locale: locale))
+        }
+        if let first = visited.firstVisitCount(areas), first > 0 {
+            detail.append(visited.level == .region ? AppMessages.statsRecapCountriesFirstRegions(first, locale: locale)
+                : AppMessages.statsRecapCountriesFirst(first, locale: locale))
+        }
+        return detail.map { String(localized: $0) }.joined(separator: " ")
+    }
+
+    static func areaNoun(_ level: VisitedCountries.Level, _ count: Int, locale: Locale = .current) -> String {
+        let resource = switch (level, count == 1) {
+        case (.country, true): AppMessages.statsRecapNounCountry(locale: locale)
+        case (.country, false): AppMessages.statsRecapNounCountryPlural(locale: locale)
+        case (.region, true): AppMessages.statsRecapNounRegion(locale: locale)
+        case (.region, false): AppMessages.statsRecapNounRegionPlural(locale: locale)
+        }
+        return String(localized: resource)
+    }
+
     static func share(_ share: Double) -> String { share < 0.01 ? "<1%" : "\(Int((share * 100).rounded()))%" }
 
     /// The noun after a number that counts up by itself.

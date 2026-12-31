@@ -80,6 +80,7 @@ let package = Package(
                 "Stats/StatsExplorerData.swift",
                 "Stats/StatsPeriodRhythm.swift",
                 "Stats/StatsQueries.swift",
+                "Stats/VisitedCountries.swift",
                 "Streams/ElevationProfile.swift",
                 "Streams/StreamSummaryLoader.swift",
                 "Support/ActivityMetricRow.swift",

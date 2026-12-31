@@ -5,6 +5,7 @@ import { statsFormat } from '~/components/stats/tiles/format';
 
 import {
   type RecapStatsRow,
+  sharedRecapCountries,
   sharedRecapStats,
   sharedRecapStatsSchema,
 } from './recap';
@@ -94,4 +95,25 @@ void test('an empty year has zero totals, and a past year is complete', () => {
   assert.equal(stats.count, 0);
   assert.deepEqual(stats.sports, []);
   assert.throws(() => sharedRecapStats([], 1, during));
+});
+
+void test('countries are counted once, and not while too many routes wait', () => {
+  const visit = (countries?: string[] | null, date = '2026-02-01') =>
+    row(`${date}T08:00:00.000Z`, { countries });
+  const known = Array.from({ length: 9 }, () => visit(['CH', 'IT']));
+  assert.equal(
+    sharedRecapCountries(
+      [...known, visit(null), visit(), visit(['FR'], '2025-02-01')],
+      2026,
+    ),
+    2,
+  );
+  assert.equal(
+    sharedRecapCountries([...known, visit(null), visit(null)], 2026),
+    undefined,
+  );
+  assert.equal(sharedRecapCountries([visit(), visit([])], 2026), 0);
+  // Never which ones.
+  const stats = sharedRecapStats(known, 2026, during);
+  assert.equal(JSON.stringify(stats).includes('CH'), false);
 });

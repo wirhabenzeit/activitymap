@@ -9,6 +9,7 @@ export const focusTiles = {
   records: 'records',
   'activity-calendar': 'activityCalendar',
   'sport-mix': 'sportMix',
+  countries: 'countries',
   hilliness: 'distanceVsElevation',
 } as const satisfies Record<string, StatsTileID>;
 

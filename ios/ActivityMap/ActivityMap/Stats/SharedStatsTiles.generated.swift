@@ -13,6 +13,7 @@ enum StatsTileID: String, CaseIterable, Hashable, Sendable {
     case activityCalendar
     case consistency
     case sportMix
+    case countries
     case distanceVsElevation
     case typicalWeek
     case best30Days
@@ -31,6 +32,7 @@ enum StatsTileID: String, CaseIterable, Hashable, Sendable {
         case .activityCalendar: AppMessages.statsTileActivityCalendar(locale: locale)
         case .consistency: AppMessages.statsTileConsistency(locale: locale)
         case .sportMix: AppMessages.statsTileSportMix(locale: locale)
+        case .countries: AppMessages.statsTileCountries(locale: locale)
         case .distanceVsElevation: AppMessages.statsTileDistanceVsElevation(locale: locale)
         case .typicalWeek: AppMessages.statsTileTypicalWeek(locale: locale)
         case .best30Days: AppMessages.statsTileBest30Days(locale: locale)
@@ -49,6 +51,7 @@ enum StatsTileID: String, CaseIterable, Hashable, Sendable {
         case .activityCalendar: AppMessages.statsToggleActivityCalendar(locale: locale)
         case .consistency: AppMessages.statsToggleConsistency(locale: locale)
         case .sportMix: AppMessages.statsToggleSportMix(locale: locale)
+        case .countries: AppMessages.statsToggleCountries(locale: locale)
         case .best30Days: AppMessages.statsToggleBest30Days(locale: locale)
         case .speedTrend: AppMessages.statsToggleSpeedTrend(locale: locale)
         default: AppMessages.navigationStats(locale: locale)
@@ -257,6 +260,16 @@ enum SharedStatsTiles {
             minHeight: 280,
             isOptional: false,
             toggle: .init(titleID: .sportMix, options: [.currentYear, .allTime])
+        ),
+        .init(
+            id: .countries,
+            window: .allTime,
+            group: .patterns,
+            isPrimary: false,
+            span: .init(columns: 1, rows: 1),
+            minHeight: 280,
+            isOptional: false,
+            toggle: .init(titleID: .countries, options: [.allTime, .currentYear])
         ),
         .init(
             id: .distanceVsElevation,

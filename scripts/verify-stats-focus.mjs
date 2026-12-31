@@ -174,6 +174,7 @@ try {
     ['records', 'records'],
     ['activityCalendar', 'activity-calendar'],
     ['sportMix', 'sport-mix'],
+    ['countries', 'countries'],
     ['distanceVsElevation', 'hilliness'],
   ];
   for (const [width, height] of [

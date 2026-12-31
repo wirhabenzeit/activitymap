@@ -132,7 +132,8 @@ struct StatsPresentation: Equatable {
         if scoped?.0 == key { return scoped!.1 }
         let metadata = store.statsActivities.map {
             StatsActivity(id: $0.id, name: $0.name, sport: $0.category, start: $0.startDateLocal,
-                          distance: $0.distance, movingTime: $0.movingTime.map(Double.init), elevation: $0.totalElevationGain)
+                          distance: $0.distance, movingTime: $0.movingTime.map(Double.init), elevation: $0.totalElevationGain,
+                          regions: PlaceLibrary.visitedRegions($0))
         }
         scoped = (key, metadata)
         return metadata

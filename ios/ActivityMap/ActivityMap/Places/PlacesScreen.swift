@@ -440,6 +440,8 @@ private struct PlaceRowView: View {
         if let elevation = item.place.elevationM {
             parts.append(Formatters.elevation(elevation, locale: locale, units: units))
         }
+        // The regions alone tell where it is; the place page adds the countries.
+        parts += item.regions.map(Regions.name)
         return parts.joined(separator: " · ")
     }
 }

@@ -99,12 +99,13 @@ export function RecapComparison({
       <CompareTable
         you={you}
         them={them}
-        rows={facts.map(({ label, of, format }) => ({
-          label,
-          you: of(mine),
-          them: of(theirs),
-          format,
-        }))}
+        rows={facts.flatMap(({ label, of, format }) => {
+          const you = of(mine);
+          const them = of(theirs);
+          return you === undefined || them === undefined
+            ? []
+            : [{ label, you, them, format }];
+        })}
       />
       <RecapSection title={message('sharing.recap.page.months')}>
         <MonthBars

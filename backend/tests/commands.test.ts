@@ -54,6 +54,7 @@ import {
 } from '../../src/server/sync/convex-shares';
 import { convexWriteBridge } from '../../src/server/sync/convex-writer';
 import { api, internal } from '../convex/_generated/api';
+import { PROJECTION_VERSION } from '../convex/activityProjection';
 import schema from '../convex/schema';
 import { activitySource } from '../ingestion/provider';
 import { stravaDetail, stravaPhoto } from './fixtures';
@@ -792,6 +793,40 @@ void test('a yearly stats link shows current totals without private activities, 
     ride(5, '2024-12-31', { start_date_local: '2025-01-01T00:30:00Z' }),
   );
 
+  /** The matching result of an activity: the regions its route visited. */
+  const visited = (id: number, regions: string[]) =>
+    convex.run(async (ctx) => {
+      const row = (await ctx.db.query('activities').collect()).find(
+        ({ key }) => Number(key) === id,
+      )!;
+      await ctx.db.patch('activities', row._id, {
+        projection: {
+          version: PROJECTION_VERSION,
+          generation: row.generation,
+          match: {
+            catalogue: 'a'.repeat(64),
+            value: {
+              activityId: String(id),
+              userId: scope.userId,
+              status: 'complete',
+              streamGeneration: null,
+              streamRevision: '0',
+              catalogueSnapshotId: null,
+              matcherVersion: 'test',
+              matchingVersion: 'b'.repeat(64),
+              resultRevision: null,
+              regions,
+              places: [],
+            },
+          },
+        },
+      });
+    });
+  await visited(1, ['CH-GR', 'IT-32']);
+  await visited(2, ['CH-VS']);
+  // A private activity's country does not count either.
+  await visited(3, ['FR-ARA']);
+
   let revokedAt: Date | null = null;
   let granted = 'activity:read_all';
   const deps: ShareRecapsDeps = {
@@ -823,6 +858,7 @@ void test('a yearly stats link shows current totals without private activities, 
     time: 3,
     active_days: 3,
     longest_streak: 2,
+    countries: 2,
     sports: [{ sport: 'ride', percent: 100 }],
     months: [1, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0],
   });
@@ -851,6 +887,8 @@ void test('a yearly stats link shows current totals without private activities, 
     'stats',
   ]);
   sharedRecapStatsSchema.parse(view!.stats);
+
+  assert.doesNotMatch(JSON.stringify(view), /CH|IT-32|FR/);
 
   // The two kinds of link do not open each other's page.
   await assert.rejects(

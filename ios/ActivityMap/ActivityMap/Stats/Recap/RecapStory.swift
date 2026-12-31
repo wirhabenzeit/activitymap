@@ -26,6 +26,7 @@ nonisolated struct RecapStory: Sendable {
     let peak: RecapPeak?
     let standouts: [Standout]
     let places: RecapPlaces?
+    let countries: VisitedCountries
     /// Years the recap can show, newest first.
     let years: [Int]
     /// In the shared order.
@@ -48,7 +49,9 @@ nonisolated struct RecapStory: Sendable {
         let places = RecapPlaces(sources.compactMap {
             .init(day: $0.activity.stats.day, hasRoute: $0.hasRoute, matched: $0.places)
         }, in: recap)
+        let countries = VisitedCountries(activities, first: recap.first, last: recap.last)
         (self.sports, self.peak, self.standouts, self.places) = (sports, peak, standouts, places)
+        self.countries = countries
         // Cards without enough to tell are left out.
         cards = RecapCardID.allCases.filter {
             switch $0 {
@@ -58,6 +61,7 @@ nonisolated struct RecapStory: Sendable {
             case .peak: peak?.best30Days != nil
             case .standouts: !standouts.isEmpty
             case .places: places != nil
+            case .countries: countries.leading.count > 1
             }
         }
     }
@@ -71,7 +75,8 @@ nonisolated struct RecapStory: Sendable {
                     stats: StatsActivity(id: activity.id, name: activity.name, sport: activity.category,
                                          start: activity.startDateLocal, distance: activity.distance,
                                          movingTime: activity.movingTime.map(Double.init),
-                                         elevation: activity.totalElevationGain),
+                                         elevation: activity.totalElevationGain,
+                                         regions: PlaceLibrary.visitedRegions(activity)),
                     kudos: activity.kudosCount),
                 coordinates: activity.coordinates,
                 hasRoute: !activity.coordinates.isEmpty || activity.hasInvalidGeometry,

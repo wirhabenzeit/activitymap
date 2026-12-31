@@ -26,7 +26,7 @@ const hoursSchema = z
 /**
  * Everything a yearly stats link discloses: totals over one calendar year.
  * This is an explicit allow-list of aggregates. It never holds an activity,
- * a name, a date within the year, a place or a route, so a recipient cannot
+ * a name, a date within the year, a named place or a route, so a recipient cannot
  * read the athlete's activities out of it. See docs/strava-data-policy.md §5.
  */
 export const sharedRecapStatsSchema = z
@@ -44,6 +44,8 @@ export const sharedRecapStatsSchema = z
     active_days: z.number().int().min(0).max(366),
     /** Days in a row; when the streak was is not disclosed. */
     longest_streak: z.number().int().min(0).max(366),
+    /** How many countries, never which. Absent while too few are known. */
+    countries: z.number().int().min(0).max(300).optional(),
     /** Percent of moving time, largest first. */
     sports: z
       .array(
@@ -68,6 +70,8 @@ export type RecapStatsRow = {
   distance: number | null;
   moving_time: number | null;
   total_elevation_gain: number | null;
+  /** Visited countries; null while a route waits for them, absent without one. */
+  countries?: string[] | null;
 };
 
 /**
@@ -113,4 +117,24 @@ export function sharedRecapStats(
     })),
     months,
   });
+}
+
+/**
+ * How many countries the year's activities visited, by the rules in
+ * shared/stats-rules.md. Undefined when more than 10% of the routes still wait
+ * for theirs, as a low count would then be wrong rather than small.
+ */
+export function sharedRecapCountries(
+  rows: readonly RecapStatsRow[],
+  year: number,
+): number | undefined {
+  const routes = rows.flatMap(({ start_date_local, countries }) =>
+    countries !== undefined &&
+    new Date(start_date_local).getUTCFullYear() === year
+      ? [countries]
+      : [],
+  );
+  const waiting = routes.filter((countries) => countries === null).length;
+  if (waiting > routes.length / 10) return undefined;
+  return new Set(routes.flatMap((countries) => countries ?? [])).size;
 }

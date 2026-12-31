@@ -2077,6 +2077,94 @@ export const presentation = {
       "arguments": {},
       "context": "Stats tile option group label; options are semantic IDs and preserve selected state."
     },
+    "stats.tile.countries": {
+      "source": "Countries",
+      "arguments": {},
+      "context": "Stats tile title; identifies the same drilldown and accessible chart on web and iOS."
+    },
+    "stats.toggle.countries": {
+      "source": "Range",
+      "arguments": {},
+      "context": "Stats tile option group label; options are semantic IDs and preserve selected state."
+    },
+    "stats.countries.regions": {
+      "source": "{count} regions",
+      "context": "Stats tile of visited countries and regions, and the yearly recap.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} region",
+        "other": "{count} regions"
+      }
+    },
+    "stats.countries.new": {
+      "source": "{count} new in {year}",
+      "context": "Stats tile of visited countries and regions, and the yearly recap.",
+      "arguments": {
+        "count": "number",
+        "year": "string"
+      }
+    },
+    "stats.countries.within": {
+      "source": "in {country}",
+      "context": "Stats tile of visited countries and regions, and the yearly recap.",
+      "arguments": {
+        "country": "string"
+      }
+    },
+    "stats.countries.more": {
+      "source": "{count} more",
+      "context": "Stats tile of visited countries and regions, and the yearly recap.",
+      "arguments": {
+        "count": "number"
+      }
+    },
+    "stats.countries.none": {
+      "source": "No countries on record",
+      "context": "Stats tile of visited countries and regions, and the yearly recap.",
+      "arguments": {}
+    },
+    "stats.countries.waiting": {
+      "source": "The regions of {count} activities are not known yet.",
+      "context": "Stats tile of visited countries and regions, and the yearly recap.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "The regions of {count} activity are not known yet.",
+        "other": "The regions of {count} activities are not known yet."
+      }
+    },
+    "stats.countries.counted": {
+      "source": "An activity counts in every country and region it visits.",
+      "context": "Stats tile of visited countries and regions, and the yearly recap.",
+      "arguments": {}
+    },
+    "stats.countries.activities": {
+      "source": "Activities",
+      "context": "Stats tile of visited countries and regions, and the yearly recap.",
+      "arguments": {}
+    },
+    "stats.countries.first": {
+      "source": "First visit",
+      "context": "Stats tile of visited countries and regions, and the yearly recap.",
+      "arguments": {}
+    },
+    "stats.countries.show": {
+      "source": "Show activities in {area} on the map",
+      "context": "Stats tile of visited countries and regions. Accessible name of a country or region, which filters the activities to it.",
+      "arguments": {
+        "area": "string"
+      }
+    },
+    "stats.countries.last": {
+      "source": "Last visit",
+      "context": "Stats tile of visited countries and regions, and the yearly recap.",
+      "arguments": {}
+    },
     "stats.tile.distanceVsElevation": {
       "source": "Hilliness",
       "arguments": {},
@@ -4096,6 +4184,54 @@ export const presentation = {
         "other": "{count} passes"
       }
     },
+    "stats.recap.countries.lead": {
+      "source": "You were active in",
+      "context": "Yearly recap, countries and regions of the year.",
+      "arguments": {}
+    },
+    "stats.recap.countries.regions": {
+      "source": "Across {count} regions.",
+      "context": "Yearly recap, countries and regions of the year.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "In {count} region.",
+        "other": "Across {count} regions."
+      }
+    },
+    "stats.recap.countries.within": {
+      "source": "All in {country}.",
+      "context": "Yearly recap, countries and regions of the year.",
+      "arguments": {
+        "country": "string"
+      }
+    },
+    "stats.recap.countries.first": {
+      "source": "{count} countries for the first time on record.",
+      "context": "Yearly recap, countries and regions of the year.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} country for the first time on record.",
+        "other": "{count} countries for the first time on record."
+      }
+    },
+    "stats.recap.countries.firstRegions": {
+      "source": "{count} regions for the first time on record.",
+      "context": "Yearly recap, countries and regions of the year.",
+      "arguments": {
+        "count": "number"
+      },
+      "plural": {
+        "argument": "count",
+        "one": "{count} region for the first time on record.",
+        "other": "{count} regions for the first time on record."
+      }
+    },
     "stats.recap.noun.peak": {
       "source": "peak",
       "context": "Yearly recap, noun after a separately animated number.",
@@ -4114,6 +4250,26 @@ export const presentation = {
     "stats.recap.noun.hutPlural": {
       "source": "huts",
       "context": "Yearly recap, noun after a separately animated number.",
+      "arguments": {}
+    },
+    "stats.recap.noun.country": {
+      "source": "country",
+      "context": "Yearly recap and Stats tile, noun after a separately shown number.",
+      "arguments": {}
+    },
+    "stats.recap.noun.countryPlural": {
+      "source": "countries",
+      "context": "Yearly recap and Stats tile, noun after a separately shown number.",
+      "arguments": {}
+    },
+    "stats.recap.noun.region": {
+      "source": "region",
+      "context": "Yearly recap and Stats tile, noun after a separately shown number.",
+      "arguments": {}
+    },
+    "stats.recap.noun.regionPlural": {
+      "source": "regions",
+      "context": "Yearly recap and Stats tile, noun after a separately shown number.",
       "arguments": {}
     },
     "stats.recap.noun.activity": {
@@ -4266,6 +4422,11 @@ export const presentation = {
     },
     "stats.recap.card.places": {
       "source": "Places",
+      "context": "Yearly recap, card name announced to assistive technology.",
+      "arguments": {}
+    },
+    "stats.recap.card.countries": {
+      "source": "Countries and regions",
       "context": "Yearly recap, card name announced to assistive technology.",
       "arguments": {}
     },
@@ -5966,6 +6127,19 @@ export type MessageArguments = {
   "stats.toggle.consistency": Record<never, never>;
   "stats.tile.sportMix": Record<never, never>;
   "stats.toggle.sportMix": Record<never, never>;
+  "stats.tile.countries": Record<never, never>;
+  "stats.toggle.countries": Record<never, never>;
+  "stats.countries.regions": { count: number };
+  "stats.countries.new": { count: number; year: string };
+  "stats.countries.within": { country: string };
+  "stats.countries.more": { count: number };
+  "stats.countries.none": Record<never, never>;
+  "stats.countries.waiting": { count: number };
+  "stats.countries.counted": Record<never, never>;
+  "stats.countries.activities": Record<never, never>;
+  "stats.countries.first": Record<never, never>;
+  "stats.countries.show": { area: string };
+  "stats.countries.last": Record<never, never>;
   "stats.tile.distanceVsElevation": Record<never, never>;
   "stats.tile.typicalWeek": Record<never, never>;
   "stats.tile.best30Days": Record<never, never>;
@@ -6303,10 +6477,19 @@ export type MessageArguments = {
   "stats.recap.places.peak": { count: number };
   "stats.recap.places.hut": { count: number };
   "stats.recap.places.pass": { count: number };
+  "stats.recap.countries.lead": Record<never, never>;
+  "stats.recap.countries.regions": { count: number };
+  "stats.recap.countries.within": { country: string };
+  "stats.recap.countries.first": { count: number };
+  "stats.recap.countries.firstRegions": { count: number };
   "stats.recap.noun.peak": Record<never, never>;
   "stats.recap.noun.peakPlural": Record<never, never>;
   "stats.recap.noun.hut": Record<never, never>;
   "stats.recap.noun.hutPlural": Record<never, never>;
+  "stats.recap.noun.country": Record<never, never>;
+  "stats.recap.noun.countryPlural": Record<never, never>;
+  "stats.recap.noun.region": Record<never, never>;
+  "stats.recap.noun.regionPlural": Record<never, never>;
   "stats.recap.noun.activity": Record<never, never>;
   "stats.recap.noun.activityPlural": Record<never, never>;
   "stats.recap.noun.pass": Record<never, never>;
@@ -6333,6 +6516,7 @@ export type MessageArguments = {
   "stats.recap.card.peak": Record<never, never>;
   "stats.recap.card.standouts": Record<never, never>;
   "stats.recap.card.places": Record<never, never>;
+  "stats.recap.card.countries": Record<never, never>;
   "stats.recap.card.summary": Record<never, never>;
   "stats.recap.card.position": { title: string; position: number; count: number };
   "stats.recap.control.previous": Record<never, never>;

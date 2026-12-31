@@ -10,6 +10,7 @@ nonisolated enum RecapCardID: String, CaseIterable, Hashable, Sendable {
     case peak
     case standouts
     case places
+    case countries
     case summary
 
     var seconds: Double {
@@ -21,6 +22,7 @@ nonisolated enum RecapCardID: String, CaseIterable, Hashable, Sendable {
         case .peak: 9
         case .standouts: 10
         case .places: 9
+        case .countries: 9
         case .summary: 6
         }
     }
@@ -33,6 +35,7 @@ nonisolated enum RecapCardID: String, CaseIterable, Hashable, Sendable {
         case .peak: AppMessages.statsRecapCardPeak(locale: locale)
         case .standouts: AppMessages.statsRecapCardStandouts(locale: locale)
         case .places: AppMessages.statsRecapCardPlaces(locale: locale)
+        case .countries: AppMessages.statsRecapCardCountries(locale: locale)
         case .summary: AppMessages.statsRecapCardSummary(locale: locale)
         }
     }

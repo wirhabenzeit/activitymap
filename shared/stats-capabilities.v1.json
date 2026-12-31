@@ -123,6 +123,18 @@
       "uiOwner": 363
     },
     {
+      "id": "countries",
+      "group": "patterns",
+      "visibility": "visible",
+      "expandable": true,
+      "options": ["allTime", "currentYear"],
+      "defaultOption": "allTime",
+      "compact": "Number of visited countries, or of regions when all are in one country; how many are new this year; the most visited ones with their activity counts.",
+      "expanded": "Every country with its regions, each with its activities and first and last visit; how many activities still wait for their regions.",
+      "nativeOwner": 363,
+      "uiOwner": 363
+    },
+    {
       "id": "distanceVsElevation",
       "group": "patterns",
       "visibility": "visible",

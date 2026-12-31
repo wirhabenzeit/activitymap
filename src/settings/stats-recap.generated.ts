@@ -9,6 +9,7 @@ export const statsRecap = {
     { id: 'peak', seconds: 9 },
     { id: 'standouts', seconds: 10 },
     { id: 'places', seconds: 9 },
+    { id: 'countries', seconds: 9 },
     { id: 'summary', seconds: 6 },
   ],
   routeAreaKm: 60,

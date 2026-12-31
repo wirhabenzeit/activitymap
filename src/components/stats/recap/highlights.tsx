@@ -6,6 +6,8 @@ import { type ReactNode, useRef } from 'react';
 import { statsFormat } from '~/components/stats/tiles/format';
 import { PLACE_SYMBOLS, type PlaceKind } from '~/lib/place-symbols';
 import { message } from '~/lib/presentation/messages';
+import { countryFlag, regionName } from '~/lib/regions';
+import { leadingAreas, recapCountriesText } from '~/lib/stats/countries';
 import { type RecapPlaces } from '~/lib/stats/recap';
 import { recapRoutePath } from '~/lib/stats/recap-routes';
 import {
@@ -480,6 +482,98 @@ export function PlacesCard({ places, units, paused }: RecapCardProps) {
           ))}
         </ol>
       </div>
+    </div>
+  );
+}
+
+/** The most visited countries, or regions, and the months spent in each. */
+export function CountriesCard({
+  recap,
+  countries,
+  units,
+  paused,
+}: RecapCardProps) {
+  const { level, areas } = leadingAreas(countries);
+  const shown = areas.slice(0, 5);
+  return (
+    <div className="my-auto short:flex short:items-center short:gap-10">
+      <div className="short:w-2/5">
+        <Rise className="text-xl font-medium text-white/70">
+          {message('stats.recap.countries.lead')}
+        </Rise>
+        <Rise
+          delay={0.1}
+          className="mt-1 text-[clamp(2.75rem,min(14cqw,16svh),6rem)] leading-none font-bold tracking-tighter short:text-5xl"
+        >
+          <CountUp
+            value={areas.length}
+            metric="count"
+            units={units}
+            paused={paused}
+          />{' '}
+          {recapNoun(level, areas.length)}
+        </Rise>
+        <Rise delay={0.3} className="mt-3 text-lg text-white/80">
+          {recapCountriesText(countries)}
+        </Rise>
+      </div>
+      <ol className="mt-8 space-y-4 short:mt-0 short:flex-1 short:space-y-2">
+        {shown.map(({ code, count, months }, index) => {
+          const busiest = Math.max(...months);
+          return (
+            <li key={code}>
+              <Rise delay={0.8 + index * 0.35}>
+                <div className="flex items-baseline gap-3">
+                  {level === 'country' && (
+                    <span aria-hidden="true">{countryFlag(code)}</span>
+                  )}
+                  <span className="min-w-0 truncate font-semibold">
+                    {regionName(code)}
+                  </span>
+                  <span className="ml-auto shrink-0 text-sm text-white/65 tabular-nums">
+                    {activitiesText(count)}
+                  </span>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="mt-1.5 grid grid-cols-12 gap-1"
+                >
+                  {months.map((value, monthIndex) => (
+                    <span
+                      key={monthIndex}
+                      className="relative h-2 rounded-[3px] bg-white/8 short:h-1.5"
+                    >
+                      {value > 0 && (
+                        <span
+                          className="recap-day absolute inset-0 rounded-[3px]"
+                          style={{
+                            backgroundColor: accent,
+                            ['--recap-strength' as string]:
+                              0.45 + 0.55 * Math.sqrt(value / busiest),
+                            animationDelay: `${1000 + index * 350 + monthIndex * 90}ms`,
+                          }}
+                        />
+                      )}
+                    </span>
+                  ))}
+                </div>
+              </Rise>
+            </li>
+          );
+        })}
+        <li aria-hidden="true">
+          <Rise
+            delay={0.8}
+            className="grid grid-cols-12 gap-1 text-center text-[11px] leading-none text-white/60"
+          >
+            {Array.from({ length: 12 }, (_, index) => (
+              <span key={index}>
+                {month(monthStart(recap.year, index), 'narrow')}
+              </span>
+            ))}
+          </Rise>
+        </li>
+      </ol>
     </div>
   );
 }
